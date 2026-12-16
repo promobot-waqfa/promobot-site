@@ -3,224 +3,812 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>PromoBot — لوحة حسابك</title>
+<title>PromoBot</title>
+<meta name="theme-color" content="#000000" />
+<link rel="icon" href="assets/favicon.png" />
 <style>
-  :root {
+  :root{
     color-scheme: dark;
-    --bg: #080a10;
-    --panel: rgba(20, 24, 38, .78);
-    --line: rgba(126, 146, 200, .16);
-    --text: #e9edf7;
-    --muted: #8b96b3;
-    --accent: #5865f2;
-    --gold: #ffd479;
+    --neon:#00ff5e; --neon-2:#00c94a; --neon-soft:rgba(0,255,94,.14);
+    --ink:#000; --panel:#060a06; --panel-2:#0a110b;
+    --line:rgba(0,255,94,.16); --line-2:rgba(255,255,255,.06);
+    --text:#eafff0; --muted:#7e9a88; --danger:#ff5d5d; --gold:#ffd35c;
+    --r:20px;
   }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; min-height: 100vh; color: var(--text);
-    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--ink); color:var(--text); min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,"Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
     background:
-      radial-gradient(900px 500px at 50% -10%, #1a2140 0%, transparent 70%),
-      radial-gradient(700px 400px at 100% 100%, #141a2e 0%, transparent 60%),
-      var(--bg);
-    padding: 28px 18px 48px;
+      radial-gradient(680px 420px at 50% -8%, rgba(0,255,94,.13), transparent 70%),
+      radial-gradient(520px 380px at 100% 105%, rgba(0,255,94,.07), transparent 70%);
   }
-  .wrap { max-width: 760px; margin: 0 auto; }
-  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 26px; }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; }
-  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 16px var(--accent); }
-  .ghost {
-    border: 1px solid var(--line); background: transparent; color: var(--muted);
-    padding: 8px 14px; border-radius: 10px; font-size: 13px; cursor: pointer; text-decoration: none;
+  body::after{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.35;
+    background-image:linear-gradient(rgba(0,255,94,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,94,.045) 1px,transparent 1px);
+    background-size:44px 44px;
+    mask-image:radial-gradient(circle at 50% 0%,#000 0%,transparent 72%);
+    -webkit-mask-image:radial-gradient(circle at 50% 0%,#000 0%,transparent 72%);
   }
-  .ghost:hover { background: rgba(126, 146, 200, .08); color: var(--text); }
-  .panel {
-    background: var(--panel); border: 1px solid var(--line); border-radius: 20px;
-    backdrop-filter: blur(8px); box-shadow: 0 18px 50px rgba(0, 0, 0, .38);
+  .wrap{position:relative; z-index:1; max-width:860px; margin:0 auto; padding:0 16px 56px}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    position:sticky; top:0; z-index:30; display:flex; align-items:center; gap:12px;
+    padding:14px 16px; margin:0 -16px 18px;
+    background:rgba(0,0,0,.72); backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line-2);
   }
-  .identity { display: flex; align-items: center; gap: 16px; padding: 20px 22px; margin-bottom: 16px; }
-  .avatar { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: #202739;
-            border: 2px solid rgba(88, 101, 242, .55); }
-  .identity h1 { margin: 0; font-size: 19px; font-weight: 700; }
-  .identity p { margin: 3px 0 0; color: var(--muted); font-size: 13px; direction: ltr; text-align: right; }
-  .live { margin-inline-start: auto; display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); }
-  .live i { width: 7px; height: 7px; border-radius: 50%; background: #3ddc97; display: inline-block; }
-  .hero { padding: 30px 26px; margin-bottom: 16px; text-align: center; }
-  .hero .label { color: var(--muted); font-size: 13px; margin-bottom: 10px; }
-  .hero .value { font-size: 60px; font-weight: 800; line-height: 1; color: var(--gold);
-                 font-variant-numeric: tabular-nums; text-shadow: 0 6px 30px rgba(255, 212, 121, .18); }
-  .hero .value.loading { color: #4a5470; }
-  .claim {
-    margin-top: 24px; width: 100%; padding: 14px 18px; border: 0; border-radius: 13px; cursor: pointer;
-    background: linear-gradient(180deg, #6671f5, #4a55d8); color: #fff; font-size: 15px; font-weight: 700;
+  .burger{
+    width:42px;height:42px;border-radius:13px;display:grid;place-items:center;cursor:pointer;
+    background:linear-gradient(180deg,#0c140d,#070b07); border:1px solid var(--line); color:var(--neon);
+    transition:transform .15s ease, box-shadow .2s ease;
   }
-  .claim:hover { filter: brightness(1.08); }
-  .claim[disabled] { opacity: .55; cursor: default; filter: none; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .stat { padding: 18px 20px; }
-  .stat .k { color: var(--muted); font-size: 12px; }
-  .stat .v { font-size: 24px; font-weight: 700; margin-top: 8px; }
-  .stat .s { color: var(--muted); font-size: 12px; margin-top: 4px; }
-  .ok { color: #3ddc97; }
-  .off { color: #ff9b9b; }
-  .toast {
-    position: fixed; inset-inline: 0; bottom: 24px; margin: 0 auto; width: fit-content; max-width: 90%;
-    padding: 12px 20px; border-radius: 12px; background: #1c2338; border: 1px solid var(--line);
-    color: var(--text); font-size: 14px; opacity: 0; transform: translateY(10px);
-    transition: opacity .2s ease, transform .2s ease; pointer-events: none;
+  .burger:hover{box-shadow:0 0 0 3px rgba(0,255,94,.08); transform:translateY(-1px)}
+  .burger span{display:block;width:17px;height:2px;background:currentColor;border-radius:2px;box-shadow:0 -5px 0 currentColor,0 5px 0 currentColor}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:17px;letter-spacing:.2px;color:var(--text);text-decoration:none}
+  .brand img{width:28px;height:28px;object-fit:contain;filter:drop-shadow(0 0 10px rgba(0,255,94,.45))}
+  .spacer{flex:1}
+  .top-avatar{width:36px;height:36px;border-radius:50%;object-fit:cover;border:1.5px solid var(--line);cursor:pointer}
+  .top-btn{
+    padding:9px 15px;border-radius:12px;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none;
+    border:1px solid var(--line); color:var(--neon); background:transparent; white-space:nowrap;
   }
-  .toast.show { opacity: 1; transform: translateY(0); }
-  .login { padding: 44px 28px; text-align: center; }
-  .login h2 { margin: 0 0 8px; font-size: 22px; }
-  .login p { color: var(--muted); margin: 0 0 26px; font-size: 14px; line-height: 1.8; }
-  .login a.btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    padding: 14px 26px; border-radius: 12px; background: var(--accent); color: #fff;
-    font-weight: 700; text-decoration: none;
+  .top-btn:hover{background:rgba(0,255,94,.08)}
+
+  /* ---------- drawer ---------- */
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:opacity .22s ease;z-index:40}
+  .scrim.on{opacity:1;pointer-events:auto}
+  .drawer{
+    position:fixed;top:0;bottom:0;inset-inline-start:0;width:min(84vw,320px);z-index:50;
+    background:linear-gradient(180deg,#050805,#010301); border-inline-end:1px solid var(--line);
+    transform:translateX(-102%); transition:transform .26s cubic-bezier(.3,.8,.3,1);
+    display:flex; flex-direction:column; padding:18px 16px; gap:6px;
   }
-  .login a.btn:hover { background: #4752c4; }
-  .hidden { display: none !important; }
-  footer { text-align: center; color: #5d6780; font-size: 12px; margin-top: 22px; }
-  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } .hero .value { font-size: 48px; } }
+  html[dir="rtl"] .drawer{transform:translateX(102%)}
+  .drawer.on{transform:translateX(0)!important}
+  .drawer-head{display:flex;align-items:center;gap:10px;padding:6px 6px 16px;border-bottom:1px solid var(--line-2);margin-bottom:10px}
+  .drawer-head img{width:34px;height:34px;object-fit:contain}
+  .drawer-head b{font-size:16px}
+  .drawer-head small{display:block;color:var(--muted);font-size:11px;font-weight:500}
+  .nav-item{
+    display:flex;align-items:center;gap:12px;padding:13px 12px;border-radius:14px;cursor:pointer;
+    color:var(--text);text-decoration:none;font-size:15px;font-weight:600;border:1px solid transparent;
+    transition:background .15s ease,border-color .15s ease,transform .15s ease;
+  }
+  .nav-item:hover{background:rgba(0,255,94,.06);border-color:var(--line)}
+  .nav-item.active{background:rgba(0,255,94,.1);border-color:var(--line);color:var(--neon)}
+  .nav-item svg{width:19px;height:19px;flex:none;opacity:.9}
+  .nav-item .ar{margin-inline-start:auto;font-size:12px;color:var(--muted);font-weight:500}
+  .drawer-foot{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding-top:14px;border-top:1px solid var(--line-2)}
+  .lang-btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:13px;
+    background:linear-gradient(180deg,#0d160e,#070c07);border:1px solid var(--line);color:var(--text);
+    font-weight:700;font-size:14px;cursor:pointer}
+  .lang-btn:hover{border-color:rgba(0,255,94,.4)}
+
+  /* ---------- cards ---------- */
+  .card{
+    background:linear-gradient(180deg,rgba(12,20,13,.92),rgba(4,7,4,.92));
+    border:1px solid var(--line); border-radius:var(--r);
+    box-shadow:0 18px 50px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.03);
+  }
+  .pad{padding:20px}
+  .fade{animation:up .32s ease both}
+  @keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  /* ---------- hero ---------- */
+  .hero{position:relative;overflow:hidden;text-align:center;padding:30px 22px 26px;margin-bottom:14px}
+  .hero::after{
+    content:"";position:absolute;inset:auto -30% -70% -30%;height:200px;
+    background:radial-gradient(closest-side,rgba(0,255,94,.22),transparent);pointer-events:none;
+  }
+  .hero-logo{width:96px;height:96px;object-fit:contain;margin-bottom:6px;filter:drop-shadow(0 0 26px rgba(0,255,94,.35))}
+  .hero h1{margin:0 0 6px;font-size:23px;letter-spacing:.2px}
+  .hero p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.8;max-width:420px;margin-inline:auto}
+  .balance-label{color:var(--muted);font-size:12.5px;letter-spacing:.4px;margin-bottom:8px;text-transform:uppercase}
+  .balance{
+    font-size:clamp(46px,13vw,72px);font-weight:800;line-height:1;letter-spacing:-1px;
+    font-variant-numeric:tabular-nums;color:#fff;
+    text-shadow:0 0 30px rgba(0,255,94,.35),0 0 70px rgba(0,255,94,.14);
+  }
+  .balance small{font-size:.42em;color:var(--neon);font-weight:700;letter-spacing:0;margin-inline-start:6px}
+  .diamond{display:inline-block;width:.72em;height:.72em;margin-inline-end:.18em;vertical-align:-.06em;
+    background:linear-gradient(135deg,#8affc0,#00ff5e 55%,#00a83f);border-radius:3px;transform:rotate(45deg);
+    box-shadow:0 0 14px rgba(0,255,94,.5)}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;width:100%;
+    padding:15px 18px;border-radius:15px;border:0;cursor:pointer;font-size:15px;font-weight:800;
+    font-family:inherit;transition:transform .14s ease,filter .2s ease,box-shadow .2s ease;
+  }
+  .btn:active{transform:scale(.985)}
+  .btn-primary{background:linear-gradient(180deg,#28ff85,#00c247);color:#00190a;
+    box-shadow:0 10px 30px rgba(0,255,94,.24), inset 0 1px 0 rgba(255,255,255,.4)}
+  .btn-primary:hover{filter:brightness(1.07)}
+  .btn-ghost{background:linear-gradient(180deg,#0b120c,#060906);color:var(--text);border:1px solid var(--line)}
+  .btn-ghost:hover{border-color:rgba(0,255,94,.4)}
+  .btn[disabled]{opacity:.55;cursor:default;filter:grayscale(.3)}
+  .btn.sm{width:auto;padding:11px 16px;font-size:13.5px;border-radius:12px}
+
+  /* ---------- grid / stats ---------- */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .stat{padding:16px 16px 14px}
+  .stat .k{color:var(--muted);font-size:11.5px;letter-spacing:.3px;margin-bottom:8px}
+  .stat .v{font-size:22px;font-weight:800;display:flex;align-items:center;gap:8px}
+  .stat .s{color:var(--muted);font-size:11.5px;margin-top:6px;line-height:1.6}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--neon);box-shadow:0 0 12px var(--neon);animation:pulse 2.4s infinite}
+  .dot.off{background:#5b6b60;box-shadow:none;animation:none}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  .ok{color:var(--neon)} .bad{color:var(--danger)}
+
+  /* ---------- section head ---------- */
+  .head{display:flex;align-items:flex-end;gap:10px;margin:26px 4px 12px}
+  .head h2{margin:0;font-size:18px;letter-spacing:.2px}
+  .head p{margin:4px 0 0;color:var(--muted);font-size:12.5px}
+  .head .count{margin-inline-start:auto;color:var(--muted);font-size:12px;padding:5px 10px;border:1px solid var(--line-2);border-radius:999px}
+
+  /* ---------- guilds ---------- */
+  .list{display:flex;flex-direction:column;gap:10px}
+  .guild{display:flex;align-items:center;gap:13px;padding:13px 14px}
+  .gicon{width:46px;height:46px;border-radius:14px;object-fit:cover;background:#0d150e;border:1px solid var(--line-2);flex:none}
+  .gicon.ph{display:grid;place-items:center;color:var(--neon);font-weight:800;font-size:16px}
+  .gmain{min-width:0;flex:1}
+  .gname{font-weight:700;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gsub{display:flex;align-items:center;gap:6px;margin-top:5px;flex-wrap:wrap}
+  .tag{font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px;border:1px solid var(--line-2);color:var(--muted);white-space:nowrap}
+  .tag.admin{color:#00190a;background:var(--neon);border-color:transparent}
+  .tag.bot{color:var(--neon);border-color:var(--line);background:rgba(0,255,94,.08)}
+  .tag.prot{color:var(--gold);border-color:rgba(255,211,92,.3);background:rgba(255,211,92,.07)}
+  .tag.muted{color:#6d7f72}
+  .gact{display:flex;gap:8px;flex:none}
+  .mini{padding:9px 13px;border-radius:11px;font-size:12.5px;font-weight:800;cursor:pointer;border:1px solid var(--line);
+    background:rgba(0,255,94,.08);color:var(--neon);white-space:nowrap;font-family:inherit}
+  .mini:hover{background:rgba(0,255,94,.16)}
+  .mini.invite{background:transparent;color:var(--text);border-color:var(--line-2)}
+  .mini.invite:hover{border-color:rgba(0,255,94,.4)}
+
+  /* ---------- plans ---------- */
+  .plans{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .plan{position:relative;padding:18px 16px;cursor:pointer;transition:transform .16s ease,border-color .2s ease,box-shadow .2s ease}
+  .plan:hover{transform:translateY(-2px);border-color:rgba(0,255,94,.42);box-shadow:0 16px 44px rgba(0,255,94,.1)}
+  .plan.best{border-color:rgba(0,255,94,.5)}
+  .plan .best-tag{position:absolute;top:-9px;inset-inline-start:14px;font-size:10px;font-weight:800;letter-spacing:.3px;
+    background:var(--neon);color:#00190a;padding:3px 9px;border-radius:999px}
+  .plan .days{color:var(--muted);font-size:12px;margin-bottom:6px}
+  .plan .price{font-size:25px;font-weight:800;display:flex;align-items:center;gap:6px}
+  .plan .price .diamond{width:.62em;height:.62em}
+  .plan .per{color:var(--muted);font-size:11px;margin-top:6px}
+  .plan .save{color:var(--neon);font-size:11px;font-weight:700;margin-top:4px}
+
+  /* ---------- top / transfers ---------- */
+  .row{display:flex;align-items:center;gap:12px;padding:12px 14px}
+  .rank{width:26px;text-align:center;font-weight:800;color:var(--muted);font-size:13px}
+  .rank.gold{color:#ffd35c}.rank.silver{color:#d8e3ea}.rank.bronze{color:#e0975c}
+  .ava{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#0d150e;border:1px solid var(--line-2);flex:none}
+  .rname{flex:1;min-width:0;font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rval{font-weight:800;font-variant-numeric:tabular-nums;font-size:14px}
+  .rval.in{color:var(--neon)} .rval.out{color:#ff8f8f}
+  .rsub{color:var(--muted);font-size:11.5px;margin-top:3px}
+
+  .empty{padding:36px 20px;text-align:center;color:var(--muted);font-size:13.5px;line-height:1.9}
+  .skel{height:64px;border-radius:16px;background:linear-gradient(90deg,#080d08,#0e1710,#080d08);background-size:200% 100%;
+    animation:sh 1.3s infinite linear;border:1px solid var(--line-2)}
+  @keyframes sh{from{background-position:200% 0}to{background-position:-200% 0}}
+
+  /* ---------- modal ---------- */
+  .modal-wrap{position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center;
+    background:rgba(0,0,0,.7);backdrop-filter:blur(6px);padding:16px}
+  .modal-wrap.on{display:flex}
+  .modal{width:100%;max-width:440px;padding:22px;border-radius:24px;animation:up .24s ease both}
+  .modal h3{margin:0 0 4px;font-size:18px}
+  .modal .sub{color:var(--muted);font-size:12.5px;margin-bottom:16px;line-height:1.7}
+  .kv{display:flex;justify-content:space-between;padding:11px 0;border-top:1px solid var(--line-2);font-size:13.5px}
+  .kv span{color:var(--muted)} .kv b{font-weight:700}
+  .modal .actions{display:flex;gap:10px;margin-top:18px}
+
+  /* ---------- misc ---------- */
+  .toast{position:fixed;inset-inline:0;bottom:22px;margin-inline:auto;width:fit-content;max-width:92%;
+    padding:12px 18px;border-radius:14px;background:#08120a;border:1px solid var(--line);color:var(--text);
+    font-size:13.5px;z-index:80;opacity:0;transform:translateY(12px);transition:.22s ease;pointer-events:none;
+    box-shadow:0 14px 40px rgba(0,0,0,.6)}
+  .toast.on{opacity:1;transform:none}
+  .toast.err{border-color:rgba(255,93,93,.4);color:#ffb3b3}
+  .foot{text-align:center;color:#4e5f53;font-size:11.5px;margin-top:30px;line-height:1.9}
+  .foot a{color:#6f8a79;text-decoration:none}
+  .hidden{display:none!important}
+  @media (max-width:430px){
+    .plans{grid-template-columns:1fr}
+    .grid{grid-template-columns:1fr}
+    .hero-logo{width:80px;height:80px}
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <div class="brand"><span class="dot"></span> PromoBot</div>
-    <a id="logout" class="ghost hidden" href="https://promobot.mohammed3032011q.workers.dev/logout">تسجيل خروج</a>
+  <header class="topbar">
+    <button class="burger" id="burger" aria-label="menu"><span></span></button>
+    <a class="brand" href="#/"><img src="assets/logo.png" alt="" />PromoBot</a>
+    <div class="spacer"></div>
+    <a class="top-btn hidden" id="loginTop" href="#login"></a>
+    <img class="top-avatar hidden" id="topAvatar" alt="" />
   </header>
 
-  <section id="login" class="panel login">
-    <h2>لوحة حسابك في PromoBot</h2>
-    <p>سجّل الدخول بحساب ديسكورد لتشوف رصيد الدايموند وتستلم مكافأتك اليومية.</p>
-    <a class="btn" href="https://promobot.mohammed3032011q.workers.dev/auth">تسجيل الدخول بديسكورد</a>
-  </section>
-
-  <main id="app" class="hidden">
-    <section class="panel identity">
-      <img id="avatar" class="avatar" alt="" />
-      <div>
-        <h1 id="display-name">—</h1>
-        <p id="username"></p>
-      </div>
-      <div class="live"><i></i><span id="bot-tag">متصل</span></div>
-    </section>
-
-    <section class="panel hero">
-      <div class="label">رصيدك من الدايموند</div>
-      <div id="diamonds" class="value loading">—</div>
-      <button id="claim" class="claim" type="button">استلام المكافأة اليومية</button>
-    </section>
-
-    <section class="grid">
-      <div class="panel stat">
-        <div class="k">السيرفرات</div>
-        <div id="guilds" class="v">—</div>
-        <div class="s">سيرفر يستخدم البوت</div>
-      </div>
-      <div class="panel stat">
-        <div class="k">أنظمة الحماية</div>
-        <div id="protection" class="v">—</div>
-        <div id="protection-sub" class="s">—</div>
-      </div>
-    </section>
-  </main>
-
-  <footer>الرصيد نفسه اللي يطلع لك بأوامر /diamonds و /daily داخل ديسكورد.</footer>
+  <main id="view"></main>
+  <div class="foot" id="foot"></div>
 </div>
-<div id="toast" class="toast"></div>
+
+<div class="scrim" id="scrim"></div>
+<nav class="drawer" id="drawer">
+  <div class="drawer-head">
+    <img src="assets/logo.png" alt="" />
+    <div><b>PromoBot</b><small id="drawerSub">Dashboard</small></div>
+  </div>
+  <a class="nav-item" data-nav href="#/" id="navHome"></a>
+  <a class="nav-item" data-nav href="#/servers" id="navServers"></a>
+  <a class="nav-item" data-nav href="#/transfers" id="navTransfers"></a>
+  <a class="nav-item" data-nav href="#/top" id="navTop"></a>
+  <a class="nav-item" data-nav href="#/premium" id="navPremium"></a>
+  <div class="drawer-foot">
+    <button class="lang-btn" id="langBtn"></button>
+    <button class="lang-btn hidden" id="logoutBtn" style="color:#ff9b9b;border-color:rgba(255,93,93,.25)"></button>
+  </div>
+</nav>
+
+<div class="modal-wrap" id="modalWrap"><div class="modal card" id="modal"></div></div>
+<div class="toast" id="toast"></div>
 
 <script>
-  const API = "https://promobot.mohammed3032011q.workers.dev";
-  const KEY = "promobot_token";
-  const $ = (id) => document.getElementById(id);
+const API = "https://promobot.mohammed3032011q.workers.dev";
+const TOKEN_KEY = "promobot_token";
+const LANG_KEY = "promobot_lang";
+const $ = (id) => document.getElementById(id);
 
-  let toastTimer = null;
-  function toast(msg) {
-    const el = $("toast");
-    el.textContent = msg;
-    el.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), 4200);
+/* ---------------- i18n ---------------- */
+const I18N = {
+  ar: {
+    dir:"rtl", lang:"العربية", other:"English",
+    nav_home:"الرئيسية", nav_servers:"السيرفرات", nav_transfers:"آخر التحويلات", nav_top:"المتصدرون", nav_premium:"بريميوم PromoBot",
+    sub_home:"لوحة حسابك", sub_servers:"سيرفراتك", sub_transfers:"تحويلاتك", sub_top:"أغنى اللاعبين", sub_premium:"باقات الاشتراك",
+    login:"تسجيل الدخول بديسكورد", logout:"تسجيل الخروج",
+    hero_title:"لوحة PromoBot", hero_sub:"سجّل بحساب ديسكورد لتشوف رصيدك، تدير سيرفراتك، وتشتري البريميوم.",
+    welcome:"أهلاً", balance:"رصيدك من الدايموند", claim:"استلام المكافأة اليومية", claiming:"جاري الاستلام…",
+    claimed:"تم الاستلام. الرصيد يتحدّث خلال ثوانٍ.", claim_err:"ما قدرنا نسجّل الطلب. جرّب بعد شوي.",
+    premium_active:"بريميوم نشط", premium_off:"بدون بريميوم", premium_until:"ينتهي",
+    stat_servers:"سيرفراتك", stat_servers_s:"سيرفر أنت فيه", stat_protect:"الحماية", stat_protect_s:"سيرفر عليه حماية",
+    stat_bot:"حالة البوت", stat_bot_on:"متصل الآن", stat_bot_off:"غير متصل",
+    servers_title:"سيرفراتك", servers_sub:"اختر سيرفراً لإدارته أو أضف البوت لسيرفر جديد.",
+    tag_admin:"أدمن", tag_owner:"المالك", tag_member:"عضو", tag_bot:"البوت موجود", tag_nobot:"بدون البوت", tag_prot:"محمي",
+    manage:"إدارة", invite:"إضافة البوت", needs_login:"نحتاج تسجيل دخول جديد لقراءة سيرفراتك.",
+    relogin:"تسجيل الدخول مرة ثانية",
+    server_back:"رجوع للسيرفرات", server_members:"الأعضاء", server_online:"متصل الآن", server_boosts:"البوستات",
+    server_created:"أُنشئ في", server_owner:"المالك", server_status:"حالة البوت", server_you:"صلاحيتك",
+    open_discord:"فتح في ديسكورد", discord_settings:"إعدادات السيرفر في ديسكورد",
+    no_perm:"ما عندك صلاحية إدارة هذا السيرفر، فتقدر تشوف الحالة بس.",
+    premium_title:"بريميوم PromoBot", premium_sub:"نفس باقات أمر /buy-premium، بنفس السعر بالدايموند.",
+    days:"يوم", per_day:"دايموند باليوم", best:"الأكثر توفيراً", save:"توفير {n}%",
+    your_balance:"رصيدك", current:"اشتراكك الحالي", until:"ينتهي في", not_subscribed:"ما عندك اشتراك نشط",
+    buy:"شراء", buy_for:"شراء بـ {n}",
+    confirm_title:"تأكيد الشراء", confirm_sub:"راجع التفاصيل قبل الخصم.",
+    c_plan:"الخطة", c_price:"السعر", c_after:"رصيدك بعد الشراء", c_expiry:"ينتهي في", c_note:"ملاحظة",
+    c_extend:"اشتراكك الحالي نشط، فالمدة الجديدة تُضاف عليه.",
+    confirm:"تأكيد الشراء", cancel:"إلغاء",
+    buying:"جاري التنفيذ…", bought:"تم تفعيل البريميوم.", buy_fail:"ما تم الشراء: {e}",
+    insufficient:"رصيدك ما يكفي", pending:"طلبك قيد التنفيذ…",
+    top_title:"أغنى 10", top_sub:"من قاعدة بيانات البوت نفسها.", diamonds:"دايموند",
+    tr_title:"آخر التحويلات", tr_sub:"آخر ما أرسلته واستلمته.", tr_empty:"ما فيه تحويلات مسجّلة بعد.",
+    tr_sent:"أرسلت إلى", tr_recv:"استلمت من", empty_servers:"ما لقينا سيرفرات لحسابك.",
+    err_generic:"صار خطأ. جرّب مرة ثانية.", err_login:"انتهت الجلسة، سجّل دخول من جديد.",
+    loading:"جاري التحميل…", lang_switch:"English", foot:"الرصيد نفسه اللي يطلع لك بأوامر /diamonds و /daily داخل ديسكورد.",
+    close:"إغلاق"
+  },
+  en: {
+    dir:"ltr", lang:"English", other:"العربية",
+    nav_home:"Home", nav_servers:"Servers", nav_transfers:"Latest Transfer", nav_top:"Top", nav_premium:"Buy Premium",
+    sub_home:"Your dashboard", sub_servers:"Your servers", sub_transfers:"Your transfers", sub_top:"Richest players", sub_premium:"Subscription plans",
+    login:"Sign in with Discord", logout:"Log out",
+    hero_title:"PromoBot dashboard", hero_sub:"Sign in with Discord to see your balance, manage your servers and buy premium.",
+    welcome:"Welcome", balance:"Your diamond balance", claim:"Claim daily reward", claiming:"Claiming…",
+    claimed:"Claimed. Your balance updates in a few seconds.", claim_err:"Could not queue it. Try again shortly.",
+    premium_active:"Premium active", premium_off:"No premium", premium_until:"ends",
+    stat_servers:"Your servers", stat_servers_s:"servers you are in", stat_protect:"Protection", stat_protect_s:"protected servers",
+    stat_bot:"Bot status", stat_bot_on:"Online", stat_bot_off:"Offline",
+    servers_title:"Your servers", servers_sub:"Pick a server to manage, or add the bot to a new one.",
+    tag_admin:"Admin", tag_owner:"Owner", tag_member:"Member", tag_bot:"Bot added", tag_nobot:"No bot", tag_prot:"Protected",
+    manage:"Manage", invite:"Invite bot", needs_login:"We need a fresh sign-in to read your servers.",
+    relogin:"Sign in again",
+    server_back:"Back to servers", server_members:"Members", server_online:"Online now", server_boosts:"Boosts",
+    server_created:"Created", server_owner:"Owner", server_status:"Bot status", server_you:"Your access",
+    open_discord:"Open in Discord", discord_settings:"Server settings in Discord",
+    no_perm:"You do not have manage rights on this server, so this is read-only.",
+    premium_title:"PromoBot Premium", premium_sub:"Same plans as /buy-premium, same diamond price.",
+    days:"days", per_day:"diamonds per day", best:"Best value", save:"Save {n}%",
+    your_balance:"Your balance", current:"Current plan", until:"Ends", not_subscribed:"No active subscription",
+    buy:"Buy", buy_for:"Buy for {n}",
+    confirm_title:"Confirm purchase", confirm_sub:"Check the details before the charge.",
+    c_plan:"Plan", c_price:"Price", c_after:"Balance after", c_expiry:"Ends", c_note:"Note",
+    c_extend:"Your current plan is active, so the new time is added on top.",
+    confirm:"Confirm purchase", cancel:"Cancel",
+    buying:"Processing…", bought:"Premium activated.", buy_fail:"Purchase failed: {e}",
+    insufficient:"Not enough diamonds", pending:"Your purchase is processing…",
+    top_title:"Top 10", top_sub:"Straight from the bot database.", diamonds:"diamonds",
+    tr_title:"Latest transfers", tr_sub:"What you sent and received.", tr_empty:"No transfers yet.",
+    tr_sent:"Sent to", tr_recv:"Received from", empty_servers:"No servers found for your account.",
+    err_generic:"Something went wrong. Try again.", err_login:"Session expired, sign in again.",
+    loading:"Loading…", lang_switch:"العربية", foot:"Same balance you see with /diamonds and /daily in Discord.",
+    close:"Close"
+  }
+};
+let LANG = localStorage.getItem(LANG_KEY) || "ar";
+const t = (k) => (I18N[LANG] && I18N[LANG][k]) || (I18N.ar[k] || k);
+const tf = (k, vars) => t(k).replace(/\{(\w+)\}/g, (_, n) => vars[n] ?? "");
+
+const ICONS = {
+  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.8V21h14V9.8"/></svg>',
+  servers:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><circle cx="7" cy="7.5" r="1"/><circle cx="7" cy="16.5" r="1"/></svg>',
+  transfers:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/></svg>',
+  top:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v4a5 5 0 0 1-10 0V4Z"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/></svg>',
+  premium:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 8 4 3 5-6 5 6 4-3-2 11H5L3 8Z"/></svg>'
+};
+
+/* ---------------- state ---------------- */
+const S = { me:null, guilds:null, plans:null, needsLogin:false };
+
+/* ---------------- helpers ---------------- */
+let toastTimer=null;
+function toast(msg, err){
+  const el=$("toast"); el.textContent=msg; el.className="toast on"+(err?" err":"");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>{el.className="toast"+(err?" err":"")},4200);
+}
+const token=()=>localStorage.getItem(TOKEN_KEY);
+function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
+
+async function api(path, opts={}){
+  const tk=token();
+  const headers=Object.assign({"content-type":"application/json"},opts.headers||{});
+  if(tk) headers.Authorization="Bearer "+tk;
+  const res=await fetch(API+path, Object.assign({},opts,{headers}));
+  if(res.status===401){ clearToken(); S.me=null; throw new Error("unauthorized"); }
+  const data=await res.json().catch(()=>({}));
+  return { ok:res.ok, status:res.status, data };
+}
+
+function fmt(n){ return Number(n||0).toLocaleString(LANG==="ar"?"en-US":"en-US"); }
+function dateStr(ms){
+  if(!ms) return "—";
+  const d=new Date(Number(ms));
+  const locale = LANG==="ar" ? "ar" : "en-GB";
+  return d.toLocaleDateString(locale,{year:"numeric",month:"short",day:"numeric"});
+}
+
+/* ---------------- chrome ---------------- */
+function applyLang(){
+  const dict=I18N[LANG];
+  document.documentElement.lang=LANG;
+  document.documentElement.dir=dict.dir;
+  document.title="PromoBot — "+t("hero_title");
+  $("loginTop").textContent=t("login");
+  $("langBtn").textContent="🌐  "+t("lang_switch");
+  $("logoutBtn").textContent=t("logout");
+  $("foot").innerHTML=t("foot");
+  const nav=[["navHome","#/","home",t("nav_home"),t("sub_home")],
+             ["navServers","#/servers","servers",t("nav_servers"),t("sub_servers")],
+             ["navTransfers","#/transfers","transfers",t("nav_transfers"),t("sub_transfers")],
+             ["navTop","#/top","top",t("nav_top"),t("sub_top")],
+             ["navPremium","#/premium","premium",t("nav_premium"),t("sub_premium")]];
+  nav.forEach(([id,href,icon,label,sub])=>{
+    const el=$(id);
+    el.href=href;
+    el.innerHTML=ICONS[icon]+'<span>'+label+'</span><span class="ar">'+sub+'</span>';
+  });
+  paintAuth();
+}
+
+function paintAuth(){
+  const logged=!!token();
+  $("topAvatar").classList.toggle("hidden", !(logged && S.me));
+  $("loginTop").classList.toggle("hidden", logged);
+  $("logoutBtn").classList.toggle("hidden", !logged);
+  if(logged && S.me){ $("topAvatar").src=S.me.avatar_url; $("topAvatar").alt=S.me.display_name; }
+}
+
+function openDrawer(){ $("drawer").classList.add("on"); $("scrim").classList.add("on"); }
+function closeDrawer(){ $("drawer").classList.remove("on"); $("scrim").classList.remove("on"); }
+
+function markNav(route){
+  const map={home:"navHome",servers:"navServers",server:"navServers",transfers:"navTransfers",top:"navTop",premium:"navPremium"};
+  Object.values(map).forEach(id=>$(id).classList.remove("active"));
+  if(map[route]) $(map[route]).classList.add("active");
+}
+
+/* ---------------- views ---------------- */
+function viewLogin(){
+  return `
+  <section class="card hero fade">
+    <img class="hero-logo" src="assets/logo.png" alt="PromoBot" />
+    <h1>${t("hero_title")}</h1>
+    <p>${t("hero_sub")}</p>
+    <div style="margin-top:22px">
+      <a class="btn btn-primary" href="${API}/auth">${t("login")}</a>
+    </div>
+  </section>`;
+}
+
+function viewHome(){
+  const me=S.me, st=(me&&me.stats)||{};
+  const prem=me&&me.premium||{};
+  const guildCount = S.guilds ? S.guilds.filter(g=>g.has_bot).length : null;
+  return `
+  <section class="card fade" style="padding:22px 18px 20px;margin-bottom:12px">
+    <div style="display:flex;align-items:center;gap:13px">
+      <img class="ava" style="width:52px;height:52px" src="${me.avatar_url}" alt="" />
+      <div style="min-width:0">
+        <div style="font-weight:800;font-size:17px">${me.display_name}</div>
+        <div style="color:var(--muted);font-size:12.5px;direction:ltr;text-align:start">@${me.username}</div>
+      </div>
+      <div style="margin-inline-start:auto;text-align:end">
+        <span class="tag ${prem.active?"bot":"muted"}">${prem.active?"★ "+t("premium_active"):t("premium_off")}</span>
+        ${prem.active?`<div style="color:var(--muted);font-size:11px;margin-top:6px">${t("premium_until")} ${dateStr(prem.expires_at)}</div>`:""}
+      </div>
+    </div>
+  </section>
+
+  <section class="card hero fade">
+    <div class="balance-label">${t("balance")}</div>
+    <div class="balance"><span class="diamond"></span>${fmt(me.diamonds)}</div>
+    <div style="margin-top:22px">
+      <button class="btn btn-primary" id="claimBtn" ${me.claim_pending?"disabled":""}>
+        ${me.claim_pending?t("claiming"):t("claim")}
+      </button>
+    </div>
+  </section>
+
+  <div class="grid">
+    <div class="card stat">
+      <div class="k">${t("stat_servers")}</div>
+      <div class="v">${guildCount==null?"—":fmt(guildCount)}</div>
+      <div class="s">${t("stat_servers_s")}</div>
+    </div>
+    <div class="card stat">
+      <div class="k">${t("stat_protect")}</div>
+      <div class="v ${Number(st.protection||0)>0?"ok":""}">${Number(st.protection||0)>0?fmt(st.protection):"—"}</div>
+      <div class="s">${t("stat_protect_s")}</div>
+    </div>
+  </div>
+
+  <div class="card stat" style="margin-top:12px">
+    <div class="k">${t("stat_bot")}</div>
+    <div class="v"><span class="dot ${st.online?"":"off"}"></span>${st.online?(st.tag||t("stat_bot_on")):t("stat_bot_off")}</div>
+    <div class="s">${st.guilds!=null?fmt(st.guilds)+" "+t("stat_servers_s"):""}</div>
+  </div>`;
+}
+
+function viewServers(){
+  if(S.needsLogin){
+    return `<section class="card pad fade" style="text-align:center">
+      <p style="color:var(--muted);font-size:13.5px;line-height:1.9;margin:0 0 18px">${t("needs_login")}</p>
+      <a class="btn btn-primary" href="${API}/auth?prompt=consent">${t("relogin")}</a>
+    </section>`;
+  }
+  const list=S.guilds;
+  const head=`<div class="head"><div><h2>${t("servers_title")}</h2><p>${t("servers_sub")}</p></div>
+    ${list?`<span class="count">${fmt(list.length)}</span>`:""}</div>`;
+  if(!list) return head+`<div class="list">${'<div class="skel"></div>'.repeat(4)}</div>`;
+  if(!list.length) return head+`<div class="card empty">${t("empty_servers")}</div>`;
+  const rows=list.map(g=>{
+    const tags=[
+      g.owner?`<span class="tag admin">${t("tag_owner")}</span>`:(g.admin?`<span class="tag admin">${t("tag_admin")}</span>`:`<span class="tag muted">${t("tag_member")}</span>`),
+      g.has_bot?`<span class="tag bot">${t("tag_bot")}</span>`:`<span class="tag muted">${t("tag_nobot")}</span>`,
+      g.protected?`<span class="tag prot">${t("tag_prot")}</span>`:""
+    ].join("");
+    const icon=g.icon?`<img class="gicon" src="${g.icon}" alt="" />`:`<div class="gicon ph">${(g.name||"?").slice(0,2).toUpperCase()}</div>`;
+    const act = g.has_bot
+      ? `<button class="mini" data-manage="${g.id}">${t("manage")}</button>`
+      : `<button class="mini invite" data-invite="${g.id}">${t("invite")}</button>`;
+    return `<div class="card guild">${icon}
+      <div class="gmain"><div class="gname">${g.name}</div><div class="gsub">${tags}</div></div>
+      <div class="gact">${act}</div></div>`;
+  }).join("");
+  return head+`<div class="list">${rows}</div>`;
+}
+
+function viewServer(d){
+  const info=d.info||{};
+  const tags=[d.admin?`<span class="tag admin">${t("tag_admin")}</span>`:`<span class="tag muted">${t("tag_member")}</span>`,
+              d.has_bot?`<span class="tag bot">${t("tag_bot")}</span>`:`<span class="tag muted">${t("tag_nobot")}</span>`,
+              d.protected?`<span class="tag prot">${t("tag_prot")}</span>`:""].join("");
+  const icon=d.icon?`<img class="gicon" style="width:64px;height:64px;border-radius:18px" src="${d.icon}" alt="" />`
+                   :`<div class="gicon ph" style="width:64px;height:64px;border-radius:18px">${(d.name||"?").slice(0,2).toUpperCase()}</div>`;
+  const stats = d.has_bot ? `
+    <div class="grid" style="margin-top:12px">
+      <div class="card stat"><div class="k">${t("server_members")}</div><div class="v">${info.members!=null?fmt(info.members):"—"}</div></div>
+      <div class="card stat"><div class="k">${t("server_online")}</div><div class="v ok">${info.online!=null?fmt(info.online):"—"}</div></div>
+      <div class="card stat"><div class="k">${t("server_boosts")}</div><div class="v">${info.boosts!=null?fmt(info.boosts):"—"}</div></div>
+      <div class="card stat"><div class="k">${t("server_created")}</div><div class="v" style="font-size:15px">${info.created_at?dateStr(info.created_at):"—"}</div></div>
+    </div>` : "";
+  return `
+  <div class="head" style="margin-top:6px"><a class="mini invite" href="#/servers" style="text-decoration:none">← ${t("server_back")}</a></div>
+  <section class="card pad fade">
+    <div style="display:flex;align-items:center;gap:14px">
+      ${icon}
+      <div style="min-width:0"><div style="font-weight:800;font-size:18px">${d.name}</div><div class="gsub" style="margin-top:7px">${tags}</div></div>
+    </div>
+    ${d.manage?"":`<p style="color:var(--muted);font-size:12.5px;line-height:1.8;margin:14px 0 0">${t("no_perm")}</p>`}
+    ${stats}
+    <div style="display:flex;flex-direction:column;gap:9px;margin-top:16px">
+      <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://discord.com/channels/${d.id}">${t("open_discord")}</a>
+      <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://discord.com/channels/${d.id}">${t("discord_settings")}</a>
+      ${d.has_bot?"":`<a class="btn btn-primary" target="_blank" rel="noopener" href="${d.invite}">${t("invite")}</a>`}
+    </div>
+  </section>`;
+}
+
+function viewPremium(){
+  const me=S.me, prem=(me&&me.premium)||{}, plans=S.plans||[];
+  const head=`<div class="head"><div><h2>${t("premium_title")}</h2><p>${t("premium_sub")}</p></div></div>`;
+  const status=`
+  <section class="card pad fade" style="margin-bottom:12px">
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <div>
+        <div class="k" style="color:var(--muted);font-size:11.5px">${t("current")}</div>
+        <div style="font-weight:800;font-size:16px;margin-top:4px" class="${prem.active?"ok":""}">
+          ${prem.active?t("premium_active"):t("not_subscribed")}
+        </div>
+        ${prem.active?`<div style="color:var(--muted);font-size:11.5px;margin-top:4px">${t("until")} ${dateStr(prem.expires_at)}</div>`:""}
+      </div>
+      <div style="margin-inline-start:auto;text-align:end">
+        <div class="k" style="color:var(--muted);font-size:11.5px">${t("your_balance")}</div>
+        <div style="font-weight:800;font-size:20px;margin-top:4px"><span class="diamond"></span>${fmt(me?me.diamonds:0)}</div>
+      </div>
+    </div>
+  </section>`;
+  const cards=plans.map(p=>{
+    const best=p.id==="3m";
+    return `<div class="card plan ${best?"best":""}" data-plan="${p.id}">
+      ${best?`<span class="best-tag">${t("best")}</span>`:""}
+      <div class="days">${p.days} ${t("days")}</div>
+      <div class="price"><span class="diamond"></span>${fmt(p.price)}</div>
+      <div class="per">${fmt(p.per_day)} ${t("per_day")}</div>
+      ${p.saving>0?`<div class="save">${tf("save",{n:p.saving})}</div>`:""}
+    </div>`;
+  }).join("");
+  return head+status+`<div class="plans">${cards}</div>`;
+}
+
+function viewTop(){
+  const head=`<div class="head"><div><h2>${t("top_title")}</h2><p>${t("top_sub")}</p></div></div>`;
+  if(!S.top) return head+`<div class="list">${'<div class="skel"></div>'.repeat(3)}</div>`;
+  if(!S.top.length) return head+`<div class="card empty">—</div>`;
+  const rows=S.top.map(r=>{
+    const cls=r.rank===1?"gold":r.rank===2?"silver":r.rank===3?"bronze":"";
+    const ava=r.avatar?`<img class="ava" src="${r.avatar}" alt="" />`:`<div class="ava"></div>`;
+    return `<div class="card row"><div class="rank ${cls}">${r.rank}</div>${ava}
+      <div class="rname">${r.name}</div>
+      <div class="rval"><span class="diamond"></span>${fmt(r.diamonds)}</div></div>`;
+  }).join("");
+  return head+`<div class="list">${rows}</div>`;
+}
+
+function viewTransfers(){
+  const head=`<div class="head"><div><h2>${t("tr_title")}</h2><p>${t("tr_sub")}</p></div></div>`;
+  if(!S.transfers) return head+`<div class="list">${'<div class="skel"></div>'.repeat(3)}</div>`;
+  if(!S.transfers.length) return head+`<div class="card empty">${t("tr_empty")}</div>`;
+  const rows=S.transfers.map(x=>{
+    const sent=x.kind==="sent";
+    const ava=x.other&&x.other.avatar?`<img class="ava" src="${x.other.avatar}" alt="" />`:`<div class="ava"></div>`;
+    return `<div class="card row">${ava}
+      <div style="min-width:0;flex:1">
+        <div class="rname">${sent?t("tr_sent"):t("tr_recv")} ${x.other?x.other.name:""}</div>
+        <div class="rsub">${x.reason||""} · ${dateStr(x.ts)}</div>
+      </div>
+      <div class="rval ${sent?"out":"in"}">${sent?"−":"+"}${fmt(x.amount)}</div>
+    </div>`;
+  }).join("");
+  return head+`<div class="list">${rows}</div>`;
+}
+
+/* ---------------- data ---------------- */
+async function loadMe(force){
+  if(S.me && !force) return S.me;
+  try{
+    const {ok,data}=await api("/api/me");
+    if(ok) S.me=data;
+  }catch(e){ S.me=null; }
+  paintAuth();
+  return S.me;
+}
+
+async function loadGuilds(force){
+  if(S.guilds && !force) return S.guilds;
+  try{
+    const {ok,data}=await api("/api/guilds");
+    if(data && data.needs_login){ S.needsLogin=true; S.guilds=[]; return S.guilds; }
+    if(ok){ S.needsLogin=false; S.guilds=data.guilds||[]; }
+  }catch(e){ S.guilds=[]; }
+  return S.guilds;
+}
+
+async function loadPlans(){
+  if(S.plans) return S.plans;
+  try{ const {data}=await api("/api/premium/plans"); S.plans=data.plans||[]; }catch(e){ S.plans=[]; }
+  return S.plans;
+}
+
+/* ---------------- router ---------------- */
+let currentRoute="home";
+async function render(){
+  const hash=location.hash.replace(/^#/,"") || "/";
+  const view=$("view");
+  if(!token()){
+    currentRoute="home"; markNav("home");
+    view.innerHTML=viewLogin();
+    return;
+  }
+  const me=await loadMe();
+  if(!me){ view.innerHTML=viewLogin(); return; }
+
+  if(hash==="/servers" || hash==="/"){
+    currentRoute=hash==="/"?"home":"servers";
+    markNav(currentRoute);
+    view.innerHTML = currentRoute==="home" ? viewHome() : viewServers();
+    if(currentRoute==="home"){ if(!S.guilds) loadGuilds().then(()=>{ if(currentRoute==="home") render(); }); }
+    else { if(!S.guilds) { view.innerHTML=viewServers(); loadGuilds().then(()=>render()); } }
+    return;
+  }
+  if(hash.startsWith("/server/")){
+    currentRoute="server"; markNav("server");
+    const id=hash.split("/")[2];
+    view.innerHTML='<div class="list">'+'<div class="skel" style="height:180px"></div>'+'</div>';
+    try{
+      const {ok,data}=await api("/api/guilds/"+id);
+      if(ok) view.innerHTML=viewServer(data);
+      else { toast(t("err_generic"),true); location.hash="#/servers"; }
+    }catch(e){ toast(t("err_generic"),true); location.hash="#/servers"; }
+    return;
+  }
+  if(hash==="/premium"){
+    currentRoute="premium"; markNav("premium");
+    view.innerHTML=viewPremium();
+    if(!S.plans){ await loadPlans(); if(currentRoute==="premium") view.innerHTML=viewPremium(); }
+    return;
+  }
+  if(hash==="/top"){
+    currentRoute="top"; markNav("top");
+    view.innerHTML=viewTop();
+    if(!S.top){ try{ const {data}=await api("/api/top"); S.top=data.top||[]; }catch(e){ S.top=[]; } if(currentRoute==="top") view.innerHTML=viewTop(); }
+    return;
+  }
+  if(hash==="/transfers"){
+    currentRoute="transfers"; markNav("transfers");
+    view.innerHTML=viewTransfers();
+    if(!S.transfers){ try{ const {data}=await api("/api/transfers"); S.transfers=data.transfers||[]; }catch(e){ S.transfers=[]; } if(currentRoute==="transfers") view.innerHTML=viewTransfers(); }
+    return;
+  }
+  location.hash="#/";
+}
+
+/* ---------------- actions ---------------- */
+document.addEventListener("click", async (e)=>{
+  const claim=e.target.closest("#claimBtn");
+  if(claim) return doClaim(claim);
+
+  const mg=e.target.closest("[data-manage]");
+  if(mg){ location.hash="#/server/"+mg.dataset.manage; return; }
+
+  const inv=e.target.closest("[data-invite]");
+  if(inv){
+    const g=(S.guilds||[]).find(x=>x.id===inv.dataset.invite);
+    const base="https://discord.com/oauth2/authorize?client_id=1331885689821990942&scope=bot%20applications.commands&permissions=8";
+    window.open(base+"&guild_id="+inv.dataset.invite+"&disable_guild_select=true","_blank","noopener");
+    return;
   }
 
-  function takeToken() {
-    if (!location.hash) return;
-    const params = new URLSearchParams(location.hash.slice(1));
-    const t = params.get("t");
-    const error = params.get("error");
-    history.replaceState(null, "", location.pathname + location.search);
-    if (t) localStorage.setItem(KEY, t);
-    if (error) toast("تسجيل الدخول ما كمّل (" + error + "). جرّب مرة ثانية.");
+  const plan=e.target.closest("[data-plan]");
+  if(plan) return openConfirm(plan.dataset.plan);
+
+  if(e.target.closest("#langBtn")){ setLang(LANG==="ar"?"en":"ar"); return; }
+  if(e.target.closest("#logoutBtn")){ clearToken(); S.me=null; S.guilds=null; closeDrawer(); location.hash="#/"; render(); return; }
+  if(e.target.closest("#burger")){ openDrawer(); return; }
+  if(e.target.closest("#scrim")){ closeDrawer(); return; }
+  if(e.target.closest("[data-close]")){ $("modalWrap").classList.remove("on"); return; }
+});
+
+function setLang(l){
+  LANG=l; localStorage.setItem(LANG_KEY,l);
+  applyLang(); closeDrawer();
+  S.top=null; S.transfers=null;
+  render();
+}
+
+async function doClaim(btn){
+  btn.disabled=true; btn.textContent=t("claiming");
+  try{
+    const {ok}=await api("/api/claim",{method:"POST"});
+    if(!ok) throw new Error();
+    toast(t("claimed"));
+    const started=Date.now();
+    const timer=setInterval(async()=>{
+      await loadMe(true);
+      if(currentRoute==="home") { $("view").innerHTML=viewHome(); }
+      if((Date.now()-started>2500 && S.me && !S.me.claim_pending) || Date.now()-started>20000) clearInterval(timer);
+    },1400);
+  }catch(err){
+    toast(t("claim_err"),true);
+    btn.disabled=false; btn.textContent=t("claim");
   }
+}
 
-  async function me() {
-    const token = localStorage.getItem(KEY);
-    if (!token) return null;
-    const res = await fetch(API + "/api/me", { headers: { Authorization: "Bearer " + token } });
-    if (res.status === 401) { localStorage.removeItem(KEY); return null; }
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    return res.json();
-  }
-
-  function render(data) {
-    $("login").classList.add("hidden");
-    $("app").classList.remove("hidden");
-    $("logout").classList.remove("hidden");
-    $("avatar").src = data.avatar_url;
-    $("avatar").alt = data.display_name;
-    $("display-name").textContent = data.display_name;
-    $("username").textContent = "@" + data.username;
-    const el = $("diamonds");
-    el.textContent = data.backend_ok === false ? "—" : data.diamonds;
-    el.classList.remove("loading");
-
-    const st = data.stats || {};
-    $("guilds").textContent = st.guilds != null ? st.guilds : "—";
-    $("bot-tag").textContent = st.online ? (st.tag || "متصل") : "غير متصل";
-    const prot = Number(st.protection || 0);
-    $("protection").textContent = prot > 0 ? "مفعّلة" : "غير مفعّلة";
-    $("protection").className = "v " + (prot > 0 ? "ok" : "off");
-    $("protection-sub").textContent = prot > 0 ? prot + " سيرفر عليه حماية" : "تُفعّل من السيرفر بأوامر الحماية";
-    $("claim").disabled = !!data.claim_pending;
-    $("claim").textContent = data.claim_pending ? "جاري استلام المكافأة…" : "استلام المكافأة اليومية";
-  }
-
-  async function load() {
-    try {
-      const data = await me();
-      if (data) render(data);
-    } catch (e) {
-      toast("تعذّر جلب البيانات. حدّث الصفحة بعد شوي.");
-    }
-  }
-
-  $("claim").addEventListener("click", async () => {
-    const token = localStorage.getItem(KEY);
-    if (!token) return;
-    $("claim").disabled = true;
-    try {
-      const res = await fetch(API + "/api/claim", { method: "POST", headers: { Authorization: "Bearer " + token } });
-      if (!res.ok) throw new Error(String(res.status));
-      toast("تم الطلب. الرصيد يتحدّث خلال ثوانٍ.");
-      let tries = 0;
-      const started = Date.now();
-      const timer = setInterval(async () => {
-        tries++;
-        const data = await me().catch(() => null);
-        if (data) render(data);
-        const done = data && !data.claim_pending && Date.now() - started > 2000;
-        if (done || tries >= 15) clearInterval(timer);
-      }, 1500);
-    } catch (e) {
-      toast("ما قدرنا نسجّل الطلب. جرّب بعد شوي.");
-      $("claim").disabled = false;
+async function openConfirm(planId){
+  const plans=S.plans||[]; const p=plans.find(x=>x.id===planId);
+  if(!p) return;
+  const me=await loadMe(true); if(!me) return;
+  const active=me.premium&&me.premium.active;
+  const base=active?Number(me.premium.expires_at):Date.now();
+  const expiry=base+p.days*86400000;
+  const after=Number(me.diamonds)-p.price;
+  const enough=after>=0;
+  $("modal").innerHTML=`
+    <h3>${t("confirm_title")}</h3>
+    <div class="sub">${t("confirm_sub")}</div>
+    <div class="kv"><span>${t("c_plan")}</span><b>${p.days} ${t("days")}</b></div>
+    <div class="kv"><span>${t("c_price")}</span><b>${fmt(p.price)} ◆</b></div>
+    <div class="kv"><span>${t("c_after")}</span><b class="${enough?"":"bad"}">${fmt(after)} ◆</b></div>
+    <div class="kv"><span>${t("c_expiry")}</span><b>${dateStr(expiry)}</b></div>
+    ${active?`<div class="kv"><span>${t("c_note")}</span><b style="font-weight:600;max-width:60%;text-align:end">${t("c_extend")}</b></div>`:""}
+    ${enough?"":`<div class="kv"><span style="color:var(--danger)">${t("insufficient")}</span><b></b></div>`}
+    <div class="actions">
+      <button class="btn btn-ghost" data-close>${t("cancel")}</button>
+      <button class="btn btn-primary" id="buyBtn" ${enough?"":"disabled"}>${t("confirm")}</button>
+    </div>`;
+  $("modalWrap").classList.add("on");
+  const buy=$("buyBtn");
+  buy.addEventListener("click", async ()=>{
+    buy.disabled=true; buy.textContent=t("buying");
+    try{
+      const {data}=await api("/api/premium/buy",{method:"POST",body:JSON.stringify({plan:p.id})});
+      if(data.error==="insufficient"){ toast(t("insufficient"),true); buy.disabled=false; buy.textContent=t("confirm"); return; }
+      toast(t("pending"));
+      const started=Date.now();
+      const timer=setInterval(async()=>{
+        try{
+          const {data:st}=await api("/api/premium/state");
+          const fresh = st && st.last_purchase && Number(st.last_purchase.created_at) > started - 5000;
+          if(fresh && !st.pending){
+            clearInterval(timer);
+            $("modalWrap").classList.remove("on");
+            toast(t("bought"));
+            await loadMe(true);
+            render();
+            return;
+          }
+          if(Date.now()-started>25000){ clearInterval(timer); toast(t("err_generic"),true); }
+        }catch(_){}
+      },1200);
+    }catch(e){
+      toast(tf("buy_fail",{e:e.message||"error"}),true);
+      buy.disabled=false; buy.textContent=t("confirm");
     }
   });
+}
 
-  takeToken();
-  load();
+/* ---------------- boot ---------------- */
+function takeToken(){
+  if(!location.hash) return;
+  const params=new URLSearchParams(location.hash.slice(1));
+  const tk=params.get("t"), error=params.get("error");
+  if(tk||error) history.replaceState(null,"",location.pathname+location.search+"#/");
+  if(tk) localStorage.setItem(TOKEN_KEY,tk);
+  if(error) setTimeout(()=>toast(t("err_login")+" ("+error+")",true),300);
+}
+
+window.addEventListener("hashchange",()=>{ closeDrawer(); render(); });
+takeToken();
+applyLang();
+render();
 </script>
 </body>
 </html>
