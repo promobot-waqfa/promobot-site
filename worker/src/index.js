@@ -268,6 +268,18 @@ async function handleSync(request, env) {
     }
   }
 
+  if (body && body.protect) {
+    const rows = Object.entries(body.protect)
+      .filter(([id, v]) => /^\d{5,25}$/.test(id) && v && typeof v === "object")
+      .map(([id, v]) => [id, JSON.stringify(v)]);
+    statements.push(env.DB.prepare("DELETE FROM protect_state"));
+    for (let i = 0; i < rows.length; i += 50) {
+      const chunk = rows.slice(i, i + 50);
+      const placeholders = chunk.map(() => "(?,?)").join(",");
+      statements.push(env.DB.prepare(`INSERT INTO protect_state (guild_id, body) VALUES ${placeholders}`).bind(...chunk.flat()));
+    }
+  }
+
   if (body && body.stats) {
     statements.push(
       env.DB.prepare("INSERT INTO stats (id, body) VALUES ('bot', ?) ON CONFLICT(id) DO UPDATE SET body = ?")
@@ -757,6 +769,114 @@ async function handlePublic(env, headers) {
   return json({ stats, guilds, premium_count: premiumCount, plans: planList() }, 200, headers);
 }
 
+// ===== لوحة الحماية =====
+async function guildChannels(env, guildId) {
+  try {
+    const res = await fetch(`https://discord.com/api/v10/guilds/${guildId}/channels`, {
+      headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
+    });
+    if (!res.ok) return [];
+    const list = await res.json();
+    return (Array.isArray(list) ? list : [])
+      .filter((c) => [0, 5, 2, 13, 15].includes(c.type))
+      .sort((a, b) => (a.position || 0) - (b.position || 0))
+      .map((c) => ({ id: c.id, name: c.name, type: c.type }));
+  } catch (_) { return []; }
+}
+
+async function guildRoles(env, guildId) {
+  try {
+    const res = await fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, {
+      headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
+    });
+    if (!res.ok) return [];
+    const list = await res.json();
+    return (Array.isArray(list) ? list : [])
+      .filter((r) => r.name !== "@everyone" && !r.managed)
+      .sort((a, b) => b.position - a.position)
+      .map((r) => ({ id: r.id, name: r.name }));
+  } catch (_) { return []; }
+}
+
+async function handleProtectGet(request, env, headers, guildId) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  if (!/^\d{5,25}$/.test(guildId)) return json({ error: "bad_id" }, 400, headers);
+  const id = session.discord_id;
+
+  const premiumExpiry = await readPremium(env, id);
+  const premium = premiumExpiry > Date.now();
+
+  let state = null;
+  try {
+    const row = await env.DB.prepare("SELECT body FROM protect_state WHERE guild_id = ?").bind(guildId).first();
+    if (row && row.body) state = JSON.parse(row.body);
+  } catch (_) {}
+
+  const botIds = await botGuildIds(env);
+  const hasBot = botIds.has(guildId);
+  const channels = hasBot ? await guildChannels(env, guildId) : [];
+  const roles = hasBot ? await guildRoles(env, guildId) : [];
+  const pending = await env.DB.prepare("SELECT 1 AS p FROM protect_jobs WHERE guild_id = ?").bind(guildId).first();
+
+  return json({ guild_id: guildId, premium, has_bot: hasBot, state: state || {}, channels, roles, pending: !!pending }, 200, headers);
+}
+
+async function handleProtectSave(request, env, headers, guildId) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  if (!/^\d{5,25}$/.test(guildId)) return json({ error: "bad_id" }, 400, headers);
+  const id = session.discord_id;
+  const premiumExpiry = await readPremium(env, id);
+  if (!(premiumExpiry > Date.now())) return json({ error: "premium_required" }, 403, headers);
+
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const settings = body && body.settings;
+  if (!settings || typeof settings !== "object") return json({ error: "bad_settings" }, 400, headers);
+
+  // تحقق من القيم
+  if (settings.antihacks) {
+    const a = settings.antihacks;
+    if (!a.channelId || !/^\d{5,25}$/.test(String(a.channelId))) return json({ error: "bad_channel" }, 400, headers);
+    if (!["ban", "kick", "timeout"].includes(a.action)) return json({ error: "bad_action" }, 400, headers);
+    const t = Number(a.timeoutMinutes);
+    if (a.action === "timeout" && (!Number.isFinite(t) || t < 1 || t > 40320)) return json({ error: "bad_timeout" }, 400, headers);
+  }
+  for (const k of ["antiban", "roles", "rooms"]) {
+    if (settings[k]) {
+      const l = Number(settings[k].limit);
+      if (!Number.isFinite(l) || l < 1 || l > 1000) return json({ error: "bad_limit" }, 400, headers);
+    }
+  }
+
+  const existing = await env.DB.prepare("SELECT id FROM protect_jobs WHERE guild_id = ?").bind(guildId).first();
+  if (existing) return json({ queued: true, already: true }, 200, headers);
+
+  await env.DB.prepare("INSERT INTO protect_jobs (guild_id, actor_id, settings, created_at) VALUES (?, ?, ?, ?)")
+    .bind(guildId, id, JSON.stringify(settings), Date.now()).run();
+  return json({ queued: true }, 200, headers);
+}
+
+async function handleProtectPending(request, env) {
+  const key = env.BACKEND_KEY || "";
+  if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
+  const rows = await env.DB.prepare("SELECT id, guild_id, actor_id, settings FROM protect_jobs ORDER BY created_at LIMIT 10").all();
+  const jobs = (rows.results || []).map((r) => ({ id: r.id, guild_id: r.guild_id, actor_id: r.actor_id, settings: JSON.parse(r.settings || "{}") }));
+  return json({ jobs });
+}
+
+async function handleProtectDone(request, env) {
+  const key = env.BACKEND_KEY || "";
+  if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400); }
+  const id = Number(body && body.id);
+  if (!Number.isFinite(id)) return json({ error: "bad_id" }, 400);
+  await env.DB.prepare("DELETE FROM protect_jobs WHERE id = ?").bind(id).run();
+  return json({ ok: true });
+}
+
 // ---------- schema (idempotent, key-protected) ----------
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users (discord_id TEXT PRIMARY KEY, username TEXT, coins INTEGER NOT NULL DEFAULT 0, last_claim INTEGER NOT NULL DEFAULT 0)`,
@@ -772,6 +892,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS protected_guilds (guild_id TEXT PRIMARY KEY, owner_id TEXT)`,
   `CREATE TABLE IF NOT EXISTS dailies (discord_id TEXT PRIMARY KEY, last_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS public_guilds (guild_id TEXT PRIMARY KEY, name TEXT, icon TEXT, members INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS protect_state (guild_id TEXT PRIMARY KEY, body TEXT)`,
+  `CREATE TABLE IF NOT EXISTS protect_jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT NOT NULL, actor_id TEXT, settings TEXT NOT NULL, created_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS refunds (id INTEGER PRIMARY KEY AUTOINCREMENT, discord_id TEXT NOT NULL, plan TEXT, amount INTEGER NOT NULL, expires_at INTEGER, created_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS refund_log (id INTEGER PRIMARY KEY AUTOINCREMENT, discord_id TEXT NOT NULL, amount INTEGER NOT NULL, created_at INTEGER NOT NULL)`,
 ];
@@ -831,6 +953,10 @@ export default {
     if (p === "/api/transfers") return handleTransfers(request, env, headers);
     if (p === "/api/premium/plans") return json({ plans: planList() }, 200, headers);
     if (p === "/api/public") return handlePublic(env, headers);
+    if (p === "/api/protect/pending") return handleProtectPending(request, env);
+    if (p === "/api/protect/done") return handleProtectDone(request, env);
+    if (p.startsWith("/api/protect/") && p.endsWith("/save")) return request.method === "POST" ? handleProtectSave(request, env, headers, p.slice(13, -5)) : json({ error: "method" }, 405);
+    if (p.startsWith("/api/protect/")) return handleProtectGet(request, env, headers, p.slice(13));
     if (p === "/api/premium/buy") return request.method === "POST" ? handlePremiumBuy(request, env, headers) : json({ error: "method" }, 405, headers);
     if (p === "/api/premium/state") return handlePremiumState(request, env, headers);
     if (p === "/api/premium/refund-quote") return handleRefundQuote(request, env, headers);

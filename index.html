@@ -214,6 +214,18 @@
   .modal .actions{display:flex;gap:10px;margin-top:18px}
 
   /* ---------- misc ---------- */
+  .lbl{display:block;color:var(--muted);font-size:11.5px;margin:12px 0 6px}
+  .inp{width:100%;padding:12px 13px;border-radius:12px;background:#070d08;border:1px solid var(--line);
+    color:var(--text);font-family:inherit;font-size:14px;outline:none}
+  .inp:focus{border-color:rgba(0,255,94,.5)}
+  .chips{display:flex;gap:8px}
+  .chip{flex:1;padding:11px 8px;border-radius:12px;background:#070d08;border:1px solid var(--line);color:var(--muted);
+    font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;text-transform:uppercase}
+  .chip.on{background:rgba(0,255,94,.14);border-color:rgba(0,255,94,.5);color:var(--neon)}
+  .sw{width:46px;height:26px;border-radius:999px;background:#101a12;border:1px solid var(--line);position:relative;cursor:pointer;transition:.18s}
+  .sw i{position:absolute;top:2px;inset-inline-start:2px;width:20px;height:20px;border-radius:50%;background:#5d6f63;transition:.18s}
+  .sw.on{background:rgba(0,255,94,.2);border-color:rgba(0,255,94,.55)}
+  .sw.on i{background:var(--neon);inset-inline-start:22px;box-shadow:0 0 12px rgba(0,255,94,.6)}
   .gold-btn{background:linear-gradient(180deg,#ffd86b,#e8a900);color:#231a00;border:0;
     box-shadow:0 10px 28px rgba(255,200,40,.22), inset 0 1px 0 rgba(255,255,255,.45)}
   .gold-btn:hover{filter:brightness(1.05)}
@@ -281,6 +293,8 @@
   <a class="nav-item" data-nav href="#/transfers" id="navTransfers"></a>
   <a class="nav-item" data-nav href="#/top" id="navTop"></a>
   <a class="nav-item" data-nav href="#/premium" id="navPremium"></a>
+  <a class="nav-item hidden" data-nav href="#/protection" id="navProtect"></a>
+  <a class="nav-item hidden" data-nav href="#/protection" id="navLog"></a>
   <a class="nav-item hidden" data-nav href="#/manage" id="navManage"></a>
   <div class="drawer-foot">
     <button class="lang-btn" id="langBtn"></button>
@@ -340,7 +354,14 @@ const I18N = {
     prot_setup:"Protection Setup", prot_title:"إعداد الحماية", prot_locked:"الحماية من مميزات البريميوم",
     prot_locked_sub:"قناة الفخ ترصد أي مخرب وتحذف رسالته وتطبق العقوبة فوراً. الميزة لمشتركي بريميوم فقط.",
     prot_locked_cta:"شوف باقات البريميوم", prot_state:"حالة الحماية في هذا السيرفر", prot_on:"مفعّلة", prot_off:"غير مفعّلة",
-    prot_how:"تُضبط من داخل ديسكورد بالأمر /anti-hacks (تختار قناة الفخ والعقوبة).",
+    prot_how:"كل إعداد هنا يُحفظ في نفس قاعدة البوت مباشرة.",
+    ah_title:"Anti Hacks — قناة الفخ", ah_channel:"القناة الفخ", ah_action:"العقوبة", ah_role:"رتبة تُعاقب فقط (اختياري)",
+    ah_timeout:"مدة التايم اوت (دقائق)", ah_enable:"تفعيل", ah_disable:"إيقاف", ah_on:"مفعّل", ah_off:"متوقف",
+    ab_title:"الحماية من الباند", ab_limit:"الحد اليومي لكل شخص", ab_on:"مفعّل", ab_off:"متوقف",
+    bots_title:"الحماية من إضافة البوتات", roles_title:"الحماية من حذف الرتب", rooms_title:"الحماية من حذف الرومات",
+    log_title:"Log الحماية", log_channel:"قناة السجلات", log_none:"بدون قناة",
+    save:"حفظ", saved:"تم الحفظ، يتطبّق خلال ثوانٍ.", on:"تشغيل", off:"إيقاف", choose:"اختر", optional:"اختياري",
+    no_bot_guild:"البوت مو موجود في هذا السيرفر، أضفه أولاً.", pick_server:"اختر سيرفراً من صفحة السيرفرات أولاً.",
     daily_next:"المكافأة القادمة بعد", daily_ready:"المكافأة جاهزة", invite_bot:"أضف البوت لديسكورد",
     land_sub:"بوت إدارة وحماية لسيرفرك: حماية تلقائية، دايموند يومي، تحويلات، وبريميوم بمزايا إضافية.",
     land_servers:"سيرفر", land_premium:"مشترك بريميوم", land_protect:"سيرفر محمي",
@@ -393,7 +414,14 @@ const I18N = {
     prot_setup:"Protection Setup", prot_title:"Protection setup", prot_locked:"Protection is a premium feature",
     prot_locked_sub:"The trap channel catches raiders, deletes the message and applies the action instantly. Premium members only.",
     prot_locked_cta:"See premium plans", prot_state:"Protection on this server", prot_on:"Enabled", prot_off:"Disabled",
-    prot_how:"Configure it in Discord with /anti-hacks (pick the trap channel and the action).",
+    prot_how:"Every setting here is saved straight into the bot database.",
+    ah_title:"Anti Hacks — trap channel", ah_channel:"Trap channel", ah_action:"Action", ah_role:"Only punish this role (optional)",
+    ah_timeout:"Timeout minutes", ah_enable:"Enable", ah_disable:"Disable", ah_on:"Enabled", ah_off:"Off",
+    ab_title:"Anti ban", ab_limit:"Daily limit per person", ab_on:"Enabled", ab_off:"Off",
+    bots_title:"Anti bot add", roles_title:"Anti role delete", rooms_title:"Anti channel delete",
+    log_title:"Protection log", log_channel:"Log channel", log_none:"No channel",
+    save:"Save", saved:"Saved, applies in a few seconds.", on:"On", off:"Off", choose:"Choose", optional:"optional",
+    no_bot_guild:"The bot is not in this server yet.", pick_server:"Pick a server from the Servers page first.",
     daily_next:"Next reward in", daily_ready:"Reward ready", invite_bot:"Add PromoBot to Discord",
     land_sub:"A management and protection bot for your server: automatic protection, daily diamonds, transfers, and premium perks.",
     land_servers:"servers", land_premium:"premium members", land_protect:"protected servers",
@@ -468,6 +496,10 @@ function applyLang(){
     el.href=href;
     el.innerHTML=ICONS[icon]+'<span>'+label+'</span><span class="ar">'+sub+'</span>';
   });
+  $("navProtect").href="#/protection"+(S.protGuild?("/"+S.protGuild):"");
+  $("navProtect").innerHTML=ICONS.premium.replace("m3 8 4 3 5-6 5 6 4-3-2 11H5L3 8Z","M12 2 4 6v6c0 5 3.5 8 8 10 4.5-2 8-5 8-10V6l-8-4Z")+'<span>'+t("prot_title")+'</span>';
+  $("navLog").href="#/protection"+(S.protGuild?("/"+S.protGuild):"");
+  $("navLog").innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16M4 12h10M4 19h7"/></svg>'+'<span>'+t("log_title")+'</span>';
   $("navManage").href="#/manage";
   $("navManage").innerHTML=ICONS.premium+'<span>'+t("nav_manage")+'</span><span class="ar">'+t("sub_premium")+'</span>';
   paintManage();
@@ -476,8 +508,10 @@ function applyLang(){
 
 function paintManage(){
   const active=!!(S.me && S.me.premium && S.me.premium.active);
-  const el=$("navManage");
-  if(el) el.classList.toggle("hidden", !active);
+  const hasGuild=!!S.protGuild;
+  const m=$("navManage"); if(m) m.classList.toggle("hidden", !active);
+  const pr=$("navProtect"); if(pr) pr.classList.toggle("hidden", !(active && hasGuild));
+  const lg=$("navLog"); if(lg) lg.classList.toggle("hidden", !(active && hasGuild));
 }
 
 function paintAuth(){
@@ -659,10 +693,14 @@ function viewServer(d){
   </section>`;
 }
 
+function toggleHtml(id, on){
+  return `<div class="sw ${on?"on":""}" id="${id}" data-on="${on?1:0}"><i></i></div>`;
+}
+
 function viewProtection(){
   const me=S.me||{}; const active=!!(me.premium&&me.premium.active);
-  const gid=S.protGuild||""; const prot=S.protState;
-  const head=`<div class="head"><div><h2>${t("prot_title")}</h2></div></div>`;
+  const gid=S.protGuild||"";
+  const head=`<div class="head"><div><h2>${t("prot_title")}</h2><p>${t("prot_how")}</p></div></div>`;
   if(!active){
     return head+`
     <section class="card pad gold-card fade" style="text-align:center">
@@ -672,45 +710,98 @@ function viewProtection(){
       <a class="btn gold-btn" href="#/premium">${t("prot_locked_cta")}</a>
     </section>`;
   }
-  const state = (prot===null||prot===undefined) ? "—" : (prot ? t("prot_on") : t("prot_off"));
-  return head+`
-  <section class="card pad gold-card fade">
-    <div class="kv"><span>${t("prot_state")}</span><b class="${prot?"gold-tag":""}">${state}</b></div>
-    <p style="color:var(--muted);font-size:12.5px;line-height:1.9;margin:14px 0 0">${t("prot_how")}</p>
-    <div style="margin-top:14px"><a class="btn btn-ghost" target="_blank" rel="noopener" href="https://discord.com/channels/${gid}">${t("open_discord")}</a></div>
-  </section>`;
-}
+  if(!gid) return head+`<div class="card empty">${t("pick_server")}</div>`;
+  const P=S.prot;
+  if(!P) return '<div class="list">'+'<div class="skel" style="height:260px"></div>'+'</div>';
+  if(!P.has_bot) return head+`<div class="card empty">${t("no_bot_guild")}</div>`;
 
-function viewPremium(){
-  const me=S.me, prem=(me&&me.premium)||{}, plans=S.plans||[];
-  const head=`<div class="head"><div><h2>${t("premium_title")}</h2><p>${t("premium_sub")}</p></div></div>`;
-  const status=`
-  <section class="card pad fade" style="margin-bottom:12px">
-    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-      <div>
-        <div class="k" style="color:var(--muted);font-size:11.5px">${t("current")}</div>
-        <div style="font-weight:800;font-size:16px;margin-top:4px" class="${prem.active?"ok":""}">
-          ${prem.active?t("premium_active"):t("not_subscribed")}
-        </div>
-        ${prem.active?`<div style="color:var(--muted);font-size:11.5px;margin-top:4px">${t("until")} ${dateStr(prem.expires_at)}</div>`:""}
-      </div>
-      <div style="margin-inline-start:auto;text-align:end">
-        <div class="k" style="color:var(--muted);font-size:11.5px">${t("your_balance")}</div>
-        <div style="font-weight:800;font-size:20px;margin-top:4px"><span class="diamond"></span>${fmt(me?me.diamonds:0)}</div>
-      </div>
+  const st=P.state||{};
+  const ch=(P.channels||[]).map(c=>`<option value="${c.id}"># ${c.name}</option>`).join("");
+  const rl=(P.roles||[]).map(r=>`<option value="${r.id}">@ ${r.name}</option>`).join("");
+  const ah=st.antihacks||null;
+  const ab=st.antiban||null;
+  const bots=st.antibots==="on";
+  const rOn=st.roles_status==="on", rLimit=st.roles_limit||3;
+  const mOn=st.rooms_status==="on", mLimit=st.rooms_limit||3;
+
+  const sel=(id, opts, cur, emptyLabel)=>`<select class="inp" id="${id}"><option value="">${emptyLabel||t("choose")}</option>${opts.replace('value="'+cur+'"','value="'+cur+'" selected')}</select>`;
+  const selFixed=(id,opts,cur,emptyLabel)=>{
+    const body=(opts||"").split("</option>").filter(Boolean).map(o=>{
+      if(cur && o.includes('value="'+cur+'"')) return o+" selected</option>";
+      return o+"</option>";
+    }).join("");
+    return `<select class="inp" id="${id}"><option value="">${emptyLabel||t("choose")}</option>${body}</select>`;
+  };
+
+  return head+`
+  <section class="card pad fade" style="margin-bottom:10px">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+      <b style="font-size:15px">${t("ah_title")}</b>
+      <span class="tag ${ah?"bot":"muted"}" style="margin-inline-start:auto">${ah?t("ah_on"):t("ah_off")}</span>
     </div>
+    <label class="lbl">${t("ah_channel")}</label>
+    ${selFixed("ah_channel",ch,ah?ah.channelId:"")}
+    <label class="lbl">${t("ah_action")}</label>
+    <div class="chips" id="ah_action">
+      ${["ban","kick","timeout"].map(a=>`<button class="chip ${ah&&ah.action===a?"on":""}" data-val="${a}">${a}</button>`).join("")}
+    </div>
+    <label class="lbl">${t("ah_role")} <span style="opacity:.6">(${t("optional")})</span></label>
+    ${selFixed("ah_role",rl,ah&&ah.roleId?ah.roleId:"")}
+    <label class="lbl">${t("ah_timeout")}</label>
+    <input class="inp" id="ah_timeout" type="number" min="1" max="40320" value="${ah&&ah.timeoutMinutes?ah.timeoutMinutes:1440}" />
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn btn-primary sm" data-save="antihacks" style="flex:1">${t("ah_enable")}</button>
+      <button class="btn btn-ghost sm" data-save="antihacks_off" style="flex:1">${t("ah_disable")}</button>
+    </div>
+  </section>
+
+  <section class="card pad fade" style="margin-bottom:10px">
+    <div style="display:flex;align-items:center;gap:10px">
+      <b style="font-size:15px">${t("ab_title")}</b>
+      <span style="margin-inline-start:auto">${toggleHtml("ab_sw", ab && ab.status==="on")}</span>
+    </div>
+    <label class="lbl">${t("ab_limit")}</label>
+    <input class="inp" id="ab_limit" type="number" min="1" max="1000" value="${ab&&ab.limit?ab.limit:3}" />
+    <button class="btn btn-ghost sm" data-save="antiban" style="margin-top:12px;width:100%">${t("save")}</button>
+  </section>
+
+  <section class="card pad fade" style="margin-bottom:10px">
+    <div style="display:flex;align-items:center;gap:10px">
+      <b style="font-size:15px">${t("bots_title")}</b>
+      <span style="margin-inline-start:auto">${toggleHtml("bots_sw", bots)}</span>
+    </div>
+    <button class="btn btn-ghost sm" data-save="antibots" style="margin-top:12px;width:100%">${t("save")}</button>
+  </section>
+
+  <section class="card pad fade" style="margin-bottom:10px">
+    <div style="display:flex;align-items:center;gap:10px">
+      <b style="font-size:15px">${t("roles_title")}</b>
+      <span style="margin-inline-start:auto">${toggleHtml("roles_sw", rOn)}</span>
+    </div>
+    <label class="lbl">${t("ab_limit")}</label>
+    <input class="inp" id="roles_limit" type="number" min="1" max="1000" value="${rLimit}" />
+    <button class="btn btn-ghost sm" data-save="roles" style="margin-top:12px;width:100%">${t("save")}</button>
+  </section>
+
+  <section class="card pad fade" style="margin-bottom:10px">
+    <div style="display:flex;align-items:center;gap:10px">
+      <b style="font-size:15px">${t("rooms_title")}</b>
+      <span style="margin-inline-start:auto">${toggleHtml("rooms_sw", mOn)}</span>
+    </div>
+    <label class="lbl">${t("ab_limit")}</label>
+    <input class="inp" id="rooms_limit" type="number" min="1" max="1000" value="${mLimit}" />
+    <button class="btn btn-ghost sm" data-save="rooms" style="margin-top:12px;width:100%">${t("save")}</button>
+  </section>
+
+  <section class="card pad fade" style="margin-bottom:10px">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+      <b style="font-size:15px">${t("log_title")}</b>
+      <span class="tag ${st.log_channel?"bot":"muted"}" style="margin-inline-start:auto">${st.log_channel?("Log "+t("ah_on")):t("log_none")}</span>
+    </div>
+    <label class="lbl">${t("log_channel")}</label>
+    ${selFixed("log_channel",ch,st.log_channel||"")}
+    <button class="btn btn-ghost sm" data-save="log" style="margin-top:12px;width:100%">${t("save")}</button>
   </section>`;
-  const cards=plans.map(p=>{
-    const best=p.id==="3m";
-    return `<div class="card plan ${best?"best":""}" data-plan="${p.id}">
-      ${best?`<span class="best-tag">${t("best")}</span>`:""}
-      <div class="days">${p.days} ${t("days")}</div>
-      <div class="price"><span class="diamond"></span>${fmt(p.price)}</div>
-      <div class="per">${fmt(p.per_day)} ${t("per_day")}</div>
-      ${p.saving>0?`<div class="save">${tf("save",{n:p.saving})}</div>`:""}
-    </div>`;
-  }).join("");
-  return head+status+`<div class="plans">${cards}</div>`;
 }
 
 function viewManage(){
@@ -820,6 +911,7 @@ async function render(){
   if(hash.startsWith("/server/")){
     currentRoute="server"; markNav("server");
     const id=hash.split("/")[2];
+    S.protGuild=id; paintManage();
     view.innerHTML='<div class="list">'+'<div class="skel" style="height:180px"></div>'+'</div>';
     try{
       const {ok,data}=await api("/api/guilds/"+id);
@@ -833,8 +925,8 @@ async function render(){
     const gid=hash.split("/")[2]||"";
     S.protGuild=gid;
     $("view").innerHTML=viewProtection();
-    if(gid && S.protState===undefined){
-      try{ const {data}=await api("/api/guilds/"+gid); S.protState=!!data.protected; }catch(e){ S.protState=null; }
+    if(gid && (!S.prot || S.prot.guild_id!==gid)){
+      try{ const {data}=await api("/api/protect/"+gid); S.prot=data; }catch(e){ S.prot=null; }
       if(currentRoute==="protection") $("view").innerHTML=viewProtection();
     }
     return;
@@ -887,6 +979,15 @@ document.addEventListener("click", async (e)=>{
 
   const cs=e.target.closest("#cancelSubBtn");
   if(cs) return openRefundConfirm();
+
+  const sw=e.target.closest(".sw");
+  if(sw){ const on=sw.dataset.on==="1"; sw.dataset.on=on?"0":"1"; sw.classList.toggle("on",!on); return; }
+
+  const chip=e.target.closest(".chip");
+  if(chip){ const box=chip.parentElement; box.querySelectorAll(".chip").forEach(c=>c.classList.remove("on")); chip.classList.add("on"); return; }
+
+  const sv=e.target.closest("[data-save]");
+  if(sv) return saveProtect(sv.dataset.save, sv);
 
   const ps=e.target.closest("#protSetupBtn");
   if(ps){ location.hash="#/protection/"+ps.dataset.guild; return; }
@@ -1021,6 +1122,53 @@ async function openRefundConfirm(){
       },1200);
     }catch(e){ toast(t("err_generic"),true); btn.disabled=false; btn.textContent=t("confirm"); }
   });
+}
+
+async function saveProtect(kind, btn){
+  const gid=S.protGuild; if(!gid) return;
+  const on=(id)=>document.getElementById(id)?.dataset.on==="1";
+  const val=(id)=>document.getElementById(id)?.value||"";
+  const settings={};
+  if(kind==="antihacks"){
+    const action=document.querySelector("#ah_action .chip.on")?.dataset.val;
+    if(!val("ah_channel")) return toast(t("choose"),true);
+    if(!action) return toast(t("ah_action"),true);
+    settings.antihacks={ channelId: val("ah_channel"), action, roleId: val("ah_role")||null, timeoutMinutes: Number(val("ah_timeout"))||1440 };
+  } else if(kind==="antihacks_off"){
+    settings.antihacks=null;
+  } else if(kind==="antiban"){
+    settings.antiban={ status: on("ab_sw")?"on":"off", limit: Number(val("ab_limit"))||1 };
+  } else if(kind==="antibots"){
+    settings.antibots = on("bots_sw")?"on":"off";
+  } else if(kind==="roles"){
+    settings.roles={ status: on("roles_sw")?"on":"off", limit: Number(val("roles_limit"))||1 };
+  } else if(kind==="rooms"){
+    settings.rooms={ status: on("rooms_sw")?"on":"off", limit: Number(val("rooms_limit"))||1 };
+  } else if(kind==="log"){
+    settings.log_channel = val("log_channel")||null;
+  }
+  const old=btn.textContent; btn.disabled=true; btn.textContent="…";
+  try{
+    const {data}=await api("/api/protect/"+gid+"/save",{method:"POST",body:JSON.stringify({settings})});
+    if(data.error){ toast(t("err_generic")+" ("+data.error+")",true); }
+    else{
+      toast(t("saved"));
+      const started=Date.now();
+      const timer=setInterval(async()=>{
+        try{
+          const {data:p}=await api("/api/protect/"+gid);
+          if(p && !p.pending){
+            S.prot=p;
+            clearInterval(timer);
+            if(currentRoute==="protection"){ $("view").innerHTML=viewProtection(); }
+            return;
+          }
+          if(Date.now()-started>20000) clearInterval(timer);
+        }catch(_){}
+      },1200);
+    }
+  }catch(err){ toast(t("err_generic"),true); }
+  btn.disabled=false; btn.textContent=old;
 }
 
 /* ---------------- daily countdown ---------------- */
