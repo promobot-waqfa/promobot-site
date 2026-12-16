@@ -390,12 +390,21 @@ async function handleGuilds(request, env, headers) {
   const token = await userAccessToken(session, env);
   if (!token) return json({ needs_login: true, guilds: [] }, 200, headers);
 
-  const res = await fetch("https://discord.com/api/v10/users/@me/guilds?with_counts=true", {
-    headers: { authorization: `Bearer ${token}` },
-  });
-  if (res.status === 401) return json({ needs_login: true, guilds: [] }, 200, headers);
-  if (!res.ok) return json({ error: "guilds_failed", guilds: [] }, 502, headers);
-  const list = await res.json();
+  // ديسكورد يرجّع ١٠٠ سيرفر كحد أقصى في الصفحة، فنكرر الطلب بـ after حتى ناخذها كلها
+  let list = [];
+  let after = "0";
+  for (let page = 0; page < 5; page++) {
+    const res = await fetch(`https://discord.com/api/v10/users/@me/guilds?with_counts=true&limit=200&after=${after}`, {
+      headers: { authorization: `Bearer ${token}` },
+    });
+    if (res.status === 401) return json({ needs_login: true, guilds: [] }, 200, headers);
+    if (!res.ok) return json({ error: "guilds_failed", guilds: [] }, 502, headers);
+    const batch = await res.json();
+    if (!Array.isArray(batch) || !batch.length) break;
+    list = list.concat(batch);
+    if (batch.length < 200) break;
+    after = batch[batch.length - 1].id;
+  }
 
   const botIds = await botGuildIds(env);
   const protectedRows = await env.DB.prepare("SELECT guild_id FROM protected_guilds").all();
