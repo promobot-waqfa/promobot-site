@@ -55,11 +55,11 @@
 <body>
   <main class="card">
     <div class="brand"><span class="dot"></span><h1>PromoBot</h1></div>
-    <p class="lead">نسخة تجريبية. سجّل الدخول بحساب ديسكورد وشوف رصيدك من العملات.</p>
+    <p class="lead">سجّل الدخول بحساب ديسكورد وشوف رصيد الدايموند حقك.</p>
 
     <div id="login">
       <button id="login-btn" type="button">تسجيل الدخول بديسكورد</button>
-      <p class="hint">بعد ما تسجّل، الرصيد يطلع من نفس القاعدة اللي يكتب فيها أمر السلاش داخل السيرفر.</p>
+      <p class="hint">الرصيد نفسه اللي يطلع لك بأمر /diamonds و /daily داخل السيرفر.</p>
     </div>
 
     <div id="profile" class="profile">
@@ -68,7 +68,7 @@
       <p id="username" class="handle"></p>
       <div class="balance">
         <div id="coins" class="num">0</div>
-        <div class="lbl">عملة</div>
+        <div class="lbl">دايموند</div>
       </div>
       <div class="out"><button id="logout" type="button">تسجيل خروج</button></div>
     </div>
@@ -108,7 +108,7 @@
       $("avatar").alt = me.display_name;
       $("display-name").textContent = me.display_name;
       $("username").textContent = "@" + me.username;
-      $("coins").textContent = me.coins;
+      $("coins").textContent = me.backend_ok === false ? "—" : me.diamonds;
       $("login").style.display = "none";
       $("profile").classList.add("on");
     } catch (e) {
