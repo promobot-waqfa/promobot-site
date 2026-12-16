@@ -227,6 +227,7 @@ async function handleSync(request, env) {
     return json({ error: "bad_json" }, 400);
   }
   const statements = [];
+  const storeStatements = [];
 
   if (body && body.credits) {
     const rows = Object.entries(body.credits)
@@ -259,13 +260,13 @@ async function handleSync(request, env) {
       keep.add(id);
       const cur = await env.DB.prepare("SELECT status FROM store_products WHERE id = ?").bind(id).first();
       if (cur && cur.status === "reserved") continue;
-      statements.push(env.DB.prepare("INSERT INTO store_products (id, seller_id, name, desc, price, contact, content, tax_included, status, buyer_id, sold_at, created_at, tax, total, net, quantity, sold_count) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET seller_id=excluded.seller_id, name=excluded.name, desc=excluded.desc, price=excluded.price, content=excluded.content, tax_included=excluded.tax_included, status=excluded.status, buyer_id=excluded.buyer_id, sold_at=excluded.sold_at, tax=excluded.tax, total=excluded.total, net=excluded.net, quantity=excluded.quantity, sold_count=excluded.sold_count")
+      storeStatements.push(env.DB.prepare("INSERT INTO store_products (id, seller_id, name, desc, price, contact, content, tax_included, status, buyer_id, sold_at, created_at, tax, total, net, quantity, sold_count) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET seller_id=excluded.seller_id, name=excluded.name, desc=excluded.desc, price=excluded.price, content=excluded.content, tax_included=excluded.tax_included, status=excluded.status, buyer_id=excluded.buyer_id, sold_at=excluded.sold_at, tax=excluded.tax, total=excluded.total, net=excluded.net, quantity=excluded.quantity, sold_count=excluded.sold_count")
         .bind(id, String(v.sellerId || ""), String(v.name || ""), String(v.desc || ""), Math.trunc(Number(v.price) || 0), String(v.contact || ""), String(v.content || ""), v.taxIncluded ? 1 : 0, String(v.status || "available"), v.lastBuyerId || null, v.lastSoldAt || null, v.createdAt || Date.now(), v.tax || null, v.total || null, v.net || null, Math.trunc(Number(v.quantity) || 0), Math.trunc(Number(v.soldCount) || 0)));
     }
     const existing = await env.DB.prepare("SELECT id, status FROM store_products").all();
     for (const row of existing.results || []) {
       if (!keep.has(row.id) && String(row.status) !== "reserved") {
-        statements.push(env.DB.prepare("DELETE FROM store_products WHERE id = ? AND status != 'reserved'").bind(row.id));
+        storeStatements.push(env.DB.prepare("DELETE FROM store_products WHERE id = ? AND status != 'reserved'").bind(row.id));
       }
     }
   }
@@ -273,13 +274,13 @@ async function handleSync(request, env) {
   if (body && body.sellers) {
     for (const [id, v] of Object.entries(body.sellers)) {
       if (!/^\d{5,25}$/.test(id) || !v || typeof v !== "object") continue;
-      statements.push(env.DB.prepare("INSERT INTO store_sellers (discord_id, status, proofs, at, decided_at) VALUES (?,?,?,?,?) ON CONFLICT(discord_id) DO UPDATE SET status=excluded.status, proofs=excluded.proofs, at=excluded.at, decided_at=excluded.decided_at")
+      storeStatements.push(env.DB.prepare("INSERT INTO store_sellers (discord_id, status, proofs, at, decided_at) VALUES (?,?,?,?,?) ON CONFLICT(discord_id) DO UPDATE SET status=excluded.status, proofs=excluded.proofs, at=excluded.at, decided_at=excluded.decided_at")
         .bind(id, String(v.status || "none"), Math.trunc(Number(v.proofs) || 0), v.at || null, v.decidedAt || null));
     }
   }
 
   if (body && body.tax) {
-    statements.push(env.DB.prepare("INSERT INTO store_settings (id, value) VALUES ('tax', ?) ON CONFLICT(id) DO UPDATE SET value=excluded.value").bind(JSON.stringify(body.tax)));
+    storeStatements.push(env.DB.prepare("INSERT INTO store_settings (id, value) VALUES ('tax', ?) ON CONFLICT(id) DO UPDATE SET value=excluded.value").bind(JSON.stringify(body.tax)));
   }
 
   if (body && body.mail) {
@@ -354,6 +355,9 @@ async function handleSync(request, env) {
   }
 
   if (statements.length) await env.DB.batch(statements);
+  if (storeStatements.length) {
+    try { await env.DB.batch(storeStatements); } catch (e) { console.error && 0; }
+  }
   return json({ ok: true });
 }
 
