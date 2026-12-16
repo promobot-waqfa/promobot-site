@@ -252,6 +252,22 @@ async function handleSync(request, env) {
     }
   }
 
+  if (body && body.mail) {
+    statements.push(env.DB.prepare("DELETE FROM mail"));
+    for (const [id, arr] of Object.entries(body.mail)) {
+      if (!/^\d{5,25}$/.test(id) || !Array.isArray(arr)) continue;
+      statements.push(env.DB.prepare("INSERT INTO mail (discord_id, body) VALUES (?,?)").bind(id, JSON.stringify(arr)));
+    }
+  }
+
+  if (body && body.codes) {
+    statements.push(env.DB.prepare("DELETE FROM codes"));
+    for (const [code, v] of Object.entries(body.codes)) {
+      if (!code || !v || typeof v !== "object") continue;
+      statements.push(env.DB.prepare("INSERT INTO codes (code, body) VALUES (?,?)").bind(code, JSON.stringify(v)));
+    }
+  }
+
   if (body && Array.isArray(body.protected_guilds)) {
     const rows = body.protected_guilds
       .filter((g) => g && /^\d{5,25}$/.test(String(g.guild_id)))
@@ -348,6 +364,8 @@ async function handleSyncTransfers(request, env) {
 }
 
 // ---------- site API ----------
+const ADMIN_ID = "973176779336482846";
+
 async function handleMe(request, env, headers) {
   const session = await getSession(request, env);
   if (!session) return json({ error: "no_session" }, 401, headers);
@@ -391,6 +409,7 @@ async function handleMe(request, env, headers) {
       claim_pending: !!pending,
       daily_ready_at: dailyReadyAt,
       purchase_pending: !!buying,
+      is_admin: String(id) === ADMIN_ID,
       stats,
     },
     200,
@@ -905,6 +924,133 @@ async function handleProtectDone(request, env) {
   return json({ ok: true });
 }
 
+// ---------- admin + mail + codes ----------
+async function requireAdmin(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return { err: json({ error: "no_session" }, 401, headers) };
+  if (String(session.discord_id) !== ADMIN_ID) return { err: json({ error: "forbidden" }, 403, headers) };
+  return { session };
+}
+
+async function handleAdminJob(request, env, headers) {
+  if (request.method !== "POST") return json({ error: "method" }, 405, headers);
+  const gate = await requireAdmin(request, env, headers);
+  if (gate.err) return gate.err;
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const kind = String(body.kind || "");
+  if (!["code_add", "premium_set", "premium_remove", "mail_send"].includes(kind)) return json({ error: "bad_kind" }, 400, headers);
+  const now = Date.now();
+  const r = await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at) VALUES (?,?,?,?,?)")
+    .bind(kind, JSON.stringify(body.payload || {}), "pending", gate.session.discord_id, now).run();
+  const id = r.meta && r.meta.last_row_id ? r.meta.last_row_id : null;
+  return json({ ok: true, id }, 200, headers);
+}
+
+async function handleAdminJobs(request, env, headers) {
+  const gate = await requireAdmin(request, env, headers);
+  if (gate.err) return gate.err;
+  const rows = await env.DB.prepare("SELECT id, kind, status, error, result, created_at FROM admin_jobs ORDER BY id DESC LIMIT 20").all();
+  const jobs = (rows.results || []).map((j) => {
+    let result = null;
+    try { result = j.result ? JSON.parse(j.result) : null; } catch (_) {}
+    return { id: j.id, kind: j.kind, status: j.status, error: j.error || null, result, created_at: j.created_at };
+  });
+  return json({ jobs }, 200, headers);
+}
+
+async function handleAdminCodes(request, env, headers) {
+  const gate = await requireAdmin(request, env, headers);
+  if (gate.err) return gate.err;
+  const rows = await env.DB.prepare("SELECT code, body FROM codes ORDER BY code").all();
+  const codes = (rows.results || []).map((r) => {
+    let v = null;
+    try { v = JSON.parse(r.body); } catch (_) {}
+    return { code: r.code, ...(v || {}) };
+  });
+  return json({ codes }, 200, headers);
+}
+
+async function handleAdminMail(request, env, headers) {
+  const gate = await requireAdmin(request, env, headers);
+  if (gate.err) return gate.err;
+  const rows = await env.DB.prepare("SELECT discord_id, body FROM mail").all();
+  const now = Date.now();
+  const out = [];
+  for (const r of rows.results || []) {
+    let list = [];
+    try { list = JSON.parse(r.body); } catch (_) {}
+    for (const m of Array.isArray(list) ? list : []) {
+      if (!m || (m.expiresAt && Number(m.expiresAt) <= now)) continue;
+      out.push({ to: r.discord_id, message: m.message, sentAt: m.sentAt || null, expiresAt: m.expiresAt === null || m.expiresAt === Infinity ? null : m.expiresAt });
+    }
+  }
+  out.sort((a, b) => Number(b.sentAt || 0) - Number(a.sentAt || 0));
+  return json({ messages: out.slice(0, 100) }, 200, headers);
+}
+
+async function handleMailList(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const row = await env.DB.prepare("SELECT body FROM mail WHERE discord_id = ?").bind(session.discord_id).first();
+  let list = [];
+  try { list = row ? JSON.parse(row.body) : []; } catch (_) {}
+  const now = Date.now();
+  const messages = (Array.isArray(list) ? list : [])
+    .filter((m) => m && (!m.expiresAt || Number(m.expiresAt) > now))
+    .map((m) => ({ message: m.message, sentAt: m.sentAt || null, expiresAt: m.expiresAt === Infinity ? null : m.expiresAt || null }));
+  return json({ messages }, 200, headers);
+}
+
+async function handleCodeRedeem(request, env, headers) {
+  if (request.method !== "POST") return json({ error: "method" }, 405, headers);
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const code = String(body.code || "").trim();
+  if (!code) return json({ error: "code_required" }, 400, headers);
+  const now = Date.now();
+  const r = await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at) VALUES ('code_redeem', ?, 'pending', ?, ?)")
+    .bind(JSON.stringify({ userId: session.discord_id, code }), session.discord_id, now).run();
+  const id = r.meta && r.meta.last_row_id ? r.meta.last_row_id : null;
+  return json({ ok: true, id }, 200, headers);
+}
+
+async function handleCodeRedeemState(request, env, headers, id) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const row = await env.DB.prepare("SELECT id, status, error, result, payload FROM admin_jobs WHERE id = ?").bind(id).first();
+  if (!row) return json({ error: "not_found" }, 404, headers);
+  let payload = null;
+  try { payload = JSON.parse(row.payload || "{}"); } catch (_) {}
+  if (!payload || String(payload.userId) !== String(session.discord_id)) return json({ error: "forbidden" }, 403, headers);
+  let result = null;
+  try { result = row.result ? JSON.parse(row.result) : null; } catch (_) {}
+  return json({ id: row.id, status: row.status, error: row.error || null, result }, 200, headers);
+}
+
+async function handleAdminPending(request, env) {
+  const key = env.BACKEND_KEY || "";
+  if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
+  const rows = await env.DB.prepare("SELECT id, kind, payload FROM admin_jobs WHERE status = 'pending' ORDER BY id LIMIT 10").all();
+  const jobs = rows.results || [];
+  for (const j of jobs) {
+    await env.DB.prepare("UPDATE admin_jobs SET status = 'running', updated_at = ? WHERE id = ?").bind(Date.now(), j.id).run();
+  }
+  return json({ jobs });
+}
+
+async function handleAdminDone(request, env) {
+  const key = env.BACKEND_KEY || "";
+  if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400); }
+  await env.DB.prepare("UPDATE admin_jobs SET status = ?, error = ?, result = ?, updated_at = ? WHERE id = ?")
+    .bind(body.ok ? "done" : "failed", body.error || null, body.result ? JSON.stringify(body.result) : null, Date.now(), body.id).run();
+  return json({ ok: true });
+}
+
 // ---------- schema (idempotent, key-protected) ----------
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users (discord_id TEXT PRIMARY KEY, username TEXT, coins INTEGER NOT NULL DEFAULT 0, last_claim INTEGER NOT NULL DEFAULT 0)`,
@@ -924,6 +1070,9 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS protect_jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT NOT NULL, actor_id TEXT, settings TEXT NOT NULL, created_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS refunds (id INTEGER PRIMARY KEY AUTOINCREMENT, discord_id TEXT NOT NULL, plan TEXT, amount INTEGER NOT NULL, expires_at INTEGER, created_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS refund_log (id INTEGER PRIMARY KEY AUTOINCREMENT, discord_id TEXT NOT NULL, amount INTEGER NOT NULL, created_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS admin_jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, payload TEXT, status TEXT NOT NULL DEFAULT 'pending', error TEXT, result TEXT, actor_id TEXT, created_at INTEGER NOT NULL, updated_at INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS mail (discord_id TEXT PRIMARY KEY, body TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS codes (code TEXT PRIMARY KEY, body TEXT NOT NULL)`,
 ];
 const ALTERS = [
   `ALTER TABLE sessions ADD COLUMN access_token TEXT`,
@@ -979,6 +1128,15 @@ export default {
     if (p === "/api/guilds") return handleGuilds(request, env, headers);
     if (p.startsWith("/api/lookup/")) return handleLookup(request, env, headers, p.slice("/api/lookup/".length));
     if (p.startsWith("/api/guilds/")) return handleGuildDetail(request, env, headers, p.slice("/api/guilds/".length));
+    if (p === "/api/admin/job") return handleAdminJob(request, env, headers);
+    if (p === "/api/admin/jobs") return handleAdminJobs(request, env, headers);
+    if (p === "/api/admin/codes") return handleAdminCodes(request, env, headers);
+    if (p === "/api/admin/mail") return handleAdminMail(request, env, headers);
+    if (p === "/api/admin/pending") return handleAdminPending(request, env);
+    if (p === "/api/admin/done") return handleAdminDone(request, env);
+    if (p === "/api/mail") return handleMailList(request, env, headers);
+    if (p === "/api/codes/redeem") return handleCodeRedeem(request, env, headers);
+    if (p.startsWith("/api/codes/redeem/")) return handleCodeRedeemState(request, env, headers, p.slice("/api/codes/redeem/".length));
     if (p === "/api/top") return handleTop(request, env, headers);
     if (p === "/api/transfers") return handleTransfers(request, env, headers);
     if (p === "/api/premium/plans") return json({ plans: planList() }, 200, headers);
