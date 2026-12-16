@@ -257,6 +257,7 @@
   .sg .ph{display:grid;place-items:center;color:var(--neon);font-weight:800;font-size:13px}
   .foot{text-align:center;color:#4e5f53;font-size:11.5px;margin-top:30px;line-height:1.9}
   .foot a{color:#6f8a79;text-decoration:none}
+  a,a:hover,a:focus,a:visited{text-decoration:none}
   .hidden{display:none!important}
   @media (max-width:430px){
     .grid{grid-template-columns:1fr 1fr}
@@ -297,6 +298,7 @@
   <a class="nav-item hidden" data-nav href="#/protection" id="navLog"></a>
   <a class="nav-item hidden" data-nav href="#/manage" id="navManage"></a>
   <div class="drawer-foot">
+    <a class="lang-btn" id="supportBtn" href="https://discord.gg/f79FVyQSFj" target="_blank" rel="noopener"></a>
     <button class="lang-btn" id="langBtn"></button>
     <button class="lang-btn hidden" id="logoutBtn" style="color:#ff9b9b;border-color:rgba(255,93,93,.25)"></button>
   </div>
@@ -332,6 +334,11 @@ const I18N = {
     server_created:"أُنشئ في", server_owner:"المالك", server_status:"حالة البوت", server_you:"صلاحيتك",
     open_discord:"فتح في ديسكورد", discord_settings:"إعدادات السيرفر في ديسكورد",
     no_perm:"ما عندك صلاحية إدارة هذا السيرفر، فتقدر تشوف الحالة بس.",
+    gift_title:"إهداء بريميوم لحساب", gift_hint:"اكتب آيدي حساب ديسكورد", gift_search:"بحث",
+    gift_q:"هل هذا هو الحساب الصحيح؟", gift_confirm:"تأكيد", gift_cancel:"إلغاء",
+    gift_notfound:"ما لقيت حساب بهذا الآيدي", gift_badid:"الآيدي غير صحيح، لازم أرقام فقط",
+    gift_pick:"اختر الخطة للإهداء", gift_warn:"الخصم من رصيدك أنت، والبريميوم يروح للحساب المحدد.",
+    gift_final:"تأكيد الإهداء", support:"الدعم", gift_for:"إهداء إلى",
     premium_title:"بريميوم PromoBot", premium_sub:"نفس باقات أمر /buy-premium، بنفس السعر بالدايموند.",
     days:"يوم", per_day:"دايموند باليوم", best:"الأكثر توفيراً", save:"توفير {n}%",
     your_balance:"رصيدك", current:"اشتراكك الحالي", until:"ينتهي في", not_subscribed:"ما عندك اشتراك نشط",
@@ -392,6 +399,11 @@ const I18N = {
     server_created:"Created", server_owner:"Owner", server_status:"Bot status", server_you:"Your access",
     open_discord:"Open in Discord", discord_settings:"Server settings in Discord",
     no_perm:"You do not have manage rights on this server, so this is read-only.",
+    gift_title:"Gift premium to an account", gift_hint:"Enter a Discord account ID", gift_search:"Search",
+    gift_q:"Is this the right account?", gift_confirm:"Confirm", gift_cancel:"Cancel",
+    gift_notfound:"No account found with that ID", gift_badid:"Invalid ID, numbers only",
+    gift_pick:"Pick the plan to gift", gift_warn:"The charge comes from your balance; premium goes to the selected account.",
+    gift_final:"Confirm gift", support:"Support", gift_for:"Gift to",
     premium_title:"PromoBot Premium", premium_sub:"Same plans as /buy-premium, same diamond price.",
     days:"days", per_day:"diamonds per day", best:"Best value", save:"Save {n}%",
     your_balance:"Your balance", current:"Current plan", until:"Ends", not_subscribed:"No active subscription",
@@ -485,6 +497,7 @@ function applyLang(){
   $("loginTop").textContent=t("login");
   $("langBtn").textContent="🌐  "+t("lang_switch");
   $("logoutBtn").textContent=t("logout");
+  if($("supportBtn")) $("supportBtn").textContent="💬 "+t("support");
   $("foot").innerHTML=t("foot");
   const nav=[["navHome","#/","home",t("nav_home"),t("sub_home")],
              ["navServers","#/servers","servers",t("nav_servers"),t("sub_servers")],
@@ -879,6 +892,118 @@ async function loadPublic(){
   return S.pub;
 }
 
+
+/* ---------------- premium page ---------------- */
+let GIFTTARGET=null;
+
+function viewPremium(){
+  const me=S.me||{}; const plans=S.plans||[]; const prem=me.premium||{}; const active=!!prem.active;
+  return `
+  <div class="head"><div><h2>${t("premium_title")}</h2><p>${t("premium_sub")}</p></div></div>
+  <div class="card" style="margin-bottom:12px">
+    <div class="kv"><span>${t("your_balance")}</span><b>${fmt(me.diamonds||0)} ◆</b></div>
+    <div class="kv"><span>${t("current")}</span><b>${active?dateStr(prem.expires_at):t("not_subscribed")}</b></div>
+  </div>
+  <div class="plans">${plans.map(p=>`
+    <div class="card" style="display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+        <b>${p.days} ${t("days")}</b>
+        ${p.saving?`<span class="mini" style="color:var(--gold);font-size:11px">${t("save").replace("{n}",p.saving)}</span>`:""}
+      </div>
+      <div style="font-size:20px;font-weight:800;color:var(--gold)">${fmt(p.price)} ◆</div>
+      <div class="sub" style="font-size:12px">${p.per_day} ${t("per_day")}</div>
+      <button class="btn gold-btn" data-plan="${p.id}">${t("buy")}</button>
+    </div>`).join("")}</div>
+  <div class="card" style="margin-top:14px">
+    <h4 style="margin:0 0 6px">${t("gift_title")}</h4>
+    <div class="sub" style="margin-bottom:10px;font-size:12px">${t("gift_warn")}</div>
+    <div style="display:flex;gap:8px">
+      <input id="giftId" class="lang-btn" style="flex:1;justify-content:flex-start;text-align:start;font-weight:600" inputmode="numeric" placeholder="${t("gift_hint")}">
+      <button class="btn btn-primary" id="giftSearch" style="min-width:86px">${t("gift_search")}</button>
+    </div>
+    <div id="giftBox" style="margin-top:12px"></div>
+  </div>`;
+}
+
+async function doGiftSearch(){
+  const box=$("giftBox"); const raw=($("giftId")&&$("giftId").value||"").trim();
+  GIFTTARGET=null;
+  if(!box) return;
+  if(!/^[0-9]{5,25}$/.test(raw)){ box.innerHTML=`<div class="sub" style="color:var(--danger)">${t("gift_badid")}</div>`; return; }
+  box.innerHTML=`<div class="skel" style="height:70px"></div>`;
+  let d=null;
+  try{ const r=await api("/api/lookup/"+raw); if(r.ok) d=r.data; }catch(_){}
+  if(!d||!d.id){ box.innerHTML=`<div class="sub" style="color:var(--danger)">${t("gift_notfound")}</div>`; return; }
+  GIFTTARGET=d;
+  box.innerHTML=`
+    <div class="card" style="display:flex;align-items:center;gap:12px;padding:12px">
+      <img src="${d.avatar_url}" alt="" style="width:48px;height:48px;border-radius:50%;border:1px solid rgba(56,255,143,.35)">
+      <div style="flex:1">
+        <div style="font-weight:800">${d.display_name}</div>
+        <div class="sub" style="font-size:12px">${d.id}</div>
+      </div>
+    </div>
+    <div style="margin-top:10px;font-weight:700">${t("gift_q")}</div>
+    <div class="actions" style="margin-top:8px">
+      <button class="btn btn-ghost" id="giftCancel">${t("gift_cancel")}</button>
+      <button class="btn btn-primary" id="giftConfirm">${t("gift_confirm")}</button>
+    </div>`;
+}
+
+function showGiftPlans(){
+  const box=$("giftBox"); if(!box||!GIFTTARGET) return;
+  const plans=S.plans||[];
+  box.innerHTML=`<div style="margin-top:10px;font-weight:700">${t("gift_pick")}</div>
+    <div class="plans" style="margin-top:8px">${plans.map(p=>`
+      <div class="card" style="display:flex;flex-direction:column;gap:6px">
+        <b>${p.days} ${t("days")}</b>
+        <div style="font-weight:800;color:var(--gold)">${fmt(p.price)} ◆</div>
+        <button class="btn gold-btn" data-gift-plan="${p.id}">${t("gift_for")} ${GIFTTARGET.display_name}</button>
+      </div>`).join("")}</div>`;
+}
+
+async function openGiftConfirm(planId){
+  const plans=S.plans||[]; const p=plans.find(x=>x.id===planId); const target=GIFTTARGET;
+  if(!p||!target) return;
+  const me=await loadMe(true); if(!me) return;
+  const after=Number(me.diamonds)-p.price;
+  const enough=after>=0;
+  const expiry=Date.now()+p.days*86400000;
+  $("modal").innerHTML=`
+    <h3>${t("gift_final")}</h3>
+    <div class="sub">${t("confirm_sub")}</div>
+    <div class="kv"><span>${t("gift_for")}</span><b>${target.display_name} (${target.id})</b></div>
+    <div class="kv"><span>${t("c_plan")}</span><b>${p.days} ${t("days")}</b></div>
+    <div class="kv"><span>${t("c_price")}</span><b>${fmt(p.price)} ◆</b></div>
+    <div class="kv"><span>${t("c_after")}</span><b class="${enough?"":"bad"}">${fmt(after)} ◆</b></div>
+    ${enough?"":`<div class="kv"><span style="color:var(--danger)">${t("insufficient")}</span><b></b></div>`}
+    <div class="actions">
+      <button class="btn btn-ghost" data-close>${t("cancel")}</button>
+      <button class="btn btn-primary" id="giftBuyBtn" ${enough?"":"disabled"}>${t("confirm")}</button>
+    </div>`;
+  $("modalWrap").classList.add("on");
+  const btn=$("giftBuyBtn");
+  btn.addEventListener("click", async ()=>{
+    btn.disabled=true; btn.textContent=t("buying");
+    try{
+      const {data}=await api("/api/premium/buy",{method:"POST",body:JSON.stringify({plan:p.id,target_id:target.id})});
+      if(data.error==="insufficient"){ toast(t("insufficient"),true); btn.disabled=false; btn.textContent=t("confirm"); return; }
+      if(data.error){ toast(t("err_generic"),true); btn.disabled=false; btn.textContent=t("confirm"); return; }
+      toast(t("pending"));
+      const started=Date.now();
+      const timer=setInterval(async()=>{
+        try{
+          const {data:st}=await api("/api/premium/state");
+          if(st && !st.pending && Number(st.last_purchase&&st.last_purchase.created_at)>started-8000){
+            clearInterval(timer); $("modalWrap").classList.remove("on"); toast(t("bought")); await loadMe(true); render(); return;
+          }
+          if(Date.now()-started>30000){ clearInterval(timer); toast(t("err_generic"),true); }
+        }catch(_){}
+      },1500);
+    }catch(err){ toast(t("err_generic"),true); btn.disabled=false; btn.textContent=t("confirm"); }
+  });
+}
+
 async function loadPlans(){
   if(S.plans) return S.plans;
   try{ const {data}=await api("/api/premium/plans"); S.plans=data.plans||[]; }catch(e){ S.plans=[]; }
@@ -994,6 +1119,12 @@ document.addEventListener("click", async (e)=>{
 
   const plan=e.target.closest("[data-plan]");
   if(plan) return openConfirm(plan.dataset.plan);
+
+  if(e.target.closest("#giftSearch")) return doGiftSearch();
+  if(e.target.closest("#giftCancel")){ GIFTTARGET=null; const gb=$("giftBox"); if(gb) gb.innerHTML=""; return; }
+  if(e.target.closest("#giftConfirm")) return showGiftPlans();
+  const gp=e.target.closest("[data-gift-plan]");
+  if(gp) return openGiftConfirm(gp.dataset.giftPlan);
 
   if(e.target.closest("#langBtn")){ setLang(LANG==="ar"?"en":"ar"); return; }
   if(e.target.closest("#logoutBtn")){ clearToken(); S.me=null; S.guilds=null; closeDrawer(); location.hash="#/"; render(); return; }

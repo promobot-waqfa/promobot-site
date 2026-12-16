@@ -593,19 +593,26 @@ async function handlePremiumBuy(request, env, headers) {
   const plan = PLANS[body && body.plan];
   if (!plan) return json({ error: "bad_plan" }, 400, headers);
 
-  const id = session.discord_id;
-  const existing = await env.DB.prepare("SELECT id FROM purchases WHERE discord_id = ?").bind(id).first();
+  const buyer = session.discord_id;
+  let target = buyer;
+  if (body && body.target_id !== undefined && body.target_id !== null && String(body.target_id) !== "") {
+    target = String(body.target_id).trim();
+    if (!/^[0-9]{5,25}$/.test(target)) return json({ error: "bad_target" }, 400, headers);
+  }
+
+  // منع تكرار الطلب: نفس المشتري ما يعلّق أكثر من عملية وحدة
+  const existing = await env.DB.prepare("SELECT id FROM purchases WHERE discord_id = ? OR buyer_id = ?").bind(buyer, buyer).first();
   if (existing) return json({ queued: true, already: true }, 200, headers);
 
-  const balance = await readBalance(env, id);
+  const balance = await readBalance(env, buyer);
   if (balance !== null && Number(balance) < plan.price) {
     return json({ error: "insufficient", balance, price: plan.price }, 200, headers);
   }
 
-  const res = await env.DB.prepare("INSERT INTO purchases (discord_id, plan, created_at) VALUES (?, ?, ?)")
-    .bind(id, body.plan, Date.now())
+  const res = await env.DB.prepare("INSERT INTO purchases (discord_id, plan, created_at, buyer_id) VALUES (?, ?, ?, ?)")
+    .bind(target, body.plan, Date.now(), buyer)
     .run();
-  return json({ queued: true, id: res.meta ? res.meta.last_row_id : null }, 200, headers);
+  return json({ queued: true, id: res.meta ? res.meta.last_row_id : null, target_id: target }, 200, headers);
 }
 
 // ===== إلغاء البريميوم واسترداد نسبي =====
@@ -711,7 +718,7 @@ async function handlePremiumState(request, env, headers) {
 async function handlePremiumPending(request, env) {
   const key = env.BACKEND_KEY || "";
   if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
-  const rows = await env.DB.prepare("SELECT id, discord_id, plan FROM purchases ORDER BY created_at LIMIT 10").all();
+  const rows = await env.DB.prepare("SELECT id, discord_id, plan, buyer_id FROM purchases ORDER BY created_at LIMIT 10").all();
   return json({ purchases: rows.results || [] });
 }
 
@@ -728,14 +735,15 @@ async function handlePremiumDone(request, env) {
   const id = String(body && body.discord_id);
   if (!Number.isFinite(purchaseId) || !/^\d{5,25}$/.test(id)) return json({ error: "bad_input" }, 400);
 
-  const row = await env.DB.prepare("SELECT plan FROM purchases WHERE id = ? AND discord_id = ?").bind(purchaseId, id).first();
+  const row = await env.DB.prepare("SELECT plan, buyer_id FROM purchases WHERE id = ? AND discord_id = ?").bind(purchaseId, id).first();
+  const buyerId = String((body && body.buyer_id) || (row && row.buyer_id) || id);
   await env.DB.prepare("DELETE FROM purchases WHERE id = ?").bind(purchaseId).run();
 
   if (body.ok) {
     const plan = PLANS[row ? row.plan : ""] || { price: 0 };
     if (Number.isFinite(Number(body.diamonds))) {
       await env.DB.prepare("INSERT INTO balances (discord_id, diamonds) VALUES (?, ?) ON CONFLICT(discord_id) DO UPDATE SET diamonds = ?")
-        .bind(id, Math.trunc(Number(body.diamonds)), Math.trunc(Number(body.diamonds)))
+        .bind(buyerId, Math.trunc(Number(body.diamonds)), Math.trunc(Number(body.diamonds)))
         .run();
     }
     if (Number.isFinite(Number(body.expires_at))) {
@@ -901,6 +909,7 @@ const ALTERS = [
   `ALTER TABLE sessions ADD COLUMN access_token TEXT`,
   `ALTER TABLE sessions ADD COLUMN refresh_token TEXT`,
   `ALTER TABLE sessions ADD COLUMN token_expires INTEGER`,
+  `ALTER TABLE purchases ADD COLUMN buyer_id TEXT`,
 ];
 
 async function handleSetupSchema(request, env) {
