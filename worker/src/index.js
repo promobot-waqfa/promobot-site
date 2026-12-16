@@ -1,12 +1,21 @@
-// PromoBot - one Cloudflare Worker serving three things:
-//   1. POST /discord          Discord Interactions Endpoint (slash command, Ed25519 verified)
-//   2. GET  /auth(+callback)  "Login with Discord" OAuth2 for the site
-//   3. GET  /api/me           JSON the site reads: name, avatar, coin balance
-// The coin balance lives in D1 and is the only copy, shared by bot and site.
+// PromoBot - Cloudflare Worker
+//   1. GET  /auth(+callback)  "Login with Discord" OAuth2 (identify + guilds)
+//   2. GET  /api/*            JSON for the site: profile, balance, guilds, top, transfers, premium
+//   3. POST /api/*            the bot pushes st.db mirrors here and pulls queued work back
+// The single source of truth for diamonds and premium is the bot's st.db; D1 is a
+// mirror the site reads, and every write the site asks for is applied by the bot.
 
-const COINS_PER_CLAIM = 10;
-const COOLDOWN_SECONDS = 24 * 60 * 60;
 const SESSION_SECONDS = 30 * 24 * 60 * 60;
+const ADMIN_BIT = 0x8n;
+const MANAGE_GUILD_BIT = 0x20n;
+
+// نفس باقات أمر /buy-premium بالحرف
+const PLANS = {
+  "1w": { days: 7, price: 699 },
+  "1m": { days: 30, price: 1799 },
+  "3m": { days: 90, price: 4499 },
+  "1y": { days: 365, price: 12999 },
+};
 
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), {
@@ -14,8 +23,6 @@ const json = (data, status = 200, headers = {}) =>
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers },
   });
 
-// SITE_URL is the page the browser returns to (it may include a path, like a
-// GitHub Pages project site). CORS needs its origin, which never has a path.
 function siteUrl(env) {
   return String(env.SITE_URL || "").split(",")[0].trim().replace(/\/+$/, "");
 }
@@ -26,42 +33,6 @@ function siteOrigin(env) {
   } catch (_) {
     return "";
   }
-}
-
-// The bot runs on Wispbyte and cannot be reached from a Worker on a non-standard
-// port, so the bot pushes its credits map here and we answer from D1.
-async function readBalance(env, discordId) {
-  const row = await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(discordId).first();
-  return row ? row.diamonds : null;
-}
-
-async function handleSync(request, env) {
-  const key = env.BACKEND_KEY || "";
-  if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
-  let body;
-  try {
-    body = await request.json();
-  } catch (_) {
-    return json({ error: "bad_json" }, 400);
-  }
-  const credits = (body && body.credits) || {};
-  const rows = Object.entries(credits)
-    .filter(([id, v]) => /^\d{5,25}$/.test(id) && Number.isFinite(Number(v)))
-    .map(([id, v]) => [id, Math.trunc(Number(v))]);
-  const statements = [env.DB.prepare("DELETE FROM balances")];
-  for (let i = 0; i < rows.length; i += 50) {
-    const chunk = rows.slice(i, i + 50);
-    const placeholders = chunk.map(() => "(?,?)").join(",");
-    const flat = chunk.flat();
-    statements.push(env.DB.prepare(`INSERT INTO balances (discord_id, diamonds) VALUES ${placeholders}`).bind(...flat));
-  }
-  await env.DB.batch(statements);
-  if (body && body.stats) {
-    await env.DB.prepare("INSERT INTO stats (id, body) VALUES ('bot', ?) ON CONFLICT(id) DO UPDATE SET body = ?")
-      .bind(JSON.stringify(body.stats), JSON.stringify(body.stats))
-      .run();
-  }
-  return json({ ok: true, synced: rows.length });
 }
 
 function corsHeaders(request, env) {
@@ -75,20 +46,21 @@ function corsHeaders(request, env) {
   };
 }
 
-const hexToBytes = (hex) => {
-  const out = new Uint8Array(hex.length / 2);
-  for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.substr(i * 2, 2), 16);
-  return out;
-};
-
 const randHex = (bytes) => {
   const b = new Uint8Array(bytes);
   crypto.getRandomValues(b);
   return [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 };
 
-// The application's public key and client id come from Discord itself, so the
-// only secrets this Worker needs are the bot token and the client secret.
+const avatarUrl = (id, hash, size = 128) =>
+  hash
+    ? `https://cdn.discordapp.com/avatars/${id}/${hash}.${String(hash).startsWith("a_") ? "gif" : "png"}?size=${size}`
+    : `https://cdn.discordapp.com/embed/avatars/${Number(BigInt(id) % 5n)}.png`;
+
+const iconUrl = (guildId, hash, size = 128) =>
+  hash ? `https://cdn.discordapp.com/icons/${guildId}/${hash}.${String(hash).startsWith("a_") ? "gif" : "png"}?size=${size}` : null;
+
+// ---------- Discord app (id + public key) ----------
 let appCache = { at: 0, data: null };
 async function getApp(env) {
   if (appCache.data && Date.now() - appCache.at < 5 * 60 * 1000) return appCache.data;
@@ -101,68 +73,47 @@ async function getApp(env) {
   return data;
 }
 
-async function verifySignature(publicKeyHex, signatureHex, message) {
-  const key = await crypto.subtle.importKey("raw", hexToBytes(publicKeyHex), { name: "Ed25519" }, false, ["verify"]);
-  return crypto.subtle.verify({ name: "Ed25519" }, key, hexToBytes(signatureHex), new TextEncoder().encode(message));
+// ---------- sessions ----------
+async function getSession(request, env) {
+  const auth = request.headers.get("Authorization") || "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  if (!token) return null;
+  const nowSec = Math.floor(Date.now() / 1000);
+  const row = await env.DB.prepare(
+    "SELECT token, discord_id, expires_at, access_token, refresh_token, token_expires FROM sessions WHERE token = ?"
+  ).bind(token).first();
+  if (!row || row.expires_at < nowSec) return null;
+  return row;
 }
 
-async function handleInteraction(request, env) {
-  const body = await request.text();
-  const signature = request.headers.get("X-Signature-Ed25519");
-  const timestamp = request.headers.get("X-Signature-Timestamp");
-  if (!signature || !timestamp) return new Response("missing signature", { status: 401 });
-
-  let app;
-  try {
-    app = await getApp(env);
-  } catch (err) {
-    return new Response(`app lookup failed: ${err.message}`, { status: 503 });
+// يستخدم توكن المستخدم نفسه لقراءة سيرفراته (scope guilds)
+async function userAccessToken(session, env) {
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (session.access_token && session.token_expires && session.token_expires > nowSec + 60) {
+    return session.access_token;
   }
-  if (!(await verifySignature(app.verify_key, signature, timestamp + body))) {
-    return new Response("invalid request signature", { status: 401 });
-  }
-
-  const interaction = JSON.parse(body);
-  if (interaction.type === 1) return json({ type: 1 }); // PING
-  if (interaction.type === 2) return handleCommand(env, interaction);
-  return json({ type: 4, data: { content: "Unsupported interaction.", flags: 64 } });
-}
-
-async function handleCommand(env, interaction) {
-  const user = (interaction.member && interaction.member.user) || interaction.user;
-  if (!user || !user.id) return json({ type: 4, data: { content: "Could not read your Discord user.", flags: 64 } });
-  if (interaction.data.name !== "claim") {
-    return json({ type: 4, data: { content: "Unknown command.", flags: 64 } });
-  }
-
-  const now = Math.floor(Date.now() / 1000);
-  const row = await env.DB.prepare("SELECT coins, last_claim FROM users WHERE discord_id = ?").bind(user.id).first();
-  const coins = row ? row.coins : 0;
-  const lastClaim = row ? row.last_claim : 0;
-  const elapsed = now - lastClaim;
-
-  if (elapsed < COOLDOWN_SECONDS) {
-    // Owner's call: the reply is one line with the balance, nothing about the wait.
-    return json({
-      type: 4,
-      data: { content: `\u0635\u0627\u0631 \u0645\u0639\u0643 ${coins} \u0639\u0645\u0644\u0629`, flags: 64 },
-    });
-  }
-
-  const updated = coins + COINS_PER_CLAIM;
-  await env.DB.prepare(
-    `INSERT INTO users (discord_id, username, coins, last_claim) VALUES (?, ?, ?, ?)
-     ON CONFLICT(discord_id) DO UPDATE SET coins = ?, last_claim = ?, username = ?`
-  )
-    .bind(user.id, user.username || null, updated, now, updated, now, user.username || null)
-    .run();
-
-  return json({
-    type: 4,
-    data: { content: `\u0635\u0627\u0631 \u0645\u0639\u0643 ${updated} \u0639\u0645\u0644\u0629` },
+  if (!session.refresh_token) return null;
+  const app = await getApp(env);
+  const res = await fetch("https://discord.com/api/v10/oauth2/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: env.CLIENT_ID || app.id,
+      client_secret: env.DISCORD_CLIENT_SECRET,
+      grant_type: "refresh_token",
+      refresh_token: session.refresh_token,
+    }),
   });
+  if (!res.ok) return null;
+  const t = await res.json();
+  const expires = Math.floor(Date.now() / 1000) + Number(t.expires_in || 604800);
+  await env.DB.prepare("UPDATE sessions SET access_token = ?, refresh_token = ?, token_expires = ? WHERE token = ?")
+    .bind(t.access_token, t.refresh_token || session.refresh_token, expires, session.token)
+    .run();
+  return t.access_token;
 }
 
+// ---------- OAuth ----------
 function callbackUrl(request) {
   return new URL(request.url).origin + "/auth/callback";
 }
@@ -174,14 +125,16 @@ async function handleAuthStart(request, env) {
   } catch (err) {
     return new Response(`app lookup failed: ${err.message}`, { status: 503 });
   }
+  const url0 = new URL(request.url);
   const state = randHex(16);
   await env.DB.prepare("INSERT INTO oauth_states (state, created_at) VALUES (?, ?)").bind(state, Date.now()).run();
   const url = new URL("https://discord.com/oauth2/authorize");
   url.searchParams.set("client_id", env.CLIENT_ID || app.id);
   url.searchParams.set("response_type", "code");
-  url.searchParams.set("scope", "identify");
+  url.searchParams.set("scope", "identify guilds");
   url.searchParams.set("redirect_uri", callbackUrl(request));
   url.searchParams.set("state", state);
+  if (url0.searchParams.get("prompt")) url.searchParams.set("prompt", url0.searchParams.get("prompt"));
   return Response.redirect(url.toString(), 302);
 }
 
@@ -222,90 +175,143 @@ async function handleAuthCallback(request, env) {
 
   const sessionToken = randHex(32);
   const nowSec = Math.floor(Date.now() / 1000);
-  await env.DB.prepare("INSERT INTO sessions (token, discord_id, created_at, expires_at) VALUES (?, ?, ?, ?)")
-    .bind(sessionToken, discordUser.id, nowSec, nowSec + SESSION_SECONDS)
+  const tokenExpires = nowSec + Number(token.expires_in || 604800);
+  await env.DB.prepare(
+    `INSERT INTO sessions (token, discord_id, created_at, expires_at, access_token, refresh_token, token_expires)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
+  )
+    .bind(sessionToken, discordUser.id, nowSec, nowSec + SESSION_SECONDS, token.access_token, token.refresh_token || null, tokenExpires)
     .run();
 
   return Response.redirect(`${site}/#t=${sessionToken}`, 302);
 }
 
-async function sessionUser(request, env) {
-  const auth = request.headers.get("Authorization") || "";
-  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
-  if (!token) return null;
-  const nowSec = Math.floor(Date.now() / 1000);
-  const session = await env.DB.prepare("SELECT discord_id, expires_at FROM sessions WHERE token = ?").bind(token).first();
-  if (!session || session.expires_at < nowSec) return null;
-  return session.discord_id;
+// ---------- bot mirrors ----------
+async function readBalance(env, discordId) {
+  const row = await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(discordId).first();
+  return row ? row.diamonds : null;
 }
 
-// The site asks for the daily reward here; the bot applies it (same st.db, same
-// 24h cooldown) the next time it checks in.
-async function handleClaim(request, env, headers) {
-  if (!env.BACKEND_KEY) return json({ error: "not_configured" }, 503, headers);
-  const id = await sessionUser(request, env);
-  if (!id) return json({ error: "no_session" }, 401, headers);
-  const existing = await env.DB.prepare("SELECT created_at FROM claims WHERE discord_id = ?").bind(id).first();
-  if (existing) return json({ queued: true, already: true }, 200, headers);
-  await env.DB.prepare("INSERT INTO claims (discord_id, created_at) VALUES (?, ?)").bind(id, Date.now()).run();
-  return json({ queued: true }, 200, headers);
+async function readPremium(env, discordId) {
+  const row = await env.DB.prepare("SELECT expires_at FROM premium WHERE discord_id = ?").bind(discordId).first();
+  return row ? Number(row.expires_at) : 0;
 }
 
-async function handlePendingClaims(request, env) {
-  const key = env.BACKEND_KEY || "";
-  if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
-  const rows = await env.DB.prepare("SELECT discord_id FROM claims ORDER BY created_at LIMIT 25").all();
-  return json({ claims: (rows.results || []).map((r) => r.discord_id) });
-}
-
-async function handleClaimDone(request, env) {
+async function handleSync(request, env) {
   const key = env.BACKEND_KEY || "";
   if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
   let body;
-  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400); }
-  const id = String(body && body.discord_id);
-  if (!/^\d{5,25}$/.test(id)) return json({ error: "bad_id" }, 400);
-  await env.DB.prepare("DELETE FROM claims WHERE discord_id = ?").bind(id).run();
-  if (Number.isFinite(Number(body.diamonds))) {
-    await env.DB.prepare("INSERT INTO balances (discord_id, diamonds) VALUES (?, ?) ON CONFLICT(discord_id) DO UPDATE SET diamonds = ?")
-      .bind(id, Math.trunc(Number(body.diamonds)), Math.trunc(Number(body.diamonds)))
-      .run();
+  try {
+    body = await request.json();
+  } catch (_) {
+    return json({ error: "bad_json" }, 400);
   }
+  const statements = [];
+
+  if (body && body.credits) {
+    const rows = Object.entries(body.credits)
+      .filter(([id, v]) => /^\d{5,25}$/.test(id) && Number.isFinite(Number(v)))
+      .map(([id, v]) => [id, Math.trunc(Number(v))]);
+    statements.push(env.DB.prepare("DELETE FROM balances"));
+    for (let i = 0; i < rows.length; i += 50) {
+      const chunk = rows.slice(i, i + 50);
+      const placeholders = chunk.map(() => "(?,?)").join(",");
+      statements.push(env.DB.prepare(`INSERT INTO balances (discord_id, diamonds) VALUES ${placeholders}`).bind(...chunk.flat()));
+    }
+  }
+
+  if (body && body.premium) {
+    const rows = Object.entries(body.premium)
+      .filter(([id, v]) => /^\d{5,25}$/.test(id) && Number.isFinite(Number(v)))
+      .map(([id, v]) => [id, Math.trunc(Number(v))]);
+    statements.push(env.DB.prepare("DELETE FROM premium"));
+    for (let i = 0; i < rows.length; i += 50) {
+      const chunk = rows.slice(i, i + 50);
+      const placeholders = chunk.map(() => "(?,?)").join(",");
+      statements.push(env.DB.prepare(`INSERT INTO premium (discord_id, expires_at) VALUES ${placeholders}`).bind(...chunk.flat()));
+    }
+  }
+
+  if (body && Array.isArray(body.protected_guilds)) {
+    const rows = body.protected_guilds
+      .filter((g) => g && /^\d{5,25}$/.test(String(g.guild_id)))
+      .map((g) => [String(g.guild_id), g.owner_id ? String(g.owner_id) : null]);
+    statements.push(env.DB.prepare("DELETE FROM protected_guilds"));
+    for (let i = 0; i < rows.length; i += 50) {
+      const chunk = rows.slice(i, i + 50);
+      const placeholders = chunk.map(() => "(?,?)").join(",");
+      statements.push(env.DB.prepare(`INSERT INTO protected_guilds (guild_id, owner_id) VALUES ${placeholders}`).bind(...chunk.flat()));
+    }
+  }
+
+  if (body && body.stats) {
+    statements.push(
+      env.DB.prepare("INSERT INTO stats (id, body) VALUES ('bot', ?) ON CONFLICT(id) DO UPDATE SET body = ?")
+        .bind(JSON.stringify(body.stats), JSON.stringify(body.stats))
+    );
+  }
+
+  if (statements.length) await env.DB.batch(statements);
   return json({ ok: true });
 }
 
+// نسخة آخر التحويلات لكل مستخدم (تُدفع من البوت كل نصف دقيقة)
+async function handleSyncTransfers(request, env) {
+  const key = env.BACKEND_KEY || "";
+  if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
+  let body;
+  try {
+    body = await request.json();
+  } catch (_) {
+    return json({ error: "bad_json" }, 400);
+  }
+  const map = (body && body.transfers) || {};
+  const statements = [env.DB.prepare("DELETE FROM transfers")];
+  const rows = [];
+  for (const [id, list] of Object.entries(map)) {
+    if (!/^\d{5,25}$/.test(id) || !Array.isArray(list)) continue;
+    for (const tr of list.slice(0, 40)) {
+      if (!tr || typeof tr !== "object") continue;
+      rows.push([
+        id,
+        Math.trunc(Number(tr.timestamp) || 0),
+        tr.type === "sent" ? "sent" : "received",
+        String(tr.type === "sent" ? tr.to || "" : tr.from || ""),
+        Math.trunc(Number(tr.amount) || 0),
+        String(tr.reason || "").slice(0, 200),
+      ]);
+    }
+  }
+  for (let i = 0; i < rows.length; i += 50) {
+    const chunk = rows.slice(i, i + 50);
+    const placeholders = chunk.map(() => "(?,?,?,?,?,?)").join(",");
+    statements.push(env.DB.prepare(`INSERT INTO transfers (discord_id, ts, kind, counterparty, amount, reason) VALUES ${placeholders}`).bind(...chunk.flat()));
+  }
+  await env.DB.batch(statements);
+  return json({ ok: true, rows: rows.length });
+}
+
+// ---------- site API ----------
 async function handleMe(request, env, headers) {
-  const auth = request.headers.get("Authorization") || "";
-  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
-  if (!token) return json({ error: "no_session" }, 401, headers);
-
-  const nowSec = Math.floor(Date.now() / 1000);
-  const session = await env.DB.prepare("SELECT discord_id, expires_at FROM sessions WHERE token = ?").bind(token).first();
-  if (!session || session.expires_at < nowSec) return json({ error: "session_expired" }, 401, headers);
-
-  const user = await env.DB.prepare("SELECT username, coins FROM users WHERE discord_id = ?").bind(session.discord_id).first();
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const id = session.discord_id;
 
   let profile = null;
   try {
-    const app = await getApp(env);
-    const res = await fetch(`https://discord.com/api/v10/users/${session.discord_id}`, {
+    const res = await fetch(`https://discord.com/api/v10/users/${id}`, {
       headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
     });
     if (res.ok) profile = await res.json();
-    if (!app) profile = profile;
   } catch (_) {
     profile = null;
   }
 
-  const id = session.discord_id;
-  const avatar = profile && profile.avatar
-    ? `https://cdn.discordapp.com/avatars/${id}/${profile.avatar}.${profile.avatar.startsWith("a_") ? "gif" : "png"}?size=128`
-    : `https://cdn.discordapp.com/embed/avatars/${Number(BigInt(id) % 5n)}.png`;
-
   const balance = await readBalance(env, id);
-  const diamonds = balance === null ? 0 : balance;
-
+  const premiumExpiry = await readPremium(env, id);
   const pending = await env.DB.prepare("SELECT 1 AS p FROM claims WHERE discord_id = ?").bind(id).first();
+  const buying = await env.DB.prepare("SELECT 1 AS p FROM purchases WHERE discord_id = ?").bind(id).first();
+
   let stats = null;
   try {
     const st = await env.DB.prepare("SELECT body FROM stats WHERE id = 'bot'").first();
@@ -315,74 +321,416 @@ async function handleMe(request, env, headers) {
   return json(
     {
       id,
-      username: (profile && profile.username) || (user && user.username) || "unknown",
-      display_name: (profile && (profile.global_name || profile.username)) || (user && user.username) || "unknown",
-      avatar_url: avatar,
-      diamonds,
+      username: (profile && profile.username) || "unknown",
+      display_name: (profile && (profile.global_name || profile.username)) || "unknown",
+      avatar_url: avatarUrl(id, profile && profile.avatar),
+      diamonds: balance === null ? 0 : balance,
       backend_ok: balance !== null,
+      premium: { active: premiumExpiry > Date.now(), expires_at: premiumExpiry || null },
       claim_pending: !!pending,
+      purchase_pending: !!buying,
       stats,
-      coins: user ? user.coins : 0,
     },
     200,
     headers
   );
 }
 
-async function handleSetup(request, env) {
-  // Registers the single global slash command. Idempotent: safe to re-run.
-  const app = await getApp(env);
-  const res = await fetch(`https://discord.com/api/v10/applications/${app.id}/commands`, {
-    method: "PUT",
-    headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "content-type": "application/json" },
-    body: JSON.stringify([
-      { name: "claim", description: "Take your coins", type: 1 },
-    ]),
+let botGuildCache = { at: 0, ids: null };
+async function botGuildIds(env) {
+  if (botGuildCache.ids && Date.now() - botGuildCache.at < 60 * 1000) return botGuildCache.ids;
+  const res = await fetch("https://discord.com/api/v10/users/@me/guilds", {
+    headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
   });
-  const text = await res.text();
-  return json({ status: res.status, response: text.slice(0, 400) }, res.ok ? 200 : 502);
+  if (!res.ok) return botGuildCache.ids || new Set();
+  const list = await res.json();
+  const ids = new Set((Array.isArray(list) ? list : []).map((g) => String(g.id)));
+  botGuildCache = { at: Date.now(), ids };
+  return ids;
+}
+
+function inviteBase(env) {
+  return `https://discord.com/oauth2/authorize?client_id=${env.CLIENT_ID}&scope=bot%20applications.commands&permissions=8`;
+}
+
+async function handleGuilds(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+
+  const token = await userAccessToken(session, env);
+  if (!token) return json({ needs_login: true, guilds: [] }, 200, headers);
+
+  const res = await fetch("https://discord.com/api/v10/users/@me/guilds?with_counts=true", {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  if (res.status === 401) return json({ needs_login: true, guilds: [] }, 200, headers);
+  if (!res.ok) return json({ error: "guilds_failed", guilds: [] }, 502, headers);
+  const list = await res.json();
+
+  const botIds = await botGuildIds(env);
+  const protectedRows = await env.DB.prepare("SELECT guild_id FROM protected_guilds").all();
+  const protectedSet = new Set((protectedRows.results || []).map((r) => String(r.guild_id)));
+
+  const guilds = (Array.isArray(list) ? list : []).map((g) => {
+    const perms = BigInt(g.permissions || 0);
+    const admin = !!g.owner || (perms & ADMIN_BIT) === ADMIN_BIT;
+    const manage = admin || (perms & MANAGE_GUILD_BIT) === MANAGE_GUILD_BIT;
+    return {
+      id: String(g.id),
+      name: g.name,
+      icon: iconUrl(g.id, g.icon),
+      owner: !!g.owner,
+      admin,
+      manage,
+      has_bot: botIds.has(String(g.id)),
+      protected: protectedSet.has(String(g.id)),
+    };
+  });
+
+  guilds.sort((a, b) => Number(b.admin) - Number(a.admin) || Number(b.has_bot) - Number(a.has_bot) || a.name.localeCompare(b.name));
+  return json({ guilds, needs_login: false, invite_base: inviteBase(env) }, 200, headers);
+}
+
+async function handleGuildDetail(request, env, headers, guildId) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  if (!/^\d{5,25}$/.test(guildId)) return json({ error: "bad_id" }, 400, headers);
+
+  const token = await userAccessToken(session, env);
+  let mine = null;
+  if (token) {
+    const res = await fetch("https://discord.com/api/v10/users/@me/guilds", {
+      headers: { authorization: `Bearer ${token}` },
+    });
+    if (res.ok) {
+      const list = await res.json();
+      mine = (Array.isArray(list) ? list : []).find((g) => String(g.id) === guildId) || null;
+    }
+  }
+  const perms = mine ? BigInt(mine.permissions || 0) : 0n;
+  const admin = mine ? !!mine.owner || (perms & ADMIN_BIT) === ADMIN_BIT : false;
+  const manage = mine ? admin || (perms & MANAGE_GUILD_BIT) === MANAGE_GUILD_BIT : false;
+
+  const botIds = await botGuildIds(env);
+  const hasBot = botIds.has(guildId);
+
+  let info = null;
+  if (hasBot) {
+    const res = await fetch(`https://discord.com/api/v10/guilds/${guildId}?with_counts=true`, {
+      headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
+    });
+    if (res.ok) {
+      const g = await res.json();
+      info = {
+        name: g.name,
+        icon: iconUrl(g.id, g.icon, 256),
+        members: g.approximate_member_count || null,
+        online: g.approximate_presence_count || null,
+        boosts: g.premium_subscription_count || null,
+        tier: g.premium_tier || 0,
+        created_at: g.id ? Number((BigInt(g.id) >> 22n) + 1420070400000n) : null,
+        owner_id: g.owner_id || null,
+        description: g.description || null,
+      };
+    }
+  }
+
+  const prot = await env.DB.prepare("SELECT owner_id FROM protected_guilds WHERE guild_id = ?").bind(guildId).first();
+
+  return json(
+    {
+      id: guildId,
+      name: (info && info.name) || (mine && mine.name) || "Server",
+      icon: (info && info.icon) || (mine ? iconUrl(guildId, mine.icon, 256) : null),
+      in_guild: !!mine,
+      admin,
+      manage,
+      has_bot: hasBot,
+      protected: !!prot,
+      info,
+      invite: `${inviteBase(env)}&guild_id=${guildId}&disable_guild_select=true`,
+    },
+    200,
+    headers
+  );
+}
+
+async function handleTop(request, env, headers) {
+  const rows = await env.DB.prepare("SELECT discord_id, diamonds FROM balances WHERE diamonds > 0 ORDER BY diamonds DESC LIMIT 20").all();
+  const list = rows.results || [];
+  const names = await Promise.all(
+    list.slice(0, 10).map(async (r) => {
+      try {
+        const res = await fetch(`https://discord.com/api/v10/users/${r.discord_id}`, {
+          headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
+        });
+        if (!res.ok) return null;
+        const u = await res.json();
+        return { name: u.global_name || u.username, avatar: avatarUrl(u.id, u.avatar, 64) };
+      } catch (_) {
+        return null;
+      }
+    })
+  );
+  const top = list.map((r, i) => ({
+    rank: i + 1,
+    id: r.discord_id,
+    diamonds: r.diamonds,
+    name: (names[i] && names[i].name) || `#${String(r.discord_id).slice(-4)}`,
+    avatar: (names[i] && names[i].avatar) || null,
+  }));
+  return json({ top }, 200, headers);
+}
+
+async function handleTransfers(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const rows = await env.DB.prepare(
+    "SELECT ts, kind, counterparty, amount, reason FROM transfers WHERE discord_id = ? ORDER BY ts DESC LIMIT 40"
+  ).bind(session.discord_id).all();
+  const list = rows.results || [];
+
+  const ids = [...new Set(list.map((r) => r.counterparty).filter((x) => /^\d{5,25}$/.test(x)))].slice(0, 10);
+  const people = {};
+  await Promise.all(
+    ids.map(async (id) => {
+      try {
+        const res = await fetch(`https://discord.com/api/v10/users/${id}`, {
+          headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
+        });
+        if (!res.ok) return;
+        const u = await res.json();
+        people[id] = { name: u.global_name || u.username, avatar: avatarUrl(u.id, u.avatar, 64) };
+      } catch (_) {}
+    })
+  );
+
+  return json(
+    {
+      transfers: list.map((r) => ({
+        ts: r.ts,
+        kind: r.kind,
+        amount: r.amount,
+        reason: r.reason,
+        other: people[r.counterparty] || { name: `#${String(r.counterparty).slice(-4)}`, avatar: null },
+      })),
+    },
+    200,
+    headers
+  );
+}
+
+function planList() {
+  return Object.entries(PLANS).map(([id, p]) => ({
+    id,
+    days: p.days,
+    price: p.price,
+    per_day: Math.round(p.price / p.days),
+    saving: Math.max(0, Math.round((1 - p.price / p.days / (PLANS["1w"].price / PLANS["1w"].days)) * 100)),
+  }));
+}
+
+async function handlePremiumBuy(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  let body;
+  try {
+    body = await request.json();
+  } catch (_) {
+    return json({ error: "bad_json" }, 400, headers);
+  }
+  const plan = PLANS[body && body.plan];
+  if (!plan) return json({ error: "bad_plan" }, 400, headers);
+
+  const id = session.discord_id;
+  const existing = await env.DB.prepare("SELECT id FROM purchases WHERE discord_id = ?").bind(id).first();
+  if (existing) return json({ queued: true, already: true }, 200, headers);
+
+  const balance = await readBalance(env, id);
+  if (balance !== null && Number(balance) < plan.price) {
+    return json({ error: "insufficient", balance, price: plan.price }, 200, headers);
+  }
+
+  const res = await env.DB.prepare("INSERT INTO purchases (discord_id, plan, created_at) VALUES (?, ?, ?)")
+    .bind(id, body.plan, Date.now())
+    .run();
+  return json({ queued: true, id: res.meta ? res.meta.last_row_id : null }, 200, headers);
+}
+
+async function handlePremiumState(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const id = session.discord_id;
+  const balance = await readBalance(env, id);
+  const expiry = await readPremium(env, id);
+  const pending = await env.DB.prepare("SELECT id FROM purchases WHERE discord_id = ?").bind(id).first();
+  const last = await env.DB.prepare(
+    "SELECT plan, price, expires_at, created_at FROM purchase_log WHERE discord_id = ? ORDER BY id DESC LIMIT 1"
+  ).bind(id).first();
+  return json(
+    {
+      diamonds: balance === null ? 0 : balance,
+      premium: { active: expiry > Date.now(), expires_at: expiry || null },
+      pending: !!pending,
+      last_purchase: last || null,
+    },
+    200,
+    headers
+  );
+}
+
+async function handlePremiumPending(request, env) {
+  const key = env.BACKEND_KEY || "";
+  if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
+  const rows = await env.DB.prepare("SELECT id, discord_id, plan FROM purchases ORDER BY created_at LIMIT 10").all();
+  return json({ purchases: rows.results || [] });
+}
+
+async function handlePremiumDone(request, env) {
+  const key = env.BACKEND_KEY || "";
+  if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
+  let body;
+  try {
+    body = await request.json();
+  } catch (_) {
+    return json({ error: "bad_json" }, 400);
+  }
+  const purchaseId = Number(body && body.id);
+  const id = String(body && body.discord_id);
+  if (!Number.isFinite(purchaseId) || !/^\d{5,25}$/.test(id)) return json({ error: "bad_input" }, 400);
+
+  const row = await env.DB.prepare("SELECT plan FROM purchases WHERE id = ? AND discord_id = ?").bind(purchaseId, id).first();
+  await env.DB.prepare("DELETE FROM purchases WHERE id = ?").bind(purchaseId).run();
+
+  if (body.ok) {
+    const plan = PLANS[row ? row.plan : ""] || { price: 0 };
+    if (Number.isFinite(Number(body.diamonds))) {
+      await env.DB.prepare("INSERT INTO balances (discord_id, diamonds) VALUES (?, ?) ON CONFLICT(discord_id) DO UPDATE SET diamonds = ?")
+        .bind(id, Math.trunc(Number(body.diamonds)), Math.trunc(Number(body.diamonds)))
+        .run();
+    }
+    if (Number.isFinite(Number(body.expires_at))) {
+      await env.DB.prepare("INSERT INTO premium (discord_id, expires_at) VALUES (?, ?) ON CONFLICT(discord_id) DO UPDATE SET expires_at = ?")
+        .bind(id, Math.trunc(Number(body.expires_at)), Math.trunc(Number(body.expires_at)))
+        .run();
+      await env.DB.prepare("INSERT INTO purchase_log (discord_id, plan, price, expires_at, created_at) VALUES (?, ?, ?, ?, ?)")
+        .bind(id, row ? row.plan : "", plan.price, Math.trunc(Number(body.expires_at)), Date.now())
+        .run();
+    }
+  }
+  return json({ ok: true });
+}
+
+// ---------- schema (idempotent, key-protected) ----------
+const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS users (discord_id TEXT PRIMARY KEY, username TEXT, coins INTEGER NOT NULL DEFAULT 0, last_claim INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, discord_id TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, access_token TEXT, refresh_token TEXT, token_expires INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS oauth_states (state TEXT PRIMARY KEY, created_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS balances (discord_id TEXT PRIMARY KEY, diamonds INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS stats (id TEXT PRIMARY KEY, body TEXT)`,
+  `CREATE TABLE IF NOT EXISTS claims (discord_id TEXT PRIMARY KEY, created_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS premium (discord_id TEXT PRIMARY KEY, expires_at INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS purchases (id INTEGER PRIMARY KEY AUTOINCREMENT, discord_id TEXT NOT NULL, plan TEXT NOT NULL, created_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS purchase_log (id INTEGER PRIMARY KEY AUTOINCREMENT, discord_id TEXT NOT NULL, plan TEXT NOT NULL, price INTEGER NOT NULL, expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS transfers (id INTEGER PRIMARY KEY AUTOINCREMENT, discord_id TEXT NOT NULL, ts INTEGER NOT NULL, kind TEXT, counterparty TEXT, amount INTEGER, reason TEXT)`,
+  `CREATE TABLE IF NOT EXISTS protected_guilds (guild_id TEXT PRIMARY KEY, owner_id TEXT)`,
+];
+const ALTERS = [
+  `ALTER TABLE sessions ADD COLUMN access_token TEXT`,
+  `ALTER TABLE sessions ADD COLUMN refresh_token TEXT`,
+  `ALTER TABLE sessions ADD COLUMN token_expires INTEGER`,
+];
+
+async function handleSetupSchema(request, env) {
+  const key = env.BACKEND_KEY || "";
+  const url = new URL(request.url);
+  if (!key || (request.headers.get("x-promobot-key") !== key && url.searchParams.get("key") !== key)) {
+    return json({ error: "forbidden" }, 403);
+  }
+  const out = [];
+  for (const sql of [...SCHEMA, ...ALTERS]) {
+    try {
+      await env.DB.prepare(sql).run();
+      out.push({ sql: sql.slice(0, 60), ok: true });
+    } catch (e) {
+      out.push({ sql: sql.slice(0, 60), ok: false, error: String(e.message || e).slice(0, 120) });
+    }
+  }
+  return json({ done: out });
+}
+
+// ---------- legacy interactions endpoint ----------
+async function handleInteraction(request, env) {
+  const body = await request.text();
+  const interaction = JSON.parse(body || "{}");
+  if (interaction.type === 1) return json({ type: 1 });
+  return json({
+    type: 4,
+    data: {
+      content:
+        "PromoBot now answers through its own connection. Remove the Interactions Endpoint URL in the Discord Developer Portal so slash commands reach the bot.",
+      flags: 64,
+    },
+  });
 }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const headers = corsHeaders(request, env);
-
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
 
-    switch (url.pathname) {
-      case "/discord":
-        if (request.method !== "POST") return new Response("method not allowed", { status: 405 });
-        return handleInteraction(request, env);
-      case "/auth":
-        return handleAuthStart(request, env);
-      case "/auth/callback":
-        return handleAuthCallback(request, env);
-      case "/api/claim":
-        if (request.method !== "POST") return new Response("method not allowed", { status: 405 });
-        return handleClaim(request, env, headers);
-      case "/api/claims/pending":
-        if (request.method !== "POST") return new Response("method not allowed", { status: 405 });
-        return handlePendingClaims(request, env);
-      case "/api/claims/done":
-        if (request.method !== "POST") return new Response("method not allowed", { status: 405 });
-        return handleClaimDone(request, env);
-      case "/api/sync":
-        if (request.method !== "POST") return new Response("method not allowed", { status: 405 });
-        return handleSync(request, env);
-      case "/api/me":
-        return handleMe(request, env, headers);
-      case "/setup":
-        return handleSetup(request, env);
-      case "/health":
-        return json({ ok: true });
-      default:
-        return new Response(
-          "PromoBot API is running. The site is at " + (siteUrl(env) || "/") + "\n",
-          { status: 200, headers: { "content-type": "text/plain; charset=utf-8" } }
-        );
+    const p = url.pathname;
+    if (p === "/discord") return handleInteraction(request, env);
+    if (p === "/auth") return handleAuthStart(request, env);
+    if (p === "/auth/callback") return handleAuthCallback(request, env);
+    if (p === "/api/me") return handleMe(request, env, headers);
+    if (p === "/api/guilds") return handleGuilds(request, env, headers);
+    if (p.startsWith("/api/guilds/")) return handleGuildDetail(request, env, headers, p.slice("/api/guilds/".length));
+    if (p === "/api/top") return handleTop(request, env, headers);
+    if (p === "/api/transfers") return handleTransfers(request, env, headers);
+    if (p === "/api/premium/plans") return json({ plans: planList() }, 200, headers);
+    if (p === "/api/premium/buy") return request.method === "POST" ? handlePremiumBuy(request, env, headers) : json({ error: "method" }, 405, headers);
+    if (p === "/api/premium/state") return handlePremiumState(request, env, headers);
+    if (p === "/api/premium/pending") return handlePremiumPending(request, env);
+    if (p === "/api/premium/done") return handlePremiumDone(request, env);
+    if (p === "/api/claim") {
+      if (request.method !== "POST") return json({ error: "method" }, 405, headers);
+      const session = await getSession(request, env);
+      if (!session) return json({ error: "no_session" }, 401, headers);
+      const existing = await env.DB.prepare("SELECT created_at FROM claims WHERE discord_id = ?").bind(session.discord_id).first();
+      if (existing) return json({ queued: true, already: true }, 200, headers);
+      await env.DB.prepare("INSERT INTO claims (discord_id, created_at) VALUES (?, ?)").bind(session.discord_id, Date.now()).run();
+      return json({ queued: true }, 200, headers);
     }
+    if (p === "/api/claims/pending") {
+      const key = env.BACKEND_KEY || "";
+      if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
+      const rows = await env.DB.prepare("SELECT discord_id FROM claims ORDER BY created_at LIMIT 25").all();
+      return json({ claims: (rows.results || []).map((r) => r.discord_id) });
+    }
+    if (p === "/api/claims/done") {
+      const key = env.BACKEND_KEY || "";
+      if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
+      let body;
+      try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400); }
+      const id = String(body && body.discord_id);
+      if (!/^\d{5,25}$/.test(id)) return json({ error: "bad_id" }, 400);
+      await env.DB.prepare("DELETE FROM claims WHERE discord_id = ?").bind(id).run();
+      if (Number.isFinite(Number(body.diamonds))) {
+        await env.DB.prepare("INSERT INTO balances (discord_id, diamonds) VALUES (?, ?) ON CONFLICT(discord_id) DO UPDATE SET diamonds = ?")
+          .bind(id, Math.trunc(Number(body.diamonds)), Math.trunc(Number(body.diamonds)))
+          .run();
+      }
+      return json({ ok: true });
+    }
+    if (p === "/api/sync") return request.method === "POST" ? handleSync(request, env) : json({ error: "method" }, 405);
+    if (p === "/api/sync-transfers") return request.method === "POST" ? handleSyncTransfers(request, env) : json({ error: "method" }, 405);
+    if (p === "/setup-schema") return handleSetupSchema(request, env);
+    if (p === "/health") return json({ ok: true });
+    return new Response("PromoBot API is running. The site is at " + (siteUrl(env) || "/") + "\n", {
+      status: 200,
+      headers: { "content-type": "text/plain; charset=utf-8" },
+    });
   },
 };
-
-// deploy marker: PromoBot app OAuth + balance bridge
