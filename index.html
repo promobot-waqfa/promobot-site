@@ -117,6 +117,14 @@
     text-shadow:0 0 30px rgba(0,255,94,.35),0 0 70px rgba(0,255,94,.14);
   }
   .balance small{font-size:.42em;color:var(--neon);font-weight:700;letter-spacing:0;margin-inline-start:6px}
+  .gift-row{display:flex;gap:8px;align-items:center;width:100%;box-sizing:border-box;margin:0}
+  .gift-row input{flex:1 1 auto;min-width:0;width:auto;height:42px;box-sizing:border-box;border-radius:12px;
+    border:1px solid rgba(56,255,143,.25);background:#0a1410;color:var(--text);padding:0 14px;
+    font-family:inherit;font-size:13px;font-weight:600;text-align:start;outline:none}
+  .gift-row input:focus{border-color:rgba(56,255,143,.6)}
+  .gift-row .btn{flex:0 0 auto;width:auto;height:42px;padding:0 18px;min-width:0;font-size:13px;border-radius:12px}
+  .gift-res{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid rgba(56,255,143,.18);border-radius:14px;margin-top:12px}
+  .gift-res img{width:46px;height:46px;border-radius:50%;border:1px solid rgba(56,255,143,.35);object-fit:cover}
   .lock{font-size:11px;opacity:.9;filter:grayscale(.2)}
   .nav-item.gold{color:var(--gold)}
   .diamond{display:inline-block;width:.82em;height:.82em;margin-inline-end:.18em;vertical-align:-.1em;
@@ -953,9 +961,9 @@ function viewPremium(){
   <section class="card pad" style="margin-top:14px">
     <div style="font-weight:800;margin-bottom:6px">${t("gift_title")}</div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:10px">${t("gift_warn")}</div>
-    <div style="display:flex;gap:8px;align-items:stretch">
-      <input id="giftId" class="lang-btn" style="flex:1 1 auto;min-width:0;justify-content:flex-start;text-align:start;font-weight:600" inputmode="numeric" placeholder="${t("gift_hint")}">
-      <button class="btn btn-primary" id="giftSearch" style="flex:0 0 auto;min-width:92px;padding-inline:14px">${t("gift_search")}</button>
+    <div class="gift-row">
+      <input id="giftId" type="text" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="${t("gift_hint")}">
+      <button class="btn btn-primary" id="giftSearch">${t("gift_search")}</button>
     </div>
     <div id="giftBox" style="margin-top:12px"></div>
   </section>`;
@@ -966,16 +974,16 @@ async function doGiftSearch(){
   const box=$("giftBox"); const raw=($("giftId")&&$("giftId").value||"").trim();
   GIFTTARGET=null;
   if(!box) return;
-  if(!/^[0-9]{5,25}$/.test(raw)){ box.innerHTML=`<div class="sub" style="color:var(--danger)">${t("gift_badid")}</div>`; return; }
+  if(!/^[0-9]{17,20}$/.test(raw)){ box.innerHTML=`<div class="sub" style="color:var(--danger)">${t("gift_badid")}</div>`; return; }
   box.innerHTML=`<div class="skel" style="height:70px"></div>`;
   let d=null;
   try{ const r=await api("/api/lookup/"+raw); if(r.ok) d=r.data; }catch(_){}
   if(!d||!d.id){ box.innerHTML=`<div class="sub" style="color:var(--danger)">${t("gift_notfound")}</div>`; return; }
   GIFTTARGET=d;
   box.innerHTML=`
-    <div class="card" style="display:flex;align-items:center;gap:12px;padding:12px">
-      <img src="${d.avatar_url}" alt="" style="width:48px;height:48px;border-radius:50%;border:1px solid rgba(56,255,143,.35)">
-      <div style="flex:1">
+    <div class="gift-res">
+      <img src="${d.avatar_url}" alt="">
+      <div style="flex:1;min-width:0">
         <div style="font-weight:800">${d.display_name}</div>
         <div class="sub" style="font-size:12px">${d.id}</div>
       </div>
