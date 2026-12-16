@@ -367,7 +367,7 @@ const I18N = {
     ab_title:"الحماية من الباند", ab_limit:"الحد اليومي لكل شخص", ab_on:"مفعّل", ab_off:"متوقف",
     bots_title:"الحماية من إضافة البوتات", roles_title:"الحماية من حذف الرتب", rooms_title:"الحماية من حذف الرومات",
     log_title:"Log الحماية", log_channel:"قناة السجلات", log_none:"بدون قناة",
-    save:"حفظ", saved:"تم الحفظ، يتطبّق خلال ثوانٍ.", on:"تشغيل", off:"إيقاف", choose:"اختر", optional:"اختياري",
+    save_btn:"حفظ", saved:"تم الحفظ، يتطبّق خلال ثوانٍ.", on:"تشغيل", off:"إيقاف", choose:"اختر", optional:"اختياري",
     no_bot_guild:"البوت مو موجود في هذا السيرفر، أضفه أولاً.", pick_server:"اختر سيرفراً من صفحة السيرفرات أولاً.",
     daily_next:"المكافأة القادمة بعد", daily_ready:"المكافأة جاهزة", invite_bot:"أضف البوت لديسكورد",
     land_sub:"بوت إدارة وحماية لسيرفرك: حماية تلقائية، دايموند يومي، تحويلات، وبريميوم بمزايا إضافية.",
@@ -432,7 +432,7 @@ const I18N = {
     ab_title:"Anti ban", ab_limit:"Daily limit per person", ab_on:"Enabled", ab_off:"Off",
     bots_title:"Anti bot add", roles_title:"Anti role delete", rooms_title:"Anti channel delete",
     log_title:"Protection log", log_channel:"Log channel", log_none:"No channel",
-    save:"Save", saved:"Saved, applies in a few seconds.", on:"On", off:"Off", choose:"Choose", optional:"optional",
+    save_btn:"Save", saved:"Saved, applies in a few seconds.", on:"On", off:"Off", choose:"Choose", optional:"optional",
     no_bot_guild:"The bot is not in this server yet.", pick_server:"Pick a server from the Servers page first.",
     daily_next:"Next reward in", daily_ready:"Reward ready", invite_bot:"Add PromoBot to Discord",
     land_sub:"A management and protection bot for your server: automatic protection, daily diamonds, transfers, and premium perks.",
@@ -775,7 +775,7 @@ function viewProtection(){
     </div>
     <label class="lbl">${t("ab_limit")}</label>
     <input class="inp" id="ab_limit" type="number" min="1" max="1000" value="${ab&&ab.limit?ab.limit:3}" />
-    <button class="btn btn-ghost sm" data-save="antiban" style="margin-top:12px;width:100%">${t("save")}</button>
+    <button class="btn btn-ghost sm" data-save="antiban" style="margin-top:12px;width:100%">${t("save_btn")}</button>
   </section>
 
   <section class="card pad fade" style="margin-bottom:10px">
@@ -783,7 +783,7 @@ function viewProtection(){
       <b style="font-size:15px">${t("bots_title")}</b>
       <span style="margin-inline-start:auto">${toggleHtml("bots_sw", bots)}</span>
     </div>
-    <button class="btn btn-ghost sm" data-save="antibots" style="margin-top:12px;width:100%">${t("save")}</button>
+    <button class="btn btn-ghost sm" data-save="antibots" style="margin-top:12px;width:100%">${t("save_btn")}</button>
   </section>
 
   <section class="card pad fade" style="margin-bottom:10px">
@@ -793,7 +793,7 @@ function viewProtection(){
     </div>
     <label class="lbl">${t("ab_limit")}</label>
     <input class="inp" id="roles_limit" type="number" min="1" max="1000" value="${rLimit}" />
-    <button class="btn btn-ghost sm" data-save="roles" style="margin-top:12px;width:100%">${t("save")}</button>
+    <button class="btn btn-ghost sm" data-save="roles" style="margin-top:12px;width:100%">${t("save_btn")}</button>
   </section>
 
   <section class="card pad fade" style="margin-bottom:10px">
@@ -803,7 +803,7 @@ function viewProtection(){
     </div>
     <label class="lbl">${t("ab_limit")}</label>
     <input class="inp" id="rooms_limit" type="number" min="1" max="1000" value="${mLimit}" />
-    <button class="btn btn-ghost sm" data-save="rooms" style="margin-top:12px;width:100%">${t("save")}</button>
+    <button class="btn btn-ghost sm" data-save="rooms" style="margin-top:12px;width:100%">${t("save_btn")}</button>
   </section>
 
   <section class="card pad fade" style="margin-bottom:10px">
@@ -813,7 +813,7 @@ function viewProtection(){
     </div>
     <label class="lbl">${t("log_channel")}</label>
     ${selFixed("log_channel",ch,st.log_channel||"")}
-    <button class="btn btn-ghost sm" data-save="log" style="margin-top:12px;width:100%">${t("save")}</button>
+    <button class="btn btn-ghost sm" data-save="log" style="margin-top:12px;width:100%">${t("save_btn")}</button>
   </section>`;
 }
 
@@ -929,9 +929,9 @@ function viewPremium(){
   <section class="card pad" style="margin-top:14px">
     <div style="font-weight:800;margin-bottom:6px">${t("gift_title")}</div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:10px">${t("gift_warn")}</div>
-    <div style="display:flex;gap:8px">
-      <input id="giftId" class="lang-btn" style="flex:1;justify-content:flex-start;text-align:start;font-weight:600" inputmode="numeric" placeholder="${t("gift_hint")}">
-      <button class="btn btn-primary" id="giftSearch" style="min-width:86px">${t("gift_search")}</button>
+    <div style="display:flex;gap:8px;align-items:stretch">
+      <input id="giftId" class="lang-btn" style="flex:1 1 auto;min-width:0;justify-content:flex-start;text-align:start;font-weight:600" inputmode="numeric" placeholder="${t("gift_hint")}">
+      <button class="btn btn-primary" id="giftSearch" style="flex:0 0 auto;min-width:92px;padding-inline:14px">${t("gift_search")}</button>
     </div>
     <div id="giftBox" style="margin-top:12px"></div>
   </section>`;
