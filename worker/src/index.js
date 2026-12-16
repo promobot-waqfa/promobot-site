@@ -28,6 +28,23 @@ function siteOrigin(env) {
   }
 }
 
+// The bot and its D1-free balance live on the Wispbyte server. The Worker asks
+// that server for the signed-in user's balance over the private key below.
+async function fetchBalance(env, discordId) {
+  const base = String(env.BACKEND_URL || "").replace(/\/+$/, "");
+  if (!base) return null;
+  try {
+    const res = await fetch(`${base}/api/balance/${encodeURIComponent(discordId)}`, {
+      headers: { "x-promobot-key": env.BACKEND_KEY || "" },
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return Number(data.diamonds) || 0;
+  } catch (_) {
+    return null;
+  }
+}
+
 function corsHeaders(request, env) {
   const allow = siteOrigin(env) || "*";
   return {
@@ -221,12 +238,16 @@ async function handleMe(request, env, headers) {
     ? `https://cdn.discordapp.com/avatars/${id}/${profile.avatar}.${profile.avatar.startsWith("a_") ? "gif" : "png"}?size=128`
     : `https://cdn.discordapp.com/embed/avatars/${Number(BigInt(id) % 5n)}.png`;
 
+  const diamonds = await fetchBalance(env, id);
+
   return json(
     {
       id,
       username: (profile && profile.username) || (user && user.username) || "unknown",
       display_name: (profile && (profile.global_name || profile.username)) || (user && user.username) || "unknown",
       avatar_url: avatar,
+      diamonds,
+      backend_ok: diamonds !== null,
       coins: user ? user.coins : 0,
     },
     200,
