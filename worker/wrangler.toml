@@ -6,6 +6,8 @@ compatibility_date = "2026-12-01"
 [vars]
 SITE_URL = "https://promobot-waqfa.github.io/promobot-site"
 BACKEND_URL = "http://78.154.103.10:17765"
+# تطبيق PromoBot نفسه (نفس CLIENT_ID في .env)
+CLIENT_ID = "1331885689821990942"
 
 [[d1_databases]]
 binding = "DB"
