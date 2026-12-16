@@ -244,6 +244,30 @@ async function handleSync(request, env) {
     }
   }
 
+  if (body && body.dailies) {
+    const rows = Object.entries(body.dailies)
+      .filter(([id, v]) => /^\d{5,25}$/.test(id) && Number.isFinite(Number(v)))
+      .map(([id, v]) => [id, Math.trunc(Number(v))]);
+    statements.push(env.DB.prepare("DELETE FROM dailies"));
+    for (let i = 0; i < rows.length; i += 50) {
+      const chunk = rows.slice(i, i + 50);
+      const placeholders = chunk.map(() => "(?,?)").join(",");
+      statements.push(env.DB.prepare(`INSERT INTO dailies (discord_id, last_at) VALUES ${placeholders}`).bind(...chunk.flat()));
+    }
+  }
+
+  if (body && Array.isArray(body.top_guilds)) {
+    const rows = body.top_guilds
+      .filter((g) => g && /^\d{5,25}$/.test(String(g.id)))
+      .map((g) => [String(g.id), String(g.name || "Server").slice(0, 100), g.icon ? String(g.icon) : null, Math.trunc(Number(g.members) || 0)]);
+    statements.push(env.DB.prepare("DELETE FROM public_guilds"));
+    for (let i = 0; i < rows.length; i += 25) {
+      const chunk = rows.slice(i, i + 25);
+      const placeholders = chunk.map(() => "(?,?,?,?)").join(",");
+      statements.push(env.DB.prepare(`INSERT INTO public_guilds (guild_id, name, icon, members) VALUES ${placeholders}`).bind(...chunk.flat()));
+    }
+  }
+
   if (body && body.stats) {
     statements.push(
       env.DB.prepare("INSERT INTO stats (id, body) VALUES ('bot', ?) ON CONFLICT(id) DO UPDATE SET body = ?")
@@ -310,6 +334,11 @@ async function handleMe(request, env, headers) {
   const balance = await readBalance(env, id);
   const premiumExpiry = await readPremium(env, id);
   const pending = await env.DB.prepare("SELECT 1 AS p FROM claims WHERE discord_id = ?").bind(id).first();
+  let dailyReadyAt = 0;
+  try {
+    const d = await env.DB.prepare("SELECT last_at FROM dailies WHERE discord_id = ?").bind(id).first();
+    if (d) dailyReadyAt = Number(d.last_at) + 24 * 60 * 60 * 1000;
+  } catch (_) {}
   const buying = await env.DB.prepare("SELECT 1 AS p FROM purchases WHERE discord_id = ?").bind(id).first();
 
   let stats = null;
@@ -328,6 +357,7 @@ async function handleMe(request, env, headers) {
       backend_ok: balance !== null,
       premium: { active: premiumExpiry > Date.now(), expires_at: premiumExpiry || null },
       claim_pending: !!pending,
+      daily_ready_at: dailyReadyAt,
       purchase_pending: !!buying,
       stats,
     },
@@ -621,6 +651,25 @@ async function handlePremiumDone(request, env) {
   return json({ ok: true });
 }
 
+async function handlePublic(env, headers) {
+  let stats = null;
+  try {
+    const st = await env.DB.prepare("SELECT body FROM stats WHERE id = 'bot'").first();
+    if (st && st.body) stats = JSON.parse(st.body);
+  } catch (_) {}
+  let guilds = [];
+  try {
+    const rows = await env.DB.prepare("SELECT guild_id, name, icon, members FROM public_guilds ORDER BY members DESC LIMIT 8").all();
+    guilds = rows.results || [];
+  } catch (_) {}
+  let premiumCount = 0;
+  try {
+    const row = await env.DB.prepare("SELECT COUNT(*) AS c FROM premium WHERE expires_at > ?").bind(Date.now()).first();
+    premiumCount = row ? Number(row.c) : 0;
+  } catch (_) {}
+  return json({ stats, guilds, premium_count: premiumCount, plans: planList() }, 200, headers);
+}
+
 // ---------- schema (idempotent, key-protected) ----------
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users (discord_id TEXT PRIMARY KEY, username TEXT, coins INTEGER NOT NULL DEFAULT 0, last_claim INTEGER NOT NULL DEFAULT 0)`,
@@ -634,6 +683,10 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS purchase_log (id INTEGER PRIMARY KEY AUTOINCREMENT, discord_id TEXT NOT NULL, plan TEXT NOT NULL, price INTEGER NOT NULL, expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS transfers (id INTEGER PRIMARY KEY AUTOINCREMENT, discord_id TEXT NOT NULL, ts INTEGER NOT NULL, kind TEXT, counterparty TEXT, amount INTEGER, reason TEXT)`,
   `CREATE TABLE IF NOT EXISTS protected_guilds (guild_id TEXT PRIMARY KEY, owner_id TEXT)`,
+  `CREATE TABLE IF NOT EXISTS dailies (discord_id TEXT PRIMARY KEY, last_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS public_guilds (guild_id TEXT PRIMARY KEY, name TEXT, icon TEXT, members INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS refunds (id INTEGER PRIMARY KEY AUTOINCREMENT, discord_id TEXT NOT NULL, plan TEXT, amount INTEGER NOT NULL, expires_at INTEGER, created_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS refund_log (id INTEGER PRIMARY KEY AUTOINCREMENT, discord_id TEXT NOT NULL, amount INTEGER NOT NULL, created_at INTEGER NOT NULL)`,
 ];
 const ALTERS = [
   `ALTER TABLE sessions ADD COLUMN access_token TEXT`,
@@ -690,6 +743,7 @@ export default {
     if (p === "/api/top") return handleTop(request, env, headers);
     if (p === "/api/transfers") return handleTransfers(request, env, headers);
     if (p === "/api/premium/plans") return json({ plans: planList() }, 200, headers);
+    if (p === "/api/public") return handlePublic(env, headers);
     if (p === "/api/premium/buy") return request.method === "POST" ? handlePremiumBuy(request, env, headers) : json({ error: "method" }, 405, headers);
     if (p === "/api/premium/state") return handlePremiumState(request, env, headers);
     if (p === "/api/premium/pending") return handlePremiumPending(request, env);

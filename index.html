@@ -220,6 +220,24 @@
     box-shadow:0 14px 40px rgba(0,0,0,.6)}
   .toast.on{opacity:1;transform:none}
   .toast.err{border-color:rgba(255,93,93,.4);color:#ffb3b3}
+  .clock{font-variant-numeric:tabular-nums;font-weight:800;letter-spacing:.5px;direction:ltr;display:inline-block}
+  .land{display:flex;flex-direction:column;gap:12px}
+  .land-hero{text-align:center;padding:34px 20px 30px}
+  .land-hero img{width:104px;height:104px;object-fit:contain;filter:drop-shadow(0 0 30px rgba(0,255,94,.4))}
+  .land-hero h1{margin:10px 0 8px;font-size:30px;letter-spacing:.3px}
+  .land-hero p{margin:0 auto 22px;max-width:430px;color:var(--muted);font-size:13.5px;line-height:1.9}
+  .land-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .land-stats .card{padding:14px 10px;text-align:center}
+  .land-stats b{display:block;font-size:20px;color:var(--neon)}
+  .land-stats span{display:block;color:var(--muted);font-size:11px;margin-top:5px}
+  .feat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .feat-grid .card{padding:15px 14px}
+  .feat-grid h4{margin:0 0 6px;font-size:14px}
+  .feat-grid p{margin:0;color:var(--muted);font-size:11.5px;line-height:1.7}
+  .feat-grid .ico{font-size:18px;margin-bottom:8px;display:block;color:var(--neon)}
+  .sg{display:flex;align-items:center;gap:11px;padding:11px 13px}
+  .sg img,.sg .ph{width:38px;height:38px;border-radius:12px;object-fit:cover;background:#0d150e;border:1px solid var(--line-2)}
+  .sg .ph{display:grid;place-items:center;color:var(--neon);font-weight:800;font-size:13px}
   .foot{text-align:center;color:#4e5f53;font-size:11.5px;margin-top:30px;line-height:1.9}
   .foot a{color:#6f8a79;text-decoration:none}
   .hidden{display:none!important}
@@ -308,6 +326,14 @@ const I18N = {
     tr_title:"آخر التحويلات", tr_sub:"آخر ما أرسلته واستلمته.", tr_empty:"ما فيه تحويلات مسجّلة بعد.",
     tr_sent:"أرسلت إلى", tr_recv:"استلمت من", empty_servers:"ما لقينا سيرفرات لحسابك.",
     err_generic:"صار خطأ. جرّب مرة ثانية.", err_login:"انتهت الجلسة، سجّل دخول من جديد.",
+    daily_next:"المكافأة القادمة بعد", daily_ready:"المكافأة جاهزة", invite_bot:"أضف البوت لديسكورد",
+    land_sub:"بوت إدارة وحماية لسيرفرك: حماية تلقائية، دايموند يومي، تحويلات، وبريميوم بمزايا إضافية.",
+    land_servers:"سيرفر", land_premium:"مشترك بريميوم", land_protect:"سيرفر محمي",
+    feat:"مميزات البوت", feat_prot_title:"حماية تلقائية", feat_prot_sub:"قناة فخ ترصد المخربين وتطبق العقوبة فوراً.",
+    feat_prem_title:"بريميوم", feat_prem_sub:"مزايا إضافية واشتراك بالدايموند من الموقع.",
+    feat_daily_title:"دايموند يومي", feat_daily_sub:"استلام من الموقع أو من الأمر، بنفس الرصيد.",
+    feat_top_title:"متصدرون وتحويلات", feat_top_sub:"ترتيب أغنى الأعضاء وسجل تحويلاتك.",
+    top_servers:"أشهر السيرفرات", members:"عضو", open:"دخول الموقع",
     loading:"جاري التحميل…", lang_switch:"English", foot:"الرصيد نفسه اللي يطلع لك بأوامر /diamonds و /daily داخل ديسكورد.",
     close:"إغلاق"
   },
@@ -344,6 +370,14 @@ const I18N = {
     tr_title:"Latest transfers", tr_sub:"What you sent and received.", tr_empty:"No transfers yet.",
     tr_sent:"Sent to", tr_recv:"Received from", empty_servers:"No servers found for your account.",
     err_generic:"Something went wrong. Try again.", err_login:"Session expired, sign in again.",
+    daily_next:"Next reward in", daily_ready:"Reward ready", invite_bot:"Add PromoBot to Discord",
+    land_sub:"A management and protection bot for your server: automatic protection, daily diamonds, transfers, and premium perks.",
+    land_servers:"servers", land_premium:"premium members", land_protect:"protected servers",
+    feat:"What the bot does", feat_prot_title:"Automatic protection", feat_prot_sub:"A trap channel catches raiders and applies the action instantly.",
+    feat_prem_title:"Premium", feat_prem_sub:"Extra perks, subscribed with diamonds from the site.",
+    feat_daily_title:"Daily diamonds", feat_daily_sub:"Claim here or in Discord, same balance.",
+    feat_top_title:"Leaderboard and transfers", feat_top_sub:"Richest members and your transfer history.",
+    top_servers:"Popular servers", members:"members", open:"Open dashboard",
     loading:"Loading…", lang_switch:"العربية", foot:"Same balance you see with /diamonds and /daily in Discord.",
     close:"Close"
   }
@@ -431,6 +465,44 @@ function markNav(route){
 }
 
 /* ---------------- views ---------------- */
+function viewLanding(){
+  const st=(S.pub&&S.pub.stats)||{};
+  const guilds=(S.pub&&S.pub.guilds)||[];
+  const premium=(S.pub&&S.pub.premium_count)||0;
+  const invite="https://discord.com/oauth2/authorize?client_id=1331885689821990942&scope=bot%20applications.commands&permissions=8";
+  const rows=guilds.map(g=>{
+    const icon=g.icon?`<img src="${g.icon}" alt="" />`:`<div class="ph">${(g.name||"?").slice(0,2).toUpperCase()}</div>`;
+    return `<div class="card sg">${icon}<div style="min-width:0"><div class="gname">${g.name}</div>
+      <div class="rsub">${fmt(g.members)} ${t("members")}</div></div></div>`;
+  }).join("");
+  return `
+  <div class="land fade">
+    <section class="card land-hero">
+      <img src="assets/logo.png" alt="PromoBot" />
+      <h1>PromoBot</h1>
+      <p>${t("land_sub")}</p>
+      <a class="btn btn-primary" target="_blank" rel="noopener" href="${invite}">${t("invite_bot")}</a>
+      <div style="height:10px"></div>
+      <a class="btn btn-ghost" href="${API}/auth">${t("login")}</a>
+    </section>
+
+    <div class="land-stats">
+      <div class="card"><b>${st.guilds!=null?fmt(st.guilds):"—"}</b><span>${t("land_servers")}</span></div>
+      <div class="card"><b>${premium?fmt(premium):"—"}</b><span>${t("land_premium")}</span></div>
+      <div class="card"><b>${st.protection!=null?fmt(st.protection):"—"}</b><span>${t("land_protect")}</span></div>
+    </div>
+
+    <div class="head"><div><h2>${t("feat")}</h2></div></div>
+    <div class="feat-grid">
+      <div class="card"><span class="ico">🛡</span><h4>${t("feat_prot_title")}</h4><p>${t("feat_prot_sub")}</p></div>
+      <div class="card"><span class="ico">👑</span><h4>${t("feat_prem_title")}</h4><p>${t("feat_prem_sub")}</p></div>
+      <div class="card"><span class="ico">💎</span><h4>${t("feat_daily_title")}</h4><p>${t("feat_daily_sub")}</p></div>
+      <div class="card"><span class="ico">🏆</span><h4>${t("feat_top_title")}</h4><p>${t("feat_top_sub")}</p></div>
+    </div>
+    ${rows?`<div class="head"><div><h2>${t("top_servers")}</h2></div></div><div class="list">${rows}</div>`:""}
+  </div>`;
+}
+
 function viewLogin(){
   return `
   <section class="card hero fade">
@@ -446,6 +518,7 @@ function viewLogin(){
 function viewHome(){
   const me=S.me, st=(me&&me.stats)||{};
   const prem=me&&me.premium||{};
+  const dailyReady = Number(me.daily_ready_at||0) <= Date.now();
   const guildCount = (S.needsLogin || !S.guilds) ? null : S.guilds.filter(g=>g.has_bot).length;
   return `
   <section class="card fade" style="padding:22px 18px 20px;margin-bottom:12px">
@@ -466,8 +539,8 @@ function viewHome(){
     <div class="balance-label">${t("balance")}</div>
     <div class="balance"><span class="diamond"></span>${fmt(me.diamonds)}</div>
     <div style="margin-top:22px">
-      <button class="btn btn-primary" id="claimBtn" ${me.claim_pending?"disabled":""}>
-        ${me.claim_pending?t("claiming"):t("claim")}
+      <button class="btn btn-primary" id="claimBtn" ${(me.claim_pending||!dailyReady)?"disabled":""} data-ready-at="${Number(me.daily_ready_at||0)}">
+        ${me.claim_pending?t("claiming"):(dailyReady?t("claim"):t("daily_next")+" <span class=\"clock\" id=\"dailyClock\">--:--:--</span>")}
       </button>
     </div>
   </section>
@@ -637,6 +710,11 @@ async function loadGuilds(force){
   return S.guilds;
 }
 
+async function loadPublic(){
+  try{ const {data}=await api("/api/public"); S.pub=data; }catch(e){ S.pub={stats:null,guilds:[],premium_count:0}; }
+  return S.pub;
+}
+
 async function loadPlans(){
   if(S.plans) return S.plans;
   try{ const {data}=await api("/api/premium/plans"); S.plans=data.plans||[]; }catch(e){ S.plans=[]; }
@@ -649,8 +727,9 @@ async function render(){
   const hash=location.hash.replace(/^#/,"") || "/";
   const view=$("view");
   if(!token()){
-    currentRoute="home"; markNav("home");
-    view.innerHTML=viewLogin();
+    currentRoute="landing"; markNav("home");
+    view.innerHTML = S.pub ? viewLanding() : '<div class="list">'+'<div class="skel" style="height:240px"></div>'+'</div>';
+    if(!S.pub) loadPublic().then(()=>{ if(!token() && currentRoute==="landing") render(); });
     return;
   }
   const me=await loadMe();
@@ -660,6 +739,7 @@ async function render(){
     currentRoute=hash==="/"?"home":"servers";
     markNav(currentRoute);
     view.innerHTML = currentRoute==="home" ? viewHome() : viewServers();
+    if(currentRoute==="home") startDailyClock();
     if(currentRoute==="home"){ if(!S.guilds) loadGuilds().then(()=>{ if(currentRoute==="home") render(); }); }
     else { if(!S.guilds) { view.innerHTML=viewServers(); loadGuilds().then(()=>render()); } }
     return;
@@ -738,7 +818,7 @@ async function doClaim(btn){
     const started=Date.now();
     const timer=setInterval(async()=>{
       await loadMe(true);
-      if(currentRoute==="home") { $("view").innerHTML=viewHome(); }
+      if(currentRoute==="home") { $("view").innerHTML=viewHome(); startDailyClock(); }
       if((Date.now()-started>2500 && S.me && !S.me.claim_pending) || Date.now()-started>20000) clearInterval(timer);
     },1400);
   }catch(err){
@@ -798,6 +878,34 @@ async function openConfirm(planId){
       buy.disabled=false; buy.textContent=t("confirm");
     }
   });
+}
+
+/* ---------------- daily countdown ---------------- */
+let dailyTimer=null;
+function startDailyClock(){
+  clearInterval(dailyTimer);
+  const btn=document.getElementById("claimBtn");
+  const clock=document.getElementById("dailyClock");
+  if(!btn || !clock) return;
+  const readyAt=Number(btn.dataset.readyAt||0);
+  const tick=()=>{
+    const left=readyAt-Date.now();
+    if(left<=0){
+      clearInterval(dailyTimer);
+      const c=document.getElementById("dailyClock");
+      if(c) c.textContent="00:00:00";
+      btn.disabled=false;
+      btn.dataset.readyAt="0";
+      btn.innerHTML=t("claim");
+      return;
+    }
+    const el=document.getElementById("dailyClock");
+    if(!el){ clearInterval(dailyTimer); return; }
+    const h=Math.floor(left/3600000), m=Math.floor((left%3600000)/60000), sec=Math.floor((left%60000)/1000);
+    el.textContent=[h,m,sec].map(v=>String(v).padStart(2,"0")).join(":");
+  };
+  tick();
+  dailyTimer=setInterval(tick,1000);
 }
 
 /* ---------------- boot ---------------- */
