@@ -146,7 +146,6 @@ async function handleAuthStart(request, env) {
   url.searchParams.set("scope", "identify");
   url.searchParams.set("redirect_uri", callbackUrl(request));
   url.searchParams.set("state", state);
-  url.searchParams.set("prompt", "none");
   return Response.redirect(url.toString(), 302);
 }
 
