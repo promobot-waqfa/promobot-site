@@ -117,6 +117,8 @@
     text-shadow:0 0 30px rgba(0,255,94,.35),0 0 70px rgba(0,255,94,.14);
   }
   .balance small{font-size:.42em;color:var(--neon);font-weight:700;letter-spacing:0;margin-inline-start:6px}
+  .lock{font-size:11px;opacity:.9;filter:grayscale(.2)}
+  .nav-item.gold{color:var(--gold)}
   .diamond{display:inline-block;width:.82em;height:.82em;margin-inline-end:.18em;vertical-align:-.1em;
     background:url(assets/diamond.png) center/contain no-repeat;border:0;box-shadow:none;transform:none;border-radius:0}
 
@@ -285,8 +287,8 @@
 <div class="scrim" id="scrim"></div>
 <nav class="drawer" id="drawer">
   <div class="drawer-head">
-    <img src="assets/logo.png" alt="" />
-    <div><b>PromoBot</b><small id="drawerSub">Dashboard</small></div>
+    <img id="drawerLogo" src="assets/logo.png" alt="" />
+    <div><b id="drawerTitle">PromoBot</b><small id="drawerSub">Dashboard</small></div>
   </div>
   <a class="nav-item" data-nav href="#/" id="navHome"></a>
   <a class="nav-item" data-nav href="#/servers" id="navServers"></a>
@@ -295,7 +297,7 @@
   <a class="nav-item" data-nav href="#/premium" id="navPremium"></a>
   <a class="nav-item hidden" data-nav href="#/protection" id="navProtect"></a>
   <a class="nav-item hidden" data-nav href="#/protection" id="navLog"></a>
-  <a class="nav-item hidden" data-nav href="#/manage" id="navManage"></a>
+  <a class="nav-item hidden gold" data-nav href="#/manage" id="navManage"></a>
   <div class="drawer-foot">
     <a class="lang-btn" id="supportBtn" href="https://discord.gg/f79FVyQSFj" target="_blank" rel="noopener"></a>
     <button class="lang-btn" id="langBtn"></button>
@@ -333,7 +335,7 @@ const I18N = {
     server_created:"أُنشئ في", server_owner:"المالك", server_status:"حالة البوت", server_you:"صلاحيتك",
     open_discord:"فتح في ديسكورد", discord_settings:"إعدادات السيرفر في ديسكورد",
     no_perm:"ما عندك صلاحية إدارة هذا السيرفر، فتقدر تشوف الحالة بس.",
-    gift_title:"إهداء بريميوم لحساب", gift_hint:"اكتب آيدي حساب ديسكورد", gift_search:"بحث",
+    nav_server_menu:"أزرار السيرفر", gift_title:"إهداء بريميوم لحساب", gift_hint:"اكتب آيدي حساب ديسكورد", gift_search:"بحث",
     gift_q:"هل هذا هو الحساب الصحيح؟", gift_confirm:"تأكيد", gift_cancel:"إلغاء",
     gift_notfound:"ما لقيت حساب بهذا الآيدي", gift_badid:"الآيدي غير صحيح، لازم أرقام فقط",
     gift_pick:"اختر الخطة للإهداء", gift_warn:"الخصم من رصيدك أنت، والبريميوم يروح للحساب المحدد.",
@@ -398,7 +400,7 @@ const I18N = {
     server_created:"Created", server_owner:"Owner", server_status:"Bot status", server_you:"Your access",
     open_discord:"Open in Discord", discord_settings:"Server settings in Discord",
     no_perm:"You do not have manage rights on this server, so this is read-only.",
-    gift_title:"Gift premium to an account", gift_hint:"Enter a Discord account ID", gift_search:"Search",
+    nav_server_menu:"Server actions", gift_title:"Gift premium to an account", gift_hint:"Enter a Discord account ID", gift_search:"Search",
     gift_q:"Is this the right account?", gift_confirm:"Confirm", gift_cancel:"Cancel",
     gift_notfound:"No account found with that ID", gift_badid:"Invalid ID, numbers only",
     gift_pick:"Pick the plan to gift", gift_warn:"The charge comes from your balance; premium goes to the selected account.",
@@ -522,8 +524,31 @@ function paintManage(){
   const active=!!(S.me && S.me.premium && S.me.premium.active);
   const hasGuild=!!S.protGuild;
   const m=$("navManage"); if(m) m.classList.toggle("hidden", !active);
-  const pr=$("navProtect"); if(pr) pr.classList.toggle("hidden", !(active && hasGuild));
-  const lg=$("navLog"); if(lg) lg.classList.toggle("hidden", !(active && hasGuild));
+  const pr=$("navProtect"); if(pr) pr.classList.toggle("hidden", !hasGuild);
+  const lg=$("navLog"); if(lg) lg.classList.toggle("hidden", !hasGuild);
+  const lock = active ? "" : ' <span class="lock">🔒</span>';
+  if(pr && hasGuild) pr.querySelectorAll(".lock").forEach(x=>x.remove());
+  if(lg && hasGuild) lg.querySelectorAll(".lock").forEach(x=>x.remove());
+  if(pr && hasGuild && !active) pr.insertAdjacentHTML("beforeend", lock);
+  if(lg && hasGuild && !active) lg.insertAdjacentHTML("beforeend", lock);
+  paintDrawerGuild();
+}
+
+function paintDrawerGuild(){
+  const logo=$("drawerLogo"), title=$("drawerTitle"), sub=$("drawerSub");
+  if(!logo||!title||!sub) return;
+  const g=S.serverDetail && S.serverDetail.id===S.protGuild ? S.serverDetail : (S.guilds||[]).find(x=>x.id===S.protGuild);
+  if(S.protGuild && g){
+    logo.src = g.icon || "assets/logo.png";
+    logo.style.borderRadius = g.icon ? "50%" : "0";
+    title.textContent = g.name || "PromoBot";
+    sub.textContent = t("nav_server_menu");
+  } else {
+    logo.src = "assets/logo.png";
+    logo.style.borderRadius = "0";
+    title.textContent = "PromoBot";
+    sub.textContent = "Dashboard";
+  }
 }
 
 function paintAuth(){
@@ -697,7 +722,7 @@ function viewServer(d){
     ${d.manage?"":`<p style="color:var(--muted);font-size:12.5px;line-height:1.8;margin:14px 0 0">${t("no_perm")}</p>`}
     ${stats}
     <div style="display:flex;flex-direction:column;gap:9px;margin-top:16px">
-      <button class="btn gold-btn" id="protSetupBtn" data-guild="${d.id}">${t("prot_setup")}</button>
+      <button class="btn gold-btn" id="protSetupBtn" data-guild="${d.id}">${t("prot_setup")}${(S.me&&S.me.premium&&S.me.premium.active)?"":' <span class="lock">🔒</span>'}</button>
       <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://discord.com/channels/${d.id}">${t("open_discord")}</a>
       <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://discord.com/channels/${d.id}">${t("discord_settings")}</a>
       ${d.has_bot?"":`<a class="btn btn-primary" target="_blank" rel="noopener" href="${d.invite}">${t("invite")}</a>`}
@@ -1052,7 +1077,7 @@ async function render(){
     view.innerHTML='<div class="list">'+'<div class="skel" style="height:180px"></div>'+'</div>';
     try{
       const {ok,data}=await api("/api/guilds/"+id);
-      if(ok) view.innerHTML=viewServer(data);
+      if(ok){ S.serverDetail=data; paintDrawerGuild(); view.innerHTML=viewServer(data); }
       else { toast(t("err_generic"),true); location.hash="#/servers"; }
     }catch(e){ toast(t("err_generic"),true); location.hash="#/servers"; }
     return;
