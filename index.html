@@ -281,6 +281,7 @@
   <a class="nav-item" data-nav href="#/transfers" id="navTransfers"></a>
   <a class="nav-item" data-nav href="#/top" id="navTop"></a>
   <a class="nav-item" data-nav href="#/premium" id="navPremium"></a>
+  <a class="nav-item hidden" data-nav href="#/manage" id="navManage"></a>
   <div class="drawer-foot">
     <button class="lang-btn" id="langBtn"></button>
     <button class="lang-btn hidden" id="logoutBtn" style="color:#ff9b9b;border-color:rgba(255,93,93,.25)"></button>
@@ -331,6 +332,11 @@ const I18N = {
     tr_title:"آخر التحويلات", tr_sub:"آخر ما أرسلته واستلمته.", tr_empty:"ما فيه تحويلات مسجّلة بعد.",
     tr_sent:"أرسلت إلى", tr_recv:"استلمت من", empty_servers:"ما لقينا سيرفرات لحسابك.",
     err_generic:"صار خطأ. جرّب مرة ثانية.", err_login:"انتهت الجلسة، سجّل دخول من جديد.",
+    nav_manage:"إدارة البريميوم", manage_title:"إدارة اشتراكك", manage_sub:"تقدر تلغي الاشتراك وتسترد قيمة الأيام المتبقية.",
+    days_left:"الأيام المتبقية", days_used:"الأيام المستهلكة", refund_amount:"مبلغ الاسترداد", cancel_sub:"إلغاء الاشتراك والاسترداد",
+    confirm_refund_title:"تأكيد إلغاء البريميوم", confirm_refund_sub:"راجع المبلغ قبل التأكيد.",
+    refunded:"تم إلغاء الاشتراك وردّ الدايموند.", refund_none:"ما فيه اشتراك نشط حالياً.",
+    after_refund:"رصيدك بعد الاسترداد", refund_pending:"جاري تنفيذ الاسترداد…",
     prot_setup:"Protection Setup", prot_title:"إعداد الحماية", prot_locked:"الحماية من مميزات البريميوم",
     prot_locked_sub:"قناة الفخ ترصد أي مخرب وتحذف رسالته وتطبق العقوبة فوراً. الميزة لمشتركي بريميوم فقط.",
     prot_locked_cta:"شوف باقات البريميوم", prot_state:"حالة الحماية في هذا السيرفر", prot_on:"مفعّلة", prot_off:"غير مفعّلة",
@@ -379,6 +385,11 @@ const I18N = {
     tr_title:"Latest transfers", tr_sub:"What you sent and received.", tr_empty:"No transfers yet.",
     tr_sent:"Sent to", tr_recv:"Received from", empty_servers:"No servers found for your account.",
     err_generic:"Something went wrong. Try again.", err_login:"Session expired, sign in again.",
+    nav_manage:"Manage Premium", manage_title:"Manage your subscription", manage_sub:"Cancel and get the remaining days back as diamonds.",
+    days_left:"Days left", days_used:"Days used", refund_amount:"Refund", cancel_sub:"Cancel and refund",
+    confirm_refund_title:"Confirm cancellation", confirm_refund_sub:"Check the amount before you confirm.",
+    refunded:"Cancelled, diamonds refunded.", refund_none:"No active subscription.",
+    after_refund:"Balance after refund", refund_pending:"Processing refund…",
     prot_setup:"Protection Setup", prot_title:"Protection setup", prot_locked:"Protection is a premium feature",
     prot_locked_sub:"The trap channel catches raiders, deletes the message and applies the action instantly. Premium members only.",
     prot_locked_cta:"See premium plans", prot_state:"Protection on this server", prot_on:"Enabled", prot_off:"Disabled",
@@ -457,7 +468,16 @@ function applyLang(){
     el.href=href;
     el.innerHTML=ICONS[icon]+'<span>'+label+'</span><span class="ar">'+sub+'</span>';
   });
+  $("navManage").href="#/manage";
+  $("navManage").innerHTML=ICONS.premium+'<span>'+t("nav_manage")+'</span><span class="ar">'+t("sub_premium")+'</span>';
+  paintManage();
   paintAuth();
+}
+
+function paintManage(){
+  const active=!!(S.me && S.me.premium && S.me.premium.active);
+  const el=$("navManage");
+  if(el) el.classList.toggle("hidden", !active);
 }
 
 function paintAuth(){
@@ -693,6 +713,22 @@ function viewPremium(){
   return head+status+`<div class="plans">${cards}</div>`;
 }
 
+function viewManage(){
+  const q=S.quote;
+  if(!q) return '<div class="list">'+'<div class="skel" style="height:200px"></div>'+'</div>';
+  const head=`<div class="head"><div><h2>${t("manage_title")}</h2><p>${t("manage_sub")}</p></div></div>`;
+  if(!q.eligible) return head+`<div class="card empty">${t("refund_none")}</div>`;
+  return head+`
+  <section class="card pad fade">
+    <div class="kv"><span>${t("until")}</span><b>${dateStr(q.expires_at)}</b></div>
+    <div class="kv"><span>${t("days_left")}</span><b>${fmt(q.days_left)}</b></div>
+    <div class="kv"><span>${t("refund_amount")}</span><b class="ok">${fmt(q.amount)} ◆</b></div>
+    <div style="margin-top:16px">
+      <button class="btn btn-ghost" id="cancelSubBtn" style="border-color:rgba(255,93,93,.4);color:#ff9b9b">${t("cancel_sub")}</button>
+    </div>
+  </section>`;
+}
+
 function viewTop(){
   const head=`<div class="head"><div><h2>${t("top_title")}</h2><p>${t("top_sub")}</p></div></div>`;
   if(!S.top) return head+`<div class="list">${'<div class="skel"></div>'.repeat(3)}</div>`;
@@ -733,6 +769,7 @@ async function loadMe(force){
     if(ok) S.me=data;
   }catch(e){ S.me=null; }
   paintAuth();
+  paintManage();
   return S.me;
 }
 
@@ -802,6 +839,15 @@ async function render(){
     }
     return;
   }
+  if(hash==="/manage"){
+    currentRoute="manage"; markNav("manage");
+    $("view").innerHTML=viewManage();
+    if(!S.quote){
+      try{ const {data}=await api("/api/premium/refund-quote"); S.quote=data; }catch(e){ S.quote={eligible:false}; }
+      if(currentRoute==="manage") $("view").innerHTML=viewManage();
+    }
+    return;
+  }
   if(hash==="/premium"){
     currentRoute="premium"; markNav("premium");
     view.innerHTML=viewPremium();
@@ -838,6 +884,9 @@ document.addEventListener("click", async (e)=>{
     window.open(base+"&guild_id="+inv.dataset.invite+"&disable_guild_select=true","_blank","noopener");
     return;
   }
+
+  const cs=e.target.closest("#cancelSubBtn");
+  if(cs) return openRefundConfirm();
 
   const ps=e.target.closest("#protSetupBtn");
   if(ps){ location.hash="#/protection/"+ps.dataset.guild; return; }
@@ -927,6 +976,50 @@ async function openConfirm(planId){
       toast(tf("buy_fail",{e:e.message||"error"}),true);
       buy.disabled=false; buy.textContent=t("confirm");
     }
+  });
+}
+
+async function openRefundConfirm(){
+  const me=await loadMe(true); if(!me) return;
+  let q=S.quote;
+  try{ const {data}=await api("/api/premium/refund-quote"); q=data; S.quote=data; }catch(e){}
+  if(!q || !q.eligible){ toast(t("refund_none"),true); return; }
+  const after=Number(me.diamonds||0)+Number(q.amount||0);
+  $("modal").innerHTML=`
+    <h3>${t("confirm_refund_title")}</h3>
+    <div class="sub">${t("confirm_refund_sub")}</div>
+    <div class="kv"><span>${t("days_used")}</span><b>${fmt(Math.max(0,(q.days||0)-(q.days_left||0)))}</b></div>
+    <div class="kv"><span>${t("days_left")}</span><b>${fmt(q.days_left)}</b></div>
+    <div class="kv"><span>${t("refund_amount")}</span><b class="ok">${fmt(q.amount)} ◆</b></div>
+    <div class="kv"><span>${t("after_refund")}</span><b>${fmt(after)} ◆</b></div>
+    <div class="actions">
+      <button class="btn btn-ghost" data-close>${t("cancel")}</button>
+      <button class="btn btn-primary" id="doRefund">${t("confirm")}</button>
+    </div>`;
+  $("modalWrap").classList.add("on");
+  $("doRefund").addEventListener("click", async ()=>{
+    const btn=$("doRefund"); btn.disabled=true; btn.textContent=t("refund_pending");
+    try{
+      const {data}=await api("/api/premium/refund",{method:"POST"});
+      if(data.error && data.error!=="already"){ toast(t("refund_none"),true); btn.disabled=false; btn.textContent=t("confirm"); return; }
+      toast(t("refund_pending"));
+      const started=Date.now();
+      const timer=setInterval(async()=>{
+        try{
+          const {data:st}=await api("/api/premium/state");
+          if(st && !st.pending && !(st.premium && st.premium.active)){
+            clearInterval(timer);
+            $("modalWrap").classList.remove("on");
+            toast(t("refunded"));
+            S.quote=null;
+            await loadMe(true);
+            render();
+            return;
+          }
+          if(Date.now()-started>25000){ clearInterval(timer); toast(t("err_generic"),true); }
+        }catch(_){}
+      },1200);
+    }catch(e){ toast(t("err_generic"),true); btn.disabled=false; btn.textContent=t("confirm"); }
   });
 }
 
