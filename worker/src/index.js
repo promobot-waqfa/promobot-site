@@ -14,13 +14,22 @@ const json = (data, status = 200, headers = {}) =>
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers },
   });
 
+// SITE_URL is the page the browser returns to (it may include a path, like a
+// GitHub Pages project site). CORS needs its origin, which never has a path.
+function siteUrl(env) {
+  return String(env.SITE_URL || "").split(",")[0].trim().replace(/\/+$/, "");
+}
+
+function siteOrigin(env) {
+  try {
+    return new URL(siteUrl(env)).origin;
+  } catch (_) {
+    return "";
+  }
+}
+
 function corsHeaders(request, env) {
-  const origin = request.headers.get("Origin") || "";
-  const allowed = String(env.SITE_URL || "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-  const allow = allowed.includes(origin) ? origin : allowed[0] || "*";
+  const allow = siteOrigin(env) || "*";
   return {
     "access-control-allow-origin": allow,
     "access-control-allow-headers": "authorization,content-type",
@@ -145,7 +154,7 @@ async function handleAuthCallback(request, env) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
-  const site = String(env.SITE_URL || "").split(",")[0].trim();
+  const site = siteUrl(env);
   const fail = (reason) => Response.redirect(`${site}/#error=${encodeURIComponent(reason)}`, 302);
 
   if (url.searchParams.get("error")) return fail("discord_denied");
@@ -263,7 +272,7 @@ export default {
         return json({ ok: true });
       default:
         return new Response(
-          "PromoBot API is running. The site is at " + (String(env.SITE_URL || "").split(",")[0] || "/") + "\n",
+          "PromoBot API is running. The site is at " + (siteUrl(env) || "/") + "\n",
           { status: 200, headers: { "content-type": "text/plain; charset=utf-8" } }
         );
     }
