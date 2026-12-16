@@ -28,21 +28,35 @@ function siteOrigin(env) {
   }
 }
 
-// The bot and its D1-free balance live on the Wispbyte server. The Worker asks
-// that server for the signed-in user's balance over the private key below.
-async function fetchBalance(env, discordId) {
-  const base = String(env.BACKEND_URL || "").replace(/\/+$/, "");
-  if (!base) return null;
+// The bot runs on Wispbyte and cannot be reached from a Worker on a non-standard
+// port, so the bot pushes its credits map here and we answer from D1.
+async function readBalance(env, discordId) {
+  const row = await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(discordId).first();
+  return row ? row.diamonds : null;
+}
+
+async function handleSync(request, env) {
+  const key = env.BACKEND_KEY || "";
+  if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
+  let body;
   try {
-    const res = await fetch(`${base}/api/balance/${encodeURIComponent(discordId)}`, {
-      headers: { "x-promobot-key": env.BACKEND_KEY || "" },
-    });
-    if (!res.ok) return null;
-    const data = await res.json();
-    return Number(data.diamonds) || 0;
+    body = await request.json();
   } catch (_) {
-    return null;
+    return json({ error: "bad_json" }, 400);
   }
+  const credits = (body && body.credits) || {};
+  const rows = Object.entries(credits)
+    .filter(([id, v]) => /^\d{5,25}$/.test(id) && Number.isFinite(Number(v)))
+    .map(([id, v]) => [id, Math.trunc(Number(v))]);
+  const statements = [env.DB.prepare("DELETE FROM balances")];
+  for (let i = 0; i < rows.length; i += 50) {
+    const chunk = rows.slice(i, i + 50);
+    const placeholders = chunk.map(() => "(?,?)").join(",");
+    const flat = chunk.flat();
+    statements.push(env.DB.prepare(`INSERT INTO balances (discord_id, diamonds) VALUES ${placeholders}`).bind(...flat));
+  }
+  await env.DB.batch(statements);
+  return json({ ok: true, synced: rows.length });
 }
 
 function corsHeaders(request, env) {
@@ -238,7 +252,8 @@ async function handleMe(request, env, headers) {
     ? `https://cdn.discordapp.com/avatars/${id}/${profile.avatar}.${profile.avatar.startsWith("a_") ? "gif" : "png"}?size=128`
     : `https://cdn.discordapp.com/embed/avatars/${Number(BigInt(id) % 5n)}.png`;
 
-  const diamonds = await fetchBalance(env, id);
+  const balance = await readBalance(env, id);
+  const diamonds = balance === null ? 0 : balance;
 
   return json(
     {
@@ -247,7 +262,7 @@ async function handleMe(request, env, headers) {
       display_name: (profile && (profile.global_name || profile.username)) || (user && user.username) || "unknown",
       avatar_url: avatar,
       diamonds,
-      backend_ok: diamonds !== null,
+      backend_ok: balance !== null,
       coins: user ? user.coins : 0,
     },
     200,
@@ -284,6 +299,9 @@ export default {
         return handleAuthStart(request, env);
       case "/auth/callback":
         return handleAuthCallback(request, env);
+      case "/api/sync":
+        if (request.method !== "POST") return new Response("method not allowed", { status: 405 });
+        return handleSync(request, env);
       case "/api/me":
         return handleMe(request, env, headers);
       case "/setup":
