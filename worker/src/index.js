@@ -158,7 +158,7 @@ async function handleAuthStart(request, env) {
   const state = randHex(16);
   await env.DB.prepare("INSERT INTO oauth_states (state, created_at) VALUES (?, ?)").bind(state, Date.now()).run();
   const url = new URL("https://discord.com/oauth2/authorize");
-  url.searchParams.set("client_id", app.id);
+  url.searchParams.set("client_id", env.CLIENT_ID || app.id);
   url.searchParams.set("response_type", "code");
   url.searchParams.set("scope", "identify");
   url.searchParams.set("redirect_uri", callbackUrl(request));
@@ -185,7 +185,7 @@ async function handleAuthCallback(request, env) {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
-      client_id: app.id,
+      client_id: env.CLIENT_ID || app.id,
       client_secret: env.DISCORD_CLIENT_SECRET,
       grant_type: "authorization_code",
       code,
