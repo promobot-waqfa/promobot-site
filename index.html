@@ -440,7 +440,7 @@ const I18N = {
     store_my_sub:"أضف منتجاتك وتابع مبيعاتك.", store_need_approved:"لازم تكون بائع معتمد عشان تضيف منتجات.",
     store_add_product:"إضافة منتج", store_name:"اسم المنتج", store_desc:"وصف قصير", store_price:"السعر بالدايموند",
     store_contact:"طريقة التواصل", store_content:"محتوى المنتج (يظهر للمشتري بعد الشراء)", store_tax_included:"السعر شامل الضريبة (أستلم صافي السعر)",
-    store_add:"إضافة المنتج", store_remove:"إزالة", store_available:"معروض", store_sold:"مُباع", store_removed:"مسحوب",
+    store_add:"إضافة المنتج", store_remove:"إزالة", store_quantity:"الكمية", store_left:"متوفر", store_contact_seller:"تواصل مع البائع", store_available:"معروض", store_sold:"مُباع", store_removed:"مسحوب",
     store_no_products:"ما أضفت منتجات بعد.", store_apply_sub:"عشان تصير بائع ارفع ٣ صور دلائل ثقة على الأقل، ونراجعها ونعتمدك.",
     store_pending:"طلبك قيد المراجعة", store_pending_sub:"بنراجع الدلائل ونرد عليك.",
     store_approved:"أنت بائع معتمد.", store_rejected:"طلبك السابق انرفض، تقدر ترفع دلائل جديدة.",
@@ -537,7 +537,7 @@ const I18N = {
     store_my_sub:"Add your products and track sales.", store_need_approved:"You must be an approved seller to add products.",
     store_add_product:"Add a product", store_name:"Product name", store_desc:"Short description", store_price:"Price in diamonds",
     store_contact:"Contact method", store_content:"Product content (shown to the buyer after purchase)", store_tax_included:"Price includes tax (I receive the net price)",
-    store_add:"Add product", store_remove:"Remove", store_available:"Listed", store_sold:"Sold", store_removed:"Withdrawn",
+    store_add:"Add product", store_remove:"Remove", store_quantity:"Quantity", store_left:"In stock", store_contact_seller:"Contact the seller", store_available:"Listed", store_sold:"Sold", store_removed:"Withdrawn",
     store_no_products:"No products yet.", store_apply_sub:"To become a seller upload at least 3 trust proofs; we review and approve.",
     store_pending:"Your request is under review", store_pending_sub:"We will review the proofs and get back to you.",
     store_approved:"You are an approved seller.", store_rejected:"Your previous request was rejected; you can upload new proofs.",
@@ -1115,7 +1115,7 @@ function viewStore(){
       <div class="pname">${esc(p.name)}</div>
       ${p.desc?`<div class="pdesc">${esc(p.desc)}</div>`:""}
       <div class="pprice">${SVG.diamond.replace(/width="26" height="26"/,"width=\"20\" height=\"20\"")}<span class="diamond" style="border-radius:3px"></span>${fmt(p.total)}</div>
-      <div class="pmeta">${t("store_seller")}: ${esc(p.seller_name||p.seller_id)} · ${esc(p.contact||"—")}<br>${p.tax_included?t("store_tax_inc"):t("store_tax_exc")} · ${t("store_tax")} ${fmt(p.tax)} (${taxPct()}%)</div>
+      <div class="pmeta">${t("store_seller")}: <a href="https://discord.com/users/${esc(p.seller_id)}" target="_blank" rel="noopener" style="color:var(--neon)">${esc(p.seller_name||p.seller_id)}</a> · ${t("store_left")}: ${fmt(p.quantity||0)}<br>${p.tax_included?t("store_tax_inc"):t("store_tax_exc")} · ${t("store_tax")} ${fmt(p.tax)} (${taxPct()}%)</div>
       <button class="btn btn-primary sm" data-buy="${p.id}">${t("store_buy")}</button>
     </div>`).join("");
   return head+`<div class="prod-grid">${cards}</div>`;
@@ -1127,7 +1127,9 @@ function viewStorePurchases(){
   if(!list.length) return head+`<div class="card empty">${t("store_no_purchases")}</div>`;
   return head+list.map(p=>`<section class="card pad fade" style="margin-bottom:10px">
     <div class="pname" style="font-weight:800">${esc(p.name)}</div>
-    <div class="pmeta" style="color:var(--muted);font-size:12px;margin-top:6px">${t("store_seller")}: ${esc(p.seller_name||p.seller_id)} · ${esc(p.contact||"—")} · ${dateStr(p.sold_at)}</div>
+    <div class="pmeta" style="color:var(--muted);font-size:12px;margin-top:6px">${t("store_seller")}: ${esc(p.seller_name||p.seller_id)} · ${dateStr(p.created_at)}
+      <a class="mini" style="display:inline-block;margin-inline-start:8px;text-decoration:none" href="https://discord.com/users/${esc(p.seller_id)}" target="_blank" rel="noopener">${t("store_contact_seller")}</a>
+    </div>
     <div style="margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;font-size:13px;line-height:1.9;white-space:pre-wrap">${esc(p.content||"")}</div>
   </section>`).join("");
 }
@@ -1140,7 +1142,7 @@ function viewStoreMy(){
       <a class="btn btn-primary" href="#/store/apply">${t("store_apply")}</a></div>`;
   const list=S.myProducts||[];
   const rows=list.length?list.map(p=>`<div class="kv" style="align-items:center">
-      <span><b>${esc(p.name)}</b> · ${fmt(p.price)} · ${p.status==="available"?t("store_available"):(p.status==="sold"?t("store_sold"):t("store_removed"))}</span>
+      <span><b>${esc(p.name)}</b> · ${fmt(p.price)} · ${t("store_left")}: ${fmt(p.quantity||0)} · ${p.status==="available"?t("store_available"):(p.status==="sold"?t("store_sold"):t("store_removed"))}</span>
       ${p.status==="available"?`<button class="mini" data-del="${p.id}" style="border-color:rgba(255,93,93,.35);color:#ff9b9b">${t("store_remove")}</button>`:""}
     </div>`).join(""):`<div class="sub">${t("store_no_products")}</div>`;
   return head+`
@@ -1149,7 +1151,7 @@ function viewStoreMy(){
     <label class="lbl">${t("store_name")}</label><input class="inp" id="spName" autocomplete="off" />
     <label class="lbl">${t("store_desc")}</label><input class="inp" id="spDesc" autocomplete="off" />
     <label class="lbl">${t("store_price")}</label><input class="inp" id="spPrice" type="number" min="1" value="100" />
-    <label class="lbl">${t("store_contact")}</label><input class="inp" id="spContact" autocomplete="off" placeholder="Discord / Telegram / …" />
+    <label class="lbl">${t("store_quantity")}</label><input class="inp" id="spQty" type="number" min="1" value="1" />
     <label class="lbl">${t("store_content")}</label><input class="inp" id="spContent" autocomplete="off" />
     <label class="lbl" style="display:flex;align-items:center;gap:8px;margin-top:12px">
       <input type="checkbox" id="spTaxInc" /> ${t("store_tax_included")}
@@ -1189,7 +1191,7 @@ function bindStore(){
 
   const add=$("spAdd");
   if(add) add.addEventListener("click", async ()=>{
-    const payload={name:($("spName").value||"").trim(),desc:($("spDesc").value||"").trim(),price:Number($("spPrice").value||0),contact:($("spContact").value||"").trim(),content:($("spContent").value||"").trim(),taxIncluded:$("spTaxInc").checked};
+    const payload={name:($("spName").value||"").trim(),desc:($("spDesc").value||"").trim(),price:Number($("spPrice").value||0),quantity:Number($("spQty").value||1),content:($("spContent").value||"").trim(),taxIncluded:$("spTaxInc").checked};
     const old=add.textContent; add.disabled=true; add.textContent=t("saving");
     try{
       const {ok,data}=await api("/api/admin/job",{method:"POST",body:JSON.stringify({kind:"product_add",payload:Object.assign({sellerId:S.me.id},payload)})});

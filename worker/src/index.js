@@ -259,8 +259,8 @@ async function handleSync(request, env) {
       keep.add(id);
       const cur = await env.DB.prepare("SELECT status FROM store_products WHERE id = ?").bind(id).first();
       if (cur && cur.status === "reserved") continue;
-      statements.push(env.DB.prepare("INSERT INTO store_products (id, seller_id, name, desc, price, contact, content, tax_included, status, buyer_id, sold_at, created_at, tax, total, net) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET seller_id=excluded.seller_id, name=excluded.name, desc=excluded.desc, price=excluded.price, contact=excluded.contact, content=excluded.content, tax_included=excluded.tax_included, status=excluded.status, buyer_id=excluded.buyer_id, sold_at=excluded.sold_at, tax=excluded.tax, total=excluded.total, net=excluded.net")
-        .bind(id, String(v.sellerId || ""), String(v.name || ""), String(v.desc || ""), Math.trunc(Number(v.price) || 0), String(v.contact || ""), String(v.content || ""), v.taxIncluded ? 1 : 0, String(v.status || "available"), v.buyerId || null, v.soldAt || null, v.createdAt || Date.now(), v.tax || null, v.total || null, v.net || null));
+      statements.push(env.DB.prepare("INSERT INTO store_products (id, seller_id, name, desc, price, contact, content, tax_included, status, buyer_id, sold_at, created_at, tax, total, net, quantity, sold_count) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET seller_id=excluded.seller_id, name=excluded.name, desc=excluded.desc, price=excluded.price, content=excluded.content, tax_included=excluded.tax_included, status=excluded.status, buyer_id=excluded.buyer_id, sold_at=excluded.sold_at, tax=excluded.tax, total=excluded.total, net=excluded.net, quantity=excluded.quantity, sold_count=excluded.sold_count")
+        .bind(id, String(v.sellerId || ""), String(v.name || ""), String(v.desc || ""), Math.trunc(Number(v.price) || 0), String(v.contact || ""), String(v.content || ""), v.taxIncluded ? 1 : 0, String(v.status || "available"), v.lastBuyerId || null, v.lastSoldAt || null, v.createdAt || Date.now(), v.tax || null, v.total || null, v.net || null, Math.trunc(Number(v.quantity) || 0), Math.trunc(Number(v.soldCount) || 0)));
     }
     const existing = await env.DB.prepare("SELECT id, status FROM store_products").all();
     for (const row of existing.results || []) {
@@ -1078,6 +1078,24 @@ async function handleAdminDone(request, env) {
   try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400); }
   await env.DB.prepare("UPDATE admin_jobs SET status = ?, error = ?, result = ?, updated_at = ? WHERE id = ?")
     .bind(body.ok ? "done" : "failed", body.error || null, body.result ? JSON.stringify(body.result) : null, Date.now(), body.id).run();
+
+  // شراء من المتجر: سجّل العملية للمشتري وأرجع حجز المنتج
+  try {
+    const job = await env.DB.prepare("SELECT kind, payload FROM admin_jobs WHERE id = ?").bind(body.id).first();
+    if (job && job.kind === "store_buy") {
+      let payload = {};
+      try { payload = JSON.parse(job.payload || "{}"); } catch (_) {}
+      if (body.ok && body.result) {
+        const r = body.result;
+        await env.DB.prepare("INSERT INTO store_purchases (buyer_id, product_id, seller_id, name, content, price, tax, total, net, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)")
+          .bind(String(r.buyerId || payload.buyerId || ""), String(r.id || payload.id || ""), String(r.sellerId || ""), String(r.name || ""), String(r.content || ""), Math.trunc(Number(r.price) || 0), Math.trunc(Number(r.tax) || 0), Math.trunc(Number(r.total) || 0), Math.trunc(Number(r.net) || 0), Date.now()).run();
+        await env.DB.prepare("UPDATE store_products SET status = CASE WHEN quantity > 0 THEN 'available' ELSE 'sold' END, buyer_id = NULL WHERE id = ?").bind(String(r.id || payload.id || "")).run();
+      } else if (payload.id) {
+        await env.DB.prepare("UPDATE store_products SET status = 'available', buyer_id = NULL WHERE id = ? AND status = 'reserved'").bind(payload.id).run();
+      }
+    }
+  } catch (_) {}
+
   return json({ ok: true });
 }
 
@@ -1100,14 +1118,15 @@ async function handleStoreList(request, env, headers) {
   const premiumRow = await env.DB.prepare("SELECT expires_at FROM premium WHERE discord_id = ?").bind(session.discord_id).first();
   const isPremium = premiumRow && Number(premiumRow.expires_at) > Date.now();
   const rate = isPremium ? Number(tax.premium || 0) : Number(tax.base || 0);
-  const rows = await env.DB.prepare("SELECT p.*, s.name AS seller_name FROM store_products p LEFT JOIN store_sellers s ON s.discord_id = p.seller_id WHERE p.status = 'available' ORDER BY p.created_at DESC LIMIT 100").all();
+  const rows = await env.DB.prepare("SELECT p.*, s.name AS seller_name FROM store_products p LEFT JOIN store_sellers s ON s.discord_id = p.seller_id WHERE p.status = 'available' AND p.quantity > 0 ORDER BY p.created_at DESC LIMIT 100").all();
   const products = (rows.results || []).map((r) => {
     const price = Number(r.price) || 0;
     const t = Math.floor(price * rate);
     const total = r.tax_included ? price : price + t;
     return {
-      id: r.id, name: r.name, desc: r.desc, price, contact: r.contact,
+      id: r.id, name: r.name, desc: r.desc, price,
       seller_id: r.seller_id, seller_name: r.seller_name || null,
+      quantity: Number(r.quantity) || 0, sold_count: Number(r.sold_count) || 0,
       tax_included: !!r.tax_included, tax: t, total, created_at: r.created_at
     };
   });
@@ -1168,7 +1187,7 @@ async function handleStoreBuy(request, env, headers) {
   const id = String(body.id || "");
   if (!id) return json({ error: "bad_input" }, 400, headers);
   const now = Date.now();
-  const upd = await env.DB.prepare("UPDATE store_products SET status = 'reserved', buyer_id = ? WHERE id = ? AND status = 'available'").bind(session.discord_id, id).run();
+  const upd = await env.DB.prepare("UPDATE store_products SET status = 'reserved', buyer_id = ? WHERE id = ? AND status = 'available' AND quantity > 0").bind(session.discord_id, id).run();
   const changed = upd.meta && upd.meta.changes ? upd.meta.changes : 0;
   if (!changed) return json({ error: "not_available" }, 409, headers);
   const r = await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at) VALUES ('store_buy', ?, 'pending', ?, ?)")
@@ -1196,7 +1215,7 @@ async function handleStoreBuyState(request, env, headers, id) {
 async function handleStorePurchases(request, env, headers) {
   const session = await getSession(request, env);
   if (!session) return json({ error: "no_session" }, 401, headers);
-  const rows = await env.DB.prepare("SELECT p.*, s.name AS seller_name FROM store_products p LEFT JOIN store_sellers s ON s.discord_id = p.seller_id WHERE p.buyer_id = ? AND p.status = 'sold' ORDER BY p.sold_at DESC LIMIT 100").bind(session.discord_id).all();
+  const rows = await env.DB.prepare("SELECT sp.*, s.name AS seller_name FROM store_purchases sp LEFT JOIN store_sellers s ON s.discord_id = sp.seller_id WHERE sp.buyer_id = ? ORDER BY sp.created_at DESC LIMIT 100").bind(session.discord_id).all();
   return json({ purchases: rows.results || [] }, 200, headers);
 }
 
@@ -1254,12 +1273,15 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS store_products (id TEXT PRIMARY KEY, seller_id TEXT, name TEXT, desc TEXT, price INTEGER NOT NULL DEFAULT 0, contact TEXT, content TEXT, tax_included INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'available', buyer_id TEXT, sold_at INTEGER, created_at INTEGER, tax INTEGER, total INTEGER, net INTEGER)`,
   `CREATE TABLE IF NOT EXISTS store_proofs (seller_id TEXT NOT NULL, idx INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (seller_id, idx))`,
   `CREATE TABLE IF NOT EXISTS store_settings (id TEXT PRIMARY KEY, value TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS store_purchases (id INTEGER PRIMARY KEY AUTOINCREMENT, buyer_id TEXT NOT NULL, product_id TEXT NOT NULL, seller_id TEXT, name TEXT, content TEXT, price INTEGER, tax INTEGER, total INTEGER, net INTEGER, created_at INTEGER NOT NULL)`,
 ];
 const ALTERS = [
   `ALTER TABLE sessions ADD COLUMN access_token TEXT`,
   `ALTER TABLE sessions ADD COLUMN refresh_token TEXT`,
   `ALTER TABLE sessions ADD COLUMN token_expires INTEGER`,
   `ALTER TABLE purchases ADD COLUMN buyer_id TEXT`,
+  `ALTER TABLE store_products ADD COLUMN quantity INTEGER NOT NULL DEFAULT 1`,
+  `ALTER TABLE store_products ADD COLUMN sold_count INTEGER NOT NULL DEFAULT 0`,
 ];
 
 async function handleSetupSchema(request, env) {
