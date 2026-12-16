@@ -252,6 +252,36 @@ async function handleSync(request, env) {
     }
   }
 
+  if (body && body.products) {
+    const keep = new Set();
+    for (const [id, v] of Object.entries(body.products)) {
+      if (!id || !v || typeof v !== "object") continue;
+      keep.add(id);
+      const cur = await env.DB.prepare("SELECT status FROM store_products WHERE id = ?").bind(id).first();
+      if (cur && cur.status === "reserved") continue;
+      statements.push(env.DB.prepare("INSERT INTO store_products (id, seller_id, name, desc, price, contact, content, tax_included, status, buyer_id, sold_at, created_at, tax, total, net) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET seller_id=excluded.seller_id, name=excluded.name, desc=excluded.desc, price=excluded.price, contact=excluded.contact, content=excluded.content, tax_included=excluded.tax_included, status=excluded.status, buyer_id=excluded.buyer_id, sold_at=excluded.sold_at, tax=excluded.tax, total=excluded.total, net=excluded.net")
+        .bind(id, String(v.sellerId || ""), String(v.name || ""), String(v.desc || ""), Math.trunc(Number(v.price) || 0), String(v.contact || ""), String(v.content || ""), v.taxIncluded ? 1 : 0, String(v.status || "available"), v.buyerId || null, v.soldAt || null, v.createdAt || Date.now(), v.tax || null, v.total || null, v.net || null));
+    }
+    const existing = await env.DB.prepare("SELECT id, status FROM store_products").all();
+    for (const row of existing.results || []) {
+      if (!keep.has(row.id) && String(row.status) !== "reserved") {
+        statements.push(env.DB.prepare("DELETE FROM store_products WHERE id = ? AND status != 'reserved'").bind(row.id));
+      }
+    }
+  }
+
+  if (body && body.sellers) {
+    for (const [id, v] of Object.entries(body.sellers)) {
+      if (!/^\d{5,25}$/.test(id) || !v || typeof v !== "object") continue;
+      statements.push(env.DB.prepare("INSERT INTO store_sellers (discord_id, status, proofs, at, decided_at) VALUES (?,?,?,?,?) ON CONFLICT(discord_id) DO UPDATE SET status=excluded.status, proofs=excluded.proofs, at=excluded.at, decided_at=excluded.decided_at")
+        .bind(id, String(v.status || "none"), Math.trunc(Number(v.proofs) || 0), v.at || null, v.decidedAt || null));
+    }
+  }
+
+  if (body && body.tax) {
+    statements.push(env.DB.prepare("INSERT INTO store_settings (id, value) VALUES ('tax', ?) ON CONFLICT(id) DO UPDATE SET value=excluded.value").bind(JSON.stringify(body.tax)));
+  }
+
   if (body && body.mail) {
     statements.push(env.DB.prepare("DELETE FROM mail"));
     for (const [id, arr] of Object.entries(body.mail)) {
@@ -939,7 +969,7 @@ async function handleAdminJob(request, env, headers) {
   let body;
   try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
   const kind = String(body.kind || "");
-  if (!["code_add", "premium_set", "premium_remove", "mail_send"].includes(kind)) return json({ error: "bad_kind" }, 400, headers);
+  if (!["code_add", "premium_set", "premium_remove", "mail_send", "product_add", "product_del"].includes(kind)) return json({ error: "bad_kind" }, 400, headers);
   const now = Date.now();
   const r = await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at) VALUES (?,?,?,?,?)")
     .bind(kind, JSON.stringify(body.payload || {}), "pending", gate.session.discord_id, now).run();
@@ -1051,6 +1081,153 @@ async function handleAdminDone(request, env) {
   return json({ ok: true });
 }
 
+// ---------- store ----------
+async function storeTax(env) {
+  const row = await env.DB.prepare("SELECT value FROM store_settings WHERE id = 'tax'").first();
+  let tax = { base: 0.05, premium: 0.02 };
+  try { if (row && row.value) tax = JSON.parse(row.value); } catch (_) {}
+  return tax;
+}
+
+async function handleStoreTax(request, env, headers) {
+  return json({ tax: await storeTax(env) }, 200, headers);
+}
+
+async function handleStoreList(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const tax = await storeTax(env);
+  const premiumRow = await env.DB.prepare("SELECT expires_at FROM premium WHERE discord_id = ?").bind(session.discord_id).first();
+  const isPremium = premiumRow && Number(premiumRow.expires_at) > Date.now();
+  const rate = isPremium ? Number(tax.premium || 0) : Number(tax.base || 0);
+  const rows = await env.DB.prepare("SELECT p.*, s.name AS seller_name FROM store_products p LEFT JOIN store_sellers s ON s.discord_id = p.seller_id WHERE p.status = 'available' ORDER BY p.created_at DESC LIMIT 100").all();
+  const products = (rows.results || []).map((r) => {
+    const price = Number(r.price) || 0;
+    const t = Math.floor(price * rate);
+    const total = r.tax_included ? price : price + t;
+    return {
+      id: r.id, name: r.name, desc: r.desc, price, contact: r.contact,
+      seller_id: r.seller_id, seller_name: r.seller_name || null,
+      tax_included: !!r.tax_included, tax: t, total, created_at: r.created_at
+    };
+  });
+  return json({ products, tax, rate }, 200, headers);
+}
+
+async function handleStoreSeller(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const row = await env.DB.prepare("SELECT status, proofs, at, decided_at FROM store_sellers WHERE discord_id = ?").bind(session.discord_id).first();
+  return json({ seller: row || { status: "none", proofs: 0 } }, 200, headers);
+}
+
+async function handleStoreApply(request, env, headers) {
+  if (request.method !== "POST") return json({ error: "method" }, 405, headers);
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const id = session.discord_id;
+  const cur = await env.DB.prepare("SELECT status FROM store_sellers WHERE discord_id = ?").bind(id).first();
+  if (cur && (cur.status === "approved" || cur.status === "pending")) return json({ error: "already_" + cur.status }, 409, headers);
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const proofs = Array.isArray(body.proofs) ? body.proofs.filter((x) => typeof x === "string" && x.startsWith("data:image/")).slice(0, 5) : [];
+  if (proofs.length < 3) return json({ error: "need_three_proofs" }, 400, headers);
+  if (proofs.some((x) => x.length > 900000)) return json({ error: "proof_too_large" }, 400, headers);
+
+  let name = "";
+  try {
+    const res = await fetch(`https://discord.com/api/v10/users/${id}`, { headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` } });
+    if (res.ok) { const u = await res.json(); name = u.global_name || u.username || ""; }
+  } catch (_) {}
+
+  await env.DB.prepare("DELETE FROM store_proofs WHERE seller_id = ?").bind(id).run();
+  for (let i = 0; i < proofs.length; i++) {
+    await env.DB.prepare("INSERT INTO store_proofs (seller_id, idx, data) VALUES (?,?,?)").bind(id, i, proofs[i]).run();
+  }
+  const now = Date.now();
+  await env.DB.prepare("INSERT INTO store_sellers (discord_id, name, status, proofs, at) VALUES (?,?,'pending',?,?) ON CONFLICT(discord_id) DO UPDATE SET name=excluded.name, status='pending', proofs=excluded.proofs, at=excluded.at, decided_at=NULL")
+    .bind(id, name, proofs.length, now).run();
+  await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at) VALUES ('seller_set', ?, 'pending', ?, ?)")
+    .bind(JSON.stringify({ userId: id, status: "pending", proofs: proofs.length }), id, now).run();
+  return json({ ok: true, status: "pending", proofs: proofs.length }, 200, headers);
+}
+
+async function handleMyProducts(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const rows = await env.DB.prepare("SELECT * FROM store_products WHERE seller_id = ? ORDER BY created_at DESC LIMIT 100").bind(session.discord_id).all();
+  return json({ products: rows.results || [] }, 200, headers);
+}
+
+async function handleStoreBuy(request, env, headers) {
+  if (request.method !== "POST") return json({ error: "method" }, 405, headers);
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const id = String(body.id || "");
+  if (!id) return json({ error: "bad_input" }, 400, headers);
+  const now = Date.now();
+  const upd = await env.DB.prepare("UPDATE store_products SET status = 'reserved', buyer_id = ? WHERE id = ? AND status = 'available'").bind(session.discord_id, id).run();
+  const changed = upd.meta && upd.meta.changes ? upd.meta.changes : 0;
+  if (!changed) return json({ error: "not_available" }, 409, headers);
+  const r = await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at) VALUES ('store_buy', ?, 'pending', ?, ?)")
+    .bind(JSON.stringify({ buyerId: session.discord_id, id }), session.discord_id, now).run();
+  const jobId = r.meta && r.meta.last_row_id ? r.meta.last_row_id : null;
+  return json({ ok: true, id: jobId }, 200, headers);
+}
+
+async function handleStoreBuyState(request, env, headers, id) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const row = await env.DB.prepare("SELECT id, status, error, result, payload FROM admin_jobs WHERE id = ?").bind(id).first();
+  if (!row) return json({ error: "not_found" }, 404, headers);
+  let payload = null;
+  try { payload = JSON.parse(row.payload || "{}"); } catch (_) {}
+  if (!payload || String(payload.buyerId) !== String(session.discord_id)) return json({ error: "forbidden" }, 403, headers);
+  let result = null;
+  try { result = row.result ? JSON.parse(row.result) : null; } catch (_) {}
+  if (row.status === "failed" && payload.id) {
+    await env.DB.prepare("UPDATE store_products SET status = 'available', buyer_id = NULL WHERE id = ? AND status = 'reserved'").bind(payload.id).run();
+  }
+  return json({ id: row.id, status: row.status, error: row.error || null, result }, 200, headers);
+}
+
+async function handleStorePurchases(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const rows = await env.DB.prepare("SELECT p.*, s.name AS seller_name FROM store_products p LEFT JOIN store_sellers s ON s.discord_id = p.seller_id WHERE p.buyer_id = ? AND p.status = 'sold' ORDER BY p.sold_at DESC LIMIT 100").bind(session.discord_id).all();
+  return json({ purchases: rows.results || [] }, 200, headers);
+}
+
+async function handleAdminSellers(request, env, headers) {
+  const gate = await requireAdmin(request, env, headers);
+  if (gate.err) return gate.err;
+  const rows = await env.DB.prepare("SELECT discord_id, name, status, proofs, at, decided_at FROM store_sellers ORDER BY at DESC LIMIT 50").all();
+  const sellers = [];
+  for (const r of rows.results || []) {
+    const pr = await env.DB.prepare("SELECT idx, data FROM store_proofs WHERE seller_id = ? ORDER BY idx").bind(r.discord_id).all();
+    sellers.push({ id: r.discord_id, name: r.name, status: r.status, proofs: r.proofs, at: r.at, decided_at: r.decided_at, images: (pr.results || []).map((x) => x.data) });
+  }
+  return json({ sellers, tax: await storeTax(env) }, 200, headers);
+}
+
+async function handleAdminSellerDecide(request, env, headers) {
+  if (request.method !== "POST") return json({ error: "method" }, 405, headers);
+  const gate = await requireAdmin(request, env, headers);
+  if (gate.err) return gate.err;
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const userId = String(body.userId || "");
+  const status = String(body.status || "");
+  if (!/^\d{5,25}$/.test(userId) || !["approved", "rejected"].includes(status)) return json({ error: "bad_input" }, 400, headers);
+  const now = Date.now();
+  await env.DB.prepare("UPDATE store_sellers SET status = ?, decided_at = ? WHERE discord_id = ?").bind(status, now, userId).run();
+  await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at) VALUES ('seller_set', ?, 'pending', ?, ?)")
+    .bind(JSON.stringify({ userId, status }), gate.session.discord_id, now).run();
+  return json({ ok: true, status }, 200, headers);
+}
+
 // ---------- schema (idempotent, key-protected) ----------
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users (discord_id TEXT PRIMARY KEY, username TEXT, coins INTEGER NOT NULL DEFAULT 0, last_claim INTEGER NOT NULL DEFAULT 0)`,
@@ -1073,6 +1250,10 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS admin_jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, payload TEXT, status TEXT NOT NULL DEFAULT 'pending', error TEXT, result TEXT, actor_id TEXT, created_at INTEGER NOT NULL, updated_at INTEGER)`,
   `CREATE TABLE IF NOT EXISTS mail (discord_id TEXT PRIMARY KEY, body TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS codes (code TEXT PRIMARY KEY, body TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS store_sellers (discord_id TEXT PRIMARY KEY, name TEXT, status TEXT NOT NULL DEFAULT 'none', proofs INTEGER NOT NULL DEFAULT 0, at INTEGER, decided_at INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS store_products (id TEXT PRIMARY KEY, seller_id TEXT, name TEXT, desc TEXT, price INTEGER NOT NULL DEFAULT 0, contact TEXT, content TEXT, tax_included INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'available', buyer_id TEXT, sold_at INTEGER, created_at INTEGER, tax INTEGER, total INTEGER, net INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS store_proofs (seller_id TEXT NOT NULL, idx INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (seller_id, idx))`,
+  `CREATE TABLE IF NOT EXISTS store_settings (id TEXT PRIMARY KEY, value TEXT NOT NULL)`,
 ];
 const ALTERS = [
   `ALTER TABLE sessions ADD COLUMN access_token TEXT`,
@@ -1128,6 +1309,16 @@ export default {
     if (p === "/api/guilds") return handleGuilds(request, env, headers);
     if (p.startsWith("/api/lookup/")) return handleLookup(request, env, headers, p.slice("/api/lookup/".length));
     if (p.startsWith("/api/guilds/")) return handleGuildDetail(request, env, headers, p.slice("/api/guilds/".length));
+    if (p === "/api/store/tax") return handleStoreTax(request, env, headers);
+    if (p === "/api/store/products") return handleStoreList(request, env, headers);
+    if (p === "/api/store/seller") return handleStoreSeller(request, env, headers);
+    if (p === "/api/store/seller/apply") return handleStoreApply(request, env, headers);
+    if (p === "/api/store/my-products") return handleMyProducts(request, env, headers);
+    if (p === "/api/store/buy") return handleStoreBuy(request, env, headers);
+    if (p.startsWith("/api/store/buy/")) return handleStoreBuyState(request, env, headers, p.slice("/api/store/buy/".length));
+    if (p === "/api/store/purchases") return handleStorePurchases(request, env, headers);
+    if (p === "/api/admin/sellers") return handleAdminSellers(request, env, headers);
+    if (p === "/api/admin/seller") return handleAdminSellerDecide(request, env, headers);
     if (p === "/api/admin/job") return handleAdminJob(request, env, headers);
     if (p === "/api/admin/jobs") return handleAdminJobs(request, env, headers);
     if (p === "/api/admin/codes") return handleAdminCodes(request, env, headers);
