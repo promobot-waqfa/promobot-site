@@ -333,7 +333,7 @@ const I18N = {
     tr_sent:"أرسلت إلى", tr_recv:"استلمت من", empty_servers:"ما لقينا سيرفرات لحسابك.",
     err_generic:"صار خطأ. جرّب مرة ثانية.", err_login:"انتهت الجلسة، سجّل دخول من جديد.",
     nav_manage:"إدارة البريميوم", manage_title:"إدارة اشتراكك", manage_sub:"تقدر تلغي الاشتراك وتسترد قيمة الأيام المتبقية.",
-    days_left:"الأيام المتبقية", days_used:"الأيام المستهلكة", refund_amount:"مبلغ الاسترداد", cancel_sub:"إلغاء الاشتراك والاسترداد",
+    days_left:"الأيام المتبقية", days_used:"الأيام المستهلكة", confirm_cancel:"تأكيد الإلغاء", refund_amount:"مبلغ الاسترداد", cancel_sub:"إلغاء الاشتراك والاسترداد",
     confirm_refund_title:"تأكيد إلغاء البريميوم", confirm_refund_sub:"راجع المبلغ قبل التأكيد.",
     refunded:"تم إلغاء الاشتراك وردّ الدايموند.", refund_none:"ما فيه اشتراك نشط حالياً.",
     after_refund:"رصيدك بعد الاسترداد", refund_pending:"جاري تنفيذ الاسترداد…",
@@ -386,7 +386,7 @@ const I18N = {
     tr_sent:"Sent to", tr_recv:"Received from", empty_servers:"No servers found for your account.",
     err_generic:"Something went wrong. Try again.", err_login:"Session expired, sign in again.",
     nav_manage:"Manage Premium", manage_title:"Manage your subscription", manage_sub:"Cancel and get the remaining days back as diamonds.",
-    days_left:"Days left", days_used:"Days used", refund_amount:"Refund", cancel_sub:"Cancel and refund",
+    days_left:"Days left", days_used:"Days used", confirm_cancel:"Confirm cancellation", refund_amount:"Refund", cancel_sub:"Cancel and refund",
     confirm_refund_title:"Confirm cancellation", confirm_refund_sub:"Check the amount before you confirm.",
     refunded:"Cancelled, diamonds refunded.", refund_none:"No active subscription.",
     after_refund:"Balance after refund", refund_pending:"Processing refund…",
@@ -994,14 +994,14 @@ async function openRefundConfirm(){
     <div class="kv"><span>${t("after_refund")}</span><b>${fmt(after)} ◆</b></div>
     <div class="actions">
       <button class="btn btn-ghost" data-close>${t("cancel")}</button>
-      <button class="btn btn-primary" id="doRefund">${t("confirm")}</button>
+      <button class="btn btn-primary" id="doRefund">${t("confirm_cancel")}</button>
     </div>`;
   $("modalWrap").classList.add("on");
   $("doRefund").addEventListener("click", async ()=>{
     const btn=$("doRefund"); btn.disabled=true; btn.textContent=t("refund_pending");
     try{
       const {data}=await api("/api/premium/refund",{method:"POST"});
-      if(data.error && data.error!=="already"){ toast(t("refund_none"),true); btn.disabled=false; btn.textContent=t("confirm"); return; }
+      if(data.error && data.error!=="already"){ toast(t("refund_none"),true); btn.disabled=false; btn.textContent=t("confirm_cancel"); return; }
       toast(t("refund_pending"));
       const started=Date.now();
       const timer=setInterval(async()=>{
