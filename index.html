@@ -471,6 +471,13 @@ const ICONS = {
 
 /* ---------------- state ---------------- */
 const S = { me:null, guilds:null, plans:null, needsLogin:false };
+const GUILD_KEY = "promobot_guild";
+try { S.protGuild = localStorage.getItem(GUILD_KEY) || ""; } catch(e) { S.protGuild = ""; }
+function saveGuild(id){
+  S.protGuild = id || "";
+  try { if(S.protGuild) localStorage.setItem(GUILD_KEY, S.protGuild); else localStorage.removeItem(GUILD_KEY); } catch(e) {}
+  paintManage();
+}
 
 /* ---------------- helpers ---------------- */
 let toastTimer=null;
@@ -536,6 +543,8 @@ function paintManage(){
   const m=$("navManage"); if(m) m.classList.toggle("hidden", !active);
   const pr=$("navProtect"); if(pr) pr.classList.toggle("hidden", !hasGuild);
   const lg=$("navLog"); if(lg) lg.classList.toggle("hidden", !hasGuild);
+  if(pr) pr.href="#/protection"+(hasGuild?("/"+S.protGuild):"");
+  if(lg) lg.href="#/protection"+(hasGuild?("/"+S.protGuild):"");
   const lock = active ? "" : ' <span class="lock">🔒</span>';
   if(pr && hasGuild) pr.querySelectorAll(".lock").forEach(x=>x.remove());
   if(lg && hasGuild) lg.querySelectorAll(".lock").forEach(x=>x.remove());
@@ -663,7 +672,7 @@ function viewHome(){
     <div class="card stat">
       <div class="k">${t("stat_servers")}</div>
       <div class="v">${guildCount==null?"—":fmt(guildCount)}</div>
-      <div class="s">${t("stat_servers_s")}</div>
+      <div class="s">${S.needsLogin?`<a href="${API}/auth?prompt=consent" style="color:var(--neon);font-weight:700">${t("relogin")}</a>`:t("stat_servers_s")}</div>
     </div>
     <div class="card stat">
       <div class="k">${t("stat_protect")}</div>
@@ -757,7 +766,13 @@ function viewProtection(){
       <a class="btn gold-btn" href="#/premium">${t("prot_locked_cta")}</a>
     </section>`;
   }
-  if(!gid) return head+`<div class="card empty">${t("pick_server")}</div>`;
+  if(!gid){
+    if(S.needsLogin) return head+`<div class="card empty" style="text-align:center">
+      <p style="margin:0 0 14px;color:var(--muted);font-size:13px;line-height:1.9">${t("needs_login")}</p>
+      <a class="btn btn-primary" href="${API}/auth?prompt=consent">${t("relogin")}</a>
+    </div>`;
+    return head+`<div class="card empty">${t("pick_server")}</div>`;
+  }
   const P=S.prot;
   if(!P) return '<div class="list">'+'<div class="skel" style="height:260px"></div>'+'</div>';
   if(!P.has_bot) return head+`<div class="card empty">${t("no_bot_guild")}</div>`;
@@ -916,7 +931,13 @@ async function loadGuilds(force){
   try{
     const {ok,data}=await api("/api/guilds");
     if(data && data.needs_login){ S.needsLogin=true; S.guilds=[]; return S.guilds; }
-    if(ok){ S.needsLogin=false; S.guilds=data.guilds||[]; }
+    if(ok){
+      S.needsLogin=false; S.guilds=data.guilds||[];
+      if(!S.protGuild || !S.guilds.some(g=>g.id===S.protGuild)){
+        const pick=S.guilds.find(g=>g.has_bot&&(g.owner||g.admin)) || S.guilds.find(g=>g.has_bot) || null;
+        if(pick) saveGuild(pick.id); else paintManage();
+      } else paintManage();
+    }
   }catch(e){ S.guilds=[]; }
   return S.guilds;
 }
@@ -1083,7 +1104,7 @@ async function render(){
   if(hash.startsWith("/server/")){
     currentRoute="server"; markNav("server");
     const id=hash.split("/")[2];
-    S.protGuild=id; paintManage();
+    if(id) saveGuild(id); else paintManage();
     view.innerHTML='<div class="list">'+'<div class="skel" style="height:180px"></div>'+'</div>';
     try{
       const {ok,data}=await api("/api/guilds/"+id);
@@ -1094,8 +1115,8 @@ async function render(){
   }
   if(hash.startsWith("/protection")){
     currentRoute="protection"; markNav("server");
-    const gid=hash.split("/")[2]||"";
-    S.protGuild=gid;
+    const gid=hash.split("/")[2]||S.protGuild||"";
+    if(gid) saveGuild(gid); else paintManage();
     $("view").innerHTML=viewProtection();
     if(gid && (!S.prot || S.prot.guild_id!==gid)){
       try{ const {data}=await api("/api/protect/"+gid); S.prot=data; }catch(e){ S.prot=null; }
