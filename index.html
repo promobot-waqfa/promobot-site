@@ -447,6 +447,7 @@ const I18N = {
     store_proofs_sub:"ارفع من ٣ إلى ٥ صور (لقطات تعاملات، سمعة، إثباتات).", store_choose_imgs:"اختيار الصور",
     store_send_request:"إرسال الطلب", store_need_three:"لازم ٣ صور على الأقل.", store_request_sent:"تم إرسال الطلب للمراجعة.",
     admin_store:"المتجر", admin_tax:"الضريبة", admin_tax_premium:"ضريبة البريميوم", admin_approve:"اعتماد", admin_reject:"رفض", admin_no_sellers:"ما فيه طلبات بائعين.",
+    admin_assign_seller:"تعيين بائع", admin_unset_seller:"إزالة الصفة", admin_no_approved:"ما فيه بائعين معتمدين.",
     redeem_title:"استرداد كود", redeem_sub:"اكتب الكود وبتحصل مكافأتك فوراً.",
     redeem_code:"الكود", redeem_ph:"اكتب الكود هنا", redeem_btn:"استرداد",
     redeem_ok_coins:"تم الاسترداد: +{n} دايموند في رصيدك.", redeem_ok_premium:"تم الاسترداد: بريميوم {d} يوم.",
@@ -544,6 +545,7 @@ const I18N = {
     store_proofs_sub:"Upload 3 to 5 images (deal screenshots, reputation, proof).", store_choose_imgs:"Choose images",
     store_send_request:"Send request", store_need_three:"At least 3 images required.", store_request_sent:"Request sent for review.",
     admin_store:"Store", admin_tax:"Tax", admin_tax_premium:"Premium tax", admin_approve:"Approve", admin_reject:"Reject", admin_no_sellers:"No seller requests.",
+    admin_assign_seller:"Make seller", admin_unset_seller:"Remove role", admin_no_approved:"No approved sellers.",
     redeem_title:"Redeem a code", redeem_sub:"Enter the code and get your reward instantly.",
     redeem_code:"Code", redeem_ph:"Type the code", redeem_btn:"Redeem",
     redeem_ok_coins:"Redeemed: +{n} diamonds added.", redeem_ok_premium:"Redeemed: {d} days of premium.",
@@ -1009,6 +1011,15 @@ function viewAdmin(){
   <section class="card pad fade" style="margin-bottom:12px">
     <b style="font-size:15px">${t("admin_store")}</b>
     <div class="sub" style="margin-top:6px">${t("admin_tax")}: ${((S.adminTax&&S.adminTax.base)||0)*100}% · ${t("admin_tax_premium")}: ${((S.adminTax&&S.adminTax.premium)||0)*100}%</div>
+    <label class="lbl">${t("admin_user_id")}</label>
+    <div style="display:flex;gap:8px">
+      <input class="inp" id="sellerId" inputmode="numeric" autocomplete="off" placeholder="123456789012345678" style="flex:1" />
+      <button class="btn btn-primary sm" id="sellerAssign" style="flex:0 0 auto;width:auto;padding:0 16px">${t("admin_assign_seller")}</button>
+    </div>
+    <div style="margin-top:10px">${(S.adminSellers||[]).filter(x=>x.status==="approved").map(x=>`<div class="kv">
+        <span>${esc(x.name||x.id)} · ${x.id}</span>
+        <button class="mini" data-unset="${x.id}" style="border-color:rgba(255,93,93,.35);color:#ff9b9b">${t("admin_unset_seller")}</button>
+      </div>`).join("")||`<div class="sub">${t("admin_no_approved")}</div>`}</div>
     <div style="margin-top:12px">${(S.adminSellers||[]).length?(S.adminSellers||[]).map(sl=>`<div class="card" style="padding:12px;margin-top:8px">
         <div style="display:flex;align-items:center;gap:8px">
           <b style="font-size:13.5px">${esc(sl.name||sl.id)}</b>
@@ -1065,6 +1076,23 @@ function bindAdmin(){
   if(apGrant) apGrant.addEventListener("click", ()=>send("premium_set",{userId:($("apUser").value||"").trim(),days:Number($("apDays").value||0)}, apGrant));
   const apRemove=$("apRemove");
   if(apRemove) apRemove.addEventListener("click", ()=>send("premium_remove",{userId:($("apUser").value||"").trim()}, apRemove));
+  const assign=$("sellerAssign");
+  if(assign) assign.addEventListener("click", async ()=>{
+    const id=($("sellerId").value||"").trim();
+    if(!/^[0-9]{5,25}$/.test(id)){ toast(t("err_generic"),true); return; }
+    assign.disabled=true;
+    try{ const {ok}=await api("/api/admin/seller",{method:"POST",body:JSON.stringify({userId:id,status:"approved"})}); toast(ok?t("saved"):t("err_generic"),!ok); }
+    catch(e){ toast(t("err_generic"),true); }
+    assign.disabled=false;
+    await loadAdmin(); if(currentRoute==="admin"){ $("view").innerHTML=viewAdmin(); bindAdmin(); }
+  });
+  document.querySelectorAll("[data-unset]").forEach(b=>b.addEventListener("click", async ()=>{
+    b.disabled=true;
+    try{ const {ok}=await api("/api/admin/seller",{method:"POST",body:JSON.stringify({userId:b.dataset.unset,status:"none"})}); toast(ok?t("saved"):t("err_generic"),!ok); }
+    catch(e){ toast(t("err_generic"),true); }
+    b.disabled=false;
+    await loadAdmin(); if(currentRoute==="admin"){ $("view").innerHTML=viewAdmin(); bindAdmin(); }
+  }));
   document.querySelectorAll("[data-approve],[data-reject]").forEach(b=>{
     b.addEventListener("click", async ()=>{
       const id=b.dataset.approve||b.dataset.reject;
