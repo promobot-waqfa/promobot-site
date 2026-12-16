@@ -1256,7 +1256,7 @@ async function handleAdminSellerDecide(request, env, headers) {
   try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
   const userId = String(body.userId || "");
   const status = String(body.status || "");
-  if (!/^\d{5,25}$/.test(userId) || !["approved", "rejected"].includes(status)) return json({ error: "bad_input" }, 400, headers);
+  if (!/^\d{5,25}$/.test(userId) || !["approved", "rejected", "none"].includes(status)) return json({ error: "bad_input" }, 400, headers);
   const now = Date.now();
   await env.DB.prepare("UPDATE store_sellers SET status = ?, decided_at = ? WHERE discord_id = ?").bind(status, now, userId).run();
   await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at) VALUES ('seller_set', ?, 'pending', ?, ?)")
