@@ -60,6 +60,26 @@ const avatarUrl = (id, hash, size = 128) =>
 const iconUrl = (guildId, hash, size = 128) =>
   hash ? `https://cdn.discordapp.com/icons/${guildId}/${hash}.${String(hash).startsWith("a_") ? "gif" : "png"}?size=${size}` : null;
 
+
+async function handleLookup(request, env, headers, rawId) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const id = String(rawId || "").trim();
+  if (!/^[0-9]{5,25}$/.test(id)) return json({ error: "bad_id" }, 400, headers);
+  const res = await fetch(`https://discord.com/api/v10/users/${id}`, {
+    headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
+  });
+  if (res.status === 404) return json({ error: "not_found" }, 404, headers);
+  if (!res.ok) return json({ error: "discord_" + res.status }, 502, headers);
+  const u = await res.json();
+  return json({
+    id: u.id,
+    username: u.username,
+    display_name: u.global_name || u.username,
+    avatar_url: avatarUrl(u.id, u.avatar, 128),
+  }, 200, headers);
+}
+
 // ---------- Discord app (id + public key) ----------
 let appCache = { at: 0, data: null };
 async function getApp(env) {
@@ -957,6 +977,7 @@ export default {
     if (p === "/auth/callback") return handleAuthCallback(request, env);
     if (p === "/api/me") return handleMe(request, env, headers);
     if (p === "/api/guilds") return handleGuilds(request, env, headers);
+    if (p.startsWith("/api/lookup/")) return handleLookup(request, env, headers, p.slice("/api/lookup/".length));
     if (p.startsWith("/api/guilds/")) return handleGuildDetail(request, env, headers, p.slice("/api/guilds/".length));
     if (p === "/api/top") return handleTop(request, env, headers);
     if (p === "/api/transfers") return handleTransfers(request, env, headers);
