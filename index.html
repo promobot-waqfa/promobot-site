@@ -897,32 +897,45 @@ async function loadPublic(){
 let GIFTTARGET=null;
 
 function viewPremium(){
-  const me=S.me||{}; const plans=S.plans||[]; const prem=me.premium||{}; const active=!!prem.active;
-  return `
-  <div class="head"><div><h2>${t("premium_title")}</h2><p>${t("premium_sub")}</p></div></div>
-  <div class="card" style="margin-bottom:12px">
-    <div class="kv"><span>${t("your_balance")}</span><b>${fmt(me.diamonds||0)} ◆</b></div>
-    <div class="kv"><span>${t("current")}</span><b>${active?dateStr(prem.expires_at):t("not_subscribed")}</b></div>
-  </div>
-  <div class="plans">${plans.map(p=>`
-    <div class="card" style="display:flex;flex-direction:column;gap:8px">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-        <b>${p.days} ${t("days")}</b>
-        ${p.saving?`<span class="mini" style="color:var(--gold);font-size:11px">${t("save").replace("{n}",p.saving)}</span>`:""}
+  const me=S.me, prem=(me&&me.premium)||{}, plans=S.plans||[];
+  const head=`<div class="head"><div><h2>${t("premium_title")}</h2><p>${t("premium_sub")}</p></div></div>`;
+  const status=`
+  <section class="card pad fade" style="margin-bottom:12px">
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <div>
+        <div class="k" style="color:var(--muted);font-size:11.5px">${t("current")}</div>
+        <div style="font-weight:800;font-size:16px;margin-top:4px" class="${prem.active?"ok":""}">
+          ${prem.active?t("premium_active"):t("not_subscribed")}
+        </div>
+        ${prem.active?`<div style="color:var(--muted);font-size:11.5px;margin-top:4px">${t("until")} ${dateStr(prem.expires_at)}</div>`:""}
       </div>
-      <div style="font-size:20px;font-weight:800;color:var(--gold)">${fmt(p.price)} ◆</div>
-      <div class="sub" style="font-size:12px">${p.per_day} ${t("per_day")}</div>
-      <button class="btn gold-btn" data-plan="${p.id}">${t("buy")}</button>
-    </div>`).join("")}</div>
-  <div class="card" style="margin-top:14px">
-    <h4 style="margin:0 0 6px">${t("gift_title")}</h4>
-    <div class="sub" style="margin-bottom:10px;font-size:12px">${t("gift_warn")}</div>
+      <div style="margin-inline-start:auto;text-align:end">
+        <div class="k" style="color:var(--muted);font-size:11.5px">${t("your_balance")}</div>
+        <div style="font-weight:800;font-size:20px;margin-top:4px"><span class="diamond"></span>${fmt(me?me.diamonds:0)}</div>
+      </div>
+    </div>
+  </section>`;
+  const cards=plans.map(p=>{
+    const best=p.id==="3m";
+    return `<div class="card plan ${best?"best":""}" data-plan="${p.id}">
+      ${best?`<span class="best-tag">${t("best")}</span>`:""}
+      <div class="days">${p.days} ${t("days")}</div>
+      <div class="price"><span class="diamond"></span>${fmt(p.price)}</div>
+      <div class="per">${fmt(p.per_day)} ${t("per_day")}</div>
+      ${p.saving>0?`<div class="save">${t("save").replace("{n}",p.saving)}</div>`:""}
+    </div>`;
+  }).join("");
+  const gift=`
+  <section class="card pad" style="margin-top:14px">
+    <div style="font-weight:800;margin-bottom:6px">${t("gift_title")}</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:10px">${t("gift_warn")}</div>
     <div style="display:flex;gap:8px">
       <input id="giftId" class="lang-btn" style="flex:1;justify-content:flex-start;text-align:start;font-weight:600" inputmode="numeric" placeholder="${t("gift_hint")}">
       <button class="btn btn-primary" id="giftSearch" style="min-width:86px">${t("gift_search")}</button>
     </div>
     <div id="giftBox" style="margin-top:12px"></div>
-  </div>`;
+  </section>`;
+  return head+status+`<div class="plans">${cards}</div>`+gift;
 }
 
 async function doGiftSearch(){
