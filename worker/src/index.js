@@ -587,6 +587,84 @@ async function handlePremiumBuy(request, env, headers) {
   return json({ queued: true, id: res.meta ? res.meta.last_row_id : null }, 200, headers);
 }
 
+// ===== إلغاء البريميوم واسترداد نسبي =====
+// الاسترداد = سعر الخطة × (الأيام المتبقية ÷ أيام الخطة)، بحد أقصى ما دفعه ولم يُرَدّ بعد.
+const DAY_MS = 86_400_000;
+async function refundQuote(env, id) {
+  const expiry = await readPremium(env, id);
+  const now = Date.now();
+  if (!expiry || expiry <= now) return { eligible: false, reason: "not_active", amount: 0, days_left: 0 };
+  const last = await env.DB.prepare(
+    "SELECT plan, price FROM purchase_log WHERE discord_id = ? ORDER BY id DESC LIMIT 1"
+  ).bind(id).first();
+  const plan = PLANS[last && last.plan] || null;
+  const price = plan ? plan.price : (last ? Number(last.price) : 0);
+  const days = plan ? plan.days : 30;
+  const daysLeft = Math.max(0, Math.ceil((expiry - now) / DAY_MS));
+  const rate = days > 0 ? price / days : 0;
+  let amount = Math.round(daysLeft * rate);
+  try {
+    const spent = await env.DB.prepare("SELECT COALESCE(SUM(price),0) AS s FROM purchase_log WHERE discord_id = ?").bind(id).first();
+    const done = await env.DB.prepare("SELECT COALESCE(SUM(amount),0) AS s FROM refund_log WHERE discord_id = ?").bind(id).first();
+    const cap = Math.max(0, Number(spent ? spent.s : 0) - Number(done ? done.s : 0));
+    if (cap > 0) amount = Math.min(amount, cap);
+  } catch (_) {}
+  if (amount < 0) amount = 0;
+  return { eligible: amount > 0, amount, days_left: daysLeft, price, days, expires_at: expiry, plan: last ? last.plan : null };
+}
+
+async function handleRefundQuote(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const q = await refundQuote(env, session.discord_id);
+  return json(q, 200, headers);
+}
+
+async function handleRefundCreate(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const id = session.discord_id;
+  const existing = await env.DB.prepare("SELECT id FROM refunds WHERE discord_id = ?").bind(id).first();
+  if (existing) return json({ queued: true, already: true }, 200, headers);
+  const q = await refundQuote(env, id);
+  if (!q.eligible) return json({ error: q.reason || "not_eligible", amount: 0 }, 200, headers);
+  await env.DB.prepare("INSERT INTO refunds (discord_id, plan, amount, expires_at, created_at) VALUES (?, ?, ?, ?, ?)")
+    .bind(id, q.plan || "", q.amount, q.expires_at || 0, Date.now())
+    .run();
+  return json({ queued: true, amount: q.amount }, 200, headers);
+}
+
+async function handleRefundsPending(request, env) {
+  const key = env.BACKEND_KEY || "";
+  if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
+  const rows = await env.DB.prepare("SELECT id, discord_id, amount FROM refunds ORDER BY created_at LIMIT 10").all();
+  return json({ refunds: rows.results || [] });
+}
+
+async function handleRefundDone(request, env) {
+  const key = env.BACKEND_KEY || "";
+  if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400); }
+  const refundId = Number(body && body.id);
+  const id = String(body && body.discord_id);
+  if (!Number.isFinite(refundId) || !/^\d{5,25}$/.test(id)) return json({ error: "bad_input" }, 400);
+  const row = await env.DB.prepare("SELECT amount FROM refunds WHERE id = ? AND discord_id = ?").bind(refundId, id).first();
+  await env.DB.prepare("DELETE FROM refunds WHERE id = ?").bind(refundId).run();
+  if (body.ok) {
+    const amount = Number(row ? row.amount : body.amount) || 0;
+    if (Number.isFinite(Number(body.diamonds))) {
+      await env.DB.prepare("INSERT INTO balances (discord_id, diamonds) VALUES (?, ?) ON CONFLICT(discord_id) DO UPDATE SET diamonds = ?")
+        .bind(id, Math.trunc(Number(body.diamonds)), Math.trunc(Number(body.diamonds))).run();
+    }
+    await env.DB.prepare("INSERT INTO premium (discord_id, expires_at) VALUES (?, 0) ON CONFLICT(discord_id) DO UPDATE SET expires_at = 0").bind(id).run();
+    if (amount > 0) {
+      await env.DB.prepare("INSERT INTO refund_log (discord_id, amount, created_at) VALUES (?, ?, ?)").bind(id, amount, Date.now()).run();
+    }
+  }
+  return json({ ok: true });
+}
+
 async function handlePremiumState(request, env, headers) {
   const session = await getSession(request, env);
   if (!session) return json({ error: "no_session" }, 401, headers);
@@ -746,6 +824,10 @@ export default {
     if (p === "/api/public") return handlePublic(env, headers);
     if (p === "/api/premium/buy") return request.method === "POST" ? handlePremiumBuy(request, env, headers) : json({ error: "method" }, 405, headers);
     if (p === "/api/premium/state") return handlePremiumState(request, env, headers);
+    if (p === "/api/premium/refund-quote") return handleRefundQuote(request, env, headers);
+    if (p === "/api/premium/refund") return request.method === "POST" ? handleRefundCreate(request, env, headers) : json({ error: "method" }, 405);
+    if (p === "/api/premium/refunds/pending") return handleRefundsPending(request, env);
+    if (p === "/api/premium/refunds/done") return handleRefundDone(request, env);
     if (p === "/api/premium/pending") return handlePremiumPending(request, env);
     if (p === "/api/premium/done") return handlePremiumDone(request, env);
     if (p === "/api/claim") {
