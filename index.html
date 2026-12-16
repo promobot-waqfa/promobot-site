@@ -214,6 +214,11 @@
   .modal .actions{display:flex;gap:10px;margin-top:18px}
 
   /* ---------- misc ---------- */
+  .gold-btn{background:linear-gradient(180deg,#ffd86b,#e8a900);color:#231a00;border:0;
+    box-shadow:0 10px 28px rgba(255,200,40,.22), inset 0 1px 0 rgba(255,255,255,.45)}
+  .gold-btn:hover{filter:brightness(1.05)}
+  .gold-card{border-color:rgba(255,208,80,.35)!important}
+  .gold-tag{color:#ffd35c}
   .toast{position:fixed;inset-inline:0;bottom:22px;margin-inline:auto;width:fit-content;max-width:92%;
     padding:12px 18px;border-radius:14px;background:#08120a;border:1px solid var(--line);color:var(--text);
     font-size:13.5px;z-index:80;opacity:0;transform:translateY(12px);transition:.22s ease;pointer-events:none;
@@ -326,6 +331,10 @@ const I18N = {
     tr_title:"آخر التحويلات", tr_sub:"آخر ما أرسلته واستلمته.", tr_empty:"ما فيه تحويلات مسجّلة بعد.",
     tr_sent:"أرسلت إلى", tr_recv:"استلمت من", empty_servers:"ما لقينا سيرفرات لحسابك.",
     err_generic:"صار خطأ. جرّب مرة ثانية.", err_login:"انتهت الجلسة، سجّل دخول من جديد.",
+    prot_setup:"Protection Setup", prot_title:"إعداد الحماية", prot_locked:"الحماية من مميزات البريميوم",
+    prot_locked_sub:"قناة الفخ ترصد أي مخرب وتحذف رسالته وتطبق العقوبة فوراً. الميزة لمشتركي بريميوم فقط.",
+    prot_locked_cta:"شوف باقات البريميوم", prot_state:"حالة الحماية في هذا السيرفر", prot_on:"مفعّلة", prot_off:"غير مفعّلة",
+    prot_how:"تُضبط من داخل ديسكورد بالأمر /anti-hacks (تختار قناة الفخ والعقوبة).",
     daily_next:"المكافأة القادمة بعد", daily_ready:"المكافأة جاهزة", invite_bot:"أضف البوت لديسكورد",
     land_sub:"بوت إدارة وحماية لسيرفرك: حماية تلقائية، دايموند يومي، تحويلات، وبريميوم بمزايا إضافية.",
     land_servers:"سيرفر", land_premium:"مشترك بريميوم", land_protect:"سيرفر محمي",
@@ -370,6 +379,10 @@ const I18N = {
     tr_title:"Latest transfers", tr_sub:"What you sent and received.", tr_empty:"No transfers yet.",
     tr_sent:"Sent to", tr_recv:"Received from", empty_servers:"No servers found for your account.",
     err_generic:"Something went wrong. Try again.", err_login:"Session expired, sign in again.",
+    prot_setup:"Protection Setup", prot_title:"Protection setup", prot_locked:"Protection is a premium feature",
+    prot_locked_sub:"The trap channel catches raiders, deletes the message and applies the action instantly. Premium members only.",
+    prot_locked_cta:"See premium plans", prot_state:"Protection on this server", prot_on:"Enabled", prot_off:"Disabled",
+    prot_how:"Configure it in Discord with /anti-hacks (pick the trap channel and the action).",
     daily_next:"Next reward in", daily_ready:"Reward ready", invite_bot:"Add PromoBot to Discord",
     land_sub:"A management and protection bot for your server: automatic protection, daily diamonds, transfers, and premium perks.",
     land_servers:"servers", land_premium:"premium members", land_protect:"protected servers",
@@ -618,10 +631,33 @@ function viewServer(d){
     ${d.manage?"":`<p style="color:var(--muted);font-size:12.5px;line-height:1.8;margin:14px 0 0">${t("no_perm")}</p>`}
     ${stats}
     <div style="display:flex;flex-direction:column;gap:9px;margin-top:16px">
+      <button class="btn gold-btn" id="protSetupBtn" data-guild="${d.id}">${t("prot_setup")}</button>
       <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://discord.com/channels/${d.id}">${t("open_discord")}</a>
       <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://discord.com/channels/${d.id}">${t("discord_settings")}</a>
       ${d.has_bot?"":`<a class="btn btn-primary" target="_blank" rel="noopener" href="${d.invite}">${t("invite")}</a>`}
     </div>
+  </section>`;
+}
+
+function viewProtection(){
+  const me=S.me||{}; const active=!!(me.premium&&me.premium.active);
+  const gid=S.protGuild||""; const prot=S.protState;
+  const head=`<div class="head"><div><h2>${t("prot_title")}</h2></div></div>`;
+  if(!active){
+    return head+`
+    <section class="card pad gold-card fade" style="text-align:center">
+      <div style="font-size:30px;margin-bottom:10px">🛡</div>
+      <h3 style="margin:0 0 8px;color:#ffd35c">${t("prot_locked")}</h3>
+      <p style="color:var(--muted);font-size:13px;line-height:1.9;margin:0 0 18px">${t("prot_locked_sub")}</p>
+      <a class="btn gold-btn" href="#/premium">${t("prot_locked_cta")}</a>
+    </section>`;
+  }
+  const state = (prot===null||prot===undefined) ? "—" : (prot ? t("prot_on") : t("prot_off"));
+  return head+`
+  <section class="card pad gold-card fade">
+    <div class="kv"><span>${t("prot_state")}</span><b class="${prot?"gold-tag":""}">${state}</b></div>
+    <p style="color:var(--muted);font-size:12.5px;line-height:1.9;margin:14px 0 0">${t("prot_how")}</p>
+    <div style="margin-top:14px"><a class="btn btn-ghost" target="_blank" rel="noopener" href="https://discord.com/channels/${gid}">${t("open_discord")}</a></div>
   </section>`;
 }
 
@@ -755,6 +791,17 @@ async function render(){
     }catch(e){ toast(t("err_generic"),true); location.hash="#/servers"; }
     return;
   }
+  if(hash.startsWith("/protection")){
+    currentRoute="protection"; markNav("server");
+    const gid=hash.split("/")[2]||"";
+    S.protGuild=gid;
+    $("view").innerHTML=viewProtection();
+    if(gid && S.protState===undefined){
+      try{ const {data}=await api("/api/guilds/"+gid); S.protState=!!data.protected; }catch(e){ S.protState=null; }
+      if(currentRoute==="protection") $("view").innerHTML=viewProtection();
+    }
+    return;
+  }
   if(hash==="/premium"){
     currentRoute="premium"; markNav("premium");
     view.innerHTML=viewPremium();
@@ -791,6 +838,9 @@ document.addEventListener("click", async (e)=>{
     window.open(base+"&guild_id="+inv.dataset.invite+"&disable_guild_select=true","_blank","noopener");
     return;
   }
+
+  const ps=e.target.closest("#protSetupBtn");
+  if(ps){ location.hash="#/protection/"+ps.dataset.guild; return; }
 
   const plan=e.target.closest("[data-plan]");
   if(plan) return openConfirm(plan.dataset.plan);
