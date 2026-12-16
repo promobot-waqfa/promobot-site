@@ -1,0 +1,271 @@
+// PromoBot - one Cloudflare Worker serving three things:
+//   1. POST /discord          Discord Interactions Endpoint (slash command, Ed25519 verified)
+//   2. GET  /auth(+callback)  "Login with Discord" OAuth2 for the site
+//   3. GET  /api/me           JSON the site reads: name, avatar, coin balance
+// The coin balance lives in D1 and is the only copy, shared by bot and site.
+
+const COINS_PER_CLAIM = 10;
+const COOLDOWN_SECONDS = 24 * 60 * 60;
+const SESSION_SECONDS = 30 * 24 * 60 * 60;
+
+const json = (data, status = 200, headers = {}) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers },
+  });
+
+function corsHeaders(request, env) {
+  const origin = request.headers.get("Origin") || "";
+  const allowed = String(env.SITE_URL || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const allow = allowed.includes(origin) ? origin : allowed[0] || "*";
+  return {
+    "access-control-allow-origin": allow,
+    "access-control-allow-headers": "authorization,content-type",
+    "access-control-allow-methods": "GET,POST,OPTIONS",
+    "access-control-max-age": "86400",
+    vary: "Origin",
+  };
+}
+
+const hexToBytes = (hex) => {
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.substr(i * 2, 2), 16);
+  return out;
+};
+
+const randHex = (bytes) => {
+  const b = new Uint8Array(bytes);
+  crypto.getRandomValues(b);
+  return [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+};
+
+// The application's public key and client id come from Discord itself, so the
+// only secrets this Worker needs are the bot token and the client secret.
+let appCache = { at: 0, data: null };
+async function getApp(env) {
+  if (appCache.data && Date.now() - appCache.at < 5 * 60 * 1000) return appCache.data;
+  const res = await fetch("https://discord.com/api/v10/applications/@me", {
+    headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
+  });
+  if (!res.ok) throw new Error(`applications/@me failed: ${res.status}`);
+  const data = await res.json();
+  appCache = { at: Date.now(), data };
+  return data;
+}
+
+async function verifySignature(publicKeyHex, signatureHex, message) {
+  const key = await crypto.subtle.importKey("raw", hexToBytes(publicKeyHex), { name: "Ed25519" }, false, ["verify"]);
+  return crypto.subtle.verify({ name: "Ed25519" }, key, hexToBytes(signatureHex), new TextEncoder().encode(message));
+}
+
+async function handleInteraction(request, env) {
+  const body = await request.text();
+  const signature = request.headers.get("X-Signature-Ed25519");
+  const timestamp = request.headers.get("X-Signature-Timestamp");
+  if (!signature || !timestamp) return new Response("missing signature", { status: 401 });
+
+  let app;
+  try {
+    app = await getApp(env);
+  } catch (err) {
+    return new Response(`app lookup failed: ${err.message}`, { status: 503 });
+  }
+  if (!(await verifySignature(app.verify_key, signature, timestamp + body))) {
+    return new Response("invalid request signature", { status: 401 });
+  }
+
+  const interaction = JSON.parse(body);
+  if (interaction.type === 1) return json({ type: 1 }); // PING
+  if (interaction.type === 2) return handleCommand(env, interaction);
+  return json({ type: 4, data: { content: "Unsupported interaction.", flags: 64 } });
+}
+
+async function handleCommand(env, interaction) {
+  const user = (interaction.member && interaction.member.user) || interaction.user;
+  if (!user || !user.id) return json({ type: 4, data: { content: "Could not read your Discord user.", flags: 64 } });
+  if (interaction.data.name !== "claim") {
+    return json({ type: 4, data: { content: "Unknown command.", flags: 64 } });
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  const row = await env.DB.prepare("SELECT coins, last_claim FROM users WHERE discord_id = ?").bind(user.id).first();
+  const coins = row ? row.coins : 0;
+  const lastClaim = row ? row.last_claim : 0;
+  const elapsed = now - lastClaim;
+
+  if (elapsed < COOLDOWN_SECONDS) {
+    // Owner's call: the reply is one line with the balance, nothing about the wait.
+    return json({
+      type: 4,
+      data: { content: `\u0635\u0627\u0631 \u0645\u0639\u0643 ${coins} \u0639\u0645\u0644\u0629`, flags: 64 },
+    });
+  }
+
+  const updated = coins + COINS_PER_CLAIM;
+  await env.DB.prepare(
+    `INSERT INTO users (discord_id, username, coins, last_claim) VALUES (?, ?, ?, ?)
+     ON CONFLICT(discord_id) DO UPDATE SET coins = ?, last_claim = ?, username = ?`
+  )
+    .bind(user.id, user.username || null, updated, now, updated, now, user.username || null)
+    .run();
+
+  return json({
+    type: 4,
+    data: { content: `\u0635\u0627\u0631 \u0645\u0639\u0643 ${updated} \u0639\u0645\u0644\u0629` },
+  });
+}
+
+function callbackUrl(request) {
+  return new URL(request.url).origin + "/auth/callback";
+}
+
+async function handleAuthStart(request, env) {
+  let app;
+  try {
+    app = await getApp(env);
+  } catch (err) {
+    return new Response(`app lookup failed: ${err.message}`, { status: 503 });
+  }
+  const state = randHex(16);
+  await env.DB.prepare("INSERT INTO oauth_states (state, created_at) VALUES (?, ?)").bind(state, Date.now()).run();
+  const url = new URL("https://discord.com/oauth2/authorize");
+  url.searchParams.set("client_id", app.id);
+  url.searchParams.set("response_type", "code");
+  url.searchParams.set("scope", "identify");
+  url.searchParams.set("redirect_uri", callbackUrl(request));
+  url.searchParams.set("state", state);
+  url.searchParams.set("prompt", "none");
+  return Response.redirect(url.toString(), 302);
+}
+
+async function handleAuthCallback(request, env) {
+  const url = new URL(request.url);
+  const code = url.searchParams.get("code");
+  const state = url.searchParams.get("state");
+  const site = String(env.SITE_URL || "").split(",")[0].trim();
+  const fail = (reason) => Response.redirect(`${site}/#error=${encodeURIComponent(reason)}`, 302);
+
+  if (url.searchParams.get("error")) return fail("discord_denied");
+  if (!code || !state) return fail("missing_code");
+
+  const known = await env.DB.prepare("SELECT state FROM oauth_states WHERE state = ?").bind(state).first();
+  if (!known) return fail("bad_state");
+  await env.DB.prepare("DELETE FROM oauth_states WHERE state = ?").bind(state).run();
+
+  const app = await getApp(env);
+  const tokenRes = await fetch("https://discord.com/api/v10/oauth2/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: app.id,
+      client_secret: env.DISCORD_CLIENT_SECRET,
+      grant_type: "authorization_code",
+      code,
+      redirect_uri: callbackUrl(request),
+    }),
+  });
+  if (!tokenRes.ok) return fail("token_exchange_failed");
+  const token = await tokenRes.json();
+
+  const userRes = await fetch("https://discord.com/api/v10/users/@me", {
+    headers: { authorization: `Bearer ${token.access_token}` },
+  });
+  if (!userRes.ok) return fail("user_fetch_failed");
+  const discordUser = await userRes.json();
+
+  const sessionToken = randHex(32);
+  const nowSec = Math.floor(Date.now() / 1000);
+  await env.DB.prepare("INSERT INTO sessions (token, discord_id, created_at, expires_at) VALUES (?, ?, ?, ?)")
+    .bind(sessionToken, discordUser.id, nowSec, nowSec + SESSION_SECONDS)
+    .run();
+
+  return Response.redirect(`${site}/#t=${sessionToken}`, 302);
+}
+
+async function handleMe(request, env, headers) {
+  const auth = request.headers.get("Authorization") || "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  if (!token) return json({ error: "no_session" }, 401, headers);
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const session = await env.DB.prepare("SELECT discord_id, expires_at FROM sessions WHERE token = ?").bind(token).first();
+  if (!session || session.expires_at < nowSec) return json({ error: "session_expired" }, 401, headers);
+
+  const user = await env.DB.prepare("SELECT username, coins FROM users WHERE discord_id = ?").bind(session.discord_id).first();
+
+  let profile = null;
+  try {
+    const app = await getApp(env);
+    const res = await fetch(`https://discord.com/api/v10/users/${session.discord_id}`, {
+      headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
+    });
+    if (res.ok) profile = await res.json();
+    if (!app) profile = profile;
+  } catch (_) {
+    profile = null;
+  }
+
+  const id = session.discord_id;
+  const avatar = profile && profile.avatar
+    ? `https://cdn.discordapp.com/avatars/${id}/${profile.avatar}.${profile.avatar.startsWith("a_") ? "gif" : "png"}?size=128`
+    : `https://cdn.discordapp.com/embed/avatars/${Number(BigInt(id) % 5n)}.png`;
+
+  return json(
+    {
+      id,
+      username: (profile && profile.username) || (user && user.username) || "unknown",
+      display_name: (profile && (profile.global_name || profile.username)) || (user && user.username) || "unknown",
+      avatar_url: avatar,
+      coins: user ? user.coins : 0,
+    },
+    200,
+    headers
+  );
+}
+
+async function handleSetup(request, env) {
+  // Registers the single global slash command. Idempotent: safe to re-run.
+  const app = await getApp(env);
+  const res = await fetch(`https://discord.com/api/v10/applications/${app.id}/commands`, {
+    method: "PUT",
+    headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "content-type": "application/json" },
+    body: JSON.stringify([
+      { name: "claim", description: "Take your coins", type: 1 },
+    ]),
+  });
+  const text = await res.text();
+  return json({ status: res.status, response: text.slice(0, 400) }, res.ok ? 200 : 502);
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const headers = corsHeaders(request, env);
+
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
+
+    switch (url.pathname) {
+      case "/discord":
+        if (request.method !== "POST") return new Response("method not allowed", { status: 405 });
+        return handleInteraction(request, env);
+      case "/auth":
+        return handleAuthStart(request, env);
+      case "/auth/callback":
+        return handleAuthCallback(request, env);
+      case "/api/me":
+        return handleMe(request, env, headers);
+      case "/setup":
+        return handleSetup(request, env);
+      case "/health":
+        return json({ ok: true });
+      default:
+        return new Response(
+          "PromoBot API is running. The site is at " + (String(env.SITE_URL || "").split(",")[0] || "/") + "\n",
+          { status: 200, headers: { "content-type": "text/plain; charset=utf-8" } }
+        );
+    }
+  },
+};
