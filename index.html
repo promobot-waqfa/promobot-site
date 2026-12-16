@@ -117,9 +117,8 @@
     text-shadow:0 0 30px rgba(0,255,94,.35),0 0 70px rgba(0,255,94,.14);
   }
   .balance small{font-size:.42em;color:var(--neon);font-weight:700;letter-spacing:0;margin-inline-start:6px}
-  .diamond{display:inline-block;width:.72em;height:.72em;margin-inline-end:.18em;vertical-align:-.06em;
-    background:linear-gradient(135deg,#8affc0,#00ff5e 55%,#00a83f);border-radius:3px;transform:rotate(45deg);
-    box-shadow:0 0 14px rgba(0,255,94,.5)}
+  .diamond{display:inline-block;width:.82em;height:.82em;margin-inline-end:.18em;vertical-align:-.1em;
+    background:url(assets/diamond.png) center/contain no-repeat;border:0;box-shadow:none;transform:none;border-radius:0}
 
   .btn{
     display:inline-flex;align-items:center;justify-content:center;gap:9px;width:100%;
@@ -826,7 +825,7 @@ function viewManage(){
   <section class="card pad fade">
     <div class="kv"><span>${t("until")}</span><b>${dateStr(q.expires_at)}</b></div>
     <div class="kv"><span>${t("days_left")}</span><b>${fmt(q.days_left)}</b></div>
-    <div class="kv"><span>${t("refund_amount")}</span><b class="ok">${fmt(q.amount)} ◆</b></div>
+    <div class="kv"><span>${t("refund_amount")}</span><b class="ok">${fmt(q.amount)}<span class="diamond"></span></b></div>
     <div style="margin-top:16px">
       <button class="btn btn-ghost" id="cancelSubBtn" style="border-color:rgba(255,93,93,.4);color:#ff9b9b">${t("cancel_sub")}</button>
     </div>
@@ -970,7 +969,7 @@ function showGiftPlans(){
     <div class="plans" style="margin-top:8px">${plans.map(p=>`
       <div class="card" style="display:flex;flex-direction:column;gap:6px">
         <b>${p.days} ${t("days")}</b>
-        <div style="font-weight:800;color:var(--gold)">${fmt(p.price)} ◆</div>
+        <div style="font-weight:800;color:var(--gold)">${fmt(p.price)}<span class="diamond"></span></div>
         <button class="btn gold-btn" data-gift-plan="${p.id}">${t("gift_for")} ${GIFTTARGET.display_name}</button>
       </div>`).join("")}</div>`;
 }
@@ -987,8 +986,8 @@ async function openGiftConfirm(planId){
     <div class="sub">${t("confirm_sub")}</div>
     <div class="kv"><span>${t("gift_for")}</span><b>${target.display_name} (${target.id})</b></div>
     <div class="kv"><span>${t("c_plan")}</span><b>${p.days} ${t("days")}</b></div>
-    <div class="kv"><span>${t("c_price")}</span><b>${fmt(p.price)} ◆</b></div>
-    <div class="kv"><span>${t("c_after")}</span><b class="${enough?"":"bad"}">${fmt(after)} ◆</b></div>
+    <div class="kv"><span>${t("c_price")}</span><b>${fmt(p.price)}<span class="diamond"></span></b></div>
+    <div class="kv"><span>${t("c_after")}</span><b class="${enough?"":"bad"}">${fmt(after)}<span class="diamond"></span></b></div>
     ${enough?"":`<div class="kv"><span style="color:var(--danger)">${t("insufficient")}</span><b></b></div>`}
     <div class="actions">
       <button class="btn btn-ghost" data-close>${t("cancel")}</button>
@@ -1184,8 +1183,8 @@ async function openConfirm(planId){
     <h3>${t("confirm_title")}</h3>
     <div class="sub">${t("confirm_sub")}</div>
     <div class="kv"><span>${t("c_plan")}</span><b>${p.days} ${t("days")}</b></div>
-    <div class="kv"><span>${t("c_price")}</span><b>${fmt(p.price)} ◆</b></div>
-    <div class="kv"><span>${t("c_after")}</span><b class="${enough?"":"bad"}">${fmt(after)} ◆</b></div>
+    <div class="kv"><span>${t("c_price")}</span><b>${fmt(p.price)}<span class="diamond"></span></b></div>
+    <div class="kv"><span>${t("c_after")}</span><b class="${enough?"":"bad"}">${fmt(after)}<span class="diamond"></span></b></div>
     <div class="kv"><span>${t("c_expiry")}</span><b>${dateStr(expiry)}</b></div>
     ${active?`<div class="kv"><span>${t("c_note")}</span><b style="font-weight:600;max-width:60%;text-align:end">${t("c_extend")}</b></div>`:""}
     ${enough?"":`<div class="kv"><span style="color:var(--danger)">${t("insufficient")}</span><b></b></div>`}
@@ -1235,8 +1234,8 @@ async function openRefundConfirm(){
     <div class="sub">${t("confirm_refund_sub")}</div>
     <div class="kv"><span>${t("days_used")}</span><b>${fmt(Math.max(0,(q.days||0)-(q.days_left||0)))}</b></div>
     <div class="kv"><span>${t("days_left")}</span><b>${fmt(q.days_left)}</b></div>
-    <div class="kv"><span>${t("refund_amount")}</span><b class="ok">${fmt(q.amount)} ◆</b></div>
-    <div class="kv"><span>${t("after_refund")}</span><b>${fmt(after)} ◆</b></div>
+    <div class="kv"><span>${t("refund_amount")}</span><b class="ok">${fmt(q.amount)}<span class="diamond"></span></b></div>
+    <div class="kv"><span>${t("after_refund")}</span><b>${fmt(after)}<span class="diamond"></span></b></div>
     <div class="actions">
       <button class="btn btn-ghost" data-close>${t("cancel")}</button>
       <button class="btn btn-primary" id="doRefund">${t("confirm_cancel")}</button>
