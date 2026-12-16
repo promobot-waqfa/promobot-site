@@ -1101,10 +1101,23 @@ async function handleAdminDone(request, env) {
 
 // ---------- store ----------
 async function storeTax(env) {
-  const row = await env.DB.prepare("SELECT value FROM store_settings WHERE id = 'tax'").first();
   let tax = { base: 0.05, premium: 0.02 };
-  try { if (row && row.value) tax = JSON.parse(row.value); } catch (_) {}
+  try {
+    const row = await env.DB.prepare("SELECT value FROM store_settings WHERE id = 'tax'").first();
+    if (row && row.value) tax = JSON.parse(row.value);
+  } catch (_) {}
   return tax;
+}
+
+async function handleStoreDebug(request, env, headers) {
+  try {
+    const t = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all();
+    let cols = null;
+    try { cols = await env.DB.prepare("PRAGMA table_info(store_products)").all(); } catch (e) { cols = { error: e.message }; }
+    return json({ tables: (t.results || []).map((x) => x.name), cols: cols && cols.results ? cols.results.map((c) => c.name) : cols }, 200, headers);
+  } catch (e) {
+    return json({ error: e.message }, 500, headers);
+  }
 }
 
 async function handleStoreTax(request, env, headers) {
@@ -1331,6 +1344,7 @@ export default {
     if (p === "/api/guilds") return handleGuilds(request, env, headers);
     if (p.startsWith("/api/lookup/")) return handleLookup(request, env, headers, p.slice("/api/lookup/".length));
     if (p.startsWith("/api/guilds/")) return handleGuildDetail(request, env, headers, p.slice("/api/guilds/".length));
+    if (p === "/api/store/debug") return handleStoreDebug(request, env, headers);
     if (p === "/api/store/tax") return handleStoreTax(request, env, headers);
     if (p === "/api/store/products") return handleStoreList(request, env, headers);
     if (p === "/api/store/seller") return handleStoreSeller(request, env, headers);
