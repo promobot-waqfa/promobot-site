@@ -129,6 +129,23 @@
   .gift-res img{width:46px;height:46px;border-radius:50%;border:1px solid rgba(56,255,143,.35);object-fit:cover}
   .lock{font-size:11px;opacity:.9;filter:grayscale(.2)}
   .nav-item.gold{color:var(--gold)}
+  .nav-group{display:flex;align-items:center;gap:6px}
+  .nav-group .nav-item{flex:1;min-width:0}
+  .nav-caret{flex:none;width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .nav-caret svg{width:14px;height:14px;transition:transform .2s ease}
+  .nav-caret.open svg{transform:rotate(180deg)}
+  .nav-sub{display:flex;flex-direction:column;gap:4px;margin:2px 0 6px;padding-inline-start:14px}
+  .nav-sub .nav-item{font-size:13.5px;padding:10px 12px;color:var(--muted)}
+  .nav-sub .nav-item.active{color:var(--neon)}
+  .prod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+  .prod{display:flex;flex-direction:column;gap:8px}
+  .prod .pname{font-weight:800;font-size:15px}
+  .prod .pdesc{color:var(--muted);font-size:12.5px;line-height:1.7}
+  .prod .pprice{font-size:20px;font-weight:800;display:flex;align-items:center;gap:6px}
+  .prod .pmeta{color:var(--muted);font-size:11.5px;line-height:1.8}
+  .proof-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .proof-row img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+  .file-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:12px;border:1px dashed var(--line);color:var(--muted);cursor:pointer;font-size:13px}
   .diamond{display:inline-block;width:.72em;height:.72em;margin-inline-end:.18em;vertical-align:-.06em;
     background:linear-gradient(135deg,#8affc0,#00ff5e 55%,#00a83f);border-radius:3px;transform:rotate(45deg);
     box-shadow:0 0 14px rgba(0,255,94,.5)}
@@ -311,6 +328,16 @@
   <a class="nav-item hidden" data-nav href="#/protection" id="navProtect"></a>
   <a class="nav-item hidden" data-nav href="#/protection" id="navLog"></a>
   <a class="nav-item hidden gold" data-nav href="#/manage" id="navManage"></a>
+  <div class="nav-group">
+    <a class="nav-item" data-nav href="#/store" id="navStore"></a>
+    <button class="nav-caret" id="storeCaret" aria-label="store menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 15 6-6 6 6"/></svg></button>
+  </div>
+  <div class="nav-sub hidden" id="storeSub">
+    <a class="nav-item" data-nav href="#/store" id="navStoreAll"></a>
+    <a class="nav-item" data-nav href="#/store/purchases" id="navStorePurchases"></a>
+    <a class="nav-item" data-nav href="#/store/my" id="navStoreMy"></a>
+    <a class="nav-item" data-nav href="#/store/apply" id="navStoreApply"></a>
+  </div>
   <a class="nav-item" data-nav href="#/redeem" id="navRedeem"></a>
   <a class="nav-item hidden" data-nav href="#/admin" id="navAdmin"></a>
   <div class="drawer-foot">
@@ -341,7 +368,12 @@ const SVG = {
   trophy: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3M9 20h6M12 14v6"/></svg>',
   mail: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
   key: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="4"/><path d="m11 11 9 9M17 17l2-2M14 14l2-2"/></svg>',
-  gear: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9 19 19M19 5l-2.1 2.1M7.1 16.9 5 19"/></svg>'
+  gear: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9 19 19M19 5l-2.1 2.1M7.1 16.9 5 19"/></svg>',
+  bag: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 8h12l-1 12H7L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>',
+  receipt: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/></svg>',
+  box: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg>',
+  badge: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 2 2.4 2.1 3.1-.4.9 3 2.6 1.7-1.4 2.9 1.4 2.9-2.6 1.7-.9 3-3.1-.4L12 22l-2.4-2.1-3.1.4-.9-3L3 15.6l1.4-2.9L3 9.8l2.6-1.7.9-3 3.1.4L12 2Z"/><path d="m9 12 2 2 4-4"/></svg>',
+  chevron: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>'
 };
 
 /* ---------------- i18n ---------------- */
@@ -399,6 +431,22 @@ const I18N = {
     bots_title:"الحماية من إضافة البوتات", roles_title:"الحماية من حذف الرتب", rooms_title:"الحماية من حذف الرومات",
     log_title:"Log الحماية", log_channel:"قناة السجلات", log_none:"بدون قناة",
     nav_redeem:"استرداد كود", sub_redeem:"أكوادك", nav_admin:"أدمن", sub_admin:"لوحة التحكم",
+    nav_store:"متجر", sub_store:"المنتجات", store_all:"المتجر", store_purchases:"مشترياتي", store_my:"منتجاتي", store_apply:"طلب بائع",
+    store_title:"المتجر", store_sub:"منتجات معروضة من بائعين معتمدين. المنتج يختفي أول ما ينشرى.",
+    store_empty:"ما فيه منتجات معروضة حالياً.", store_seller:"البائع", store_tax:"الضريبة",
+    store_tax_inc:"السعر شامل الضريبة", store_tax_exc:"الضريبة تُضاف على السعر",
+    store_buy:"شراء", store_bought:"تم الشراء، المنتج صار في مشترياتك.",
+    store_purchases_sub:"كل منتج شريته مع محتواه وبيانات التواصل.", store_no_purchases:"ما شريت شي بعد.",
+    store_my_sub:"أضف منتجاتك وتابع مبيعاتك.", store_need_approved:"لازم تكون بائع معتمد عشان تضيف منتجات.",
+    store_add_product:"إضافة منتج", store_name:"اسم المنتج", store_desc:"وصف قصير", store_price:"السعر بالدايموند",
+    store_contact:"طريقة التواصل", store_content:"محتوى المنتج (يظهر للمشتري بعد الشراء)", store_tax_included:"السعر شامل الضريبة (أستلم صافي السعر)",
+    store_add:"إضافة المنتج", store_remove:"إزالة", store_available:"معروض", store_sold:"مُباع", store_removed:"مسحوب",
+    store_no_products:"ما أضفت منتجات بعد.", store_apply_sub:"عشان تصير بائع ارفع ٣ صور دلائل ثقة على الأقل، ونراجعها ونعتمدك.",
+    store_pending:"طلبك قيد المراجعة", store_pending_sub:"بنراجع الدلائل ونرد عليك.",
+    store_approved:"أنت بائع معتمد.", store_rejected:"طلبك السابق انرفض، تقدر ترفع دلائل جديدة.",
+    store_proofs_sub:"ارفع من ٣ إلى ٥ صور (لقطات تعاملات، سمعة، إثباتات).", store_choose_imgs:"اختيار الصور",
+    store_send_request:"إرسال الطلب", store_need_three:"لازم ٣ صور على الأقل.", store_request_sent:"تم إرسال الطلب للمراجعة.",
+    admin_store:"المتجر", admin_tax:"الضريبة", admin_tax_premium:"ضريبة البريميوم", admin_approve:"اعتماد", admin_reject:"رفض", admin_no_sellers:"ما فيه طلبات بائعين.",
     redeem_title:"استرداد كود", redeem_sub:"اكتب الكود وبتحصل مكافأتك فوراً.",
     redeem_code:"الكود", redeem_ph:"اكتب الكود هنا", redeem_btn:"استرداد",
     redeem_ok_coins:"تم الاسترداد: +{n} دايموند في رصيدك.", redeem_ok_premium:"تم الاسترداد: بريميوم {d} يوم.",
@@ -480,6 +528,22 @@ const I18N = {
     bots_title:"Anti bot add", roles_title:"Anti role delete", rooms_title:"Anti channel delete",
     log_title:"Protection log", log_channel:"Log channel", log_none:"No channel",
     nav_redeem:"Redeem code", sub_redeem:"Your codes", nav_admin:"Admin", sub_admin:"Control panel",
+    nav_store:"Store", sub_store:"Products", store_all:"Store", store_purchases:"My purchases", store_my:"My products", store_apply:"Become a seller",
+    store_title:"Store", store_sub:"Products from approved sellers. An item disappears as soon as it sells.",
+    store_empty:"No products listed yet.", store_seller:"Seller", store_tax:"Tax",
+    store_tax_inc:"Price includes tax", store_tax_exc:"Tax is added to the price",
+    store_buy:"Buy", store_bought:"Purchased. It is in your purchases now.",
+    store_purchases_sub:"Everything you bought, with its content and contact.", store_no_purchases:"You have not bought anything yet.",
+    store_my_sub:"Add your products and track sales.", store_need_approved:"You must be an approved seller to add products.",
+    store_add_product:"Add a product", store_name:"Product name", store_desc:"Short description", store_price:"Price in diamonds",
+    store_contact:"Contact method", store_content:"Product content (shown to the buyer after purchase)", store_tax_included:"Price includes tax (I receive the net price)",
+    store_add:"Add product", store_remove:"Remove", store_available:"Listed", store_sold:"Sold", store_removed:"Withdrawn",
+    store_no_products:"No products yet.", store_apply_sub:"To become a seller upload at least 3 trust proofs; we review and approve.",
+    store_pending:"Your request is under review", store_pending_sub:"We will review the proofs and get back to you.",
+    store_approved:"You are an approved seller.", store_rejected:"Your previous request was rejected; you can upload new proofs.",
+    store_proofs_sub:"Upload 3 to 5 images (deal screenshots, reputation, proof).", store_choose_imgs:"Choose images",
+    store_send_request:"Send request", store_need_three:"At least 3 images required.", store_request_sent:"Request sent for review.",
+    admin_store:"Store", admin_tax:"Tax", admin_tax_premium:"Premium tax", admin_approve:"Approve", admin_reject:"Reject", admin_no_sellers:"No seller requests.",
     redeem_title:"Redeem a code", redeem_sub:"Enter the code and get your reward instantly.",
     redeem_code:"Code", redeem_ph:"Type the code", redeem_btn:"Redeem",
     redeem_ok_coins:"Redeemed: +{n} diamonds added.", redeem_ok_premium:"Redeemed: {d} days of premium.",
@@ -583,6 +647,11 @@ function applyLang(){
   $("navProtect").innerHTML=ICONS.premium.replace("m3 8 4 3 5-6 5 6 4-3-2 11H5L3 8Z","M12 2 4 6v6c0 5 3.5 8 8 10 4.5-2 8-5 8-10V6l-8-4Z")+'<span>'+t("prot_title")+'</span>';
   $("navLog").href="#/protection"+(S.protGuild?("/"+S.protGuild):"");
   $("navLog").innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16M4 12h10M4 19h7"/></svg>'+'<span>'+t("log_title")+'</span>';
+  $("navStore").innerHTML=SVG.bag+'<span>'+t("nav_store")+'</span><span class="ar">'+t("sub_store")+'</span>';
+  $("navStoreAll").innerHTML=SVG.bag+'<span>'+t("store_all")+'</span>';
+  $("navStorePurchases").innerHTML=SVG.receipt+'<span>'+t("store_purchases")+'</span>';
+  $("navStoreMy").innerHTML=SVG.box+'<span>'+t("store_my")+'</span>';
+  $("navStoreApply").innerHTML=SVG.badge+'<span>'+t("store_apply")+'</span>';
   $("navRedeem").innerHTML=SVG.key+'<span>'+t("nav_redeem")+'</span><span class="ar">'+t("sub_redeem")+'</span>';
   $("navAdmin").innerHTML=SVG.gear+'<span>'+t("nav_admin")+'</span><span class="ar">'+t("sub_admin")+'</span>';
   $("navManage").href="#/manage";
@@ -643,7 +712,7 @@ function openDrawer(){ $("drawer").classList.add("on"); $("scrim").classList.add
 function closeDrawer(){ $("drawer").classList.remove("on"); $("scrim").classList.remove("on"); }
 
 function markNav(route){
-  const map={home:"navHome",servers:"navServers",server:"navServers",transfers:"navTransfers",top:"navTop",premium:"navPremium",redeem:"navRedeem",admin:"navAdmin"};
+  const map={home:"navHome",servers:"navServers",server:"navServers",transfers:"navTransfers",top:"navTop",premium:"navPremium",redeem:"navRedeem",admin:"navAdmin",store:"navStore",storePurchases:"navStorePurchases",storeMy:"navStoreMy",storeApply:"navStoreApply"};
   Object.values(map).forEach(id=>$(id).classList.remove("active"));
   if(map[route]) $(map[route]).classList.add("active");
 }
@@ -875,10 +944,12 @@ function redeemError(err){
 /* ---------------- لوحة الأدمن ---------------- */
 async function loadAdmin(){
   try{
-    const [c,m,j]=await Promise.all([api("/api/admin/codes"),api("/api/admin/mail"),api("/api/admin/jobs")]);
+    const [c,m,j,sl]=await Promise.all([api("/api/admin/codes"),api("/api/admin/mail"),api("/api/admin/jobs"),api("/api/admin/sellers")]);
     S.adminCodes=(c&&c.ok&&c.data&&c.data.codes)||[];
     S.adminMail=(m&&m.ok&&m.data&&m.data.messages)||[];
     S.adminJobs=(j&&j.ok&&j.data&&j.data.jobs)||[];
+    S.adminSellers=(sl&&sl.ok&&sl.data&&sl.data.sellers)||[];
+    S.adminTax=(sl&&sl.ok&&sl.data&&sl.data.tax)||null;
   }catch(e){ S.adminCodes=S.adminCodes||[]; S.adminMail=S.adminMail||[]; S.adminJobs=S.adminJobs||[]; }
 }
 function viewAdmin(){
@@ -935,6 +1006,23 @@ function viewAdmin(){
     <div style="margin-top:12px">${mail||`<div class="sub">${t("mail_none")}</div>`}</div>
   </section>
 
+  <section class="card pad fade" style="margin-bottom:12px">
+    <b style="font-size:15px">${t("admin_store")}</b>
+    <div class="sub" style="margin-top:6px">${t("admin_tax")}: ${((S.adminTax&&S.adminTax.base)||0)*100}% · ${t("admin_tax_premium")}: ${((S.adminTax&&S.adminTax.premium)||0)*100}%</div>
+    <div style="margin-top:12px">${(S.adminSellers||[]).length?(S.adminSellers||[]).map(sl=>`<div class="card" style="padding:12px;margin-top:8px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <b style="font-size:13.5px">${esc(sl.name||sl.id)}</b>
+          <span class="tag ${sl.status==="approved"?"bot":"muted"}" style="margin-inline-start:auto">${sl.status}</span>
+        </div>
+        <div class="sub" style="font-size:11px;margin-top:4px">${sl.id} · ${sl.at?dateStr(sl.at):""}</div>
+        <div class="proof-row">${(sl.images||[]).map(u=>`<img src="${u}" alt="" />`).join("")}</div>
+        ${sl.status!=="approved"?`<div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn btn-primary sm" data-approve="${sl.id}" style="flex:1">${t("admin_approve")}</button>
+          <button class="btn btn-ghost sm" data-reject="${sl.id}" style="flex:1;border-color:rgba(255,93,93,.35);color:#ff9b9b">${t("admin_reject")}</button>
+        </div>`:""}
+      </div>`).join(""):`<div class="sub">${t("admin_no_sellers")}</div>`}</div>
+  </section>
+
   <section class="card pad fade">
     <b style="font-size:15px">${t("admin_jobs")}</b>
     <div style="margin-top:10px">${jobs||`<div class="sub">—</div>`}</div>
@@ -977,6 +1065,20 @@ function bindAdmin(){
   if(apGrant) apGrant.addEventListener("click", ()=>send("premium_set",{userId:($("apUser").value||"").trim(),days:Number($("apDays").value||0)}, apGrant));
   const apRemove=$("apRemove");
   if(apRemove) apRemove.addEventListener("click", ()=>send("premium_remove",{userId:($("apUser").value||"").trim()}, apRemove));
+  document.querySelectorAll("[data-approve],[data-reject]").forEach(b=>{
+    b.addEventListener("click", async ()=>{
+      const id=b.dataset.approve||b.dataset.reject;
+      const status=b.dataset.approve?"approved":"rejected";
+      b.disabled=true;
+      try{
+        const {ok}=await api("/api/admin/seller",{method:"POST",body:JSON.stringify({userId:id,status})});
+        toast(ok?t("saved"):t("err_generic"), !ok);
+      }catch(e){ toast(t("err_generic"),true); }
+      b.disabled=false;
+      await loadAdmin();
+      if(currentRoute==="admin"){ $("view").innerHTML=viewAdmin(); bindAdmin(); }
+    });
+  });
   const amSend=$("amSend");
   if(amSend) amSend.addEventListener("click", ()=>send("mail_send",{
     target:$("amTarget").value,
@@ -985,6 +1087,186 @@ function bindAdmin(){
     message:($("amWho").value?($("amText").value||""):"").trim(),
     duration:($("amExpiry").value||"").trim()
   }, amSend));
+}
+
+/* ---------------- المتجر ---------------- */
+async function loadStore(){
+  try{ const {ok,data}=await api("/api/store/products"); if(ok){ S.store=data.products||[]; S.storeTax=data.tax||null; S.storeRate=data.rate||0; } }catch(e){ S.store=S.store||[]; }
+}
+async function loadPurchases(){
+  try{ const {ok,data}=await api("/api/store/purchases"); if(ok) S.purchases=data.purchases||[]; }catch(e){ S.purchases=S.purchases||[]; }
+}
+async function loadMyProducts(){
+  try{ const {ok,data}=await api("/api/store/my-products"); if(ok) S.myProducts=data.products||[]; }catch(e){ S.myProducts=S.myProducts||[]; }
+}
+async function loadSeller(){
+  try{ const {ok,data}=await api("/api/store/seller"); if(ok) S.seller=data.seller||{status:"none"}; }catch(e){ S.seller=S.seller||{status:"none"}; }
+}
+function taxPct(){
+  const r=Number(S.storeRate||0);
+  return (r*100).toFixed(0);
+}
+function viewStore(){
+  const head=`<div class="head"><div><h2>${t("store_title")}</h2><p>${t("store_sub")}</p></div><span class="count">${fmt((S.store||[]).length)}</span></div>`;
+  if(!S.me) return head+`<div class="card empty">${t("needs_login")}</div>`;
+  const list=S.store||[];
+  if(!list.length) return head+`<div class="card empty">${t("store_empty")}</div>`;
+  const cards=list.map(p=>`<div class="card pad prod">
+      <div class="pname">${esc(p.name)}</div>
+      ${p.desc?`<div class="pdesc">${esc(p.desc)}</div>`:""}
+      <div class="pprice">${SVG.diamond.replace(/width="26" height="26"/,"width=\"20\" height=\"20\"")}<span class="diamond" style="border-radius:3px"></span>${fmt(p.total)}</div>
+      <div class="pmeta">${t("store_seller")}: ${esc(p.seller_name||p.seller_id)} · ${esc(p.contact||"—")}<br>${p.tax_included?t("store_tax_inc"):t("store_tax_exc")} · ${t("store_tax")} ${fmt(p.tax)} (${taxPct()}%)</div>
+      <button class="btn btn-primary sm" data-buy="${p.id}">${t("store_buy")}</button>
+    </div>`).join("");
+  return head+`<div class="prod-grid">${cards}</div>`;
+}
+function viewStorePurchases(){
+  const head=`<div class="head"><div><h2>${t("store_purchases")}</h2><p>${t("store_purchases_sub")}</p></div></div>`;
+  if(!S.me) return head+`<div class="card empty">${t("needs_login")}</div>`;
+  const list=S.purchases||[];
+  if(!list.length) return head+`<div class="card empty">${t("store_no_purchases")}</div>`;
+  return head+list.map(p=>`<section class="card pad fade" style="margin-bottom:10px">
+    <div class="pname" style="font-weight:800">${esc(p.name)}</div>
+    <div class="pmeta" style="color:var(--muted);font-size:12px;margin-top:6px">${t("store_seller")}: ${esc(p.seller_name||p.seller_id)} · ${esc(p.contact||"—")} · ${dateStr(p.sold_at)}</div>
+    <div style="margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;font-size:13px;line-height:1.9;white-space:pre-wrap">${esc(p.content||"")}</div>
+  </section>`).join("");
+}
+function viewStoreMy(){
+  const head=`<div class="head"><div><h2>${t("store_my")}</h2><p>${t("store_my_sub")}</p></div></div>`;
+  if(!S.me) return head+`<div class="card empty">${t("needs_login")}</div>`;
+  const st=(S.seller&&S.seller.status)||"none";
+  if(st!=="approved") return head+`<div class="card empty" style="text-align:center">
+      <p style="color:var(--muted);font-size:13px;line-height:1.9;margin:0 0 14px">${t("store_need_approved")}</p>
+      <a class="btn btn-primary" href="#/store/apply">${t("store_apply")}</a></div>`;
+  const list=S.myProducts||[];
+  const rows=list.length?list.map(p=>`<div class="kv" style="align-items:center">
+      <span><b>${esc(p.name)}</b> · ${fmt(p.price)} · ${p.status==="available"?t("store_available"):(p.status==="sold"?t("store_sold"):t("store_removed"))}</span>
+      ${p.status==="available"?`<button class="mini" data-del="${p.id}" style="border-color:rgba(255,93,93,.35);color:#ff9b9b">${t("store_remove")}</button>`:""}
+    </div>`).join(""):`<div class="sub">${t("store_no_products")}</div>`;
+  return head+`
+  <section class="card pad fade" style="margin-bottom:12px">
+    <b style="font-size:15px">${t("store_add_product")}</b>
+    <label class="lbl">${t("store_name")}</label><input class="inp" id="spName" autocomplete="off" />
+    <label class="lbl">${t("store_desc")}</label><input class="inp" id="spDesc" autocomplete="off" />
+    <label class="lbl">${t("store_price")}</label><input class="inp" id="spPrice" type="number" min="1" value="100" />
+    <label class="lbl">${t("store_contact")}</label><input class="inp" id="spContact" autocomplete="off" placeholder="Discord / Telegram / …" />
+    <label class="lbl">${t("store_content")}</label><input class="inp" id="spContent" autocomplete="off" />
+    <label class="lbl" style="display:flex;align-items:center;gap:8px;margin-top:12px">
+      <input type="checkbox" id="spTaxInc" /> ${t("store_tax_included")}
+    </label>
+    <div style="margin-top:12px"><button class="btn btn-primary" id="spAdd">${t("store_add")}</button></div>
+  </section>
+  <section class="card pad fade"><b style="font-size:15px">${t("store_my")}</b><div style="margin-top:10px">${rows}</div></section>`;
+}
+function viewStoreApply(){
+  const head=`<div class="head"><div><h2>${t("store_apply")}</h2><p>${t("store_apply_sub")}</p></div></div>`;
+  if(!S.me) return head+`<div class="card empty">${t("needs_login")}</div>`;
+  const st=(S.seller&&S.seller.status)||"none";
+  if(st==="pending") return head+`<div class="card empty" style="text-align:center">
+    <p style="color:var(--gold);font-weight:700;margin:0 0 8px">${t("store_pending")}</p>
+    <p style="color:var(--muted);font-size:12.5px">${t("store_pending_sub")}</p></div>`;
+  if(st==="approved") return head+`<div class="card empty" style="text-align:center">
+    <p style="color:var(--neon);font-weight:700;margin:0 0 12px">${t("store_approved")}</p>
+    <a class="btn btn-primary" href="#/store/my">${t("store_my")}</a></div>`;
+  const rejected = st==="rejected";
+  return head+`
+  <section class="card pad fade">
+    ${rejected?`<p style="color:#ff9b9b;font-size:13px;margin:0 0 12px">${t("store_rejected")}</p>`:""}
+    <p style="color:var(--muted);font-size:12.5px;line-height:1.9;margin:0 0 14px">${t("store_proofs_sub")}</p>
+    <label class="file-btn" for="proofInput">${t("store_choose_imgs")}</label>
+    <input type="file" id="proofInput" accept="image/*" multiple style="display:none" />
+    <div class="proof-row" id="proofPreview"></div>
+    <div style="margin-top:14px"><button class="btn btn-primary" id="applyBtn" disabled>${t("store_send_request")}</button></div>
+  </section>`;
+}
+function bindStore(){
+  const caret=$("storeCaret");
+  const sub=$("storeSub");
+  if(caret && sub && location.hash.startsWith("#/store")){ sub.classList.remove("hidden"); caret.classList.add("open"); }
+
+  document.querySelectorAll("[data-buy]").forEach(b=>b.addEventListener("click", ()=>buyProduct(b.dataset.buy, b)));
+  document.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click", ()=>delProduct(b.dataset.del, b)));
+
+  const add=$("spAdd");
+  if(add) add.addEventListener("click", async ()=>{
+    const payload={name:($("spName").value||"").trim(),desc:($("spDesc").value||"").trim(),price:Number($("spPrice").value||0),contact:($("spContact").value||"").trim(),content:($("spContent").value||"").trim(),taxIncluded:$("spTaxInc").checked};
+    const old=add.textContent; add.disabled=true; add.textContent=t("saving");
+    try{
+      const {ok,data}=await api("/api/admin/job",{method:"POST",body:JSON.stringify({kind:"product_add",payload:Object.assign({sellerId:S.me.id},payload)})});
+      if(!ok||!data.id){ toast(t("err_generic"),true); }
+      else{ toast(t("saved")); await new Promise(r=>setTimeout(r,2500)); await loadMyProducts(); $("view").innerHTML=viewStoreMy(); bindStore(); }
+    }catch(e){ toast(t("err_generic"),true); }
+    add.disabled=false; add.textContent=old;
+  });
+
+  const inp=$("proofInput");
+  if(inp) inp.addEventListener("change", async ()=>{
+    const files=Array.from(inp.files||[]).slice(0,5);
+    const imgs=await Promise.all(files.map(downscale));
+    PROOFS=imgs.filter(Boolean);
+    $("proofPreview").innerHTML=PROOFS.map(u=>`<img src="${u}" alt="" />`).join("");
+    $("applyBtn").disabled = PROOFS.length<3;
+  });
+  const ab=$("applyBtn");
+  if(ab) ab.addEventListener("click", async ()=>{
+    if(PROOFS.length<3){ toast(t("store_need_three"),true); return; }
+    const old=ab.textContent; ab.disabled=true; ab.textContent=t("saving");
+    try{
+      const {ok,data}=await api("/api/store/seller/apply",{method:"POST",body:JSON.stringify({proofs:PROOFS})});
+      if(ok){ toast(t("store_request_sent")); await loadSeller(); $("view").innerHTML=viewStoreApply(); bindStore(); }
+      else toast(t("err_generic")+" ("+(data.error||"")+")",true);
+    }catch(e){ toast(t("err_generic"),true); }
+    ab.disabled=false; ab.textContent=old;
+  });
+}
+let PROOFS=[];
+function downscale(file){
+  return new Promise((resolve)=>{
+    const fr=new FileReader();
+    fr.onload=()=>{
+      const img=new Image();
+      img.onload=()=>{
+        const max=700, sc=Math.min(1, max/Math.max(img.width,img.height));
+        const c=document.createElement("canvas");
+        c.width=Math.round(img.width*sc); c.height=Math.round(img.height*sc);
+        c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+        resolve(c.toDataURL("image/jpeg",0.72));
+      };
+      img.onerror=()=>resolve(null);
+      img.src=fr.result;
+    };
+    fr.onerror=()=>resolve(null);
+    fr.readAsDataURL(file);
+  });
+}
+function esc(x){ return String(x==null?"":x).replace(/[<>&"]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;","\"":"&quot;"}[c])); }
+async function buyProduct(id, btn){
+  const old=btn.textContent; btn.disabled=true; btn.textContent=t("saving");
+  try{
+    const {ok,data}=await api("/api/store/buy",{method:"POST",body:JSON.stringify({id})});
+    if(!ok||!data.id){ toast(t("err_generic")+" ("+(data.error||"")+")",true); }
+    else{
+      const started=Date.now(); let st=null;
+      while(Date.now()-started<25000){
+        await new Promise(r=>setTimeout(r,1500));
+        const {data:j}=await api("/api/store/buy/"+data.id);
+        if(j && (j.status==="done"||j.status==="failed")){ st=j; break; }
+      }
+      if(st && st.status==="done"){ toast(t("store_bought")); await loadMe(true); await loadStore(); $("view").innerHTML=viewStore(); bindStore(); return; }
+      toast(st?(t("err_generic")+" ("+(st.error||"")+")"):t("redeem_slow"),true);
+      await loadStore(); $("view").innerHTML=viewStore(); bindStore(); return;
+    }
+  }catch(e){ toast(t("err_generic"),true); }
+  btn.disabled=false; btn.textContent=old;
+}
+async function delProduct(id, btn){
+  btn.disabled=true;
+  try{
+    const {ok}=await api("/api/admin/job",{method:"POST",body:JSON.stringify({kind:"product_del",payload:{sellerId:S.me.id,id}})});
+    if(ok){ toast(t("saved")); await new Promise(r=>setTimeout(r,2500)); await loadMyProducts(); $("view").innerHTML=viewStoreMy(); bindStore(); }
+    else toast(t("err_generic"),true);
+  }catch(e){ toast(t("err_generic"),true); }
+  btn.disabled=false;
 }
 
 function toggleHtml(id, on){
@@ -1362,6 +1644,34 @@ async function render(){
     }
     return;
   }
+  if(hash==="/store"){
+    currentRoute="store"; markNav("store");
+    $("view").innerHTML=viewStore();
+    await loadStore();
+    if(currentRoute==="store"){ $("view").innerHTML=viewStore(); bindStore(); }
+    return;
+  }
+  if(hash==="/store/purchases"){
+    currentRoute="storePurchases"; markNav("store");
+    $("view").innerHTML=viewStorePurchases();
+    await loadPurchases();
+    if(currentRoute==="storePurchases"){ $("view").innerHTML=viewStorePurchases(); }
+    return;
+  }
+  if(hash==="/store/my"){
+    currentRoute="storeMy"; markNav("store");
+    $("view").innerHTML=viewStoreMy();
+    await loadMyProducts();
+    if(currentRoute==="storeMy"){ $("view").innerHTML=viewStoreMy(); bindStore(); }
+    return;
+  }
+  if(hash==="/store/apply"){
+    currentRoute="storeApply"; markNav("store");
+    $("view").innerHTML=viewStoreApply();
+    await loadSeller();
+    if(currentRoute==="storeApply"){ $("view").innerHTML=viewStoreApply(); bindStore(); }
+    return;
+  }
   if(hash==="/admin"){
     currentRoute="admin"; markNav("admin");
     if(!S.me || !S.me.is_admin){ $("view").innerHTML=viewAdmin(); return; }
@@ -1447,6 +1757,13 @@ document.addEventListener("click", async (e)=>{
 
   if(e.target.closest("#langBtn")){ setLang(LANG==="ar"?"en":"ar"); return; }
   if(e.target.closest("#logoutBtn")){ clearToken(); S.me=null; S.guilds=null; closeDrawer(); location.hash="#/"; render(); return; }
+  if(e.target.closest("#storeCaret")){
+    const sub=$("storeSub"), c=$("storeCaret");
+    const open=sub.classList.contains("hidden");
+    sub.classList.toggle("hidden", !open);
+    c.classList.toggle("open", open);
+    return;
+  }
   if(e.target.closest("#burger")){ openDrawer(); return; }
   if(e.target.closest("#scrim")){ closeDrawer(); return; }
   if(e.target.closest("[data-close]")){ $("modalWrap").classList.remove("on"); return; }
