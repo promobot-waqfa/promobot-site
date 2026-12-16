@@ -56,6 +56,11 @@ async function handleSync(request, env) {
     statements.push(env.DB.prepare(`INSERT INTO balances (discord_id, diamonds) VALUES ${placeholders}`).bind(...flat));
   }
   await env.DB.batch(statements);
+  if (body && body.stats) {
+    await env.DB.prepare("INSERT INTO stats (id, body) VALUES ('bot', ?) ON CONFLICT(id) DO UPDATE SET body = ?")
+      .bind(JSON.stringify(body.stats), JSON.stringify(body.stats))
+      .run();
+  }
   return json({ ok: true, synced: rows.length });
 }
 
@@ -224,6 +229,51 @@ async function handleAuthCallback(request, env) {
   return Response.redirect(`${site}/#t=${sessionToken}`, 302);
 }
 
+async function sessionUser(request, env) {
+  const auth = request.headers.get("Authorization") || "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  if (!token) return null;
+  const nowSec = Math.floor(Date.now() / 1000);
+  const session = await env.DB.prepare("SELECT discord_id, expires_at FROM sessions WHERE token = ?").bind(token).first();
+  if (!session || session.expires_at < nowSec) return null;
+  return session.discord_id;
+}
+
+// The site asks for the daily reward here; the bot applies it (same st.db, same
+// 24h cooldown) the next time it checks in.
+async function handleClaim(request, env, headers) {
+  if (!env.BACKEND_KEY) return json({ error: "not_configured" }, 503, headers);
+  const id = await sessionUser(request, env);
+  if (!id) return json({ error: "no_session" }, 401, headers);
+  const existing = await env.DB.prepare("SELECT created_at FROM claims WHERE discord_id = ?").bind(id).first();
+  if (existing) return json({ queued: true, already: true }, 200, headers);
+  await env.DB.prepare("INSERT INTO claims (discord_id, created_at) VALUES (?, ?)").bind(id, Date.now()).run();
+  return json({ queued: true }, 200, headers);
+}
+
+async function handlePendingClaims(request, env) {
+  const key = env.BACKEND_KEY || "";
+  if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
+  const rows = await env.DB.prepare("SELECT discord_id FROM claims ORDER BY created_at LIMIT 25").all();
+  return json({ claims: (rows.results || []).map((r) => r.discord_id) });
+}
+
+async function handleClaimDone(request, env) {
+  const key = env.BACKEND_KEY || "";
+  if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400); }
+  const id = String(body && body.discord_id);
+  if (!/^\d{5,25}$/.test(id)) return json({ error: "bad_id" }, 400);
+  await env.DB.prepare("DELETE FROM claims WHERE discord_id = ?").bind(id).run();
+  if (Number.isFinite(Number(body.diamonds))) {
+    await env.DB.prepare("INSERT INTO balances (discord_id, diamonds) VALUES (?, ?) ON CONFLICT(discord_id) DO UPDATE SET diamonds = ?")
+      .bind(id, Math.trunc(Number(body.diamonds)), Math.trunc(Number(body.diamonds)))
+      .run();
+  }
+  return json({ ok: true });
+}
+
 async function handleMe(request, env, headers) {
   const auth = request.headers.get("Authorization") || "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
@@ -255,6 +305,13 @@ async function handleMe(request, env, headers) {
   const balance = await readBalance(env, id);
   const diamonds = balance === null ? 0 : balance;
 
+  const pending = await env.DB.prepare("SELECT 1 AS p FROM claims WHERE discord_id = ?").bind(id).first();
+  let stats = null;
+  try {
+    const st = await env.DB.prepare("SELECT body FROM stats WHERE id = 'bot'").first();
+    if (st && st.body) stats = JSON.parse(st.body);
+  } catch (_) {}
+
   return json(
     {
       id,
@@ -263,6 +320,8 @@ async function handleMe(request, env, headers) {
       avatar_url: avatar,
       diamonds,
       backend_ok: balance !== null,
+      claim_pending: !!pending,
+      stats,
       coins: user ? user.coins : 0,
     },
     200,
@@ -299,6 +358,15 @@ export default {
         return handleAuthStart(request, env);
       case "/auth/callback":
         return handleAuthCallback(request, env);
+      case "/api/claim":
+        if (request.method !== "POST") return new Response("method not allowed", { status: 405 });
+        return handleClaim(request, env, headers);
+      case "/api/claims/pending":
+        if (request.method !== "POST") return new Response("method not allowed", { status: 405 });
+        return handlePendingClaims(request, env);
+      case "/api/claims/done":
+        if (request.method !== "POST") return new Response("method not allowed", { status: 405 });
+        return handleClaimDone(request, env);
       case "/api/sync":
         if (request.method !== "POST") return new Response("method not allowed", { status: 405 });
         return handleSync(request, env);
