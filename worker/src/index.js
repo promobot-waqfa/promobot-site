@@ -1639,16 +1639,17 @@ async function handleAdminTickets(request, env, headers) {
   const status = url.searchParams.get("status") || "";
   const q = (url.searchParams.get("q") || "").trim().toLowerCase();
   const rows = await env.DB.prepare("SELECT body FROM tickets ORDER BY updated_at DESC LIMIT 300").all();
-  let list = (rows.results || []).map(tParse).filter(Boolean);
-  if (status) list = list.filter((t) => t.status === status);
+  const parsed = (rows.results || []).map(tParse).filter(Boolean);
+  let list = status === "deleted" ? parsed.filter((t) => t.deleted) : parsed.filter((t) => !t.deleted);
+  if (status && status !== "deleted") list = list.filter((t) => t.status === status);
   if (q) list = list.filter((t) => (String(t.title || "") + " " + String(t.ownerName || "") + " " + String(t.ownerId || "") + " " + String(t.num || "")).toLowerCase().includes(q));
   const cfg = await tConfig(env);
-  const all = (rows.results || []).map(tParse).filter(Boolean);
+  const all = parsed.filter((t) => !t.deleted);
   const stats = {
     open: all.filter((t) => t.status === "open").length,
     claimed: all.filter((t) => t.status === "claimed").length,
     closed: all.filter((t) => t.status === "closed").length,
-    deleted: all.filter((t) => t.deleted).length,
+    deleted: parsed.filter((t) => t.deleted).length,
   };
   return json({ tickets: list.map(tSummary), stats, config: cfg }, 200, headers);
 }
