@@ -1788,8 +1788,8 @@ async function loadPlans(){
 let currentRoute="home";
 /* ---------------- tickets ---------------- */
 const T_STATUS={open:"tickets_status_open",claimed:"tickets_status_claimed",closed:"tickets_status_closed"};
-function tBadge(t){
-  const st=t.status||"open";
+function tBadge(x){
+  const st=(x&&x.status)||"open";
   return `<span class="tk-badge ${esc(st)}">${t(T_STATUS[st]||"tickets_status_open")}</span>`;
 }
 function tPrio(p){
