@@ -1773,8 +1773,13 @@ async function handleCommands(request, env, headers) {
   }
   let body;
   try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const ov = body.overrides || {};
+  if (String(ov.prefix || "").includes("/")) return json({ error: "slash_prefix" }, 400, headers);
+  for (const v of Object.values(ov.commands || {})) {
+    if (String((v && v.alias) || "").includes("/")) return json({ error: "slash_word" }, 400, headers);
+  }
   const r = await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at) VALUES (?,?,?,?,?)")
-    .bind("commands_save", JSON.stringify({ guildId: gid, overrides: body.overrides || {} }), "pending", session.discord_id, Date.now()).run();
+    .bind("commands_save", JSON.stringify({ guildId: gid, overrides: ov }), "pending", session.discord_id, Date.now()).run();
   return json({ ok: true, job: r.meta && r.meta.last_row_id ? r.meta.last_row_id : null }, 200, headers);
 }
 

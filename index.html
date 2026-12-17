@@ -464,6 +464,8 @@ const I18N = {
     cmds_count:"عدد الأوامر", cmds_empty:"لا توجد أوامر بعد. انتظر مزامنة البوت.",
     cmd_word:"كلمة الأمر / الاختصار", cmd_noprefix:"بدون بريفكس", cmd_enabled:"مفعّل", cmd_disabled:"معطّل",
     cmds_enabled_hint:"كل الأوامر مفعّلة افتراضياً. أزل العلامة عن «مفعّل» إذا بغيت تعطّل أمر.",
+    cmds_no_slash:"السلاش / ما ينفع بريفكس — أوامر السلاش تشتغل بدون بريفكس أصلاً. اختر بريفكس ثاني مثل ! أو $ أو .",
+    cmds_no_slash_word:"كلمة الأمر ما تحتوي / — أوامر السلاش تُكتب بدون بريفكس. اكتب الكلمة أو الاختصار فقط.",
     tickets_all_status:"الكل", tickets_search:"بحث", tickets_deleted:"محذوفة", tickets_delete:"حذف", tickets_delete_confirm:"حذف التذكرة نهائياً؟ السجل يبقى محفوظاً.",
     tickets_settings:"إعدادات التذاكر", tickets_types:"أنواع التذاكر", tickets_types_sub:"كل نوع له كاتجوري ورتبة وأسئلة خاصة.",
     tickets_guild_id:"سيرفر التذاكر (آي دي)", tickets_guild_hint:"آي دي السيرفر اللي تنفتح فيه القنوات",
@@ -628,6 +630,8 @@ const I18N = {
     cmds_count:"Commands", cmds_empty:"No commands yet. Wait for the bot to sync.",
     cmd_word:"Command word / shortcut", cmd_noprefix:"No prefix", cmd_enabled:"Enabled", cmd_disabled:"Disabled",
     cmds_enabled_hint:"Every command is enabled by default. Untick \"Enabled\" to disable one.",
+    cmds_no_slash:"\"/\" cannot be a prefix — slash commands already work without one. Pick another prefix such as ! or $ or .",
+    cmds_no_slash_word:"The command word cannot contain / — slash commands are typed without a prefix. Use just the word or shortcut.",
     tickets_all_status:"All", tickets_search:"Search", tickets_deleted:"deleted", tickets_delete:"Delete", tickets_delete_confirm:"Delete this ticket for good? The transcript is kept.",
     tickets_settings:"Ticket settings", tickets_types:"Ticket types", tickets_types_sub:"Each type has its own category, role and questions.",
     tickets_guild_id:"Tickets server (ID)", tickets_guild_hint:"ID of the server where channels are created",
@@ -1220,6 +1224,7 @@ function viewCmds(){
     <b style="font-size:13.5px">${t("cmds_prefix_title")}</b>
     <label class="lbl">${t("cmds_prefix")}</label>
     <input class="inp" id="cmdPrefix" maxlength="3" value="${esc(pre)}" placeholder="!" style="width:120px;max-width:120px" />
+    <p id="cmdPrefixWarn" style="display:none;color:var(--gold);font-size:11.5px;margin:6px 0 0">${t("cmds_no_slash")}</p>
     <p style="color:var(--muted);font-size:11.5px;margin:6px 0 0">${t("cmds_enabled_hint")}</p>
     <p style="color:var(--muted);font-size:12px;line-height:1.9;margin:8px 0 0">${t("cmds_how_body")}</p>
   </div>
@@ -1229,9 +1234,27 @@ function viewCmds(){
   </div>
   ${list.length?list.map(cmdRow).join(""):`<div class="card empty">${t("cmds_empty")}</div>`}`;
 }
+function cmdsWarn(msg){
+  const w=$("cmdPrefixWarn");
+  if(w){ w.textContent=msg; w.style.display="block"; }
+  toast(msg, true);
+}
 function bindCmds(){
   const save=$("cmdSave");
   if(!save) return;
+  const pre=$("cmdPrefix");
+  if(pre) pre.addEventListener("input", ()=>{
+    if(pre.value.includes("/")){
+      pre.value=pre.value.replace(/\//g,"").slice(0,3);
+      cmdsWarn(t("cmds_no_slash"));
+    }
+  });
+  document.querySelectorAll('input[data-f="name"]').forEach((el)=>el.addEventListener("input", ()=>{
+    if(el.value.includes("/")){
+      el.value=el.value.replace(/\//g,"");
+      cmdsWarn(t("cmds_no_slash_word"));
+    }
+  }));
   document.querySelectorAll('input[data-f="enabled"]').forEach((el)=>el.addEventListener("change",()=>{
     const lab=document.querySelector(`span[data-cmd="${CSS.escape(el.dataset.cmd)}"][data-f="enabledlabel"]`);
     if(lab){ lab.textContent = el.checked ? t("cmd_enabled") : t("cmd_disabled"); lab.style.color = el.checked ? "var(--neon)" : "var(--muted)"; }
@@ -1244,7 +1267,11 @@ function bindCmds(){
       const en=document.querySelector(`input[data-cmd="${CSS.escape(orig)}"][data-f="enabled"]`);
       commands[orig]={ alias:(el.value||"").trim(), noPrefix: !!(noP&&noP.checked), enabled: !(en&&!en.checked) };
     });
-    const overrides={ prefix:(($("cmdPrefix")||{}).value||"").trim(), commands };
+    const preVal=(($("cmdPrefix")||{}).value||"").trim();
+    if(preVal.includes("/")){ cmdsWarn(t("cmds_no_slash")); return; }
+    const badWord=Object.entries(commands).find(([,v])=>String(v.alias||"").includes("/"));
+    if(badWord){ cmdsWarn(t("cmds_no_slash_word")); return; }
+    const overrides={ prefix:preVal, commands };
     const old=save.textContent; save.disabled=true; save.textContent=t("saving");
     const {ok,data}=await api("/api/commands?guildId="+encodeURIComponent(S.protGuild),{method:"POST",body:JSON.stringify({overrides})});
     save.disabled=false; save.textContent=old;
