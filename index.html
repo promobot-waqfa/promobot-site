@@ -2309,7 +2309,7 @@ async function render(){
     currentRoute="tickets"; markNav("tickets");
     $("view").innerHTML=viewTickets(); bindTickets();
     await loadMyTickets(); await loadTicketsConfig();
-    if(currentRoute==="tickets"){ $("view").innerHTML=viewTickets(); bindTickets(); }
+    if(location.hash==="#/tickets"||location.hash==="#/tickets/mine"){ $("view").innerHTML=viewTickets(); bindTickets(); }
     return;
   }
   if(hash==="/tickets/new"){
@@ -2338,7 +2338,7 @@ async function render(){
     currentRoute="ticket"; markNav("tickets");
     $("view").innerHTML='<div class="list"><div class="skel" style="height:220px"></div></div>';
     await loadTicket(id);
-    if(currentRoute!=="ticket") return;
+    if(!location.hash.startsWith("/tickets/")) return;
     if(!S.ticket){ $("view").innerHTML=viewTickets(); toast(t("err_generic"),true); location.hash="#/tickets"; return; }
     $("view").innerHTML=viewTicket(); bindTicket();
     return;
@@ -2348,7 +2348,7 @@ async function render(){
     if(!S.me||!S.me.is_admin){ $("view").innerHTML=viewAdminTickets(); return; }
     $("view").innerHTML=viewAdminTickets();
     await loadAdminTickets(); await loadAdminTicketConfig();
-    if(currentRoute==="adminTickets"){ $("view").innerHTML=viewAdminTickets(); bindAdminTickets(); }
+    if(location.hash==="#/admin/tickets"){ $("view").innerHTML=viewAdminTickets(); bindAdminTickets(); }
     return;
   }
   if(hash==="/admin"){
