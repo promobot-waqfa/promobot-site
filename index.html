@@ -377,6 +377,7 @@
     <a class="nav-item hidden" data-nav href="#/admin/tickets" id="navTicketsAdmin"></a>
   </div>
   <a class="nav-item" data-nav href="#/control" id="navControl"></a>
+  <a class="nav-item" data-nav href="#/cmds" id="navCmds"></a>
   <a class="nav-item" data-nav href="#/redeem" id="navRedeem"></a>
   <a class="nav-item hidden" data-nav href="#/admin" id="navAdmin"></a>
   <div class="drawer-foot">
@@ -407,7 +408,7 @@ const SVG = {
   trophy: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3M9 20h6M12 14v6"/></svg>',
   mail: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
   key: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="4"/><path d="m11 11 9 9M17 17l2-2M14 14l2-2"/></svg>',
-  gear: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9 19 19M19 5l-2.1 2.1M7.1 16.9 5 19"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9 19 19M19 5l-2.1 2.1M7.1 16.9 5 19"/></svg>',terminal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/></svg>',
   bag: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 8h12l-1 12H7L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>',
   receipt: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/></svg>',
   box: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg>',
@@ -450,6 +451,11 @@ const I18N = {
     ctl_color:"اللون", ctl_image:"الصورة (رابط)", ctl_thumb:"أيقونة صغيرة (رابط)", ctl_footer:"التذييل",
     ctl_joined:"عضو جديد في {server}", ctl_send:"إرسال إمبد الآن", ctl_send_now:"إرسال", ctl_sent:"تم الإرسال.",
     ctl_need_content:"اكتب عنواناً أو وصفاً.",
+    nav_cmds:"تعديل الأوامر", sub_cmds:"الأسماء والبريفكس",
+    cmds_title:"تعديل الأوامر", cmds_sub:"غيّر كلمة أي أمر، وأضف له بريفكس أو اجعله بدون بريفكس.",
+    cmds_how:"كيف يعمل؟", cmds_how_body:"اسم الأمر يُطبّق على أمر السلاش فوراً بعد الحفظ. البريفكس يفعّل نسخة نصية من الأمر في الشات (مثال: !ban @user). «بدون بريفكس» يجعل الأمر يعمل بكلمته فقط. اترك خانة البريفكس فارغة لإبقاء الأمر على السلاش فقط.",
+    cmds_count:"عدد الأوامر", cmds_empty:"لا توجد أوامر بعد. انتظر مزامنة البوت.",
+    cmd_name:"كلمة الأمر", cmd_prefix:"البريفكس", cmd_noprefix:"بدون بريفكس", cmd_enabled:"مفعّل",
     tickets_all_status:"الكل", tickets_search:"بحث", tickets_deleted:"محذوفة", tickets_delete:"حذف", tickets_delete_confirm:"حذف التذكرة نهائياً؟ السجل يبقى محفوظاً.",
     tickets_settings:"إعدادات التذاكر", tickets_types:"أنواع التذاكر", tickets_types_sub:"كل نوع له كاتجوري ورتبة وأسئلة خاصة.",
     tickets_guild_id:"سيرفر التذاكر (آي دي)", tickets_guild_hint:"آي دي السيرفر اللي تنفتح فيه القنوات",
@@ -603,6 +609,11 @@ const I18N = {
     ctl_color:"Color", ctl_image:"Image (URL)", ctl_thumb:"Small icon (URL)", ctl_footer:"Footer",
     ctl_joined:"New member in {server}", ctl_send:"Send an embed now", ctl_send_now:"Send", ctl_sent:"Sent.",
     ctl_need_content:"Write a title or a description.",
+    nav_cmds:"Edit commands", sub_cmds:"Names and prefixes",
+    cmds_title:"Edit commands", cmds_sub:"Change any command's word, add a prefix, or make it work with no prefix.",
+    cmds_how:"How it works", cmds_how_body:"The command name applies to the slash command right after saving. A prefix turns on a text version in chat (e.g. !ban @user). \"No prefix\" makes it work with just the word. Leave the prefix empty to keep it slash-only.",
+    cmds_count:"Commands", cmds_empty:"No commands yet. Wait for the bot to sync.",
+    cmd_name:"Command word", cmd_prefix:"Prefix", cmd_noprefix:"No prefix", cmd_enabled:"Enabled",
     tickets_all_status:"All", tickets_search:"Search", tickets_deleted:"deleted", tickets_delete:"Delete", tickets_delete_confirm:"Delete this ticket for good? The transcript is kept.",
     tickets_settings:"Ticket settings", tickets_types:"Ticket types", tickets_types_sub:"Each type has its own category, role and questions.",
     tickets_guild_id:"Tickets server (ID)", tickets_guild_hint:"ID of the server where channels are created",
@@ -808,6 +819,7 @@ function applyLang(){
   $("navTickets").innerHTML=SVG.ticket+'<span>'+t("nav_tickets")+'</span><span class="ar">'+t("sub_tickets")+'</span>';
   $("navTicketsMine").innerHTML=SVG.ticket+'<span>'+t("tickets_title")+'</span>';
   $("navTicketsAdmin").innerHTML=SVG.ticket+'<span>'+t("tickets_admin")+'</span>';
+  $("navCmds").innerHTML=SVG.terminal+'<span>'+t("nav_cmds")+'</span><span class="ar">'+t("sub_cmds")+'</span>';
   $("navControl").innerHTML=SVG.gear+'<span>'+t("nav_control")+'</span><span class="ar">'+t("sub_control")+'</span>';
   $("navRedeem").innerHTML=SVG.key+'<span>'+t("nav_redeem")+'</span><span class="ar">'+t("sub_redeem")+'</span>';
   $("navAdmin").innerHTML=SVG.gear+'<span>'+t("nav_admin")+'</span><span class="ar">'+t("sub_admin")+'</span>';
@@ -870,7 +882,7 @@ function openDrawer(){ $("drawer").classList.add("on"); $("scrim").classList.add
 function closeDrawer(){ $("drawer").classList.remove("on"); $("scrim").classList.remove("on"); }
 
 function markNav(route){
-  const map={home:"navHome",servers:"navServers",server:"navServers",transfers:"navTransfers",top:"navTop",premium:"navPremium",redeem:"navRedeem",admin:"navAdmin",store:"navStore",storePurchases:"navStorePurchases",storeMy:"navStoreMy",storeApply:"navStoreApply",tickets:"navTickets",ticket:"navTicketsMine",adminTickets:"navTicketsAdmin",control:"navControl"};
+  const map={home:"navHome",servers:"navServers",server:"navServers",transfers:"navTransfers",top:"navTop",premium:"navPremium",redeem:"navRedeem",admin:"navAdmin",store:"navStore",storePurchases:"navStorePurchases",storeMy:"navStoreMy",storeApply:"navStoreApply",tickets:"navTickets",ticket:"navTicketsMine",adminTickets:"navTicketsAdmin",control:"navControl",cmds:"navCmds"};
   Object.values(map).forEach(id=>{ const el=$(id); if(el) el.classList.remove("active"); });
   if(map[route]){ const el=$(map[route]); if(el) el.classList.add("active"); }
 }
@@ -1071,6 +1083,69 @@ function ctlEmbedFields(prefix, e, label){
       <div style="flex:1"><label class="lbl">${t("ctl_footer")}</label><input class="inp" id="${prefix}Footer" value="${esc(e.footer||"")}" /></div>
     </div>
   </div>`;
+}
+function cmdRow(c){
+  const ov=(S.cmds&&S.cmds.overrides)||{};
+  const cur=ov[c.original]||{};
+  const prefix=cur.prefix===undefined?null:cur.prefix;
+  return `<div class="card pad fade" style="margin-bottom:8px">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <div style="flex:1;min-width:150px"><label class="lbl">${t("cmd_name")}</label><input class="inp" data-cmd="${esc(c.original)}" data-f="name" value="${esc(c.name)}" /></div>
+      <div style="width:110px"><label class="lbl">${t("cmd_prefix")}</label><input class="inp" data-cmd="${esc(c.original)}" data-f="prefix" value="${esc(prefix===null||prefix===undefined?"":prefix)}" maxlength="3" placeholder="!" ${prefix===""?"disabled":""} /></div>
+      <label style="display:flex;gap:5px;align-items:center;font-size:11.5px;color:var(--muted);margin-top:16px"><input type="checkbox" data-cmd="${esc(c.original)}" data-f="noprefix" ${prefix===""?"checked":""} />${t("cmd_noprefix")}</label>
+      <label style="display:flex;gap:5px;align-items:center;font-size:11.5px;color:var(--muted);margin-top:16px"><input type="checkbox" data-cmd="${esc(c.original)}" data-f="enabled" ${c.enabled!==false?"checked":""} />${t("cmd_enabled")}</label>
+    </div>
+    <p style="color:var(--muted);font-size:11.5px;margin:6px 0 0">${esc(c.description||"")}</p>
+  </div>`;
+}
+function viewCmds(){
+  const head=`<div class="head"><div><h2>${t("cmds_title")}</h2><p>${t("cmds_sub")}</p></div></div>`;
+  if(!S.me) return head+`<div class="card empty">${t("needs_login")}</div>`;
+  if(!S.protGuild) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px;margin:0 0 12px">${t("tickets_pick_server")}</p><a class="btn btn-primary" href="#/servers">${t("nav_servers")}</a></div>`;
+  if(!S.cmds) return head+'<div class="list"><div class="skel" style="height:240px"></div></div>';
+  const list=(S.cmds.list||[]);
+  return head+`
+  <div class="card pad fade" style="margin-bottom:12px">
+    <b style="font-size:13.5px">${t("cmds_how")}</b>
+    <p style="color:var(--muted);font-size:12px;line-height:1.9;margin:8px 0 0">${t("cmds_how_body")}</p>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <span style="color:var(--muted);font-size:12px">${t("cmds_count")}: ${list.length}</span>
+    <button class="btn btn-primary" id="cmdSave">${t("save_btn")}</button>
+  </div>
+  ${list.length?list.map(cmdRow).join(""):`<div class="card empty">${t("cmds_empty")}</div>`}`;
+}
+function bindCmds(){
+  const save=$("cmdSave");
+  if(!save) return;
+  const syncNoPrefix=(orig)=>{
+    const box=document.querySelector(`input[data-cmd="${CSS.escape(orig)}"][data-f="noprefix"]`);
+    const inp=document.querySelector(`input[data-cmd="${CSS.escape(orig)}"][data-f="prefix"]`);
+    if(box&&inp){ inp.disabled=box.checked; if(box.checked) inp.value=""; }
+  };
+  document.querySelectorAll('input[data-f="noprefix"]').forEach((el)=>el.addEventListener("change",()=>syncNoPrefix(el.dataset.cmd)));
+  save.addEventListener("click", async ()=>{
+    const overrides={};
+    document.querySelectorAll('input[data-f="name"]').forEach((el)=>{
+      const orig=el.dataset.cmd;
+      const noP=document.querySelector(`input[data-cmd="${CSS.escape(orig)}"][data-f="noprefix"]`);
+      const pre=document.querySelector(`input[data-cmd="${CSS.escape(orig)}"][data-f="prefix"]`);
+      const en=document.querySelector(`input[data-cmd="${CSS.escape(orig)}"][data-f="enabled"]`);
+      overrides[orig]={ alias:(el.value||"").trim(), prefix: noP&&noP.checked ? "" : ((pre&&pre.value.trim())||null), enabled: !(en&&!en.checked) };
+    });
+    const old=save.textContent; save.disabled=true; save.textContent=t("saving");
+    const {ok,data}=await api("/api/commands?guildId="+encodeURIComponent(S.protGuild),{method:"POST",body:JSON.stringify({overrides})});
+    save.disabled=false; save.textContent=old;
+    if(ok){ toast(t("saved")); await new Promise(r=>setTimeout(r,4000)); await loadCmds(); if(currentRoute==="cmds"){ $("view").innerHTML=viewCmds(); bindCmds(); } }
+    else toast(t("err_generic")+" ("+((data&&data.error)||"")+")",true);
+  });
+}
+async function loadCmds(){
+  if(!S.protGuild) return;
+  try{
+    const {ok,data}=await api("/api/commands?guildId="+encodeURIComponent(S.protGuild));
+    if(ok&&data) S.cmds={list:data.list||[],overrides:data.overrides||{}};
+  }catch(e){ S.cmds=S.cmds||{list:[],overrides:{}}; }
 }
 function viewControl(){
   const head=`<div class="head"><div><h2>${t("ctl_title_page")}</h2><p>${t("ctl_sub")}</p></div></div>`;
@@ -2547,6 +2622,13 @@ async function render(){
     $("view").innerHTML=viewAdmin();
     await loadAdmin();
     if(currentRoute==="admin"){ $("view").innerHTML=viewAdmin(); bindAdmin(); }
+    return;
+  }
+  if(hash==="/cmds"){
+    currentRoute="cmds"; markNav("cmds");
+    $("view").innerHTML=viewCmds();
+    await loadCmds();
+    if(__seq===RENDER_SEQ && location.hash==="#/cmds"){ $("view").innerHTML=viewCmds(); bindCmds(); }
     return;
   }
   if(hash==="/control"){
