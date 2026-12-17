@@ -3913,6 +3913,15 @@ function cpErrMsg(e){
 }
 function couponsPanelHTML(){
   const dis="";
+  const items=(S.coupons&&Array.isArray(S.coupons.items))?S.coupons.items:[];
+  const rows=items.map(c=>{
+    const code=String(c.code||"");
+    const val=c.type==="percent"?(fmt(Number(c.value)||0)+"%"):(fmt(Number(c.value)||0)+' <span class="diamond"></span>');
+    const uses=(c.uses!=null)?("استخدامات "+fmt(Number(c.uses))):"";
+    const used=(c.used!=null)?(" · مستخدم "+fmt(Number(c.used))):((c.remaining!=null)?(" · باقي "+fmt(Number(c.remaining))):"");
+    const exp=c.expiresAt?dateStr(Number(c.expiresAt)):"بلا انتهاء";
+    return `<div class="card row" style="margin-bottom:6px"><div class="rname" style="min-width:0"><b>${esc(code)}</b><div class="rsub">${val}${uses?" · "+uses:''}${used} · ${exp}</div></div><button class="btn btn-ghost sm" data-cp-del="${esc(code)}" ${dis}>حذف</button></div>`;
+  }).join("")||`<div class="card empty" style="font-size:12px">${S.cpErr?cpErrMsg(S.cpErr):"ما فيه كوبونات بعد."}</div>`;
   return `
   <section class="card pad" style="margin-bottom:12px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:14px">إنشاء كوبون</b><span style="font-size:10.5px;font-weight:800;color:#7dd3fc;border:1px solid rgba(125,211,252,.4);border-radius:20px;padding:2px 9px">مالك البوت</span></div>
