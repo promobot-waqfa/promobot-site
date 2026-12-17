@@ -575,7 +575,7 @@ const I18N = {
     sh_title:"متجر التحسينات", sh_sub:"اصرف خبرتك على تحسينات لها مدة واضحة.",
     sh_balance:"خبرتك القابلة للصرف", sh_coupon:"عندك قسيمة خصم فعّالة:", sh_login:"سجّل دخولك عشان تشتري وتشوف ممتلكاتك.",
     sh_mine:"ممتلكاتي", sh_none:"ما عندك تحسينات فعّالة الآن.", sh_buy:"اشترِ", sh_need:"خبرتك ما تكفي",
-    sh_active:"فعّال", sh_days:"المدة:", sh_once:"مرة وحدة", sh_bought:"تم الشراء وفُعّل التحسين.", sh_fail:"ما قدرنا نكمل الشراء. جرّب بعد شوي.",
+    sh_active:"فعّال", sh_days:"المدة:", sh_once:"مرة وحدة", sh_bought:"تم الشراء وفُعّل التحسين.", sh_bought_item:"تم تفعيل: {n}", sh_coupon_item:"قسيمة خصم البريميوم", sh_fail:"ما قدرنا نكمل الشراء. جرّب بعد شوي.",
     hm_progress:"تقدّمك", hm_level:"المستوى", hm_rep:"Rep", hm_next:"لرتبة", hm_shop:"متجر التحسينات", hm_ranks:"سلّم الرتب", pf_open:"افتح ملفي",
     ctl_vars:"المتغيرات المتاحة", ctl_vars_hint:"اكتب أي متغير داخل العنوان أو الوصف أو التذييل وينستبدل تلقائياً وقت الإرسال.",
     emb_title:"إرسال إمبد", emb_sub:"أنشئ إمبدات جاهزة وأرسلها متى شئت، بدون ما تلمس إعدادات الترحيب.",
@@ -773,7 +773,7 @@ const I18N = {
     sh_title:"Upgrade shop", sh_sub:"Spend your XP on upgrades with a clear duration.",
     sh_balance:"Spendable XP", sh_coupon:"Active discount coupon:", sh_login:"Sign in to buy and see your items.",
     sh_mine:"My items", sh_none:"You have no active upgrades yet.", sh_buy:"Buy", sh_need:"Not enough XP",
-    sh_active:"Active", sh_days:"Duration:", sh_once:"One time", sh_bought:"Purchased and activated.", sh_fail:"Could not complete the purchase. Try again shortly.",
+    sh_active:"Active", sh_days:"Duration:", sh_once:"One time", sh_bought:"Purchased and activated.", sh_bought_item:"Activated: {n}", sh_coupon_item:"Premium discount coupon", sh_fail:"Could not complete the purchase. Try again shortly.",
     hm_progress:"Your progress", hm_level:"Level", hm_rep:"Rep", hm_next:"to", hm_shop:"Upgrade shop", hm_ranks:"Rep ranks", pf_open:"Open my profile",
     top_empty_diamonds:"Nobody has diamonds yet.", top_empty_rep:"Nobody has Rep yet.", top_empty_premium:"Nobody has active premium right now.",
     ctl_vars:"Available variables", ctl_vars_hint:"Put any variable in the title, description or footer and it is filled in when sent.",
@@ -2353,7 +2353,7 @@ function bindProgress(){
         const st=await api("/api/job/"+data.id);
         const job=st&&st.data;
         if(job&&job.status&&job.status!=="pending"){
-          if(job.status==="done"){ toast(t("sh_bought")); await loadShop(); $("view").innerHTML=viewShop(); bindProgress(); }
+          if(job.status==="done"){ const cat=(S.shopData&&S.shopData.catalog)||[]; const it=cat.find(x=>x.id===b.dataset.buy); toast(tf("sh_bought_item",{n:it?(LANG==="en"?it.en:it.ar):b.dataset.buy})); await loadShop(); $("view").innerHTML=viewShop(); bindProgress(); }
           else { toast(t("sh_fail"),true); b.disabled=false; }
           done=true; break;
         }
@@ -2486,25 +2486,30 @@ function viewShop(){
   const bal=Number(shop.balance||0);
   const owned=shop.owned||{};
   const now=Date.now();
+  const couponPct=Number(shop.coupon||0);
   const items=(shop.catalog||[]).map(it=>{
     const exp=Number(owned[it.id])||0;
-    const active=exp>now;
+    const isCoupon=it.kind==="coupon";
+    const active=isCoupon?(couponPct>0):(exp>now);
     const can=bal>=Number(it.cost);
+    const state=isCoupon?(active?`<span style="color:var(--neon)">${t("sh_active")} · ${fmt(couponPct)}%</span>`:""):(active?`<span style="color:var(--neon)">${t("sh_active")} ${dateStr(exp)}</span>`:"");
     return `<section class="card pad fade" style="margin-bottom:10px">
       <div style="display:flex;align-items:center;gap:9px">
         <b style="font-size:13.5px">${esc(LANG==="en"?it.en:it.ar)}</b>
         <span class="tag" style="margin-inline-start:auto">${fmt(it.cost)} XP</span>
       </div>
-      <div style="color:var(--muted);font-size:12px;margin-top:6px">${it.days?`${t("sh_days")} ${fmt(it.days)}`:t("sh_once")}${active?` · <span style="color:var(--neon)">${t("sh_active")} ${dateStr(exp)}</span>`:""}</div>
+      <div style="color:var(--muted);font-size:12px;margin-top:6px">${it.days?`${t("sh_days")} ${fmt(it.days)}`:t("sh_once")}${state?` · ${state}`:""}</div>
       <div class="tk-actions" style="margin-top:9px">
         <button class="btn ${active?"":"btn-primary"}" data-buy="${esc(it.id)}" ${active||!can?"disabled":""} style="width:auto;padding:9px 16px">${active?t("sh_active"):(can?t("sh_buy"):t("sh_need"))}</button>
       </div>
     </section>`;
   }).join("");
-  const mine=Object.entries(owned).filter(([,v])=>Number(v)>now).map(([k,v])=>{
+  const mineList=Object.entries(owned).filter(([,v])=>Number(v)>now).map(([k,v])=>{
     const it=(shop.catalog||[]).find(x=>x.id===k);
     return `<div class="card row" style="margin-bottom:8px"><div class="rname">${esc(it?(LANG==="en"?it.en:it.ar):k)}</div><div class="rsub">${dateStr(Number(v))}</div></div>`;
-  }).join("");
+  });
+  if(couponPct>0) mineList.unshift(`<div class="card row" style="margin-bottom:8px"><div class="rname">${t("sh_coupon_item")}</div><div class="rsub">${fmt(couponPct)}%</div></div>`);
+  const mine=mineList.join("");
   return `<div class="head"><div><h2>${t("sh_title")}</h2><p>${t("sh_sub")}</p></div></div>
   <section class="card pad fade" style="margin-bottom:12px">
     <div style="display:flex;justify-content:space-between;align-items:center">
