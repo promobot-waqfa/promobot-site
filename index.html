@@ -4139,15 +4139,53 @@ async function openGiftConfirm(planId){
     ${couponPct>0?`<div class="kv"><span style="color:var(--gold)">${t("c_coupon")} ${couponPct}%</span><b style="color:var(--gold)">−${fmt(Number(p.price)-price)}<span class="diamond"></span></b></div>`:""}
     <div class="kv"><span>${t("c_after")}</span><b class="${enough?"":"bad"}">${fmt(after)}<span class="diamond"></span></b></div>
     ${enough?"":`<div class="kv"><span style="color:var(--danger)">${t("insufficient")}</span><b></b></div>`}
+    <div style="margin-top:10px"><div class="lbl">كود خصم (اختياري)</div><input class="inp" id="giftCoupon" maxlength="32" placeholder="PROMO10"></div>
+    <div style="font-size:11px;color:var(--muted);margin-top:6px">السعر النهائي يحسبه البوت — لو الكود ينطبق يظهر لك في النتيجة.</div>
     <div class="actions">
       <button class="btn btn-ghost" data-close>${t("cancel")}</button>
       <button class="btn btn-primary" id="giftBuyBtn" ${enough?"":"disabled"}>${t("confirm")}</button>
     </div>`;
   $("modalWrap").classList.add("on");
+function giftErrMsg(e){
+  if(e==="insufficient") return "رصيدك ما يكفي لهذي الباقة";
+  if(e==="same_user") return "ما تقدر تهدي نفسك — استخدم الشراء العادي";
+  if(e==="bad_plan") return "الباقة غير صحيحة";
+  if(e==="bad_user") return "الحساب غير صحيح";
+  if(e==="grant_failed") return "ما تم الإهداء وانرجع المبلغ — جرّب مرة ثانية";
+  if(e==="not_found") return "كود الخصم غير موجود";
+  if(e==="expired") return "كود الخصم منتهي";
+  if(e==="exhausted") return "كود الخصم خلصت استخداماته";
+  if(e==="already_used") return "استخدمت هذا الكود من قبل";
+  if(e==="wrong_guild") return "الكود ما يخص هذا السيرفر";
+  if(e==="premium_required") return "هذي الميزة لأصحاب البريميوم فقط";
+  if(e==="unknown_kind"||e==="bad_kind") return "البوت لسا ما فعّل الإهداء — جرّب بعد دقايق";
+  return e?("خطأ: "+e):t("err_generic");
+}
   const btn=$("giftBuyBtn");
   btn.addEventListener("click", async ()=>{
+    if(btn.disabled) return;
+    const myId=(S.me&&S.me.id)?String(S.me.id):"";
+    const isGift=String(target.id)!==myId;
     btn.disabled=true; btn.textContent=t("buying");
     try{
+      if(isGift){
+        const cc=(($("giftCoupon")||{}).value||"").trim().toUpperCase();
+        const payload={toUserId:String(target.id),planId:p.id,requestId:reqId()};
+        if(cc) payload.couponCode=cc;
+        const r=await xpJob("gift_premium",payload);
+        if(!r.ok){ btn.disabled=false; btn.textContent=t("confirm"); toast(giftErrMsg(r.error),true); return; }
+        const res=r.result||{};
+        $("modalWrap").classList.remove("on");
+        const price=Number(res.price)||0, disc=Number(res.discount)||0;
+        let msg=price===0?"تم الإهداء · مجاني بالكوبون":("تم الإهداء · "+fmt(price)+" دايموند");
+        if(disc>0 && price>0) msg+=" (خصم "+fmt(disc)+")";
+        msg+=" · رصيدك الآن "+fmt(Number(res.balanceAfter)||0);
+        if(res.expiresAt) msg+=" · ينتهي "+dateStr(Number(res.expiresAt));
+        if(res.replay) msg+=" · طلب مكرر، ما انخصم شي";
+        toast(msg);
+        await loadMe(true); render();
+        return;
+      }
       const {data}=await api("/api/premium/buy",{method:"POST",body:JSON.stringify({plan:p.id,target_id:target.id,request_id:reqId()})});
       if(data.error==="insufficient"){ toast(t("insufficient"),true); btn.disabled=false; btn.textContent=t("confirm"); return; }
       if(data.error){ toast(t("err_generic"),true); btn.disabled=false; btn.textContent=t("confirm"); return; }
