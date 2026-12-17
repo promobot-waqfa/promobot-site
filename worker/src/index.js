@@ -1480,7 +1480,7 @@ async function handleTicketsConfig(request, env, headers) {
 async function handleTicketsMine(request, env, headers) {
   const session = await getSession(request, env);
   if (!session) return json({ error: "no_session" }, 401, headers);
-  const rows = await env.DB.prepare("SELECT body FROM tickets WHERE owner_id = ? AND deleted = 0 ORDER BY created_at DESC LIMIT 100").bind(session.discord_id).all();
+  const rows = await env.DB.prepare("SELECT body FROM tickets WHERE owner_id = ? AND deleted = 0 AND body NOT LIKE '%\"deleted\":true%' ORDER BY created_at DESC LIMIT 100").bind(session.discord_id).all();
   const tickets = (rows.results || []).map(tParse).filter((t) => t && !t.deleted).map(tSummary);
   return json({ tickets }, 200, headers);
 }
@@ -1538,12 +1538,12 @@ async function handleTicketNew(request, env, headers) {
     const got = answers.find((a) => a.q === q.q);
     if (!got || !got.a.trim()) return json({ error: "answer_required", question: q.q }, 400, headers);
   }
-  const mine = await env.DB.prepare("SELECT id, status, type_id, created_at FROM tickets WHERE owner_id = ? AND deleted = 0 ORDER BY created_at DESC LIMIT 50").bind(session.discord_id).all();
+  const mine = await env.DB.prepare("SELECT id, status, type_id, created_at FROM tickets WHERE owner_id = ? AND deleted = 0 AND body NOT LIKE '%\"deleted\":true%' ORDER BY created_at DESC LIMIT 50").bind(session.discord_id).all();
   const rows = (mine.results || []).filter((r) => r.status !== "closed");
   if (rows.length >= (cfg.maxOpen || 3)) return json({ error: "too_many_open", max: cfg.maxOpen || 3 }, 400, headers);
   const dup = rows.find((r) => r.type_id === type.id);
   if (dup) return json({ error: "duplicate_open", ticket: dup.id }, 400, headers);
-  const last = await env.DB.prepare("SELECT MAX(created_at) AS last FROM tickets WHERE owner_id = ? AND deleted = 0").bind(session.discord_id).first();
+  const last = await env.DB.prepare("SELECT MAX(created_at) AS last FROM tickets WHERE owner_id = ? AND deleted = 0 AND body NOT LIKE '%\"deleted\":true%' ").bind(session.discord_id).first();
   const cool = Number(cfg.cooldownSec) || 0;
   if (cool > 0 && last && Number(last.last) && Date.now() - Number(last.last) < cool * 1000) {
     return json({ error: "cooldown", seconds: Math.ceil((cool * 1000 - (Date.now() - Number(last.last))) / 1000) }, 429, headers);
