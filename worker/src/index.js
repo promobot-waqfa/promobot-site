@@ -302,6 +302,12 @@ async function handleSync(request, env) {
       }
       for (const gid of d.control.del || []) storeStatements.push(env.DB.prepare("DELETE FROM control_settings WHERE guild_id = ?").bind(gid));
     }
+    if (d.cmdmeta) {
+      for (const [gid, v] of Object.entries(d.cmdmeta || {})) {
+        if (!/^\d{5,25}$/.test(gid) || !v || typeof v !== "object") continue;
+        storeStatements.push(env.DB.prepare("INSERT INTO command_settings (id, body) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body").bind(gid, JSON.stringify(v)));
+      }
+    }
     // الأقسام الصغيرة (الحماية، الإحصاءات، الضريبة) تُطبق بالمسار الكامل أدناه
     body = body.small || {};
   }
@@ -1705,6 +1711,27 @@ async function handleAdminTicketPanel(request, env, headers) {
   return json({ ok: true, job }, 200, headers);
 }
 
+async function guildAssets(env, gid) {
+  if (!env.DISCORD_BOT_TOKEN || !/^\d{5,25}$/.test(String(gid))) return { error: "bad_guild" };
+  const auth = { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` };
+  try {
+    const [chRes, roRes] = await Promise.all([
+      fetch(`https://discord.com/api/v10/guilds/${gid}/channels`, { headers: auth }),
+      fetch(`https://discord.com/api/v10/guilds/${gid}/roles`, { headers: auth }),
+    ]);
+    if (!chRes.ok) return { error: "guild_not_found" };
+    const channels = await chRes.json();
+    const roles = roRes.ok ? await roRes.json() : [];
+    const cats = (channels || []).filter((c) => c.type === 4).map((c) => ({ id: c.id, name: c.name }));
+    const texts = (channels || []).filter((c) => c.type === 0).map((c) => ({ id: c.id, name: c.name, parent: c.parent_id || null }));
+    const roleList = (roles || [])
+      .filter((r) => !r.managed && r.name !== "@everyone")
+      .map((r) => ({ id: r.id, name: r.name, color: r.color || 0 }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    return { categories: cats, channels: texts, roles: roleList };
+  } catch (e) { return { error: "assets_failed" }; }
+}
+
 async function handleAdminGuildAssets(request, env, headers) {
   const gate = await requireAdmin(request, env, headers);
   if (gate.err) return gate.err;
@@ -1714,23 +1741,9 @@ async function handleAdminGuildAssets(request, env, headers) {
     gid = String(cfg.guildId || "");
   }
   if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
-  if (!env.DISCORD_BOT_TOKEN) return json({ error: "no_token" }, 500, headers);
-  const auth = { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` };
-  try {
-    const [chRes, roRes] = await Promise.all([
-      fetch(`https://discord.com/api/v10/guilds/${gid}/channels`, { headers: auth }),
-      fetch(`https://discord.com/api/v10/guilds/${gid}/roles`, { headers: auth }),
-    ]);
-    if (!chRes.ok) return json({ error: "guild_not_found" }, 400, headers);
-    const channels = await chRes.json();
-    const roles = roRes.ok ? await roRes.json() : [];
-    const cats = (channels || []).filter((c) => c.type === 4).map((c) => ({ id: c.id, name: c.name }));
-    const texts = (channels || []).filter((c) => c.type === 0).map((c) => ({ id: c.id, name: c.name, parent: c.parent_id || null }));
-    const roleList = (roles || []).filter((r) => !r.managed && r.name !== "@everyone").map((r) => ({ id: r.id, name: r.name })).sort((a, b) => a.name.localeCompare(b.name));
-    return json({ categories: cats, channels: texts, roles: roleList }, 200, headers);
-  } catch (e) {
-    return json({ error: "assets_failed" }, 502, headers);
-  }
+  const assets = await guildAssets(env, gid);
+  if (assets.error) return json({ error: assets.error }, assets.error === "guild_not_found" ? 400 : 502, headers);
+  return json(assets, 200, headers);
 }
 
 async function canManageGuild(env, session, gid) {
@@ -1753,7 +1766,7 @@ async function handleCommands(request, env, headers) {
   if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
   if (!(await canManageGuild(env, session, gid))) return json({ error: "forbidden" }, 403, headers);
   if (request.method === "GET") {
-    const row = await env.DB.prepare("SELECT body FROM command_settings WHERE id = 'global'").first();
+    const row = await env.DB.prepare("SELECT body FROM command_settings WHERE id = ?").bind(gid).first();
     let data = { list: [], overrides: {} };
     if (row && row.body) { try { data = JSON.parse(row.body); } catch (_) {} }
     return json({ guildId: gid, list: data.list || [], overrides: data.overrides || {} }, 200, headers);
@@ -1761,7 +1774,7 @@ async function handleCommands(request, env, headers) {
   let body;
   try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
   const r = await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at) VALUES (?,?,?,?,?)")
-    .bind("commands_save", JSON.stringify({ overrides: body.overrides || {} }), "pending", session.discord_id, Date.now()).run();
+    .bind("commands_save", JSON.stringify({ guildId: gid, overrides: body.overrides || {} }), "pending", session.discord_id, Date.now()).run();
   return json({ ok: true, job: r.meta && r.meta.last_row_id ? r.meta.last_row_id : null }, 200, headers);
 }
 
@@ -1775,6 +1788,10 @@ async function handleControl(request, env, headers) {
     const row = await env.DB.prepare("SELECT body FROM control_settings WHERE guild_id = ?").bind(gid).first();
     let cfg = {};
     if (row && row.body) { try { cfg = JSON.parse(row.body); } catch (_) {} }
+    if (new URL(request.url).searchParams.get("assets") === "1") {
+      const assets = await guildAssets(env, gid);
+      return json({ guildId: gid, config: cfg, assets: assets.error ? null : assets }, 200, headers);
+    }
     return json({ guildId: gid, config: cfg }, 200, headers);
   }
   let body;
