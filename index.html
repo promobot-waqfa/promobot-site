@@ -3818,7 +3818,7 @@ function viewAnalytics(){
   const hours=anRows(d,["hours","activeHours","hourly","active_hours"]);
   const cmds=anRows(d,["commands","topCommands","top_commands"]);
   const empty=msg=>`<div class="card empty" style="font-size:12px">${msg}</div>`;
-  const pending=!S.anData?`<div class="card empty" style="font-size:12px">جاري التحميل… أول ما يوصل العقد من البوت تظهر الأرقام هنا.</div>`:"";
+  const pending=!S.anData?`<div class="card empty" style="font-size:12px">${S.anErr?"التحليلات لسا ما تفعلت في البوت — الأرقام تظهر أول ما يتحدث البوت. الفلاتر والبطاقات جاهزة.":"جاري التحميل…"}</div>`:"";
   const body=`
   <section class="card pad" style="margin-bottom:12px${isPrem?"":";border-color:rgba(255,211,92,.35)"}">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:14px">نظرة عامة</b>${isPrem?"":lockB}</div>
