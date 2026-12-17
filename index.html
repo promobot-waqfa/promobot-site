@@ -341,6 +341,9 @@
   .cmds-group-head span{color:var(--muted);font-size:11.5px}
   .cmds-save{display:flex;justify-content:flex-end;margin-top:4px}
   .cmds-save .btn{width:auto;min-width:150px;padding:12px 28px}
+  .top-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .top-tabs button{padding:9px 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font-size:13px;cursor:pointer}
+  .top-tabs button.on{border-color:var(--neon);background:rgba(255,255,255,.06);color:var(--neon)}
   .cmd-row{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid rgba(0,255,94,.10)}
   .cmd-main{flex:1;min-width:0}
   .cmd-main .cmd-name{font-size:13px;word-break:break-word}
@@ -495,6 +498,8 @@ const I18N = {
     nav_cmds:"تعديل الأوامر", sub_cmds:"الأسماء والبريفكس",
     cmds_settings:"إعدادات الأوامر", cmds_update:"تحديث", cmds_search:"ابحث عن أمر…",
     nav_embed:"إرسال إمبد", sub_embed:"إمبدات جاهزة",
+    top_tab_diamonds:"الدايموند", top_tab_rep:"الريب", top_tab_premium:"أيام البريميوم", top_days:"يوم",
+    top_empty_diamonds:"ما فيه أحد عنده دايموند بعد.", top_empty_rep:"ما أحد أخذ Rep بعد.", top_empty_premium:"ما فيه أحد عنده بريميوم نشط الآن.",
     ctl_vars:"المتغيرات المتاحة", ctl_vars_hint:"اكتب أي متغير داخل العنوان أو الوصف أو التذييل وينستبدل تلقائياً وقت الإرسال.",
     emb_title:"إرسال إمبد", emb_sub:"أنشئ إمبدات جاهزة وأرسلها متى شئت، بدون ما تلمس إعدادات الترحيب.",
     emb_new:"إمبد جديد", emb_name:"اسم الإمبد (لك فقط)", emb_name_ph:"مثال: إعلان", emb_save_new:"حفظ الإمبد",
@@ -663,6 +668,8 @@ const I18N = {
     nav_cmds:"Edit commands", sub_cmds:"Names and prefixes",
     cmds_settings:"Command settings", cmds_update:"Update", cmds_search:"Search a command…",
     nav_embed:"Send embed", sub_embed:"Ready embeds",
+    top_tab_diamonds:"Diamonds", top_tab_rep:"Rep", top_tab_premium:"Premium days", top_days:"days",
+    top_empty_diamonds:"Nobody has diamonds yet.", top_empty_rep:"Nobody has Rep yet.", top_empty_premium:"Nobody has active premium right now.",
     ctl_vars:"Available variables", ctl_vars_hint:"Put any variable in the title, description or footer and it is filled in when sent.",
     emb_title:"Send embed", emb_sub:"Build ready embeds and send them any time, without touching the welcome settings.",
     emb_new:"New embed", emb_name:"Embed name (for you)", emb_name_ph:"e.g. Announcement", emb_save_new:"Save embed",
@@ -1996,20 +2003,40 @@ function viewManage(){
   </section>`;
 }
 
+const TOP_TYPES=["diamonds","rep","premium"];
+function topUnit(type){ return type==="rep" ? "Rep" : type==="premium" ? t("top_days") : ""; }
 function viewTop(){
   const head=`<div class="head"><div><h2>${t("top_title")}</h2><p>${t("top_sub")}</p></div></div>`;
-  if(!S.top) return head+`<div class="list">${'<div class="skel"></div>'.repeat(3)}</div>`;
-  if(!S.top.length) return head+`<div class="card empty">—</div>`;
-  const rows=S.top.map(r=>{
+  const type=S.topType||"diamonds";
+  const tabs=`<div class="top-tabs">${TOP_TYPES.map(k=>`<button type="button" data-toptype="${k}" class="${k===type?"on":""}">${t("top_tab_"+k)}</button>`).join("")}</div>`;
+  const list=S.topCache&&S.topCache[type];
+  if(!list) return head+tabs+`<div class="list">${'<div class="skel"></div>'.repeat(3)}</div>`;
+  if(!list.length) return head+tabs+`<div class="card empty">${t("top_empty_"+type)}</div>`;
+  const rows=list.map(r=>{
     const cls=r.rank===1?"gold":r.rank===2?"silver":r.rank===3?"bronze":"";
     const ava=r.avatar?`<img class="ava" src="${r.avatar}" alt="" />`:`<div class="ava"></div>`;
+    const val=(r.value!=null?r.value:r.diamonds)||0;
+    const unit=topUnit(type);
     return `<div class="card row"><div class="rank ${cls}">${r.rank}</div>${ava}
       <div class="rname">${r.name}</div>
-      <div class="rval"><span class="diamond"></span>${fmt(r.diamonds)}</div></div>`;
+      <div class="rval">${type==="diamonds"?'<span class="diamond"></span>':""}${fmt(val)}${unit?" "+unit:""}</div></div>`;
   }).join("");
-  return head+`<div class="list">${rows}</div>`;
+  return head+tabs+`<div class="list">${rows}</div>`;
 }
-
+async function loadTop(type){
+  S.topCache=S.topCache||{};
+  if(S.topCache[type]) return;
+  try{ const {data}=await api("/api/top?type="+encodeURIComponent(type)); S.topCache[type]=(data&&data.top)||[]; }
+  catch(e){ S.topCache[type]=[]; }
+}
+function bindTop(){
+  document.querySelectorAll("[data-toptype]").forEach(b=>b.addEventListener("click", async ()=>{
+    S.topType=b.dataset.toptype;
+    $("view").innerHTML=viewTop();
+    await loadTop(S.topType);
+    if(currentRoute==="top"){ $("view").innerHTML=viewTop(); bindTop(); }
+  }));
+}
 function viewTransfers(){
   const head=`<div class="head"><div><h2>${t("tr_title")}</h2><p>${t("tr_sub")}</p></div></div>`;
   if(!S.transfers) return head+`<div class="list">${'<div class="skel"></div>'.repeat(3)}</div>`;
@@ -2889,7 +2916,8 @@ async function render(){
   if(hash==="/top"){
     currentRoute="top"; markNav("top");
     view.innerHTML=viewTop();
-    if(!S.top){ try{ const {data}=await api("/api/top"); S.top=data.top||[]; }catch(e){ S.top=[]; } if(currentRoute==="top") view.innerHTML=viewTop(); }
+    await loadTop(S.topType||"diamonds");
+    if(currentRoute==="top"){ view.innerHTML=viewTop(); bindTop(); }
     return;
   }
   if(hash==="/transfers"){
