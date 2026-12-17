@@ -472,7 +472,6 @@
   <a class="nav-item" data-nav href="#/transfers" id="navTransfers"></a>
   <div class="nav-sec" id="navSecMembers" data-ar="الأعضاء والخبرة" data-en="Members and progress">الأعضاء والخبرة</div>
   <a class="nav-item" data-nav href="#/top" id="navTop"></a>
-  <a class="nav-item" data-nav href="#/coupons" id="navCoupons"></a>
   <a class="nav-item" data-nav href="#/analytics" id="navAnalytics"></a>
   <a class="nav-item" data-nav href="#/ranks" id="navRanks"></a>
   <a class="nav-item" data-nav href="#/shop" id="navShop"></a>
@@ -1099,8 +1098,6 @@ function applyLang(){
   paintPremiumLocks();
   if(location.hash.indexOf("#/feat")===0){ const fsub=$("featSub"); const fcar=document.querySelector("[data-caret='featSub']"); if(fsub) fsub.classList.remove("hidden"); if(fcar) fcar.classList.add("open"); }
   const nm=$("navMod"); if(nm) nm.innerHTML=SVG.shield+'<span>'+t("nav_mod")+'</span><span class="ar">'+t("sub_mod")+'</span>';
-  const nc=$("navCoupons");
-  if(nc) nc.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M12 7v10"/></svg>'+'<span>'+t("nav_coupons")+'</span><span class="ar">'+t("sub_coupons")+'</span>';
   const na=$("navAnalytics");
   if(na) na.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>'+'<span>'+t("nav_analytics")+'</span><span class="ar">'+t("sub_analytics")+'</span>';
   const nr=$("navRanks"), ns=$("navShop");
@@ -1195,7 +1192,7 @@ function navFilter(){
   drawer.querySelectorAll(".nav-item").forEach(function(el){ el.classList.toggle("nav-off", on && !(el.textContent||"").includes(q)); });
 }
 function markNav(route){
-  const map={home:"navHome",servers:"navServers",server:"navServers",transfers:"navTransfers",top:"navTop",ranks:"navRanks",shop:"navShop",mod:"navMod",feat:"navFeat",premium:"navPremium",redeem:"navRedeem",admin:"navAdmin",store:"navStore",storePurchases:"navStorePurchases",storeMy:"navStoreMy",storeApply:"navStoreApply",tickets:"navTickets",ticket:"navTicketsMine",adminTickets:"navTicketsAdmin",forms:"navForms",formsQs:"navFormsQs",formsTpl:"navFormsTpl",formsCond:"navFormsCond",formsResp:"navFormsResp",formsExp:"navFormsExp",control:"navControl",cmds:"navCmds",embed:"navEmbed",analytics:"navAnalytics",coupons:"navCoupons"};
+  const map={home:"navHome",servers:"navServers",server:"navServers",transfers:"navTransfers",top:"navTop",ranks:"navRanks",shop:"navShop",mod:"navMod",feat:"navFeat",premium:"navPremium",redeem:"navRedeem",admin:"navAdmin",store:"navStore",storePurchases:"navStorePurchases",storeMy:"navStoreMy",storeApply:"navStoreApply",tickets:"navTickets",ticket:"navTicketsMine",adminTickets:"navTicketsAdmin",forms:"navForms",formsQs:"navFormsQs",formsTpl:"navFormsTpl",formsCond:"navFormsCond",formsResp:"navFormsResp",formsExp:"navFormsExp",control:"navControl",cmds:"navCmds",embed:"navEmbed",analytics:"navAnalytics"};
   Object.values(map).forEach(id=>{ const el=$(id); if(el) el.classList.remove("active"); });
   if(map[route]){ const el=$(map[route]); if(el) el.classList.add("active"); }
 }
@@ -1770,10 +1767,13 @@ async function loadAdmin(){
 function viewAdmin(){
   const head=`<div class="head"><div><h2>${t("admin_title")}</h2><p>${t("admin_sub")}</p></div></div>`;
   if(!S.me || !S.me.is_admin) return head+`<div class="card empty">${t("admin_denied")}</div>`;
+  const atab=S.adminTab||"tools";
+  const tabsBar=`<div class="tk-actions" style="margin-bottom:12px"><button class="btn ${atab==="tools"?"btn-primary":"btn-ghost"} sm" data-adm-tab="tools">أدوات</button><button class="btn ${atab==="coupons"?"btn-primary":"btn-ghost"} sm" data-adm-tab="coupons">الكوبونات</button></div>`;
+  if(atab==="coupons") return head+tabsBar+couponsPanelHTML();
   const codes=(S.adminCodes||[]).map(c=>`<div class="kv"><span><b>${c.code}</b> · ${c.rewardType==="premium"?(c.duration||""):(fmt(c.amount||0)+" "+t("diamonds"))} · ${(c.claimed||[]).length}/${c.uses||0}</span><b style="color:var(--muted);font-size:11px">${c.expiresAt?dateStr(c.expiresAt):t("admin_forever")}</b></div>`).join("");
   const mail=(S.adminMail||[]).slice(0,20).map(m=>`<div class="kv"><span style="max-width:60%;font-size:12.5px">${String(m.message||"").replace(/[<>&]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;"}[c]))}</span><b style="color:var(--muted);font-size:11px">${m.to}</b></div>`).join("");
   const jobs=(S.adminJobs||[]).slice(0,12).map(j=>`<div class="kv"><span>${j.kind}</span><b style="font-size:11px;color:${j.status==="failed"?"var(--danger)":(j.status==="done"?"var(--neon)":"var(--muted)")}">${j.status}${j.error?" · "+j.error:""}</b></div>`).join("");
-  return head+`
+  return head+tabsBar+`
   <section class="card pad fade" style="margin-bottom:12px">
     <b style="font-size:15px">${t("admin_codes")}</b>
     <label class="lbl">${t("admin_code")}</label>
@@ -1865,6 +1865,15 @@ function viewAdmin(){
   </section>`;
 }
 function bindAdmin(){
+  document.querySelectorAll("[data-adm-tab]").forEach(b=>b.addEventListener("click", async ()=>{
+    S.adminTab=b.dataset.admTab||"tools";
+    $("view").innerHTML=viewAdmin(); bindAdmin();
+    if(S.adminTab==="coupons"){
+      await loadCoupons();
+      if(currentRoute==="admin"){ $("view").innerHTML=viewAdmin(); bindAdmin(); }
+    }
+  }));
+  if((S.adminTab||"tools")==="coupons") bindCoupons();
   const send=async (kind,payload,btn)=>{
     if(!btn) return;
     const old=btn.textContent; btn.disabled=true; btn.textContent=t("saving");
@@ -3880,30 +3889,14 @@ function cpErrMsg(e){
   if(e==="unknown_kind"||e==="bad_kind") return "البوت لسا ما فعّل الكوبونات — جرّب بعد دقايق";
   return e?("خطأ: "+e):t("err_generic");
 }
-function viewCoupons(){
-  const isPrem=!!(S.me&&S.me.premium&&S.me.premium.active);
-  const head=`<div class="head"><div><h2>الكوبونات</h2><p>أكواد خصم للسيرفر — نسبة أو مبلغ دايموند.</p></div></div>`;
-  if(!token()) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px">${t("needs_login")}</p><a class="btn btn-primary" href="${API}/auth?prompt=consent">${t("relogin")}</a></div>`;
-  if(!S.protGuild) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px;margin:0 0 12px">${t("pick_from_servers")}</p><a class="btn btn-primary" href="#/servers">${t("nav_servers")}</a></div>`;
-  const dis=isPrem?"":"disabled";
-  const lockB=`<span style="font-size:10.5px;font-weight:800;color:#ffd35c;border:1px solid rgba(255,211,92,.45);border-radius:20px;padding:2px 9px;display:inline-flex;align-items:center;gap:4px">${SVG.lock} بريميوم</span>`;
-  const items=(S.coupons&&Array.isArray(S.coupons.items))?S.coupons.items:[];
-  const rows=items.map(c=>{
-    const code=String(c.code||"");
-    const val=c.type==="percent"?(fmt(Number(c.value)||0)+"%"):(fmt(Number(c.value)||0)+' <span class="diamond"></span>');
-    const uses=(c.uses!=null)?("استخدامات "+fmt(Number(c.uses))):"";
-    const used=(c.used!=null)?(" · مستخدم "+fmt(Number(c.used))):((c.remaining!=null)?(" · باقي "+fmt(Number(c.remaining))):"");
-    const exp=c.expiresAt?dateStr(Number(c.expiresAt)):"بلا انتهاء";
-    return `<div class="card row" style="margin-bottom:6px"><div class="rname" style="min-width:0"><b>${esc(code)}</b><div class="rsub">${val}${uses?" · "+uses:''}${used} · ${exp}</div></div><button class="btn btn-ghost sm" data-cp-del="${esc(code)}" ${dis}>حذف</button></div>`;
-  }).join("")||`<div class="card empty" style="font-size:12px">${S.cpErr?cpErrMsg(S.cpErr):"ما فيه كوبونات بعد."}</div>`;
-  return head+`
-  <section class="card pad" style="margin-bottom:12px${isPrem?"":";border-color:rgba(255,211,92,.35)"}">
-    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:14px">إنشاء كوبون</b>${isPrem?"":lockB}</div>
-    ${isPrem?"":`<div style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.9">الكوبونات لأصحاب البريميوم فقط. تقدر تشوفها — بس الإنشاء يتوقف لين تشترك.</div>`}
-    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end;${isPrem?"":"opacity:.55"}">
+function couponsPanelHTML(){
+  return `
+  <section class="card pad" style="margin-bottom:12px">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:14px">إنشاء كوبون</b><span style="font-size:10.5px;font-weight:800;color:#7dd3fc;border:1px solid rgba(125,211,252,.4);border-radius:20px;padding:2px 9px">مالك البوت</span></div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
       <div><div class="lbl">الكود</div><input class="inp" id="cpCode" maxlength="32" placeholder="PROMO10" style="max-width:150px" ${dis}></div>
       <div><div class="lbl">النوع</div><select class="inp" id="cpType" ${dis}><option value="percent">نسبة %</option><option value="amount">مبلغ دايموند</option></select></div>
-      <div><div class="lbl">القيمة</div><input class="inp" id="cpValue" type="number" min="1" value="10" style="max-width:110px" ${dis}></div>
+      <div><div class="lbl">القيمة</div><input class="inp" id="cpValue" type="number" min="1" max="90" value="10" style="max-width:110px" ${dis}></div>
       <div><div class="lbl">عدد الاستخدامات</div><input class="inp" id="cpUses" type="number" min="1" value="1" style="max-width:120px" ${dis}></div>
       <div><div class="lbl">ينتهي في</div><input class="inp" id="cpExp" type="date" ${dis}></div>
       <button class="btn btn-primary sm" id="cpCreate" ${dis}>إنشاء</button>
@@ -3914,6 +3907,13 @@ function viewCoupons(){
     <div style="margin-top:10px">${rows}</div>
   </section>`;
 }
+function viewCoupons(){
+  const isOwner=!!(S.me&&S.me.is_admin);
+  const head=`<div class="head"><div><h2>الكوبونات</h2><p>أكواد خصم للسيرفر — نسبة أو مبلغ دايموند.</p></div></div>`;
+  if(!isOwner) return head+`<div class="card empty" style="text-align:center;font-size:12.5px">هذي الصفحة لمالك البوت فقط.</div>`;
+  return head+couponsPanelHTML();
+}
+
 function bindCoupons(){
   const cb=$("cpCreate");
   if(cb) cb.addEventListener("click", async ()=>{
@@ -3921,6 +3921,7 @@ function bindCoupons(){
     const code=(($("cpCode")||{}).value||"").trim().toUpperCase();
     const type=(($("cpType")||{}).value||"percent");
     const value=Math.max(1,Math.trunc(Number(($("cpValue")||{}).value)||0));
+    if(type==="percent" && value>90){ toast("أعلى خصم نسبة ٩٠٪",true); return; }
     const uses=Math.max(1,Math.trunc(Number(($("cpUses")||{}).value)||1));
     const expStr=(($("cpExp")||{}).value||"");
     const expiresAt=expStr?new Date(expStr+"T23:59:59").getTime():0;
@@ -4989,10 +4990,7 @@ async function render(){
     return;
   }
   if(hash==="/coupons"){
-    currentRoute="coupons"; markNav("coupons");
-    $("view").innerHTML=viewCoupons(); bindCoupons();
-    if(!S.coupons) loadCoupons().then(()=>{ if(currentRoute==="coupons"){ $("view").innerHTML=viewCoupons(); bindCoupons(); } }).catch(()=>{});
-    return;
+    S.adminTab="coupons"; location.hash="#/admin"; return;
   }
   if(hash==="/analytics"){
     currentRoute="analytics"; markNav("analytics");
