@@ -2798,6 +2798,49 @@ async function featJob(kind,payload){
     return {ok:false,error:"timeout"};
   }catch(e){ return {ok:false,error:"network"}; }
 }
+async function xpJob(kind,payload){
+  try{
+    const {ok,data}=await api("/api/xp/job",{method:"POST",body:JSON.stringify({kind,payload:payload||{}})});
+    if(!ok||!data||!data.id) return {ok:false,error:(data&&data.error)||"request_failed"};
+    for(let i=0;i<14;i++){
+      await new Promise(r=>setTimeout(r,1200));
+      try{
+        const st=await api("/api/job/"+data.id); const d=st.data||{};
+        if(d.status&&d.status!=="pending"&&d.status!=="running") return {ok:!d.error,error:d.error||null,result:d.result||null};
+      }catch(_){}
+    }
+    return {ok:false,error:"timeout"};
+  }catch(e){ return {ok:false,error:"network"}; }
+}
+async function loadXpShop(){
+  try{ const r=await xpJob("xp_shop"); if(r.ok&&r.result) S.xpShop=r.result; }catch(e){}
+  return S.xpShop||null;
+}
+function curUnit(it){
+  const c=(it&&it.currency)||"xp";
+  if(c==="diamonds") return '<span class="diamond"></span>';
+  return "XP";
+}
+function ticketsToolsHTML(isPrem){
+  try{
+    const lockB=`<span style="font-size:10.5px;font-weight:800;color:#ffd35c;border:1px solid rgba(255,211,92,.45);border-radius:20px;padding:2px 9px;display:inline-flex;align-items:center;gap:4px">${SVG.lock} بريميوم</span>`;
+    const dis=isPrem?"":"disabled";
+    return `
+  <section class="card pad" id="secTk" style="margin-bottom:12px${isPrem?"":";border-color:rgba(255,211,92,.35)"}">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:14px">أدوات التذاكر</b>${isPrem?"":lockB}</div>
+    ${isPrem?"":`<div style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.9">هذي الأدوات لأصحاب البريميوم فقط. تقدر تشوفها — بس الأزرار تتوقف لين تشترك.</div>`}
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end;${isPrem?"":"opacity:.55"}">
+      <button class="btn btn-ghost sm" id="tkExportBtn" ${dis}>تصدير CSV</button>
+      <div><div class="lbl">مدة الاحتفاظ (٠–٩٠ يوم)</div><input class="inp" id="tkRetDays" type="number" min="0" max="90" value="90" style="max-width:110px" ${dis}></div>
+      <button class="btn btn-ghost sm" id="tkRetBtn" ${dis}>حفظ المدة</button>
+      <div><div class="lbl">حذف المغلق الأقدم من (يوم)</div><input class="inp" id="tkPruneDays" type="number" min="1" max="90" value="90" style="max-width:110px" ${dis}></div>
+      <button class="btn btn-ghost sm" id="tkPruneBtn" ${dis}>حذف القديم</button>
+      ${isPrem?"":`<a class="btn btn-ghost sm" href="#/premium" style="width:auto">${t("prot_locked_cta")}</a>`}
+    </div>
+    <div style="font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.8">التصدير ينزّل ملف CSV للتذاكر. الحذف يخفي التذاكر المغلقة القديمة ولا يحذف شي من القنوات.</div>
+  </section>`;
+  }catch(e){ return ""; }
+}
 async function loadJobs(){
   if(!S.protGuild) return;
   const [s,a]=await Promise.all([featJob("sched_list"),featJob("ar_list")]);
@@ -2928,6 +2971,38 @@ function bindJobs(){
     if(!r.ok){ toast(jobErrMsg(r.error),true); return; }
     toast("انرسل الإيمبد");
   });
+  const tx=$("tkExportBtn");
+  if(tx) tx.addEventListener("click", async ()=>{
+    tx.disabled=true;
+    const r=await featJob("ticket_export",{});
+    tx.disabled=false;
+    if(!r.ok){ toast(jobErrMsg(r.error),true); return; }
+    const csv=(r.result&&r.result.csv)||"";
+    if(!csv){ toast("ما فيه تذاكر للتصدير",true); return; }
+    try{
+      const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+      const a=document.createElement("a");
+      a.href=URL.createObjectURL(blob);
+      a.download="tickets-"+new Date().toISOString().slice(0,10)+".csv";
+      document.body.appendChild(a); a.click(); a.remove();
+      toast("نزل الملف · "+((r.result&&r.result.count)||0)+" تذكرة");
+    }catch(e){ toast(t("err_generic"),true); }
+  });
+  const tr=$("tkRetBtn");
+  if(tr) tr.addEventListener("click", async ()=>{
+    const days=Math.min(90,Math.max(0,Math.trunc(Number(($("tkRetDays")||{}).value)||0)));
+    tr.disabled=true; const r=await featJob("ticket_retention",{days}); tr.disabled=false;
+    if(!r.ok){ toast(jobErrMsg(r.error),true); return; }
+    toast("انحفظت المدة: "+((r.result&&r.result.retentionDays)||days)+" يوم");
+  });
+  const tp=$("tkPruneBtn");
+  if(tp) tp.addEventListener("click", async ()=>{
+    const days=Math.min(90,Math.max(1,Math.trunc(Number(($("tkPruneDays")||{}).value)||90)));
+    if(!confirm("حذف التذاكر المغلقة الأقدم من "+days+" يوم؟ ما يمكن الرجوع.")) return;
+    tp.disabled=true; const r=await featJob("ticket_prune",{days}); tp.disabled=false;
+    if(!r.ok){ toast(jobErrMsg(r.error),true); return; }
+    toast("انحذفت "+((r.result&&r.result.pruned)||0)+" تذكرة");
+  });
 }
 function viewFeat(){
   const fmAll=((S.feat&&S.feat.settings)||{}).forms||{};
@@ -3001,6 +3076,7 @@ function viewFeat(){
   </section>
   ${featJobsHTML(isPrem)}
   ${embedCardHTML()}
+  ${ticketsToolsHTML(isPrem)}
   <section class="card pad" id="secSo" style="margin-bottom:12px">
     <b style="font-size:14px">تنبيهات يوتيوب</b>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
@@ -3585,31 +3661,36 @@ function viewRanks(){
 }
 
 function viewShop(){
-  const shop=S.shopData;
-  if(!shop) return `<div class="list">${'<div class="skel" style="height:90px"></div>'.repeat(3)}</div>`;
-  const bal=Number(shop.balance||0);
-  const owned=shop.owned||{};
+  const xpS=S.xpShop||null;
+  const shop=S.shopData||null;
+  if(!shop && !xpS) return `<div class="list">${'<div class="skel" style="height:90px"></div>'.repeat(3)}</div>`;
+  const srcItems=(xpS&&xpS.items&&xpS.items.length)?xpS.items:((shop&&shop.catalog)||[]);
+  const bal=Number((xpS&&xpS.balance!=null)?xpS.balance:((shop&&shop.balance)||0));
+  const diaBal=Number((S.me&&S.me.diamonds)||0);
+  const owned=(xpS&&xpS.owned)||(shop&&shop.owned)||{};
   const now=Date.now();
-  const couponPct=Number(shop.coupon||0);
-  const items=(shop.catalog||[]).map(it=>{
+  const couponPct=Number((shop&&shop.coupon)||0);
+  const items=srcItems.map(it=>{
     const exp=Number(owned[it.id])||0;
     const isCoupon=it.kind==="coupon";
     const active=isCoupon?(couponPct>0):(exp>now);
-    const can=bal>=Number(it.cost);
+    const premOnly=!!it.premium;
+    const can=bal>=Number(it.cost)&&!premOnly;
     const state=isCoupon?(active?`<span style="color:var(--neon)">${t("sh_active")} · ${fmt(couponPct)}%</span>`:""):(active?`<span style="color:var(--neon)">${t("sh_active")} ${dateStr(exp)}</span>`:"");
     return `<section class="card pad fade" style="margin-bottom:10px">
       <div style="display:flex;align-items:center;gap:9px">
         <b style="font-size:13.5px">${esc(LANG==="en"?it.en:it.ar)}</b>
-        <span class="tag" style="margin-inline-start:auto">${fmt(it.cost)} XP</span>
+        ${premOnly?`<span style="font-size:10.5px;font-weight:800;color:#ffd35c;border:1px solid rgba(255,211,92,.45);border-radius:20px;padding:2px 9px;display:inline-flex;align-items:center;gap:4px">${SVG.lock} بريميوم</span>`:""}
+        <span class="tag" style="margin-inline-start:auto">${fmt(it.cost)} ${curUnit(it)}</span>
       </div>
       <div style="color:var(--muted);font-size:12px;margin-top:6px">${it.days?`${t("sh_days")} ${fmt(it.days)}`:t("sh_once")}${state?` · ${state}`:""}</div>
       <div class="tk-actions" style="margin-top:9px">
-        <button class="btn ${active?"":"btn-primary"}" data-buy="${esc(it.id)}" ${active||!can?"disabled":""} style="width:auto;padding:9px 16px">${active?t("sh_active"):(can?t("sh_buy"):t("sh_need"))}</button>
+        <button class="btn ${active?"":"btn-primary"}" data-buy-xp="${esc(it.id)}" ${active||!can?"disabled":""} style="width:auto;padding:9px 16px">${active?t("sh_active"):(premOnly?"بريميوم فقط":(can?t("sh_buy"):t("sh_need")))}</button>
       </div>
     </section>`;
   }).join("");
   const mineList=Object.entries(owned).filter(([,v])=>Number(v)>now).map(([k,v])=>{
-    const it=(shop.catalog||[]).find(x=>x.id===k);
+    const it=srcItems.find(x=>x.id===k);
     return `<div class="card row" style="margin-bottom:8px"><div class="rname">${esc(it?(LANG==="en"?it.en:it.ar):k)}</div><div class="rsub">${dateStr(Number(v))}</div></div>`;
   });
   if(couponPct>0) mineList.unshift(`<div class="card row" style="margin-bottom:8px"><div class="rname">${t("sh_coupon_item")}</div><div class="rsub">${fmt(couponPct)}%</div></div>`);
@@ -3620,8 +3701,12 @@ function viewShop(){
       <span style="color:var(--muted);font-size:12.5px">${t("sh_balance")}</span>
       <b style="font-size:18px;color:var(--neon)">${fmt(bal)} XP</b>
     </div>
-    ${shop.coupon?`<div class="hint" style="margin-top:8px;color:var(--gold)">${t("sh_coupon")} ${fmt(shop.coupon)}%</div>`:""}
-    ${shop.logged?"":`<div class="hint" style="margin-top:8px">${t("sh_login")}</div>`}
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+      <span style="color:var(--muted);font-size:12.5px">${t("balance")}</span>
+      <b style="font-size:18px;color:var(--gold)"><span class="diamond"></span>${fmt(diaBal)}</b>
+    </div>
+    ${shop&&shop.coupon?`<div class="hint" style="margin-top:8px;color:var(--gold)">${t("sh_coupon")} ${fmt(shop.coupon)}%</div>`:""}
+    ${(shop&&shop.logged)?"":`<div class="hint" style="margin-top:8px">${t("sh_login")}</div>`}
   </section>
   ${items}
   <div class="head" style="margin-top:16px"><div><h2>${t("sh_mine")}</h2></div></div>
@@ -4636,6 +4721,7 @@ async function render(){
     currentRoute="shop"; markNav("shop");
     $("view").innerHTML=viewShop();
     try{ await loadShop(); }catch(e){}
+    try{ await loadXpShop(); }catch(e){}
     $("view").innerHTML=viewShop(); bindProgress();
     return;
   }
