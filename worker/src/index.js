@@ -295,7 +295,14 @@ async function handleSync(request, env) {
         storeStatements.push(env.DB.prepare("INSERT INTO ticket_config (id, body) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body").bind(String(id), JSON.stringify(v)));
       }
     }
-    // الأقسام الصغيرة (الحماية، الإحصاءات، الضريبة) تُطبّق بالمسار الكامل أدناه
+    if (d.control) {
+      for (const [gid, v] of Object.entries(d.control.set || {})) {
+        if (!/^\d{5,25}$/.test(gid) || !v || typeof v !== "object") continue;
+        storeStatements.push(env.DB.prepare("INSERT INTO control_settings (guild_id, body) VALUES (?,?) ON CONFLICT(guild_id) DO UPDATE SET body=excluded.body").bind(gid, JSON.stringify(v)));
+      }
+      for (const gid of d.control.del || []) storeStatements.push(env.DB.prepare("DELETE FROM control_settings WHERE guild_id = ?").bind(gid));
+    }
+    // الأقسام الصغيرة (الحماية، الإحصاءات، الضريبة) تُطبق بالمسار الكامل أدناه
     body = body.small || {};
   }
 
@@ -1365,6 +1372,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS store_purchases (id INTEGER PRIMARY KEY AUTOINCREMENT, buyer_id TEXT NOT NULL, product_id TEXT NOT NULL, seller_id TEXT, name TEXT, content TEXT, price INTEGER, tax INTEGER, total INTEGER, net INTEGER, created_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS tickets (id TEXT PRIMARY KEY, owner_id TEXT, status TEXT, guild_id TEXT, type_id TEXT, priority TEXT, created_at INTEGER, updated_at INTEGER, deleted INTEGER NOT NULL DEFAULT 0, body TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS ticket_config (id TEXT PRIMARY KEY, body TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS control_settings (guild_id TEXT PRIMARY KEY, body TEXT NOT NULL)`,
 ];
 const ALTERS = [
   `ALTER TABLE sessions ADD COLUMN access_token TEXT`,
@@ -1724,6 +1732,40 @@ async function handleAdminGuildAssets(request, env, headers) {
   }
 }
 
+async function canManageGuild(env, session, gid) {
+  if (String(session.discord_id) === ADMIN_ID) return true;
+  if (!env.DISCORD_BOT_TOKEN || !/^\d{5,25}$/.test(String(gid))) return false;
+  try {
+    const res = await fetch(`https://discord.com/api/v10/guilds/${gid}/members/${session.discord_id}`, {
+      headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
+    });
+    if (!res.ok) return false;
+    const m = await res.json();
+    return (BigInt(m.permissions || "0") & 0x20n) !== 0n;
+  } catch (_) { return false; }
+}
+
+async function handleControl(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const gid = new URL(request.url).searchParams.get("guildId") || "";
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  if (!(await canManageGuild(env, session, gid))) return json({ error: "forbidden" }, 403, headers);
+  if (request.method === "GET") {
+    const row = await env.DB.prepare("SELECT body FROM control_settings WHERE guild_id = ?").bind(gid).first();
+    let cfg = {};
+    if (row && row.body) { try { cfg = JSON.parse(row.body); } catch (_) {} }
+    return json({ guildId: gid, config: cfg }, 200, headers);
+  }
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const kind = String(body.kind || "control_save");
+  const payload = Object.assign({ guildId: gid }, body.payload || {});
+  const r = await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at) VALUES (?,?,?,?,?)")
+    .bind(kind, JSON.stringify(payload), "pending", session.discord_id, Date.now()).run();
+  return json({ ok: true, job: r.meta && r.meta.last_row_id ? r.meta.last_row_id : null }, 200, headers);
+}
+
 async function handleAdminTicketConfig(request, env, headers) {
   const gate = await requireAdmin(request, env, headers);
   if (gate.err) return gate.err;
@@ -1769,6 +1811,7 @@ export default {
     if (p === "/api/admin/ticket-config") return handleAdminTicketConfig(request, env, headers);
     if (p === "/api/admin/ticket-panel") return handleAdminTicketPanel(request, env, headers);
     if (p === "/api/admin/guild-assets") return handleAdminGuildAssets(request, env, headers);
+    if (p === "/api/control") return handleControl(request, env, headers);
     if (p === "/api/tickets/transcript") return handleTicketTranscript(request, env, headers);
     if (p === "/api/admin/job") return handleAdminJob(request, env, headers);
     if (p === "/api/admin/jobs") return handleAdminJobs(request, env, headers);
