@@ -492,6 +492,42 @@ async function handleFeatSettings(request, env, headers) {
   return json({ guild: gid, settings }, 200, headers);
 }
 
+// استخراج معرّف قناة يوتيوب من أي صيغة رابط
+function ytIdFromString(str) {
+  const m = String(str || "").match(/UC[\w-]{20,}/);
+  return m ? m[0] : null;
+}
+async function resolveYouTubeChannel(input) {
+  const raw = String(input || "").trim();
+  if (!raw) return null;
+  const direct = ytIdFromString(raw);
+  if (direct) return direct;
+  let url = raw;
+  if (!/^https?:\/\//i.test(url)) {
+    if (/^@[\w.-]+$/.test(url)) url = "https://www.youtube.com/" + url;
+    else if (/^(www\.)?youtube\.com\//i.test(url)) url = "https://" + url;
+    else return null;
+  }
+  try {
+    const res = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; PromoBot/1.0)", "accept-language": "en-US,en;q=0.8" } });
+    if (!res.ok) return null;
+    const html = await res.text();
+    const patterns = [
+      /"channelId":"(UC[\w-]{20,})"/,
+      /"externalId":"(UC[\w-]{20,})"/,
+      /<meta itemprop="identifier" content="(UC[\w-]{20,})"/,
+      /channel_id=(UC[\w-]{20,})/,
+    ];
+    for (const re of patterns) {
+      const m = html.match(re);
+      if (m) return m[1];
+    }
+    return null;
+  } catch (_) {
+    return null;
+  }
+}
+
 async function handleFeatSave(request, env, headers) {
   if (request.method !== "POST") return json({ error: "method" }, 405, headers);
   const gate = await requireAdmin(request, env, headers);
@@ -502,6 +538,18 @@ async function handleFeatSave(request, env, headers) {
   if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
   const patch = body.patch && typeof body.patch === "object" ? body.patch : null;
   if (!patch) return json({ error: "bad_patch" }, 400, headers);
+  // تنبيهات يوتيوب: نقبل روابط ونحوّلها لمعرّف القناة قبل الحفظ
+  if (patch.social && Array.isArray(patch.social.sources)) {
+    const out = [];
+    for (const src of patch.social.sources.slice(0, 5)) {
+      const link = String((src && (src.url || src.id)) || "").trim();
+      if (!link) continue;
+      const ytid = await resolveYouTubeChannel(link);
+      if (!ytid) return json({ error: "bad_yt_url", url: link }, 400, headers);
+      out.push({ type: "yt", id: ytid, url: link, channel: String(src.channel || patch.social.channel || "") });
+    }
+    patch.social.sources = out;
+  }
   const r = await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at) VALUES ('feat_save', ?, 'pending', ?, ?)")
     .bind(JSON.stringify({ guildId: gid, patch }), gate.session.discord_id, Date.now()).run();
   return json({ ok: true, id: r.meta ? r.meta.last_row_id : null }, 200, headers);
