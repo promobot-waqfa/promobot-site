@@ -284,8 +284,8 @@ async function handleSync(request, env) {
     if (d.tickets) {
       for (const [id, v] of Object.entries(d.tickets.set || {})) {
         if (!/^[a-z0-9]{4,40}$/i.test(id) || !v || typeof v !== "object") continue;
-        storeStatements.push(env.DB.prepare("INSERT INTO tickets (id, owner_id, status, guild_id, type_id, priority, created_at, updated_at, body) VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET owner_id=excluded.owner_id, status=excluded.status, guild_id=excluded.guild_id, type_id=excluded.type_id, priority=excluded.priority, created_at=excluded.created_at, updated_at=excluded.updated_at, body=excluded.body")
-          .bind(id, String(v.ownerId || ""), String(v.status || "open"), String(v.guildId || ""), String(v.typeId || ""), String(v.priority || "normal"), Math.trunc(Number(v.createdAt) || Date.now()), Math.trunc(Number(v.updatedAt) || Date.now()), JSON.stringify(v)));
+        storeStatements.push(env.DB.prepare("INSERT INTO tickets (id, owner_id, status, guild_id, type_id, priority, created_at, updated_at, deleted, body) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET owner_id=excluded.owner_id, status=excluded.status, guild_id=excluded.guild_id, type_id=excluded.type_id, priority=excluded.priority, created_at=excluded.created_at, updated_at=excluded.updated_at, deleted=excluded.deleted, body=excluded.body")
+          .bind(id, String(v.ownerId || ""), String(v.status || "open"), String(v.guildId || ""), String(v.typeId || ""), String(v.priority || "normal"), Math.trunc(Number(v.createdAt) || Date.now()), Math.trunc(Number(v.updatedAt) || Date.now()), v.deleted ? 1 : 0, JSON.stringify(v)));
       }
       for (const id of d.tickets.del || []) storeStatements.push(env.DB.prepare("DELETE FROM tickets WHERE id = ?").bind(id));
     }
@@ -1361,7 +1361,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS store_proofs (seller_id TEXT NOT NULL, idx INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (seller_id, idx))`,
   `CREATE TABLE IF NOT EXISTS store_settings (id TEXT PRIMARY KEY, value TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS store_purchases (id INTEGER PRIMARY KEY AUTOINCREMENT, buyer_id TEXT NOT NULL, product_id TEXT NOT NULL, seller_id TEXT, name TEXT, content TEXT, price INTEGER, tax INTEGER, total INTEGER, net INTEGER, created_at INTEGER NOT NULL)`,
-  `CREATE TABLE IF NOT EXISTS tickets (id TEXT PRIMARY KEY, owner_id TEXT, status TEXT, guild_id TEXT, type_id TEXT, priority TEXT, created_at INTEGER, updated_at INTEGER, body TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS tickets (id TEXT PRIMARY KEY, owner_id TEXT, status TEXT, guild_id TEXT, type_id TEXT, priority TEXT, created_at INTEGER, updated_at INTEGER, deleted INTEGER NOT NULL DEFAULT 0, body TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS ticket_config (id TEXT PRIMARY KEY, body TEXT NOT NULL)`,
 ];
 const ALTERS = [
@@ -1371,6 +1371,7 @@ const ALTERS = [
   `ALTER TABLE purchases ADD COLUMN buyer_id TEXT`,
   `ALTER TABLE store_products ADD COLUMN quantity INTEGER NOT NULL DEFAULT 1`,
   `ALTER TABLE store_products ADD COLUMN sold_count INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE tickets ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0`,
 ];
 
 async function handleSetupSchema(request, env) {
@@ -1479,7 +1480,7 @@ async function handleTicketsConfig(request, env, headers) {
 async function handleTicketsMine(request, env, headers) {
   const session = await getSession(request, env);
   if (!session) return json({ error: "no_session" }, 401, headers);
-  const rows = await env.DB.prepare("SELECT body FROM tickets WHERE owner_id = ? ORDER BY created_at DESC LIMIT 100").bind(session.discord_id).all();
+  const rows = await env.DB.prepare("SELECT body FROM tickets WHERE owner_id = ? AND deleted = 0 ORDER BY created_at DESC LIMIT 100").bind(session.discord_id).all();
   const tickets = (rows.results || []).map(tParse).filter((t) => t && !t.deleted).map(tSummary);
   return json({ tickets }, 200, headers);
 }
@@ -1537,12 +1538,12 @@ async function handleTicketNew(request, env, headers) {
     const got = answers.find((a) => a.q === q.q);
     if (!got || !got.a.trim()) return json({ error: "answer_required", question: q.q }, 400, headers);
   }
-  const mine = await env.DB.prepare("SELECT id, status, type_id, created_at FROM tickets WHERE owner_id = ? ORDER BY created_at DESC LIMIT 50").bind(session.discord_id).all();
+  const mine = await env.DB.prepare("SELECT id, status, type_id, created_at FROM tickets WHERE owner_id = ? AND deleted = 0 ORDER BY created_at DESC LIMIT 50").bind(session.discord_id).all();
   const rows = (mine.results || []).filter((r) => r.status !== "closed");
   if (rows.length >= (cfg.maxOpen || 3)) return json({ error: "too_many_open", max: cfg.maxOpen || 3 }, 400, headers);
   const dup = rows.find((r) => r.type_id === type.id);
   if (dup) return json({ error: "duplicate_open", ticket: dup.id }, 400, headers);
-  const last = await env.DB.prepare("SELECT MAX(created_at) AS last FROM tickets WHERE owner_id = ?").bind(session.discord_id).first();
+  const last = await env.DB.prepare("SELECT MAX(created_at) AS last FROM tickets WHERE owner_id = ? AND deleted = 0").bind(session.discord_id).first();
   const cool = Number(cfg.cooldownSec) || 0;
   if (cool > 0 && last && Number(last.last) && Date.now() - Number(last.last) < cool * 1000) {
     return json({ error: "cooldown", seconds: Math.ceil((cool * 1000 - (Date.now() - Number(last.last))) / 1000) }, 429, headers);
