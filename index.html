@@ -2375,6 +2375,15 @@ async function fmReload(){
   const gid=S.protGuild||""; if(!gid) return;
   try{ const {data}=await api("/api/feat/settings?guild="+encodeURIComponent(gid)); S.feat={settings:(data&&data.settings)||{}}; }catch(_){}
 }
+// تحميل سريع لصفحة الاستمارات: الإعدادات + القنوات + الرتب المحفوظة (بدون تشغيل فحص صلاحيات جديد)
+async function fmLoadBasics(){
+  const gid=S.protGuild||""; if(!gid) return;
+  await fmReload();
+  try{ const {data:p}=await api("/api/protect/"+gid); if(p) S.prot=p; }catch(_){}
+  if(!S.meta || !((S.meta.roles||[]).length)){
+    try{ const {data:a}=await api("/api/perm/audit?guild="+encodeURIComponent(gid)); S.meta=(a&&a.audit)||{}; }catch(_){}
+  }
+}
 async function fmSave(patchFn, okMsg){
   const gid=S.protGuild||""; if(!gid){ toast(t("pick_from_servers"),true); return false; }
   const all=(S.feat&&S.feat.settings)||{};
@@ -2581,14 +2590,18 @@ function viewForms(tab){
 
 function bindForms(tab){
   tab=tab||"forms";
+  S.fmDirty=false;
   const caret=$("formsCaret"), sub=$("formsSub");
   if(caret&&sub&&location.hash.startsWith("#/forms")){ sub.classList.remove("hidden"); caret.classList.add("open"); }
+  const vw=$("view");
+  if(vw) vw.addEventListener("input", ()=>{ S.fmDirty=true; });
   const repaint=()=>{ if(String(currentRoute).startsWith("form")){ $("view").innerHTML=viewForms(tab); bindForms(tab); } };
   const gsel=$("fmGuild");
   if(gsel) gsel.addEventListener("change", async ()=>{
-    saveGuild(gsel.value||""); S.feat=null;
-    await loadFeat();
+    saveGuild(gsel.value||""); S.feat=null; S.prot=null; S.meta=null;
+    await fmLoadBasics();
     repaint();
+    loadFeat().then(()=>{ if(String(currentRoute).startsWith("form") && !S.fmDirty) repaint(); }).catch(()=>{});
   });
   document.querySelectorAll("[data-copy]").forEach(b=>b.addEventListener("click", async ()=>{
     const v=b.dataset.copy||"";
@@ -4284,9 +4297,13 @@ async function render(){
     currentRoute="forms"; markNav(rmap[tab]);
     if(!S.guilds) { try{ await loadGuilds(); }catch(_){} }
     $("view").innerHTML=viewForms(tab); bindForms(tab);
-    if(!S.feat || !S.feat.settings){
-      await loadFeat();
+    if(!S.feat || !S.feat.settings || !S.prot){
+      await fmLoadBasics();
       if(__seq===RENDER_SEQ && currentRoute==="forms"){ $("view").innerHTML=viewForms(tab); bindForms(tab); }
+      loadFeat().then(()=>{
+        if(__seq!==RENDER_SEQ || currentRoute!=="forms" || S.fmDirty) return;
+        $("view").innerHTML=viewForms(tab); bindForms(tab);
+      }).catch(()=>{});
     }
     return;
   }
