@@ -1461,6 +1461,15 @@ async function handlePremiumBuy(request, env, headers) {
   if (!plan) return json({ error: "bad_plan" }, 400, headers);
 
   const buyer = session.discord_id;
+  const rid = (body && body.request_id) ? String(body.request_id).slice(0, 64) : "";
+  if (rid) {
+    const lockKey = "buyreq:" + buyer + ":" + rid;
+    try {
+      const lockRes = await env.DB.prepare("INSERT INTO stats (id, body) VALUES (?, ?) ON CONFLICT(id) DO NOTHING").bind(lockKey, String(Date.now())).run();
+      const changed = (lockRes.meta && typeof lockRes.meta.changes === "number") ? lockRes.meta.changes : 1;
+      if (!changed) return json({ queued: true, already: true, duplicate: true }, 200, headers);
+    } catch (_) {}
+  }
   let target = buyer;
   if (body && body.target_id !== undefined && body.target_id !== null && String(body.target_id) !== "") {
     target = String(body.target_id).trim();
@@ -1788,9 +1797,21 @@ async function requireAdmin(request, env, headers) {
   return { session };
 }
 
-const FEAT_JOB_KINDS = ["sched_list", "sched_add", "sched_remove", "ar_list", "ar_add", "ar_remove", "embed_send", "ticket_export", "ticket_retention", "ticket_prune"];
+const FEAT_JOB_KINDS = ["sched_list", "sched_add", "sched_remove", "ar_list", "ar_add", "ar_remove", "embed_send", "ticket_export", "ticket_retention", "ticket_prune", "ticket_config"];
 
 const XP_JOB_KINDS = ["xp_shop", "xp_buy"];
+
+async function handleFeatTicketConfig(request, env, headers) {
+  if (request.method !== "GET") return json({ error: "method" }, 405, headers);
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const u = new URL(request.url);
+  const gid = String(u.searchParams.get("guild") || "");
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  if (!(await canManageGuild(env, session, gid))) return json({ error: "forbidden" }, 403, headers);
+  const cfg = await tConfig(env);
+  return json({ config: cfg }, 200, headers);
+}
 
 async function handleXpJob(request, env, headers) {
   if (request.method !== "POST") return json({ error: "method" }, 405, headers);
@@ -2651,6 +2672,7 @@ export default {
     if (p === "/api/commands") return handleCommands(request, env, headers);
     if (p === "/api/tickets/transcript") return handleTicketTranscript(request, env, headers);
     if (p === "/api/feat/job") return handleFeatJob(request, env, headers);
+    if (p === "/api/feat/ticket-config") return handleFeatTicketConfig(request, env, headers);
     if (p === "/api/xp/job") return handleXpJob(request, env, headers);
     if (p === "/api/admin/job") return handleAdminJob(request, env, headers);
     if (p === "/api/admin/jobs") return handleAdminJobs(request, env, headers);
