@@ -320,6 +320,9 @@
   .tk-stars button{width:40px;height:38px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center}
   .tk-stars button.on{color:var(--gold);border-color:rgba(255,211,92,.5);background:rgba(255,211,92,.1)}
   .tk-q{margin-top:10px}
+  .tk-inbox{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:12px;align-items:start}
+  .tk-inbox .tk-col{min-width:0}
+  @media(max-width:820px){.tk-inbox{grid-template-columns:1fr}.tk-pane{order:-1}}
   .tk-trans{white-space:pre-wrap;word-break:break-word;background:rgba(0,0,0,.5);border:1px solid var(--line);border-radius:12px;padding:14px;font-size:12.5px;line-height:1.9;color:#cfefd9;max-height:70vh;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;direction:ltr;text-align:left}
   .tk-type{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
   .tk-type button{padding:9px 13px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font-size:13px;cursor:pointer}
@@ -436,6 +439,7 @@ const I18N = {
     tickets_claimed_by:"المسؤول", tickets_no_channel:"بدون قناة ديسكورد", tickets_limits:"الحد {n} تذاكر مفتوحة، وبين كل تذكرة وأخرى {c} ثانية.",
     tickets_admin:"التذاكر", tickets_admin_sub:"تذاكر المستخدمين مع الفلترة والإعدادات.",
     tickets_open_from_discord:"التذاكر تُفتح من اللوحة في ديسكورد، وهنا تتابعها وترد عليها.",
+    tickets_all_types:"كل الأنواع", tickets_pick_one:"اختر تذكرة من القائمة لعرض المحادثة.",
     tickets_all_status:"الكل", tickets_search:"بحث", tickets_deleted:"محذوفة", tickets_delete:"حذف", tickets_delete_confirm:"حذف التذكرة نهائياً؟ السجل يبقى محفوظاً.",
     tickets_settings:"إعدادات التذاكر", tickets_types:"أنواع التذاكر", tickets_types_sub:"كل نوع له كاتجوري ورتبة وأسئلة خاصة.",
     tickets_guild_id:"سيرفر التذاكر (آي دي)", tickets_guild_hint:"آي دي السيرفر اللي تنفتح فيه القنوات",
@@ -576,6 +580,7 @@ const I18N = {
     tickets_claimed_by:"Handler", tickets_no_channel:"No Discord channel", tickets_limits:"Limit {n} open tickets, {c}s between tickets.",
     tickets_admin:"Tickets", tickets_admin_sub:"Every user ticket with filters and settings.",
     tickets_open_from_discord:"Tickets open from the panel in Discord; here you follow and reply to them.",
+    tickets_all_types:"All types", tickets_pick_one:"Pick a ticket from the list to see the conversation.",
     tickets_all_status:"All", tickets_search:"Search", tickets_deleted:"deleted", tickets_delete:"Delete", tickets_delete_confirm:"Delete this ticket for good? The transcript is kept.",
     tickets_settings:"Ticket settings", tickets_types:"Ticket types", tickets_types_sub:"Each type has its own category, role and questions.",
     tickets_guild_id:"Tickets server (ID)", tickets_guild_hint:"ID of the server where channels are created",
@@ -1886,8 +1891,48 @@ function tkMsg(x){
   if(side==="system") return `<div class="tk-msg system">${esc(x.body)}</div>`;
   return `<div class="tk-msg ${side}"><div class="tk-who">${esc(x.authorName||"")}${side==="discord"?' · Discord':""}</div>${esc(x.body)}</div>`;
 }
-function viewTicket(){
-  const head=`<div class="head"><div><h2>${t("tickets_title")}</h2><p>${t("tickets_sub")}</p></div><a class="btn btn-ghost sm" href="#/tickets">${t("tickets_back")}</a></div>`;
+function tkCounts(all){
+  const c={all:0,open:0,claimed:0,closed:0};
+  (all||[]).forEach(x=>{ if(!x||x.deleted) return; c.all++; if(c[x.status]!=null) c[x.status]++; });
+  return c;
+}
+function tkFiltered(all){
+  const st=S.tkFilter||"";
+  const ty=S.tkTypeFilter||"";
+  const q=(S.tkQuery||"").trim().toLowerCase();
+  return (all||[]).filter(x=>x&&!x.deleted)
+    .filter(x=>!st||x.status===st)
+    .filter(x=>!ty||x.type_id===ty)
+    .filter(x=>!q||(String(x.title||"")+" "+String(x.num||"")+" "+String(x.owner_name||"")).toLowerCase().includes(q))
+    .sort((a,b)=>Number(b.updated_at||0)-Number(a.updated_at||0));
+}
+function tkItem(x){
+  const active=(S.ticket&&S.ticket.ticket&&S.ticket.ticket.id===x.id)?' style="border-color:var(--neon);background:rgba(0,255,94,.06)"':'';
+  return `<a class="card fade" href="#/${S.inboxAdmin?"admin/":""}tickets/${esc(x.id)}"${active} data-tkid="${esc(x.id)}" style="display:block;text-decoration:none;color:inherit;margin-bottom:8px">
+    <div class="tk-row" style="padding:12px 14px">
+      <div style="min-width:0">
+        <div class="tk-t" style="font-size:13.5px">#${esc(x.num)} · ${esc(x.title)}</div>
+        <div class="tk-m">${esc(x.type_name)}${S.inboxAdmin?" · "+esc(x.owner_name||""):""} · ${dateStr(x.updated_at)}${x.claimed_by?` · ${esc(x.claimed_by)}`:""}${x.unread_user?` · <b style="color:var(--neon)">${fmt(x.unread_user)}</b>`:""}</div>
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">${tBadge(x)}${tPrio(x.priority)}${x.channel?"":`<span class="tk-badge closed">${t("tickets_no_channel")}</span>`}</div>
+    </div></a>`;
+}
+function viewInbox(admin){
+  S.inboxAdmin=!!admin;
+  const all=admin?(S.tkAdmin||[]):(S.tickets||[]);
+  const counts=tkCounts(all);
+  const list=tkFiltered(all);
+  const head=`<div class="head"><div><h2>${admin?t("tickets_admin"):t("tickets_title")}</h2><p>${admin?t("tickets_admin_sub"):t("tickets_sub")}</p></div><span class="count">${fmt(counts.all)}</span></div>`;
+  if(!S.me) return head+`<div class="card empty">${t("needs_login")}</div>`;
+  const chips=`<div class="tk-type" id="tkFilters">${["","open","claimed","closed"].map(st=>`<button type="button" data-st="${st}" class="${(S.tkFilter||"")===st?"on":""}">${st?t(T_STATUS[st]):t("tickets_all_status")} <span style="opacity:.7">${fmt(st?counts[st]:counts.all)}</span></button>`).join("")}</div>`;
+  const typeSel=`<select class="inp" id="tkTypeFilter" style="margin:10px 0 0"><option value="">${t("tickets_all_types")}</option>${((S.tkCfg&&S.tkCfg.types)||[]).map(ty=>`<option value="${esc(ty.id)}" ${S.tkTypeFilter===ty.id?"selected":""}>${esc(ty.name)}</option>`).join("")}</select>`;
+  const search=`<div style="display:flex;gap:8px;margin-top:10px"><input class="inp" id="tkSearch" placeholder="${esc(t("tickets_search"))}" value="${esc(S.tkQuery||"")}" style="margin:0" /><button class="btn btn-ghost sm" id="tkSearchBtn">${t("tickets_search")}</button></div>`;
+  const left=`<div class="tk-col"><section class="card pad fade" style="margin-bottom:10px">${chips}${typeSel}${search}</section><div class="tk-list">${list.length?list.map(tkItem).join(""):`<div class="card empty">${t("tickets_empty")}</div>`}</div></div>`;
+  const pane=`<div class="tk-col tk-pane">${S.ticket?viewTicket(true):`<div class="card empty" style="min-height:240px;display:flex;align-items:center;justify-content:center">${t("tickets_pick_one")}</div>`}</div>`;
+  return head+`<div class="tk-inbox">${left}${pane}</div>`;
+}
+function viewTicket(bare){
+  const head=bare?"":`<div class="head"><div><h2>${t("tickets_title")}</h2><p>${t("tickets_sub")}</p></div><a class="btn btn-ghost sm" href="#/tickets">${t("tickets_back")}</a></div>`;
   if(!S.ticket) return head+'<div class="list"><div class="skel" style="height:220px"></div></div>';
   const d=S.ticket, x=d.ticket;
   const answers=(x.answers||[]).map(a=>`<div class="kv"><span>${esc(a.q)}</span><b style="font-weight:600">${esc(a.a||"—")}</b></div>`).join("");
@@ -2041,7 +2086,7 @@ function viewAdminTickets(){
     <label class="lbl">${t("tickets_panel_desc")}</label><textarea class="inp" id="tkCfgPDesc" rows="3">${esc(c.panelDesc||"")}</textarea>
     <div class="tk-actions"><button class="btn btn-primary sm" id="tkCfgSave">${t("save_btn")}</button><button class="btn btn-ghost sm" id="tkPanelPublish">${t("tickets_publish_panel")}</button><button class="btn btn-ghost sm" id="tkTypeAdd">+ ${t("tickets_add_type")}</button></div>
   </section>`;
-  return head+stats+filters+list+`<div class="head" style="margin-top:18px"><div><h2>${t("tickets_types")}</h2><p>${t("tickets_types_sub")}</p></div></div>`+types+settings;
+  return head+viewInbox(true)+`<div class="head" style="margin-top:18px"><div><h2>${t("tickets_types")}</h2><p>${t("tickets_types_sub")}</p></div></div>`+types+settings;
 }
 function readCfgForm(){
   const c=JSON.parse(JSON.stringify(S.tkCfgFull||{types:[]}));
@@ -2070,6 +2115,16 @@ function readCfgForm(){
     });
   });
   return c;
+}
+function bindInbox(){
+  document.querySelectorAll("#tkFilters [data-st]").forEach(b=>b.addEventListener("click",()=>{ S.tkFilter=b.dataset.st; $("view").innerHTML=viewInbox(S.inboxAdmin); bindInbox(); }));
+  const ts=$("tkTypeFilter");
+  if(ts) ts.addEventListener("change",()=>{ S.tkTypeFilter=ts.value||""; $("view").innerHTML=viewInbox(S.inboxAdmin); bindInbox(); });
+  const sb=$("tkSearchBtn");
+  if(sb) sb.addEventListener("click",()=>{ S.tkQuery=($("tkSearch").value||"").trim(); $("view").innerHTML=viewInbox(S.inboxAdmin); bindInbox(); });
+  const si=$("tkSearch");
+  if(si) si.addEventListener("keydown",(e)=>{ if(e.key==="Enter"){ S.tkQuery=(si.value||"").trim(); $("view").innerHTML=viewInbox(S.inboxAdmin); bindInbox(); } });
+  bindTicket();
 }
 function bindTickets(){
   const caret=$("ticketsCaret"), sub=$("ticketsSub");
@@ -2308,9 +2363,9 @@ async function render(){
   }
   if(hash==="/tickets"||hash==="/tickets/mine"){
     currentRoute="tickets"; markNav("tickets");
-    $("view").innerHTML=viewTickets(); bindTickets();
+    $("view").innerHTML=viewInbox(false); bindInbox();
     await loadMyTickets(); await loadTicketsConfig();
-    if(__seq===RENDER_SEQ && (location.hash==="#/tickets"||location.hash==="#/tickets/mine")){ $("view").innerHTML=viewTickets(); bindTickets(); }
+    if(__seq===RENDER_SEQ && (location.hash==="#/tickets"||location.hash==="#/tickets/mine")){ $("view").innerHTML=viewInbox(false); bindInbox(); }
     return;
   }
   if(hash==="/tickets/new"){
@@ -2340,8 +2395,10 @@ async function render(){
     $("view").innerHTML='<div class="list"><div class="skel" style="height:220px"></div></div>';
     await loadTicket(id);
     if(__seq!==RENDER_SEQ || !location.hash.startsWith("#/tickets/")) return;
-    if(!S.ticket){ $("view").innerHTML=viewTickets(); toast(t("err_generic"),true); location.hash="#/tickets"; return; }
-    $("view").innerHTML=viewTicket(); bindTicket();
+    if(!S.ticket){ $("view").innerHTML=viewInbox(false); toast(t("err_generic"),true); location.hash="#/tickets"; return; }
+    await loadMyTickets(); await loadTicketsConfig();
+    if(__seq!==RENDER_SEQ) return;
+    $("view").innerHTML=viewInbox(false); bindInbox();
     return;
   }
   if(hash==="/admin/tickets"){
@@ -2349,7 +2406,7 @@ async function render(){
     if(!S.me||!S.me.is_admin){ $("view").innerHTML=viewAdminTickets(); return; }
     $("view").innerHTML=viewAdminTickets();
     await loadAdminTickets(); await loadAdminTicketConfig();
-    if(__seq===RENDER_SEQ && location.hash==="#/admin/tickets"){ $("view").innerHTML=viewAdminTickets(); bindAdminTickets(); }
+    if(__seq===RENDER_SEQ && location.hash==="#/admin/tickets"){ $("view").innerHTML=viewAdminTickets(); bindAdminTickets(); bindInbox(); }
     return;
   }
   if(hash==="/admin"){
