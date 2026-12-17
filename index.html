@@ -1094,7 +1094,7 @@ function applyLang(){
   $("navTicketsAdmin").innerHTML=SVG.ticket+'<span>'+t("tickets_admin")+'</span>';
   const fsItems=[["navFeatSb","star","ستار بورد","Starboard"],["navFeatSg","chat","الاقتراحات","Suggestions"],["navFeatIv","mail","متتبع الدعوات","Invites"],["navFeatCt","gear","عدّاد الأعضاء","Member counter"],["navFeatTv","terminal","قنوات صوت مؤقتة","Temp voice"],["navFeatSo","globe","تنبيهات يوتيوب","YouTube alerts"]];
   fsItems.forEach(function(it){ const el=$(it[0]); if(el) el.innerHTML=SVG[it[1]]+"<span>"+(LANG==="en"?it[3]:it[2])+"</span>"; });
-  [["qkHome","home"],["qkMod","shield"],["qkForms","forms"],["qkTickets","ticket"],["qkStore","bag"]].forEach(function(q){ const el=$(q[0]); if(el){ el.innerHTML=SVG[q[1]]; el.title=el.getAttribute(LANG==="en"?"data-en":"data-ar")||""; } });
+  [["qkHome","home"],["qkMod","shield"],["qkForms","forms"],["qkTickets","ticket"],["qkStore","bag"]].forEach(function(q){ const el=$(q[0]); if(el){ el.innerHTML=(ICONS[q[1]]||SVG[q[1]]||""); el.title=el.getAttribute(LANG==="en"?"data-en":"data-ar")||""; } });
   document.querySelectorAll("#drawer [data-ar]").forEach(function(el){ const lab=el.getAttribute(LANG==="en"?"data-en":"data-ar"); if(!lab) return; if(el.id==="navSearch"){ el.placeholder=lab; } else if(el.classList.contains("nav-sec")){ el.textContent=lab; } });
   const ns0=$("navSearch"); if(ns0 && !ns0.dataset.wired){ ns0.dataset.wired="1"; ns0.addEventListener("input", navFilter); }
   $("navForms").innerHTML=SVG.forms+'<span>'+t("nav_forms")+'</span><span class="ar">'+t("sub_forms")+'</span>';
