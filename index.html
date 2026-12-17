@@ -288,6 +288,7 @@
   .feat-grid p{margin:0;color:var(--muted);font-size:11.5px;line-height:1.7}
   .shots{display:grid;gap:10px;margin-bottom:6px}
   .shot{margin:0;overflow:hidden;padding:0}
+  .shot img{max-width:none}
   .shot img{display:block;width:100%;height:auto;background:#0b0f12;border-bottom:1px solid rgba(255,255,255,.06)}
   .shot figcaption{color:var(--muted);font-size:11.5px;padding:9px 12px;line-height:1.7}
   .feat-grid .ico{font-size:18px;margin-bottom:8px;display:block;color:var(--neon)}
@@ -1049,9 +1050,9 @@ function viewLanding(){
     </div>
     <div class="head"><div><h2>${t("shots_title")}</h2><p>${t("shots_sub")}</p></div></div>
     <div class="shots">
-      <figure class="card shot"><img src="assets/bot-panel.png" alt="ticket panel" loading="lazy" /><figcaption>${t("shots_panel")}</figcaption></figure>
-      <figure class="card shot"><img src="assets/bot-ticket.png" alt="ticket" loading="lazy" /><figcaption>${t("shots_ticket")}</figcaption></figure>
-      <figure class="card shot"><img src="assets/bot-top.png" alt="top" loading="lazy" /><figcaption>${t("shots_top")}</figcaption></figure>
+      <figure class="card shot"><img src="assets/bot-panel.png?v=3" alt="ticket panel" loading="lazy" /><figcaption>${t("shots_panel")}</figcaption></figure>
+      <figure class="card shot"><img src="assets/bot-ticket.png?v=3" alt="ticket" loading="lazy" /><figcaption>${t("shots_ticket")}</figcaption></figure>
+      <figure class="card shot"><img src="assets/bot-top.png?v=3" alt="top" loading="lazy" /><figcaption>${t("shots_top")}</figcaption></figure>
     </div>
     ${rows?`<div class="head"><div><h2>${t("top_servers")}</h2></div></div><div class="list">${rows}</div>`:""}
   </div>`;
@@ -1120,9 +1121,9 @@ function viewHome(){
 
   <div class="head"><div><h2>${t("shots_title")}</h2><p>${t("shots_sub")}</p></div></div>
   <div class="shots">
-    <figure class="card shot"><img src="assets/bot-panel.png" alt="ticket panel" loading="lazy" /><figcaption>${t("shots_panel")}</figcaption></figure>
-    <figure class="card shot"><img src="assets/bot-ticket.png" alt="ticket" loading="lazy" /><figcaption>${t("shots_ticket")}</figcaption></figure>
-    <figure class="card shot"><img src="assets/bot-top.png" alt="top" loading="lazy" /><figcaption>${t("shots_top")}</figcaption></figure>
+    <figure class="card shot"><img src="assets/bot-panel.png?v=3" alt="ticket panel" loading="lazy" /><figcaption>${t("shots_panel")}</figcaption></figure>
+    <figure class="card shot"><img src="assets/bot-ticket.png?v=3" alt="ticket" loading="lazy" /><figcaption>${t("shots_ticket")}</figcaption></figure>
+    <figure class="card shot"><img src="assets/bot-top.png?v=3" alt="top" loading="lazy" /><figcaption>${t("shots_top")}</figcaption></figure>
   </div>`;
 }
 
