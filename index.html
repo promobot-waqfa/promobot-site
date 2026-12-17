@@ -1106,12 +1106,12 @@ function viewCmds(){
   <div class="card pad fade" style="margin-bottom:12px">
     <b style="font-size:13.5px">${t("cmds_prefix_title")}</b>
     <label class="lbl">${t("cmds_prefix")}</label>
-    <input class="inp" id="cmdPrefix" maxlength="3" value="${esc(pre)}" placeholder="!" style="max-width:120px" />
+    <input class="inp" id="cmdPrefix" maxlength="3" value="${esc(pre)}" placeholder="!" style="width:120px;max-width:120px" />
     <p style="color:var(--muted);font-size:12px;line-height:1.9;margin:8px 0 0">${t("cmds_how_body")}</p>
   </div>
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px">
+    <button class="btn btn-primary" id="cmdSave" style="width:auto;min-width:130px;padding:11px 26px">${t("save_btn")}</button>
     <span style="color:var(--muted);font-size:12px">${t("cmds_count")}: ${list.length}</span>
-    <button class="btn btn-primary" id="cmdSave">${t("save_btn")}</button>
   </div>
   ${list.length?list.map(cmdRow).join(""):`<div class="card empty">${t("cmds_empty")}</div>`}`;
 }
