@@ -439,9 +439,9 @@ const I18N = {
     store_purchases_sub:"كل منتج شريته مع محتواه وبيانات التواصل.", store_no_purchases:"ما شريت شي بعد.",
     store_my_sub:"أضف منتجاتك وتابع مبيعاتك.", store_need_approved:"لازم تكون بائع معتمد عشان تضيف منتجات.",
     store_add_product:"إضافة منتج", store_name:"اسم المنتج", store_desc:"وصف قصير", store_price:"السعر بالدايموند",
-    store_contact:"طريقة التواصل", store_content:"محتوى المنتج (يظهر للمشتري بعد الشراء)", store_tax_included:"السعر شامل الضريبة (أستلم صافي السعر)",
+    store_contact:"طريقة التواصل", store_content:"محتوى كل وحدة (يظهر للمشتري بعد الشراء)", store_tax_included:"السعر شامل الضريبة (أستلم صافي السعر)",
     store_add:"إضافة المنتج", store_remove:"إزالة", store_quantity:"الكمية", store_left:"متوفر", store_contact_seller:"تواصل مع البائع", store_available:"معروض", store_sold:"مُباع", store_removed:"مسحوب",
-    store_no_products:"ما أضفت منتجات بعد.", store_need_name:"اكتب اسم المنتج.", store_need_price:"حدّد سعراً أكبر من صفر.", store_need_content:"اكتب محتوى المنتج (اللي يوصله للمشتري).", store_need_qty:"حدّد كمية أكبر من صفر.", store_apply_sub:"عشان تصير بائع ارفع ٣ صور دلائل ثقة على الأقل، ونراجعها ونعتمدك.",
+    store_no_products:"ما أضفت منتجات بعد.", store_need_name:"اكتب اسم المنتج.", store_need_price:"حدّد سعراً أكبر من صفر.", store_need_content:"املأ محتوى كل وحدة (كل مشتري ياخذ وحدة).", store_need_qty:"حدّد كمية أكبر من صفر.", store_unit_ph:"محتوى الوحدة {n}", store_apply_sub:"عشان تصير بائع ارفع ٣ صور دلائل ثقة على الأقل، ونراجعها ونعتمدك.",
     store_pending:"طلبك قيد المراجعة", store_pending_sub:"بنراجع الدلائل ونرد عليك.",
     store_approved:"أنت بائع معتمد.", store_rejected:"طلبك السابق انرفض، تقدر ترفع دلائل جديدة.",
     store_proofs_sub:"ارفع من ٣ إلى ٥ صور (لقطات تعاملات، سمعة، إثباتات).", store_choose_imgs:"اختيار الصور",
@@ -537,9 +537,9 @@ const I18N = {
     store_purchases_sub:"Everything you bought, with its content and contact.", store_no_purchases:"You have not bought anything yet.",
     store_my_sub:"Add your products and track sales.", store_need_approved:"You must be an approved seller to add products.",
     store_add_product:"Add a product", store_name:"Product name", store_desc:"Short description", store_price:"Price in diamonds",
-    store_contact:"Contact method", store_content:"Product content (shown to the buyer after purchase)", store_tax_included:"Price includes tax (I receive the net price)",
+    store_contact:"Contact method", store_content:"Content per unit (shown to the buyer after purchase)", store_tax_included:"Price includes tax (I receive the net price)",
     store_add:"Add product", store_remove:"Remove", store_quantity:"Quantity", store_left:"In stock", store_contact_seller:"Contact the seller", store_available:"Listed", store_sold:"Sold", store_removed:"Withdrawn",
-    store_no_products:"No products yet.", store_need_name:"Enter a product name.", store_need_price:"Set a price above zero.", store_need_content:"Enter the product content the buyer receives.", store_need_qty:"Set a quantity above zero.", store_apply_sub:"To become a seller upload at least 3 trust proofs; we review and approve.",
+    store_no_products:"No products yet.", store_need_name:"Enter a product name.", store_need_price:"Set a price above zero.", store_need_content:"Fill the content of every unit (each buyer gets one).", store_need_qty:"Set a quantity above zero.", store_unit_ph:"Unit {n} content", store_apply_sub:"To become a seller upload at least 3 trust proofs; we review and approve.",
     store_pending:"Your request is under review", store_pending_sub:"We will review the proofs and get back to you.",
     store_approved:"You are an approved seller.", store_rejected:"Your previous request was rejected; you can upload new proofs.",
     store_proofs_sub:"Upload 3 to 5 images (deal screenshots, reputation, proof).", store_choose_imgs:"Choose images",
@@ -1180,7 +1180,8 @@ function viewStoreMy(){
     <label class="lbl">${t("store_desc")}</label><input class="inp" id="spDesc" autocomplete="off" />
     <label class="lbl">${t("store_price")}</label><input class="inp" id="spPrice" type="number" min="1" value="100" />
     <label class="lbl">${t("store_quantity")}</label><input class="inp" id="spQty" type="number" min="1" value="1" />
-    <label class="lbl">${t("store_content")}</label><input class="inp" id="spContent" autocomplete="off" />
+    <label class="lbl">${t("store_content")}</label>
+    <div id="spItems"></div>
     <label class="lbl" style="display:flex;align-items:center;gap:8px;margin-top:12px">
       <input type="checkbox" id="spTaxInc" /> ${t("store_tax_included")}
     </label>
@@ -1217,13 +1218,31 @@ function bindStore(){
   document.querySelectorAll("[data-buy]").forEach(b=>b.addEventListener("click", ()=>buyProduct(b.dataset.buy, b)));
   document.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click", ()=>delProduct(b.dataset.del, b)));
 
+  const qty=$("spQty");
+  const renderItems=()=>{
+    const box=$("spItems"); if(!box) return;
+    const n=Math.max(1, Math.min(50, Number(qty.value)||1));
+    const cur=Array.from(box.querySelectorAll(".spItem")).map(i=>i.value);
+    box.innerHTML="";
+    for(let i=0;i<n;i++){
+      const el=document.createElement("input");
+      el.className="inp spItem";
+      el.autocomplete="off";
+      el.placeholder=t("store_unit_ph").replace("{n}", i+1);
+      el.style.marginTop="8px";
+      el.value=cur[i]||"";
+      box.appendChild(el);
+    }
+  };
+  if(qty){ qty.addEventListener("input", renderItems); renderItems(); }
+
   const add=$("spAdd");
   if(add) add.addEventListener("click", async ()=>{
-    const payload={name:($("spName").value||"").trim(),desc:($("spDesc").value||"").trim(),price:Number($("spPrice").value||0),quantity:Number($("spQty").value||1),content:($("spContent").value||"").trim(),taxIncluded:$("spTaxInc").checked};
+    const items=Array.from(document.querySelectorAll(".spItem")).map(i=>i.value.trim());
+    const payload={name:($("spName").value||"").trim(),desc:($("spDesc").value||"").trim(),price:Number($("spPrice").value||0),items,taxIncluded:$("spTaxInc").checked};
     if(!payload.name){ toast(t("store_need_name"),true); return; }
     if(!(payload.price>0)){ toast(t("store_need_price"),true); return; }
-    if(!payload.content){ toast(t("store_need_content"),true); return; }
-    if(!(payload.quantity>0)){ toast(t("store_need_qty"),true); return; }
+    if(!items.length || items.some(x=>!x)){ toast(t("store_need_content"),true); return; }
     const old=add.textContent; add.disabled=true; add.textContent=t("saving");
     try{
       const {ok,data}=await api("/api/admin/job",{method:"POST",body:JSON.stringify({kind:"product_add",payload:Object.assign({sellerId:S.me.id},payload)})});
