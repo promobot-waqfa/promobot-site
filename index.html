@@ -416,6 +416,7 @@
     <a class="top-btn hidden" id="loginTop" href="#login"></a>
     <img class="top-avatar hidden" id="topAvatar" alt="" role="button" tabindex="0" aria-haspopup="menu" aria-expanded="false" />
     <div class="avatar-menu hidden" id="avatarMenu" role="menu">
+      <a class="am-item" id="menuProfile" role="menuitem" href="#/"></a>
       <button class="am-item danger" id="menuLogout" role="menuitem" type="button"></button>
       <a class="am-item" id="menuSupport" role="menuitem" href="https://discord.gg/f79FVyQSFj" target="_blank" rel="noopener"></a>
     </div>
@@ -617,7 +618,7 @@ const I18N = {
     dir:"rtl", lang:"العربية", other:"English",
     nav_home:"الرئيسية", nav_servers:"السيرفرات", nav_transfers:"آخر التحويلات", nav_top:"المتصدرون", nav_premium:"بريميوم PromoBot",
     sub_home:"لوحة حسابك", sub_servers:"سيرفراتك", sub_transfers:"تحويلاتك", sub_top:"أغنى اللاعبين", sub_premium:"باقات الاشتراك",
-    login:"تسجيل الدخول بديسكورد", logout:"تسجيل الخروج",
+    login:"تسجيل الدخول بديسكورد", menu_profile:"ملفي", logout:"تسجيل الخروج",
     hero_title:"لوحة PromoBot", hero_sub:"سجّل بحساب ديسكورد لتشوف رصيدك، تدير سيرفراتك، وتشتري البريميوم.",
     welcome:"أهلاً", balance:"رصيدك من الدايموند", claim:"استلام المكافأة اليومية", claiming:"جاري الاستلام…",
     claimed:"تم الاستلام. الرصيد يتحدّث خلال ثوانٍ.", claim_err:"ما قدرنا نسجّل الطلب. جرّب بعد شوي.",
@@ -816,7 +817,7 @@ const I18N = {
     dir:"ltr", lang:"English", other:"العربية",
     nav_home:"Home", nav_servers:"Servers", nav_transfers:"Latest Transfer", nav_top:"Top", nav_premium:"Buy Premium",
     sub_home:"Your dashboard", sub_servers:"Your servers", sub_transfers:"Your transfers", sub_top:"Richest players", sub_premium:"Subscription plans",
-    login:"Sign in with Discord", logout:"Log out",
+    login:"Sign in with Discord", menu_profile:"My profile", logout:"Log out",
     hero_title:"PromoBot dashboard", hero_sub:"Sign in with Discord to see your balance, manage your servers and buy premium.",
     welcome:"Welcome", balance:"Your diamond balance", claim:"Claim daily reward", claiming:"Claiming…",
     claimed:"Claimed. Your balance updates in a few seconds.", claim_err:"Could not queue it. Try again shortly.",
@@ -1008,6 +1009,8 @@ function applyLang(){
   $("navAdmin").innerHTML=SVG.gear+'<span>'+t("nav_admin")+'</span><span class="ar">'+t("sub_admin")+'</span>';
   $("navManage").href="#/manage";
   $("navManage").innerHTML=ICONS.premium+'<span>'+t("nav_manage")+'</span><span class="ar">'+t("sub_premium")+'</span>';
+  const mp=$("menuProfile");
+  if(mp){ const uid=(S.me&&S.me.id)?String(S.me.id):""; mp.setAttribute("href", uid?`#/u/${uid}`:"#/"); mp.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>'+t("menu_profile")+'</span>'; }
   const ml=$("menuLogout"), ms=$("menuSupport");
   if(ml) ml.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg><span>'+t("logout")+'</span>';
   if(ms) ms.innerHTML=SVG.chat+'<span>'+t("support")+'</span>';
@@ -3550,6 +3553,7 @@ document.addEventListener("click", async (e)=>{
 
   if(e.target.closest("#langBtn")){ setLang(LANG==="ar"?"en":"ar"); return; }
   if(e.target.closest("#topAvatar")){ toggleAvatarMenu(); return; }
+  if(e.target.closest("#menuProfile")){ closeAvatarMenu(); return; }
   if(e.target.closest("#menuLogout")){ closeAvatarMenu(); clearToken(); S.me=null; S.guilds=null; closeDrawer(); location.hash="#/"; render(); return; }
   if(!e.target.closest("#avatarMenu") && !e.target.closest("#topAvatar")) closeAvatarMenu();
   if(e.target.closest("#logoutBtn")){ clearAvatarMenuOnLogout(); clearToken(); S.me=null; S.guilds=null; closeDrawer(); location.hash="#/"; render(); return; }
