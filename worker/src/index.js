@@ -423,6 +423,74 @@ async function handleShop(request, env, headers) {
   return json(out, 200, headers);
 }
 
+// ===== الإشراف والحماية =====
+async function handleModSync(request, env) {
+  const key = env.BACKEND_KEY || "";
+  if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400); }
+  const st = [];
+  const settings = body.settings && typeof body.settings === "object" ? body.settings : {};
+  for (const [gid, v] of Object.entries(settings)) {
+    if (!/^\d{5,25}$/.test(gid)) continue;
+    st.push(env.DB.prepare("INSERT INTO mod_settings (guild_id, body) VALUES (?,?) ON CONFLICT(guild_id) DO UPDATE SET body=excluded.body").bind(gid, JSON.stringify(v)));
+  }
+  const cases = body.cases && typeof body.cases === "object" ? body.cases : {};
+  for (const [gid, list] of Object.entries(cases)) {
+    if (!/^\d{5,25}$/.test(gid) || !Array.isArray(list)) continue;
+    st.push(env.DB.prepare("DELETE FROM mod_cases WHERE guild_id = ?").bind(gid));
+    for (const c of list.slice(0, 500)) {
+      const cid = Number(c && c.id);
+      if (!Number.isFinite(cid)) continue;
+      st.push(env.DB.prepare("INSERT INTO mod_cases (guild_id, case_id, body) VALUES (?,?,?) ON CONFLICT(guild_id, case_id) DO UPDATE SET body=excluded.body").bind(gid, cid, JSON.stringify(c)));
+    }
+  }
+  if (st.length) await env.DB.batch(st);
+  return json({ ok: true, guilds: Object.keys(settings).length, cases: Object.keys(cases).length });
+}
+
+async function handleModSettings(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const gid = String(new URL(request.url).searchParams.get("guild") || "");
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  const row = await env.DB.prepare("SELECT body FROM mod_settings WHERE guild_id = ?").bind(gid).first();
+  let settings = null;
+  try { settings = row && row.body ? JSON.parse(row.body) : null; } catch (_) {}
+  return json({ guild: gid, settings }, 200, headers);
+}
+
+async function handleModCases(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const u = new URL(request.url);
+  const gid = String(u.searchParams.get("guild") || "");
+  const userId = String(u.searchParams.get("user") || "");
+  const type = String(u.searchParams.get("type") || "");
+  const limit = Math.min(200, Math.max(1, Number(u.searchParams.get("limit") || 50)));
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  const rows = await env.DB.prepare("SELECT body FROM mod_cases WHERE guild_id = ? ORDER BY case_id DESC LIMIT 500").bind(gid).all();
+  let list = (rows.results || []).map((r) => { try { return JSON.parse(r.body); } catch (_) { return null; } }).filter(Boolean);
+  if (userId) list = list.filter((c) => String(c.userId) === userId);
+  if (type) list = list.filter((c) => c.type === type);
+  return json({ guild: gid, total: list.length, cases: list.slice(0, limit) }, 200, headers);
+}
+
+async function handleModSave(request, env, headers) {
+  if (request.method !== "POST") return json({ error: "method" }, 405, headers);
+  const gate = await requireAdmin(request, env, headers);
+  if (gate.err) return gate.err;
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const gid = String(body.guild || "");
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  const patch = body.patch && typeof body.patch === "object" ? body.patch : null;
+  if (!patch) return json({ error: "bad_patch" }, 400, headers);
+  const r = await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at) VALUES ('mod_save', ?, 'pending', ?, ?)")
+    .bind(JSON.stringify({ guildId: gid, patch }), gate.session.discord_id, Date.now()).run();
+  return json({ ok: true, id: r.meta ? r.meta.last_row_id : null }, 200, headers);
+}
+
 async function handleShopBuy(request, env, headers) {
   if (request.method !== "POST") return json({ error: "method" }, 405, headers);
   const session = await getSession(request, env);
@@ -1724,6 +1792,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS user_xp (discord_id TEXT PRIMARY KEY, total INTEGER NOT NULL DEFAULT 0, balance INTEGER NOT NULL DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS progress_kv (id TEXT PRIMARY KEY, body TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS shop_owned (discord_id TEXT PRIMARY KEY, body TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS mod_settings (guild_id TEXT PRIMARY KEY, body TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS mod_cases (guild_id TEXT NOT NULL, case_id INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY (guild_id, case_id))`,
   `CREATE TABLE IF NOT EXISTS season_rep (season INTEGER NOT NULL, discord_id TEXT NOT NULL, amount INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (season, discord_id))`,
   `CREATE TABLE IF NOT EXISTS names (discord_id TEXT PRIMARY KEY, name TEXT, avatar TEXT)`,
   `CREATE TABLE IF NOT EXISTS purchase_discount (purchase_id INTEGER PRIMARY KEY, price INTEGER NOT NULL)`,
@@ -2216,6 +2286,10 @@ export default {
     if (p.startsWith("/api/profile/")) return handleProfile(request, env, headers, p.slice("/api/profile/".length));
     if (p === "/api/shop") return handleShop(request, env, headers);
     if (p === "/api/shop/buy") return handleShopBuy(request, env, headers);
+    if (p === "/api/mod/sync") return request.method === "POST" ? handleModSync(request, env) : json({ error: "method" }, 405);
+    if (p === "/api/mod/settings") return handleModSettings(request, env, headers);
+    if (p === "/api/mod/cases") return handleModCases(request, env, headers);
+    if (p === "/api/mod/save") return handleModSave(request, env, headers);
     if (p === "/api/seasons") return handleSeasons(request, env, headers);
     if (p.startsWith("/api/job/")) return handleJobState(request, env, headers, p.slice("/api/job/".length));
     if (p.startsWith("/u/")) return handleUserPage(request, env, p.slice(3));
