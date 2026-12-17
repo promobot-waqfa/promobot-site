@@ -1142,7 +1142,7 @@ function viewStore(){
   const cards=list.map(p=>`<div class="card pad prod">
       <div class="pname">${esc(p.name)}</div>
       ${p.desc?`<div class="pdesc">${esc(p.desc)}</div>`:""}
-      <div class="pprice">${SVG.diamond.replace(/width="26" height="26"/,"width=\"20\" height=\"20\"")}<span class="diamond" style="border-radius:3px"></span>${fmt(p.total)}</div>
+      <div class="pprice"><span class="diamond" style="border-radius:3px"></span>${fmt(p.total)}</div>
       <div class="pmeta">${t("store_seller")}: <a href="https://discord.com/users/${esc(p.seller_id)}" target="_blank" rel="noopener" style="color:var(--neon)">${esc(p.seller_name||p.seller_id)}</a> · ${t("store_left")}: ${fmt(p.quantity||0)}<br>${p.tax_included?t("store_tax_inc"):t("store_tax_exc")} · ${t("store_tax")} ${fmt(p.tax)} (${taxPct()}%)</div>
       <button class="btn btn-primary sm" data-buy="${p.id}">${t("store_buy")}</button>
     </div>`).join("");
