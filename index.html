@@ -6,6 +6,9 @@
 <title>PromoBot</title>
 <meta name="theme-color" content="#000000" />
 <link rel="icon" href="assets/favicon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" />
 <style>
   :root{
     color-scheme: dark;
@@ -16,10 +19,12 @@
     --r:20px;
   }
   *{box-sizing:border-box}
+  html[dir="rtl"] body{letter-spacing:0}
+  b,strong,h1,h2,h3,h4{font-weight:700}
   html,body{margin:0;padding:0}
   body{
     background:var(--ink); color:var(--text); min-height:100vh;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,"Helvetica Neue",Arial,sans-serif;
+    font-family:"Inter","IBM Plex Sans Arabic",-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,"Helvetica Neue",Arial,sans-serif;
     -webkit-font-smoothing:antialiased; overflow-x:hidden;
   }
   body::before{
