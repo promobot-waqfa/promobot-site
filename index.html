@@ -777,7 +777,6 @@ function applyLang(){
   $("navStoreApply").innerHTML=SVG.badge+'<span>'+t("store_apply")+'</span>';
   $("navTickets").innerHTML=SVG.ticket+'<span>'+t("nav_tickets")+'</span><span class="ar">'+t("sub_tickets")+'</span>';
   $("navTicketsMine").innerHTML=SVG.ticket+'<span>'+t("tickets_title")+'</span>';
-  $("navTicketsNew").innerHTML=SVG.chat+'<span>'+t("tickets_new")+'</span>';
   $("navTicketsAdmin").innerHTML=SVG.ticket+'<span>'+t("tickets_admin")+'</span>';
   $("navRedeem").innerHTML=SVG.key+'<span>'+t("nav_redeem")+'</span><span class="ar">'+t("sub_redeem")+'</span>';
   $("navAdmin").innerHTML=SVG.gear+'<span>'+t("nav_admin")+'</span><span class="ar">'+t("sub_admin")+'</span>';
@@ -2338,7 +2337,7 @@ async function render(){
     currentRoute="ticket"; markNav("tickets");
     $("view").innerHTML='<div class="list"><div class="skel" style="height:220px"></div></div>';
     await loadTicket(id);
-    if(!location.hash.startsWith("/tickets/")) return;
+    if(!location.hash.startsWith("#/tickets/")) return;
     if(!S.ticket){ $("view").innerHTML=viewTickets(); toast(t("err_generic"),true); location.hash="#/tickets"; return; }
     $("view").innerHTML=viewTicket(); bindTicket();
     return;
