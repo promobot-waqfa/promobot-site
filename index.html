@@ -730,7 +730,7 @@ const I18N = {
     admin_mail:"إرسال بريد", admin_target:"المستلمون", admin_t_user:"مستخدم معين", admin_t_bot:"كل مستخدمي البوت", admin_t_server:"أعضاء سيرفر",
     admin_message:"نص الرسالة", admin_send:"إرسال", admin_jobs:"آخر العمليات",
     save_btn:"حفظ", saved:"تم الحفظ، يتطبّق خلال ثوانٍ.", on:"تشغيل", off:"إيقاف", choose:"اختر", optional:"اختياري",
-    no_bot_guild:"البوت مو موجود في هذا السيرفر، أضفه أولاً.", pick_server:"اختر سيرفراً من صفحة السيرفرات أولاً.",
+    no_bot_guild:"البوت مو موجود في هذا السيرفر، أضفه أولاً.", pick_server:"اختر سيرفراً من صفحة السيرفرات أولاً.", server_label:"السيرفر",
     daily_next:"المكافأة القادمة بعد", daily_ready:"المكافأة جاهزة", invite_bot:"أضف البوت لديسكورد",
     land_sub:"بوت إدارة وحماية لسيرفرك: حماية تلقائية، دايموند يومي، تحويلات، وبريميوم بمزايا إضافية.",
     land_servers:"سيرفر", land_premium:"مشترك بريميوم", land_protect:"سيرفر محمي",
@@ -935,7 +935,7 @@ const I18N = {
     admin_mail:"Send mail", admin_target:"Recipients", admin_t_user:"One user", admin_t_bot:"All bot users", admin_t_server:"Server members",
     admin_message:"Message", admin_send:"Send", admin_jobs:"Recent actions",
     save_btn:"Save", saved:"Saved, applies in a few seconds.", on:"On", off:"Off", choose:"Choose", optional:"optional",
-    no_bot_guild:"The bot is not in this server yet.", pick_server:"Pick a server from the Servers page first.",
+    no_bot_guild:"The bot is not in this server yet.", pick_server:"Pick a server from the Servers page first.", server_label:"Server",
     daily_next:"Next reward in", daily_ready:"Reward ready", invite_bot:"Add PromoBot to Discord",
     land_sub:"A management and protection bot for your server: automatic protection, daily diamonds, transfers, and premium perks.",
     land_servers:"servers", land_premium:"premium members", land_protect:"protected servers",
@@ -2101,7 +2101,7 @@ function viewMod(){
   if(!token()) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px">${t("needs_login")}</p><a class="btn btn-primary" href="${API}/auth?prompt=consent">${t("relogin")}</a></div>`;
   if(!gid) return head+`<div class="card empty">${t("pick_server")}</div>`;
   const gopts=((S.guilds||[]).filter(g=>g.manage||g.admin||g.owner)).map(g=>`<option value="${g.id}" ${g.id===gid?"selected":""}>${esc(g.name||g.id)}</option>`).join("");
-  const picker=gopts?`<section class="card pad" style="margin-bottom:12px"><label class="lbl">${t("pick_server")}</label><select class="inp" id="modGuild"><option value="">—</option>${gopts}</select></section>`:"";
+  const picker=gopts?`<section class="card pad" style="margin-bottom:12px"><label class="lbl">${t("server_label")}</label><select class="inp" id="modGuild"><option value="">—</option>${gopts}</select></section>`:"";
   const M=S.mod;
   if(!M||!M.settings) return head+picker+'<div class="list">'+'<div class="skel" style="height:200px"></div>'+'</div>';
   const st=M.settings;
@@ -2232,7 +2232,7 @@ function viewFeat(){
   const head=`<div class="head"><div><h2>${t("nav_feat")}</h2><p>${t("feat_sub")}</p></div></div>`;
   if(!token()) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px">${t("needs_login")}</p><a class="btn btn-primary" href="${API}/auth?prompt=consent">${t("relogin")}</a></div>`;
   const gopts=((S.guilds||[]).filter(g=>g.manage||g.admin||g.owner)).map(g=>`<option value="${g.id}" ${g.id===gid?"selected":""}>${esc(g.name||g.id)}</option>`).join("");
-  const picker=`<section class="card pad" style="margin-bottom:12px"><label class="lbl">${t("pick_server")}</label><select class="inp" id="featGuild"><option value="">-</option>${gopts}</select></section>`;
+  const picker=`<section class="card pad" style="margin-bottom:12px"><label class="lbl">${t("server_label")}</label><select class="inp" id="featGuild"><option value="">-</option>${gopts}</select></section>`;
   const F=S.feat;
   if(!F||!F.settings) return head+picker+'<div class="list">'+'<div class="skel" style="height:200px"></div>'+'</div>';
   const st=F.settings, sb=st.starboard||{}, sg=st.suggestions||{}, iv=st.invites||{}, ct=st.counter||{}, ap=st.applications||{};
