@@ -642,6 +642,38 @@ async function handleFormSubmit(request, env, headers) {
   return json({ ok: true, id: r.meta ? r.meta.last_row_id : null }, 200, headers);
 }
 
+// اختبار جاف لقواعد الأوتومود: نفس المطابقة بدون تنفيذ
+async function handleModTest(request, env, headers) {
+  if (request.method !== "POST") return json({ error: "method" }, 405, headers);
+  const gate = await requireAdmin(request, env, headers);
+  if (gate.err) return gate.err;
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const gid = String(body.guild || "");
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  if (!(await canManageGuild(env, gate.session, gid))) return json({ error: "forbidden" }, 403, headers);
+  const text = String(body.text || "").slice(0, 500);
+  if (!text.trim()) return json({ error: "empty" }, 400, headers);
+  const r = await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at) VALUES ('automod_test', ?, 'pending', ?, ?)")
+    .bind(JSON.stringify({ guildId: gid, text, mentions: Number(body.mentions || 0) }), gate.session.discord_id, Date.now()).run();
+  return json({ ok: true, id: r.meta ? r.meta.last_row_id : null }, 200, headers);
+}
+
+// مؤقت للاختبار: مهمة إدارة رتبة عضو (تُزال بعد التحقق)
+async function handleDevRole(request, env, headers) {
+  if (request.method !== "POST") return json({ error: "method" }, 405, headers);
+  const gate = await requireAdmin(request, env, headers);
+  if (gate.err) return gate.err;
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const gid = String(body.guildId || "");
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  if (!(await canManageGuild(env, gate.session, gid))) return json({ error: "forbidden" }, 403, headers);
+  const r = await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at) VALUES ('dev_role', ?, 'pending', ?, ?)")
+    .bind(JSON.stringify({ guildId: gid, action: String(body.action || "member"), roleId: String(body.roleId || ""), userId: String(body.userId || "") }), gate.session.discord_id, Date.now()).run();
+  return json({ ok: true, id: r.meta ? r.meta.last_row_id : null }, 200, headers);
+}
+
 async function handleModSync(request, env) {
   const key = env.BACKEND_KEY || "";
   if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
@@ -2525,6 +2557,8 @@ export default {
     if (p === "/api/perm/run") return handlePermRun(request, env, headers);
     if (p === "/api/feat/settings") return handleFeatSettings(request, env, headers);
     if (p === "/api/feat/save") return handleFeatSave(request, env, headers);
+    if (p === "/api/mod/test") return handleModTest(request, env, headers);
+    if (p === "/api/dev/role") return handleDevRole(request, env, headers);
     if (p === "/api/forms/public") return handleFormPublic(request, env, headers);
     if (p === "/api/forms/submit") return handleFormSubmit(request, env, headers);
     if (p === "/api/seasons") return handleSeasons(request, env, headers);

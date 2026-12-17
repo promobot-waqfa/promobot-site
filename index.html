@@ -2150,6 +2150,16 @@ function viewMod(){
     <b style="font-size:14px">الأوتومود</b>
     <div class="sub" style="margin:6px 0 10px">كل قاعدة لها تشغيل/إيقاف وعقوبة. المشرفون (Manage Messages) والقنوات المستثناة ما تنطبق عليهم.</div>
     ${rules}
+    <div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px">
+      <label class="lbl">جرّب القواعد (اختبار جاف — ما ينفّذ شي على السيرفر)</label>
+      <textarea class="inp" id="amTestText" rows="2" style="resize:vertical" placeholder="اكتب نص تجربة: رابط، دعوة، كابس..."></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center">
+        <input class="inp" id="amTestMentions" type="number" min="0" value="0" style="width:110px" title="عدد المنشنات">
+        <button class="btn btn-ghost" id="amTestBtn">جرّب القواعد</button>
+        <span id="amTestOut" style="font-size:13px;color:var(--muted)"></span>
+      </div>
+      <div class="sub" style="margin-top:6px;font-size:11px">يستخدم نفس دوال المطابقة اللي يستخدمها البوت. قواعد التكرار والسبام تحتاج رسائل متتابعة، فما تنفحص هنا.</div>
+    </div>
   </section>
   <section class="card pad" style="margin-bottom:12px">
     <b style="font-size:14px">حماية الغزو</b>
@@ -2224,6 +2234,29 @@ function bindMod(){
       await loadMod(); if(currentRoute==="mod"){ $("view").innerHTML=viewMod(); bindMod(); }
     }catch(e){ toast(t("err_generic"),true); }
     btn.disabled=false; btn.textContent=old;
+  });
+  const amBtn=$("amTestBtn");
+  if(amBtn) amBtn.addEventListener("click", async ()=>{
+    const gid=S.protGuild||""; if(!gid) return;
+    const text=($("amTestText")||{}).value||"";
+    if(!text.trim()){ toast("اكتب نص تجربة",true); return; }
+    const out=$("amTestOut"); out.textContent="جاري الفحص…";
+    amBtn.disabled=true;
+    try{
+      const {data}=await api("/api/mod/test",{method:"POST",body:JSON.stringify({guild:gid,text,mentions:Number(($("amTestMentions")||{}).value||0)})});
+      if(!data||!data.id){ out.textContent="تعذر بدء الاختبار"; amBtn.disabled=false; return; }
+      let res=null;
+      for(let i=0;i<10;i++){ await new Promise(r=>setTimeout(r,1200)); const st=await api("/api/job/"+data.id); const d=st.data||{}; if(d.status&&d.status!=="pending"){ res=d; break; } }
+      if(!res||res.status!=="done"){ out.textContent="ما رجع نتيجة، جرّب مرة ثانية"; }
+      else{
+        const r=res.result||{};
+        const NAMES={invites:"دعوات",links:"روابط",mentions:"منشنات",words:"كلمات ممنوعة",caps:"كابس",spam:"سبام",repeat:"تكرار"};
+        const ACTS={delete:"حذف الرسالة",timeout:"تايم أوت",warn:"تحذير",kick:"كيك",ban:"بان"};
+        if(r.rule){ out.innerHTML=`<span style="color:var(--green)">تنطبق قاعدة «${NAMES[r.rule]||r.rule}» → ${ACTS[r.action]||r.action}</span> <span style="color:var(--muted)">(نسبة الكابس ${r.caps||0}%)</span>`; }
+        else { out.innerHTML=`<span style="color:var(--muted)">ما تنطبق أي قاعدة (نسبة الكابس ${r.caps||0}%). القواعد المفعّلة: ${(r.enabled||[]).map(k=>NAMES[k]||k).join(" · ")||"ولا وحدة"}</span>`; }
+      }
+    }catch(e){ out.textContent="خطأ في الاتصال"; }
+    amBtn.disabled=false;
   });
   const sb=$("modSearchBtn");
   if(sb) sb.addEventListener("click", async ()=>{ S.modSearch=($("modSearch").value||"").trim(); await loadMod(); $("view").innerHTML=viewMod(); bindMod(); });
