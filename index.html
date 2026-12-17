@@ -839,9 +839,9 @@ function openDrawer(){ $("drawer").classList.add("on"); $("scrim").classList.add
 function closeDrawer(){ $("drawer").classList.remove("on"); $("scrim").classList.remove("on"); }
 
 function markNav(route){
-  const map={home:"navHome",servers:"navServers",server:"navServers",transfers:"navTransfers",top:"navTop",premium:"navPremium",redeem:"navRedeem",admin:"navAdmin",store:"navStore",storePurchases:"navStorePurchases",storeMy:"navStoreMy",storeApply:"navStoreApply",tickets:"navTickets",ticketNew:"navTicketsNew",ticket:"navTicketsMine",adminTickets:"navTicketsAdmin"};
-  Object.values(map).forEach(id=>$(id).classList.remove("active"));
-  if(map[route]) $(map[route]).classList.add("active");
+  const map={home:"navHome",servers:"navServers",server:"navServers",transfers:"navTransfers",top:"navTop",premium:"navPremium",redeem:"navRedeem",admin:"navAdmin",store:"navStore",storePurchases:"navStorePurchases",storeMy:"navStoreMy",storeApply:"navStoreApply",tickets:"navTickets",ticket:"navTicketsMine",adminTickets:"navTicketsAdmin"};
+  Object.values(map).forEach(id=>{ const el=$(id); if(el) el.classList.remove("active"); });
+  if(map[route]){ const el=$(map[route]); if(el) el.classList.add("active"); }
 }
 
 /* ---------------- views ---------------- */
