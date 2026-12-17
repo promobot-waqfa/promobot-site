@@ -4350,6 +4350,17 @@ async function openGiftConfirm(planId){
     const ins=$("giftInsuf"); if(ins) ins.style.display=afterNow>=0?"none":"";
     const gb=$("giftBuyBtn"); if(gb) gb.disabled=afterNow<0;
   });
+function buyErrMsg(e){
+  const x=String(e||"");
+  if(x==="insufficient") return "رصيدك ما يكفي لهذي الباقة.";
+  if(x==="expired") return "الكوبون منتهي — الشراء يكمل بالسعر الأصلي.";
+  if(x==="exhausted"||x==="already_used") return "الكوبون مستخدم من قبل — الشراء يكمل بالسعر الأصلي.";
+  if(x==="not_found") return "الكوبون غير موجود — الشراء يكمل بالسعر الأصلي.";
+  if(x==="bad_plan") return "الباقة غير معروفة للبوت.";
+  if(x==="timeout") return "البوت تأخر في الرد — جرّب بعد شوي.";
+  if(x==="not_available") return "المنتج مو متوفر.";
+  return "ما صار الشراء: "+(x||"خطأ غير معروف");
+}
 function giftErrMsg(e){
   if(e==="insufficient") return "رصيدك ما يكفي لهذي الباقة";
   if(e==="same_user") return "ما تقدر تهدي نفسك — استخدم الشراء العادي";
@@ -5402,22 +5413,46 @@ async function openConfirm(planId){
       if(cc) bodyA.couponCode=cc;
       const {data}=await api("/api/premium/buy",{method:"POST",body:JSON.stringify(bodyA)});
       const buyInfo=data||{};
-      if(data.error==="insufficient"){ toast(t("insufficient"),true); buy.disabled=false; buy.textContent=t("confirm"); return; }
+      if(data&&data.error){
+        toast(data.error==="insufficient"?t("insufficient"):buyErrMsg(data.error),true);
+        buy.disabled=false; buy.textContent=t("confirm"); return;
+      }
       toast(t("pending"));
       const started=Date.now();
+      const stopBuy=(msg,bad)=>{
+        if(msg) toast(msg,!!bad);
+        buy.disabled=false; buy.textContent=t("confirm");
+      };
       const timer=setInterval(async()=>{
         try{
           const {data:st}=await api("/api/premium/state");
+          const errAt=st && st.last_error ? Number(st.last_error.created_at)||0 : 0;
+          if(st && st.last_error && errAt >= started - 5000){
+            clearInterval(timer);
+            $("modalWrap").classList.remove("on");
+            stopBuy(buyErrMsg(st.last_error.error), true);
+            return;
+          }
           const fresh = st && st.last_purchase && Number(st.last_purchase.created_at) > started - 5000;
           if(fresh && !st.pending){
             clearInterval(timer);
             $("modalWrap").classList.remove("on");
-            toast(t("bought"));
+            const paid=Number(buyInfo.price), lst=Number(buyInfo.listPrice), dsc=Number(buyInfo.discount)||0;
+            let m=t("bought");
+            if(isFinite(paid)&&paid>=0) m+=" · "+fmt(paid)+(paid===0?" (مجاني بالكوبون)":" دايموند");
+            if(dsc>0 && isFinite(lst) && lst>paid) m+=" (قبل الخصم "+fmt(lst)+")";
+            toast(m);
+            if(buyInfo.couponCode){
+              try{ await api("/api/premium/coupon-redeem",{method:"POST",body:JSON.stringify({code:buyInfo.couponCode})}); }catch(_){}
+            }
             await loadMe(true);
             render();
             return;
           }
-          if(Date.now()-started>25000){ clearInterval(timer); toast(t("err_generic"),true); }
+          if(Date.now()-started>25000){
+            clearInterval(timer);
+            stopBuy("ما وصل تأكيد التفعيل — تقدر تجرّب مرة ثانية بعد شوي.", true);
+          }
         }catch(_){}
       },1200);
     }catch(e){
