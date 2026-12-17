@@ -1116,6 +1116,13 @@ function viewHome(){
     <div class="k">${t("stat_bot")}</div>
     <div class="v"><span class="dot ${st.online?"":"off"}"></span>${st.online?(st.tag||t("stat_bot_on")):t("stat_bot_off")}</div>
     <div class="s">${st.guilds!=null?fmt(st.guilds)+" "+t("stat_servers_s"):""}</div>
+  </div>
+
+  <div class="head"><div><h2>${t("shots_title")}</h2><p>${t("shots_sub")}</p></div></div>
+  <div class="shots">
+    <figure class="card shot"><img src="assets/bot-panel.png" alt="ticket panel" loading="lazy" /><figcaption>${t("shots_panel")}</figcaption></figure>
+    <figure class="card shot"><img src="assets/bot-ticket.png" alt="ticket" loading="lazy" /><figcaption>${t("shots_ticket")}</figcaption></figure>
+    <figure class="card shot"><img src="assets/bot-top.png" alt="top" loading="lazy" /><figcaption>${t("shots_top")}</figcaption></figure>
   </div>`;
 }
 
