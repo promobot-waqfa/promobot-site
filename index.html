@@ -378,6 +378,7 @@
   </div>
   <a class="nav-item" data-nav href="#/control" id="navControl"></a>
   <a class="nav-item" data-nav href="#/cmds" id="navCmds"></a>
+  <a class="nav-item" data-nav href="#/embed" id="navEmbed"></a>
   <a class="nav-item" data-nav href="#/redeem" id="navRedeem"></a>
   <a class="nav-item hidden" data-nav href="#/admin" id="navAdmin"></a>
   <div class="drawer-foot">
@@ -452,6 +453,11 @@ const I18N = {
     ctl_joined:"عضو جديد في {server}", ctl_send:"إرسال إمبد الآن", ctl_send_now:"إرسال", ctl_sent:"تم الإرسال.",
     ctl_need_content:"اكتب عنواناً أو وصفاً.",
     nav_cmds:"تعديل الأوامر", sub_cmds:"الأسماء والبريفكس",
+    nav_embed:"إرسال إمبد", sub_embed:"إمبدات جاهزة",
+    ctl_vars:"المتغيرات المتاحة", ctl_vars_hint:"اكتب أي متغير داخل العنوان أو الوصف أو التذييل وينستبدل تلقائياً وقت الإرسال.",
+    emb_title:"إرسال إمبد", emb_sub:"أنشئ إمبدات جاهزة وأرسلها متى شئت، بدون ما تلمس إعدادات الترحيب.",
+    emb_new:"إمبد جديد", emb_name:"اسم الإمبد (لك فقط)", emb_name_ph:"مثال: إعلان", emb_save_new:"حفظ الإمبد",
+    emb_saved:"الإمبدات المحفوظة", emb_none:"ما فيه إمبدات محفوظة بعد.", emb_delete:"حذف", emb_channel:"القناة",
     cmds_title:"تعديل الأوامر", cmds_sub:"غيّر كلمة أي أمر، وأضف له بريفكس أو اجعله بدون بريفكس.",
     cmds_prefix_title:"البريفكس الموحّد", cmds_prefix:"بريفكس كل الاختصارات", cmds_how_body:"اختر بريفكس واحد (مثل !). بعدها أي أمر تكتبه بكلمته أو اختصاره يعمل في الشات: !ban @user. تغيير «كلمة الأمر» يغيّر اسم أمر السلاش نفسه، والاختصار يشتغل تحت نفس البريفكس. «بدون بريفكس» يجعل الأمر يعمل بكلمته فقط بدون أي بريفكس. اترك البريفكس فارغاً لإيقاف النسخة النصية كلها.",
     cmds_count:"عدد الأوامر", cmds_empty:"لا توجد أوامر بعد. انتظر مزامنة البوت.",
@@ -610,6 +616,11 @@ const I18N = {
     ctl_joined:"New member in {server}", ctl_send:"Send an embed now", ctl_send_now:"Send", ctl_sent:"Sent.",
     ctl_need_content:"Write a title or a description.",
     nav_cmds:"Edit commands", sub_cmds:"Names and prefixes",
+    nav_embed:"Send embed", sub_embed:"Ready embeds",
+    ctl_vars:"Available variables", ctl_vars_hint:"Put any variable in the title, description or footer and it is filled in when sent.",
+    emb_title:"Send embed", emb_sub:"Build ready embeds and send them any time, without touching the welcome settings.",
+    emb_new:"New embed", emb_name:"Embed name (for you)", emb_name_ph:"e.g. Announcement", emb_save_new:"Save embed",
+    emb_saved:"Saved embeds", emb_none:"No saved embeds yet.", emb_delete:"Delete", emb_channel:"Channel",
     cmds_title:"Edit commands", cmds_sub:"Change any command's word, add a prefix, or make it work with no prefix.",
     cmds_prefix_title:"One shared prefix", cmds_prefix:"Prefix for every shortcut", cmds_how_body:"Pick one prefix (like !). Any command then works in chat by its word or its shortcut: !ban @user. Changing the command word renames the slash command itself, and the shortcut works under the same prefix. \"No prefix\" makes that command work with just its word. Leave the prefix empty to turn text commands off.",
     cmds_count:"Commands", cmds_empty:"No commands yet. Wait for the bot to sync.",
@@ -819,6 +830,7 @@ function applyLang(){
   $("navTickets").innerHTML=SVG.ticket+'<span>'+t("nav_tickets")+'</span><span class="ar">'+t("sub_tickets")+'</span>';
   $("navTicketsMine").innerHTML=SVG.ticket+'<span>'+t("tickets_title")+'</span>';
   $("navTicketsAdmin").innerHTML=SVG.ticket+'<span>'+t("tickets_admin")+'</span>';
+  $("navEmbed").innerHTML=SVG.send+'<span>'+t("nav_embed")+'</span><span class="ar">'+t("sub_embed")+'</span>';
   $("navCmds").innerHTML=SVG.terminal+'<span>'+t("nav_cmds")+'</span><span class="ar">'+t("sub_cmds")+'</span>';
   $("navControl").innerHTML=SVG.gear+'<span>'+t("nav_control")+'</span><span class="ar">'+t("sub_control")+'</span>';
   $("navRedeem").innerHTML=SVG.key+'<span>'+t("nav_redeem")+'</span><span class="ar">'+t("sub_redeem")+'</span>';
@@ -882,7 +894,7 @@ function openDrawer(){ $("drawer").classList.add("on"); $("scrim").classList.add
 function closeDrawer(){ $("drawer").classList.remove("on"); $("scrim").classList.remove("on"); }
 
 function markNav(route){
-  const map={home:"navHome",servers:"navServers",server:"navServers",transfers:"navTransfers",top:"navTop",premium:"navPremium",redeem:"navRedeem",admin:"navAdmin",store:"navStore",storePurchases:"navStorePurchases",storeMy:"navStoreMy",storeApply:"navStoreApply",tickets:"navTickets",ticket:"navTicketsMine",adminTickets:"navTicketsAdmin",control:"navControl",cmds:"navCmds"};
+  const map={home:"navHome",servers:"navServers",server:"navServers",transfers:"navTransfers",top:"navTop",premium:"navPremium",redeem:"navRedeem",admin:"navAdmin",store:"navStore",storePurchases:"navStorePurchases",storeMy:"navStoreMy",storeApply:"navStoreApply",tickets:"navTickets",ticket:"navTicketsMine",adminTickets:"navTicketsAdmin",control:"navControl",cmds:"navCmds",embed:"navEmbed"};
   Object.values(map).forEach(id=>{ const el=$(id); if(el) el.classList.remove("active"); });
   if(map[route]){ const el=$(map[route]); if(el) el.classList.add("active"); }
 }
@@ -1082,7 +1094,96 @@ function ctlEmbedFields(prefix, e, label){
       <div style="flex:1"><label class="lbl">${t("ctl_thumb")}</label><input class="inp" id="${prefix}Thumb" value="${esc(e.thumb||"")}" placeholder="https://…" /></div>
       <div style="flex:1"><label class="lbl">${t("ctl_footer")}</label><input class="inp" id="${prefix}Footer" value="${esc(e.footer||"")}" /></div>
     </div>
+    <details style="margin-top:10px"><summary style="cursor:pointer;color:var(--neon);font-size:12px">${t("ctl_vars")}</summary>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${["{user}","{user.name}","{user.displayname}","{user.id}","{user.avatar}","{user.createdat}","{user.joinedat}","{server}","{server.id}","{memberCount}","{boostcount}","{channel}","{date}","{time}"].map(v=>`<code style="background:rgba(0,255,94,.08);border:1px solid rgba(0,255,94,.25);border-radius:6px;padding:3px 7px;font-size:11px;color:var(--neon)">${v}</code>`).join("")}</div>
+      <p style="color:var(--muted);font-size:11.5px;margin:8px 0 0">${t("ctl_vars_hint")}</p>
+    </details>
   </div>`;
+}
+function embedDraftFields(idPrefix, e){
+  e=e||{};
+  return `<label class="lbl">${t("emb_channel")}</label><select class="inp" id="${idPrefix}Channel">${tkOpts(tkAssets().channels, e.channelId, t("ctl_no_channel"))}</select>
+  <label class="lbl">${t("ctl_title")}</label><input class="inp" id="${idPrefix}Title" value="${esc(e.title||"")}" />
+  <label class="lbl">${t("ctl_desc")}</label><textarea class="inp" id="${idPrefix}Desc" rows="3">${esc(e.desc||"")}</textarea>
+  <div style="display:flex;gap:8px;align-items:flex-end">
+    <div><label class="lbl">${t("ctl_color")}</label><input class="inp" id="${idPrefix}Color" type="color" value="${esc(e.color||"#00ff5e")}" style="width:90px;padding:4px;height:42px" /></div>
+    <div style="flex:1"><label class="lbl">${t("ctl_image")}</label><input class="inp" id="${idPrefix}Image" value="${esc(e.image||"")}" placeholder="https://…" /></div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <div style="flex:1"><label class="lbl">${t("ctl_thumb")}</label><input class="inp" id="${idPrefix}Thumb" value="${esc(e.thumb||"")}" placeholder="https://…" /></div>
+    <div style="flex:1"><label class="lbl">${t("ctl_footer")}</label><input class="inp" id="${idPrefix}Footer" value="${esc(e.footer||"")}" /></div>
+  </div>`;
+}
+function readDraft(idPrefix){
+  const v=(id)=>{ const el=$(id); return el?el.value.trim():""; };
+  return { channelId:v(idPrefix+"Channel")||null, title:v(idPrefix+"Title"), desc:v(idPrefix+"Desc"), color:v(idPrefix+"Color")||"#00ff5e", image:v(idPrefix+"Image")||null, thumb:v(idPrefix+"Thumb")||null, footer:v(idPrefix+"Footer") };
+}
+function viewEmbed(){
+  const head=`<div class="head"><div><h2>${t("emb_title")}</h2><p>${t("emb_sub")}</p></div></div>`;
+  if(!S.me) return head+`<div class="card empty">${t("needs_login")}</div>`;
+  if(!S.protGuild) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px;margin:0 0 12px">${t("tickets_pick_server")}</p><a class="btn btn-primary" href="#/servers">${t("nav_servers")}</a></div>`;
+  if(!S.ctl) return head+'<div class="list"><div class="skel" style="height:240px"></div></div>';
+  const saved=(S.ctl.embeds||[]);
+  return head+`
+  <div class="card pad fade" style="margin-bottom:12px">
+    <b style="font-size:14px">${t("emb_new")}</b>
+    <label class="lbl">${t("emb_name")}</label><input class="inp" id="embName" placeholder="${t("emb_name_ph")}" />
+    ${embedDraftFields("embN", {})}
+    <div class="tk-actions"><button class="btn btn-primary" id="embAdd" style="width:auto;padding:11px 24px">${t("emb_save_new")}</button><button class="btn btn-ghost" id="embSendNow">${t("ctl_send_now")}</button></div>
+  </div>
+  <div class="card pad fade">
+    <b style="font-size:14px">${t("emb_saved")}</b>
+    ${saved.length?saved.map(e=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid rgba(0,255,94,.12);padding:10px 0">
+      <div><b style="font-size:13px">${esc(e.name||"—")}</b><p style="color:var(--muted);font-size:11.5px;margin:3px 0 0">${esc(e.title||"")}</p></div>
+      <div style="display:flex;gap:6px"><button class="btn btn-ghost" data-emb-send="${esc(e.id)}" style="width:auto;padding:8px 14px">${t("ctl_send_now")}</button><button class="btn btn-ghost" data-emb-del="${esc(e.id)}" style="width:auto;padding:8px 14px">${t("emb_delete")}</button></div>
+    </div>`).join(""):`<p style="color:var(--muted);font-size:12px;margin:10px 0 0">${t("emb_none")}</p>`}
+  </div>`;
+}
+function bindEmbed(){
+  const sendEmbed=async(embed)=>{
+    if(!embed.channelId){ toast(t("ctl_no_channel"),true); return false; }
+    const {ok,data}=await api("/api/control?guildId="+encodeURIComponent(S.protGuild),{method:"POST",body:JSON.stringify({kind:"control_send_embed",payload:{channelId:embed.channelId,embed}})});
+    if(!ok) toast(t("err_generic")+" ("+((data&&data.error)||"")+")",true);
+    return ok;
+  };
+  const saveCfg=async(embeds)=>{
+    const cfg=Object.assign({}, S.ctl, { embeds });
+    const {ok,data}=await api("/api/control?guildId="+encodeURIComponent(S.protGuild),{method:"POST",body:JSON.stringify({kind:"control_save",payload:{config:cfg}})});
+    if(!ok) toast(t("err_generic")+" ("+((data&&data.error)||"")+")",true);
+    return ok;
+  };
+  const rerender=async()=>{ await loadControl(); if(currentRoute==="embed"){ $("view").innerHTML=viewEmbed(); bindEmbed(); } };
+  const add=$("embAdd");
+  if(add) add.addEventListener("click", async ()=>{
+    const d=readDraft("embN");
+    const name=(($("embName")||{}).value||"").trim()||d.title||"embed";
+    const list=(S.ctl.embeds||[]).slice();
+    list.push(Object.assign({id:"e"+Date.now().toString(36), name}, d));
+    add.disabled=true;
+    if(await saveCfg(list)){ toast(t("saved")); await new Promise(r=>setTimeout(r,3000)); await rerender(); }
+    add.disabled=false;
+  });
+  const sendNow=$("embSendNow");
+  if(sendNow) sendNow.addEventListener("click", async ()=>{
+    const d=readDraft("embN");
+    if(!d.title && !d.desc){ toast(t("ctl_need_content"),true); return; }
+    sendNow.disabled=true;
+    if(await sendEmbed(d)) toast(t("ctl_sent"));
+    sendNow.disabled=false;
+  });
+  document.querySelectorAll("[data-emb-send]").forEach(b=>b.addEventListener("click", async ()=>{
+    const e=(S.ctl.embeds||[]).find(x=>x.id===b.dataset.embSend);
+    if(!e) return;
+    b.disabled=true;
+    if(await sendEmbed(e)) toast(t("ctl_sent"));
+    b.disabled=false;
+  }));
+  document.querySelectorAll("[data-emb-del]").forEach(b=>b.addEventListener("click", async ()=>{
+    const list=(S.ctl.embeds||[]).filter(x=>x.id!==b.dataset.embDel);
+    b.disabled=true;
+    if(await saveCfg(list)){ toast(t("saved")); await new Promise(r=>setTimeout(r,3000)); await rerender(); }
+    b.disabled=false;
+  }));
 }
 function cmdRow(c){
   const ov=((S.cmds&&S.cmds.overrides&&S.cmds.overrides.commands)||{})[c.original]||{};
@@ -1201,7 +1302,7 @@ async function loadControl(){
     const {ok,data}=await api("/api/control?guildId="+encodeURIComponent(S.protGuild));
     if(ok&&data) S.ctl=data.config||{};
   }catch(e){ S.ctl=S.ctl||{}; }
-  try{ const r=await api("/api/admin/guild-assets?guildId="+S.protGuild); if(r.ok&&r.data) S.tkAssets=r.data; }catch(e){}
+  try{ const r=await api("/api/control?assets=1&guildId="+encodeURIComponent(S.protGuild)); if(r.ok&&r.data&&r.data.assets) S.tkAssets=r.data.assets; }catch(e){}
 }
 function viewRedeem(){
   const head=`<div class="head"><div><h2>${t("redeem_title")}</h2><p>${t("redeem_sub")}</p></div></div>`;
@@ -2616,6 +2717,13 @@ async function render(){
     $("view").innerHTML=viewAdmin();
     await loadAdmin();
     if(currentRoute==="admin"){ $("view").innerHTML=viewAdmin(); bindAdmin(); }
+    return;
+  }
+  if(hash==="/embed"){
+    currentRoute="embed"; markNav("embed");
+    $("view").innerHTML=viewEmbed();
+    await loadControl();
+    if(__seq===RENDER_SEQ && location.hash==="#/embed"){ $("view").innerHTML=viewEmbed(); bindEmbed(); }
     return;
   }
   if(hash==="/cmds"){
