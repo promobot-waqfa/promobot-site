@@ -346,6 +346,18 @@
   .cmds-group-head span{color:var(--muted);font-size:11.5px}
   .cmds-save{display:flex;justify-content:flex-end;margin-top:4px}
   .cmds-save .btn{width:auto;min-width:150px;padding:12px 28px}
+  .add-bot{background:linear-gradient(180deg,#00ff5e,#00c94a);color:#001b08!important;border:0;font-weight:800}
+  .add-bot:hover{filter:brightness(1.06)}
+  .doc-cmd{padding:10px 0;border-top:1px solid rgba(0,255,94,.10)}
+  .doc-cmd code{color:var(--neon);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+  .doc-opt{color:var(--muted);font-size:11.5px;margin-top:4px}
+  .cmp{width:100%;border-collapse:collapse;font-size:12.5px}
+  .cmp th,.cmp td{padding:10px 8px;border-top:1px solid rgba(0,255,94,.10);text-align:start;vertical-align:top}
+  .cmp th{color:var(--muted);font-weight:600;font-size:11.5px}
+  .cmp .yes{color:var(--neon);font-weight:700}
+  .cmp .no{color:var(--muted)}
+  .log-item{display:flex;gap:10px;padding:10px 0;border-top:1px solid rgba(0,255,94,.10)}
+  .log-date{color:var(--neon);font-size:11.5px;white-space:nowrap;min-width:74px}
   .top-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
   .top-tabs button{padding:9px 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font-size:13px;cursor:pointer}
   .top-tabs button.on{border-color:var(--neon);background:rgba(255,255,255,.06);color:var(--neon)}
@@ -382,6 +394,7 @@
     <button class="burger" id="burger" aria-label="menu"><span></span></button>
     <a class="brand" href="#/"><img src="assets/logo.png" alt="" />PromoBot</a>
     <div class="spacer"></div>
+    <a class="top-btn add-bot" href="https://discord.com/oauth2/authorize?client_id=1331885689821990942&scope=bot%20applications.commands&permissions=1099914538071" target="_blank" rel="noopener" id="addBotBtn">add</a>
     <button class="top-btn hidden" id="mailBtn" aria-label="mail"></button>
     <a class="top-btn hidden" id="loginTop" href="#login"></a>
     <img class="top-avatar hidden" id="topAvatar" alt="" />
@@ -505,6 +518,13 @@ const I18N = {
     nav_embed:"إرسال إمبد", sub_embed:"إمبدات جاهزة",
     legal_terms:"شروط الخدمة", legal_privacy:"سياسة الخصوصية", legal_changelog:"سجل التحديثات",
     legal_updated:"آخر تحديث: ١٧ ديسمبر ٢٠٢٦", legal_todo:"خانات ناقصة يكملها صاحب البوت",
+    add_bot:"أضف البوت", docs_title:"توثيق الأوامر", docs_sub:"كل أوامر البوت بشرحها، مبنية من بيانات البوت نفسها.",
+    docs_note:"الأوامر كلها سلاش (/). أي أمر يقبل بريفكس نصي إذا فعّلته من «تعديل الأوامر». الخيارات بعلامة ? اختيارية.",
+    cmp_title:"مقارنة: مجاني وبريميوم", cmp_sub:"الفرق بين الحساب المجاني والبريميوم، من إعدادات البوت الفعلية.",
+    cmp_free:"مجاني", cmp_prem:"بريميوم", cmp_tax:"ضريبة التحويل", cmp_xp:"الخبرة", cmp_xp_free:"عادية", cmp_xp_prem:"ضعف الخبرة",
+    cmp_rep:"أمر /give-rep", cmp_tempch:"قنوات مؤقتة", cmp_temprank:"رتب مؤقتة", cmp_roles:"قوائم الرتب", cmp_support:"الدعم",
+    cmp_basic:"عادي", cmp_prio:"أولوية", cmp_yes:"متاح", cmp_no:"غير متاح", cmp_cta:"شوف باقات البريميوم",
+    log_sub:"كل ما نُشر في الموقع والبوت.",
     top_tab_diamonds:"الدايموند", top_tab_rep:"الريب", top_tab_premium:"أيام البريميوم", top_days:"يوم",
     top_empty_diamonds:"ما فيه أحد عنده دايموند بعد.", top_empty_rep:"ما أحد أخذ Rep بعد.", top_empty_premium:"ما فيه أحد عنده بريميوم نشط الآن.",
     ctl_vars:"المتغيرات المتاحة", ctl_vars_hint:"اكتب أي متغير داخل العنوان أو الوصف أو التذييل وينستبدل تلقائياً وقت الإرسال.",
@@ -677,6 +697,13 @@ const I18N = {
     nav_embed:"Send embed", sub_embed:"Ready embeds",
     legal_terms:"Terms of Service", legal_privacy:"Privacy Policy", legal_changelog:"Changelog",
     legal_updated:"Last updated: 17 December 2026", legal_todo:"Placeholders for the bot owner to fill",
+    add_bot:"Add bot", docs_title:"Command docs", docs_sub:"Every bot command with its description, built from the bot's own data.",
+    docs_note:"All commands are slash (/). Any command also takes a text prefix if you enable it in the command editor. Options marked ? are optional.",
+    cmp_title:"Free vs Premium", cmp_sub:"The difference between a free account and premium, from the bot's actual settings.",
+    cmp_free:"Free", cmp_prem:"Premium", cmp_tax:"Transfer tax", cmp_xp:"XP", cmp_xp_free:"Normal", cmp_xp_prem:"Double XP",
+    cmp_rep:"/give-rep", cmp_tempch:"Temporary channels", cmp_temprank:"Temporary roles", cmp_roles:"Role menus", cmp_support:"Support",
+    cmp_basic:"Standard", cmp_prio:"Priority", cmp_yes:"Yes", cmp_no:"No", cmp_cta:"See premium plans",
+    log_sub:"Everything shipped on the site and the bot.",
     top_tab_diamonds:"Diamonds", top_tab_rep:"Rep", top_tab_premium:"Premium days", top_days:"days",
     top_empty_diamonds:"Nobody has diamonds yet.", top_empty_rep:"Nobody has Rep yet.", top_empty_premium:"Nobody has active premium right now.",
     ctl_vars:"Available variables", ctl_vars_hint:"Put any variable in the title, description or footer and it is filled in when sent.",
@@ -900,6 +927,7 @@ function applyLang(){
   $("navTickets").innerHTML=SVG.ticket+'<span>'+t("nav_tickets")+'</span><span class="ar">'+t("sub_tickets")+'</span>';
   $("navTicketsMine").innerHTML=SVG.ticket+'<span>'+t("tickets_title")+'</span>';
   $("navTicketsAdmin").innerHTML=SVG.ticket+'<span>'+t("tickets_admin")+'</span>';
+  if($("addBotBtn")) $("addBotBtn").textContent=t("add_bot");
   $("navEmbed").innerHTML=SVG.send+'<span>'+t("nav_embed")+'</span><span class="ar">'+t("sub_embed")+'</span>';
   $("navCmds").innerHTML=SVG.terminal+'<span>'+t("nav_cmds")+'</span><span class="ar">'+t("sub_cmds")+'</span>';
   $("navControl").innerHTML=SVG.gear+'<span>'+t("nav_control")+'</span><span class="ar">'+t("sub_control")+'</span>';
@@ -2098,6 +2126,63 @@ const LEGAL={
     }
   }
 };
+
+/* ---------------- docs / premium / changelog ---------------- */
+function cmdUsage(c){
+  const opts=(c.options||[]).filter(o=>o.type!==1&&o.type!==2);
+  const parts=opts.map(o=>`${o.name}:${o.required?"":"?"}${o.name}`);
+  return `/${c.name}${parts.length?" "+opts.map(o=>`<${o.name}>`).join(" "):""}`;
+}
+function viewDocs(){
+  const head=`<div class="head"><div><h2>${t("docs_title")}</h2><p>${t("docs_sub")}</p></div></div>`;
+  if(!S.cmds) return head+'<div class="list"><div class="skel" style="height:240px"></div></div>';
+  const list=S.cmds.list||[];
+  if(!list.length) return head+`<div class="card empty">${t("cmds_empty")}</div>`;
+  const cats={};
+  list.forEach(c=>{ const k=cmdCat(c); (cats[k]=cats[k]||[]).push(c); });
+  const order=["General","Currency","Modarator","Premium"];
+  const keys=Object.keys(cats).sort((a,b)=>{const ia=order.indexOf(a),ib=order.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b);});
+  const groups=keys.map(k=>`<section class="card pad fade" style="margin-bottom:12px">
+    <div class="cmds-group-head"><b>${esc(cmdCatLabel(k))}</b><span>${cats[k].length}</span></div>
+    ${cats[k].map(c=>`<div class="doc-cmd">
+      <code>/${esc(c.name)}</code>
+      <p class="cmd-desc" style="margin:4px 0 0">${esc(c.description||"")}</p>
+      ${(c.options&&c.options.length)?`<p class="doc-opt">${c.options.filter(o=>o.type!==1&&o.type!==2).map(o=>`<code>${esc(o.name)}</code>${o.required?"":"?"}${o.description?" — "+esc(o.description):""}`).join(" · ")}</p>`:""}
+    </div>`).join("")}
+  </section>`).join("");
+  return head+`<div class="card pad fade" style="margin-bottom:12px"><p style="margin:0;color:var(--muted);font-size:12px;line-height:1.9">${t("docs_note")}</p></div>`+groups;
+}
+function viewPremiumCompare(){
+  const head=`<div class="head"><div><h2>${t("cmp_title")}</h2><p>${t("cmp_sub")}</p></div></div>`;
+  const rows=[
+    [t("cmp_tax"),"5%","2%"],
+    [t("cmp_xp"),t("cmp_xp_free"),t("cmp_xp_prem")],
+    [t("cmp_rep"),t("cmp_no"),t("cmp_yes")],
+    [t("cmp_tempch"),t("cmp_no"),t("cmp_yes")],
+    [t("cmp_temprank"),t("cmp_no"),t("cmp_yes")],
+    [t("cmp_roles"),t("cmp_no"),t("cmp_yes")],
+    [t("cmp_support"),t("cmp_basic"),t("cmp_prio")]
+  ];
+  const body=rows.map(([k,f,p])=>`<tr><td>${esc(k)}</td><td class="${/^(لا|No)$/.test(f)?"no":""}">${esc(f)}</td><td class="${/^(لا|No)$/.test(p)?"no":"yes"}">${esc(p)}</td></tr>`).join("");
+  return head+`
+  <section class="card pad fade" style="margin-bottom:12px">
+    <table class="cmp"><thead><tr><th></th><th>${t("cmp_free")}</th><th>${t("cmp_prem")}</th></tr></thead><tbody>${body}</tbody></table>
+  </section>
+  <div class="tk-actions"><a class="btn btn-primary" href="#/premium" style="width:auto;padding:11px 22px;text-decoration:none">${t("cmp_cta")}</a></div>`;
+}
+const CHANGELOG=[
+  {d:"١٧ ديسمبر ٢٠٢٦", ar:["نظام تذاكر كامل: لوحة بأزرار أو قائمة، أنواع، استلام، إغلاق بسبب، ترانسكربت، تقييم، إحصائيات.","صفحة «التحكم»: رتب تلقائية، إمبد ترحيب ومغادرة بمتغيرات، إرسال إمبدات.","صفحة «تعديل الأوامر»: بريفكس موحّد، كلمة نصية لكل أمر، بدون بريفكس، تعطيل.","لوحة المتصدرين بثلاث خانات: الدايموند، الريب، أيام البريميوم.","خطوط جديدة للموقع (Inter + IBM Plex Sans Arabic) وإصلاح عرض الجوال.","صفحات الشروط والخصوصية وتوثيق الأوامر وسجل التحديثات."], en:["Full ticket system: button or dropdown panel, types, claim, close with reason, transcripts, ratings, stats.","Controls page: auto roles, welcome/leave embeds with variables, embed sender.","Command editor: one shared prefix, text word per command, no-prefix, disable.","Leaderboards with three tabs: diamonds, rep, premium days.","New site fonts (Inter + IBM Plex Sans Arabic) and mobile layout fixes.","Terms, Privacy, command docs and this changelog."]},
+  {d:"١٦ ديسمبر ٢٠٢٦", ar:["متجر كامل: منتجات بكمية، شراء بالدايموند، ضريبة، مشترياتي، طلبات البائعين.","موقع بدومين مجاني مع تسجيل دخول ديسكورد ولوحة حساب.","مزامنة فورية بين البوت والموقع (صفوف متغيرة فقط)."], en:["Full store: products with stock, buying with diamonds, tax, my purchases, seller applications.","Site on a free domain with Discord login and account dashboard.","Live sync between bot and site (changed rows only)."]}
+];
+function viewChangelog(){
+  const head=`<div class="head"><div><h2>${t("legal_changelog")}</h2><p>${t("log_sub")}</p></div></div>`;
+  const key=LANG==="en"?"en":"ar";
+  return head+CHANGELOG.map(g=>`<section class="card pad fade" style="margin-bottom:10px">
+    <b style="font-size:13.5px;color:var(--neon)">${esc(g.d)}</b>
+    ${g[key].map(x=>`<div class="log-item"><span class="log-date">•</span><span style="font-size:12.5px;line-height:1.9">${esc(x)}</span></div>`).join("")}
+  </section>`).join("");
+}
+
 function viewLegal(kind){
   const L=LEGAL[kind]; if(!L) return "";
   const c=L[LANG==="en"?"en":"ar"];
@@ -2980,6 +3065,23 @@ async function render(){
     $("view").innerHTML=viewAdmin();
     await loadAdmin();
     if(currentRoute==="admin"){ $("view").innerHTML=viewAdmin(); bindAdmin(); }
+    return;
+  }
+  if(hash==="/docs"){
+    currentRoute="docs"; markNav(null);
+    $("view").innerHTML=viewDocs();
+    await loadCmds();
+    if(currentRoute==="docs") $("view").innerHTML=viewDocs();
+    return;
+  }
+  if(hash==="/compare"){
+    currentRoute="compare"; markNav(null);
+    $("view").innerHTML=viewPremiumCompare();
+    return;
+  }
+  if(hash==="/changelog"){
+    currentRoute="changelog"; markNav(null);
+    $("view").innerHTML=viewChangelog();
     return;
   }
   if(hash==="/terms"){
