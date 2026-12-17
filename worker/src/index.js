@@ -439,6 +439,48 @@ async function handleFeatSync(request, env) {
   return json({ ok: true, guilds: Object.keys(settings).length });
 }
 
+function csvCell(v) {
+  const s = v === null || v === undefined ? "" : String(v);
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function csvResponse(rows, filename, request, env) {
+  const csv = rows.map((r) => r.map(csvCell).join(",")).join("\r\n");
+  const h = Object.assign({}, corsHeaders(request, env), {
+    "content-type": "text/csv; charset=utf-8",
+    "content-disposition": 'attachment; filename="' + filename + '"',
+    "cache-control": "no-store",
+  });
+  return new Response("\uFEFF" + csv, { status: 200, headers: h });
+}
+async function handleExport(request, env, headers, kind) {
+  const gate = await requireAdmin(request, env, headers);
+  if (gate.err) return gate.err;
+  const gid = String(new URL(request.url).searchParams.get("guild") || "");
+  if (kind === "economy") {
+    const r = await env.DB.prepare("SELECT discord_id, diamonds FROM balances ORDER BY diamonds DESC LIMIT 5000").all();
+    const rows = [["discord_id", "diamonds"]].concat(((r && r.results) || []).map((x) => [x.discord_id, x.diamonds]));
+    return csvResponse(rows, "economy.csv", request, env);
+  }
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  if (kind === "tickets") {
+    const r = await env.DB.prepare("SELECT id, owner_id, status, priority, created_at, updated_at FROM tickets WHERE guild_id = ? AND deleted = 0 ORDER BY created_at DESC LIMIT 5000").bind(gid).all();
+    const rows = [["id", "owner_id", "status", "priority", "created_at", "updated_at"]].concat(
+      ((r && r.results) || []).map((x) => [x.id, x.owner_id, x.status, x.priority, x.created_at, x.updated_at])
+    );
+    return csvResponse(rows, "tickets-" + gid + ".csv", request, env);
+  }
+  if (kind === "cases") {
+    const r = await env.DB.prepare("SELECT case_id, body FROM mod_cases WHERE guild_id = ? ORDER BY case_id DESC LIMIT 5000").bind(gid).all();
+    const rows = [["case_id", "type", "user_id", "user_name", "mod_id", "mod_name", "reason", "at"]];
+    for (const x of (r && r.results) || []) {
+      let b = {};
+      try { b = JSON.parse(x.body) || {}; } catch (_) {}
+      rows.push([x.case_id, b.type || "", b.userId || "", b.userName || "", b.modId || "", b.modName || "", b.reason || "", b.at || ""]);
+    }
+    return csvResponse(rows, "cases-" + gid + ".csv", request, env);
+  }
+  return json({ error: "bad_kind" }, 400, headers);
+}
 async function handleFeatSettings(request, env, headers) {
   const session = await getSession(request, env);
   if (!session) return json({ error: "no_session" }, 401, headers);
@@ -2339,6 +2381,7 @@ export default {
     if (p === "/api/mod/cases") return handleModCases(request, env, headers);
     if (p === "/api/mod/save") return handleModSave(request, env, headers);
     if (p === "/api/feat/sync") return request.method === "POST" ? handleFeatSync(request, env) : json({ error: "method" }, 405);
+    if (p.startsWith("/api/export/")) return handleExport(request, env, headers, p.slice("/api/export/".length));
     if (p === "/api/feat/settings") return handleFeatSettings(request, env, headers);
     if (p === "/api/feat/save") return handleFeatSave(request, env, headers);
     if (p === "/api/seasons") return handleSeasons(request, env, headers);
