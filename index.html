@@ -3874,14 +3874,16 @@ function bindAnalytics(){
 }
 async function loadCoupons(){
   if(!S.protGuild) return null;
-  const r=await featJob("coupon_list",{});
+  const myId=(S.me&&S.me.id)?String(S.me.id):"";
+  const r=await featJob("coupon_list",{actorId:myId});
   if(r.ok&&r.result) S.coupons=r.result;
   S.cpErr=r.ok?null:(r.error||"err");
   return S.coupons;
 }
 function cpErrMsg(e){
   if(e==="bad_code") return "الكود قصير — ٣ أحرف على الأقل (A-Z 0-9 _ -)";
-  if(e==="bad_value") return "قيمة الخصم غير صحيحة";
+  if(e==="bad_value") return "قيمة الخصم غير صحيحة (أعلى نسبة ٩٠٪)";
+  if(e==="forbidden") return "هذي الصفحة لمالك البوت فقط";
   if(e==="code_exists") return "الكود موجود من قبل";
   if(e==="not_found") return "الكوبون غير موجود";
   if(e==="save_failed") return "ما انحفظ الكوبون، جرّب مرة ثانية";
@@ -3927,7 +3929,8 @@ function bindCoupons(){
     const expiresAt=expStr?new Date(expStr+"T23:59:59").getTime():0;
     if(code.length<3){ toast("الكود لازم ٣ أحرف على الأقل",true); return; }
     cb.dataset.busy="1"; cb.disabled=true;
-    const r=await featJob("coupon_create",{code,type,value,uses,expiresAt});
+    const myId=(S.me&&S.me.id)?String(S.me.id):"";
+    const r=await featJob("coupon_create",{actorId:myId,code,type,value,uses,expiresAt});
     cb.dataset.busy=""; cb.disabled=false;
     if(!r.ok){ toast(cpErrMsg(r.error),true); return; }
     toast("انصنع الكوبون "+code);
@@ -3938,7 +3941,8 @@ function bindCoupons(){
     const code=b.getAttribute("data-cp-del"); if(!code) return;
     if(!confirm("حذف الكوبون "+code+"؟")) return;
     b.disabled=true;
-    const r=await featJob("coupon_delete",{code});
+    const myId=(S.me&&S.me.id)?String(S.me.id):"";
+    const r=await featJob("coupon_delete",{actorId:myId,code});
     b.disabled=false;
     if(!r.ok){ toast(cpErrMsg(r.error),true); return; }
     toast("انحذف الكوبون");
