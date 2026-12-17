@@ -447,11 +447,11 @@
   <a class="nav-item" data-nav href="#/redeem" id="navRedeem"></a>
   <a class="nav-item hidden" data-nav href="#/admin" id="navAdmin"></a>
   <div style="display:flex;flex-wrap:wrap;gap:6px;padding:12px 4px 0;margin-top:10px;border-top:1px solid var(--line-2)">
-    <a class="top-btn" href="#/docs" style="font-size:11.5px;padding:7px 10px">${t("docs_title")}</a>
-    <a class="top-btn" href="#/compare" style="font-size:11.5px;padding:7px 10px">${t("cmp_title")}</a>
-    <a class="top-btn" href="#/changelog" style="font-size:11.5px;padding:7px 10px">${t("legal_changelog")}</a>
-    <a class="top-btn" href="#/terms" style="font-size:11.5px;padding:7px 10px">${t("legal_terms")}</a>
-    <a class="top-btn" href="#/privacy" style="font-size:11.5px;padding:7px 10px">${t("legal_privacy")}</a>
+    <a class="top-btn" href="#/docs" id="footDocs" style="font-size:11.5px;padding:7px 10px"></a>
+    <a class="top-btn" href="#/compare" id="footCmp" style="font-size:11.5px;padding:7px 10px"></a>
+    <a class="top-btn" href="#/changelog" id="footLog" style="font-size:11.5px;padding:7px 10px"></a>
+    <a class="top-btn" href="#/terms" id="footTerms" style="font-size:11.5px;padding:7px 10px"></a>
+    <a class="top-btn" href="#/privacy" id="footPrivacy" style="font-size:11.5px;padding:7px 10px"></a>
   </div>
   <div class="drawer-foot">
     <a class="lang-btn" id="supportBtn" href="https://discord.gg/f79FVyQSFj" target="_blank" rel="noopener"></a>
@@ -951,6 +951,8 @@ function applyLang(){
   $("navAdmin").innerHTML=SVG.gear+'<span>'+t("nav_admin")+'</span><span class="ar">'+t("sub_admin")+'</span>';
   $("navManage").href="#/manage";
   $("navManage").innerHTML=ICONS.premium+'<span>'+t("nav_manage")+'</span><span class="ar">'+t("sub_premium")+'</span>';
+  const fl={"footDocs":"docs_title","footCmp":"cmp_title","footLog":"legal_changelog","footTerms":"legal_terms","footPrivacy":"legal_privacy"};
+  Object.keys(fl).forEach(id=>{const el=$(id); if(el) el.textContent=t(fl[id]);});
   paintManage();
   paintAuth();
 }
