@@ -1198,6 +1198,13 @@ function bindEmbed(){
     b.disabled=false;
   }));
 }
+const CMD_CATS={
+  daily:"Currency",diamonds:"Currency",latesttransfers:"Currency",top:"Currency",
+  avatar:"General",banner:"General",help:"General",language:"General",myinv:"General","my-xp":"General",roles:"General",server:"General","top-invites":"General",user:"General",
+  ban:"Modarator",blacklist:"Modarator",clear:"Modarator",come:"Modarator",embed:"Modarator",giveaway:"Modarator",hide:"Modarator",kick:"Modarator",lock:"Modarator",mute:"Modarator",pickup:"Modarator","remove-role":"Modarator",role:"Modarator",say:"Modarator",send:"Modarator","set-blacklist-role":"Modarator",timeout:"Modarator",unhide:"Modarator",unlock:"Modarator",
+  createrolemenu:"Premium","give-rep":"Premium","temp-channel":"Premium",temprank:"Premium"
+};
+function cmdCat(c){ return c.category || CMD_CATS[c.original] || "General"; }
 function cmdCatLabel(cat){
   const map={Currency:"العملة",General:"عام",Modarator:"الإدارة",Premium:"بريميوم"};
   return map[cat]||cat||"أخرى";
@@ -1228,7 +1235,7 @@ function viewCmds(){
   });
   const pre=((S.cmds.overrides&&S.cmds.overrides.prefix)||"");
   const cats={};
-  list.forEach(c=>{ const k=c.category||"General"; (cats[k]=cats[k]||[]).push(c); });
+  list.forEach(c=>{ const k=cmdCat(c); (cats[k]=cats[k]||[]).push(c); });
   const order=["General","Currency","Modarator","Premium"];
   const catKeys=Object.keys(cats).sort((a,b)=>{
     const ia=order.indexOf(a), ib=order.indexOf(b);
