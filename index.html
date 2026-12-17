@@ -162,6 +162,14 @@
   .nav-sub{display:flex;flex-direction:column;gap:4px;margin:2px 0 6px;padding-inline-start:14px}
   .nav-sub .nav-item{font-size:13.5px;padding:10px 12px;color:var(--muted)}
   .nav-sub .nav-item.active{color:var(--neon)}
+  .nav-search{width:100%;box-sizing:border-box;height:38px;border-radius:11px;border:1px solid var(--line);background:#070d08;color:var(--text);padding:0 12px;font-family:inherit;font-size:12.5px;margin:2px 0 8px}
+  .nav-search:focus{border-color:rgba(0,255,94,.45);outline:none}
+  .nav-quick{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:4px}
+  .nav-quick .qk{display:flex;align-items:center;justify-content:center;height:38px;border-radius:11px;border:1px solid var(--line);background:#070d08;color:var(--muted)}
+  .nav-quick .qk svg{width:17px;height:17px}
+  .nav-quick .qk.active{color:var(--neon);border-color:rgba(0,255,94,.5);background:rgba(0,255,94,.12)}
+  .nav-sec{font-size:10.5px;letter-spacing:.5px;color:var(--muted);opacity:.7;padding:12px 4px 3px}
+  .nav-item.nav-off,.nav-group.nav-off,.nav-sec.nav-off{display:none}
   .fm-tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;margin:0 -2px 6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
   .fm-tabs::-webkit-scrollbar{display:none}
   .fm-tabs a{flex:none;padding:9px 13px;border-radius:11px;border:1px solid var(--line);color:var(--muted);font-size:12.5px;font-weight:700;text-decoration:none;background:#070d08;white-space:nowrap}
@@ -463,18 +471,40 @@
     <img id="drawerLogo" src="assets/logo.png" alt="" />
     <div><b id="drawerTitle">PromoBot</b><small id="drawerSub">Dashboard</small></div>
   </div>
+  <input class="nav-search" id="navSearch" data-ar="ابحث في القائمة…" data-en="Search menu…" placeholder="ابحث في القائمة…" />
+  <div class="nav-quick">
+    <a class="qk" href="#/" id="qkHome" data-ar="الرئيسية" data-en="Home" title="الرئيسية"></a>
+    <a class="qk" href="#/mod" id="qkMod" data-ar="الإشراف" data-en="Moderation" title="الإشراف"></a>
+    <a class="qk" href="#/forms" id="qkForms" data-ar="الاستبيانات" data-en="Forms" title="الاستبيانات"></a>
+    <a class="qk" href="#/tickets" id="qkTickets" data-ar="التذاكر" data-en="Tickets" title="التذاكر"></a>
+    <a class="qk" href="#/store" id="qkStore" data-ar="المتجر" data-en="Store" title="المتجر"></a>
+  </div>
+  <div class="nav-sec" id="navSecServer" data-ar="السيرفر" data-en="Server">السيرفر</div>
   <a class="nav-item" data-nav href="#/" id="navHome"></a>
   <a class="nav-item" data-nav href="#/servers" id="navServers"></a>
   <a class="nav-item" data-nav href="#/transfers" id="navTransfers"></a>
+  <div class="nav-sec" id="navSecMembers" data-ar="الأعضاء والخبرة" data-en="Members and progress">الأعضاء والخبرة</div>
   <a class="nav-item" data-nav href="#/top" id="navTop"></a>
   <a class="nav-item" data-nav href="#/ranks" id="navRanks"></a>
   <a class="nav-item" data-nav href="#/shop" id="navShop"></a>
-  <a class="nav-item" data-nav href="#/mod" id="navMod"></a>
-  <a class="nav-item" data-nav href="#/feat" id="navFeat"></a>
   <a class="nav-item" data-nav href="#/premium" id="navPremium"></a>
+  <div class="nav-sec" id="navSecProt" data-ar="الحماية والإشراف" data-en="Protection and moderation">الحماية والإشراف</div>
+  <a class="nav-item" data-nav href="#/mod" id="navMod"></a>
   <a class="nav-item hidden" data-nav href="#/protection" id="navProtect"></a>
   <a class="nav-item hidden" data-nav href="#/protection" id="navLog"></a>
-  <a class="nav-item hidden gold" data-nav href="#/manage" id="navManage"></a>
+  <div class="nav-sec" id="navSecFeat" data-ar="المميزات" data-en="Features">المميزات</div>
+  <div class="nav-group">
+    <a class="nav-item" data-nav href="#/feat" id="navFeat"></a>
+    <button class="nav-caret" data-caret="featSub" aria-label="features"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 15 6-6 6 6"/></svg></button>
+  </div>
+  <div class="nav-sub hidden" id="featSub">
+    <a class="nav-item" data-nav href="#/feat/starboard" id="navFeatSb"></a>
+    <a class="nav-item" data-nav href="#/feat/suggestions" id="navFeatSg"></a>
+    <a class="nav-item" data-nav href="#/feat/invites" id="navFeatIv"></a>
+    <a class="nav-item" data-nav href="#/feat/counter" id="navFeatCt"></a>
+    <a class="nav-item" data-nav href="#/feat/tempvoice" id="navFeatTv"></a>
+    <a class="nav-item" data-nav href="#/feat/social" id="navFeatSo"></a>
+  </div>
   <div class="nav-group">
     <a class="nav-item" data-nav href="#/store" id="navStore"></a>
     <button class="nav-caret" id="storeCaret" aria-label="store menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 15 6-6 6 6"/></svg></button>
@@ -505,10 +535,12 @@
     <a class="nav-item" data-nav href="#/forms/responses" id="navFormsResp"></a>
     <a class="nav-item" data-nav href="#/forms/export" id="navFormsExp"></a>
   </div>
+  <div class="nav-sec" id="navSecSettings" data-ar="السيرفر والإعدادات" data-en="Server and settings">السيرفر والإعدادات</div>
   <a class="nav-item" data-nav href="#/control" id="navControl"></a>
   <a class="nav-item" data-nav href="#/cmds" id="navCmds"></a>
   <a class="nav-item" data-nav href="#/embed" id="navEmbed"></a>
   <a class="nav-item" data-nav href="#/redeem" id="navRedeem"></a>
+  <a class="nav-item hidden gold" data-nav href="#/manage" id="navManage"></a>
   <a class="nav-item hidden" data-nav href="#/admin" id="navAdmin"></a>
   <div style="display:flex;flex-wrap:wrap;gap:6px;padding:12px 4px 0;margin-top:10px;border-top:1px solid var(--line-2)">
     <a class="top-btn" href="#/docs" id="footDocs" style="font-size:11.5px;padding:7px 10px"></a>
@@ -1060,6 +1092,11 @@ function applyLang(){
   $("navTickets").innerHTML=SVG.ticket+'<span>'+t("nav_tickets")+'</span><span class="ar">'+t("sub_tickets")+'</span>';
   $("navTicketsMine").innerHTML=SVG.ticket+'<span>'+t("tickets_title")+'</span>';
   $("navTicketsAdmin").innerHTML=SVG.ticket+'<span>'+t("tickets_admin")+'</span>';
+  const fsItems=[["navFeatSb","star","ستار بورد","Starboard"],["navFeatSg","chat","الاقتراحات","Suggestions"],["navFeatIv","mail","متتبع الدعوات","Invites"],["navFeatCt","gear","عدّاد الأعضاء","Member counter"],["navFeatTv","terminal","قنوات صوت مؤقتة","Temp voice"],["navFeatSo","globe","تنبيهات يوتيوب","YouTube alerts"]];
+  fsItems.forEach(function(it){ const el=$(it[0]); if(el) el.innerHTML=SVG[it[1]]+"<span>"+(LANG==="en"?it[3]:it[2])+"</span>"; });
+  [["qkHome","home"],["qkMod","shield"],["qkForms","forms"],["qkTickets","ticket"],["qkStore","bag"]].forEach(function(q){ const el=$(q[0]); if(el){ el.innerHTML=SVG[q[1]]; el.title=el.getAttribute(LANG==="en"?"data-en":"data-ar")||""; } });
+  document.querySelectorAll("#drawer [data-ar]").forEach(function(el){ const lab=el.getAttribute(LANG==="en"?"data-en":"data-ar"); if(!lab) return; if(el.id==="navSearch"){ el.placeholder=lab; } else if(el.classList.contains("nav-sec")){ el.textContent=lab; } });
+  const ns0=$("navSearch"); if(ns0 && !ns0.dataset.wired){ ns0.dataset.wired="1"; ns0.addEventListener("input", navFilter); }
   $("navForms").innerHTML=SVG.forms+'<span>'+t("nav_forms")+'</span><span class="ar">'+t("sub_forms")+'</span>';
   $("navFormsAll").innerHTML=SVG.forms+'<span>'+t("forms_all")+'</span>';
   $("navFormsQs").innerHTML=SVG.badge+'<span>'+t("forms_qs")+'</span>';
@@ -1071,6 +1108,7 @@ function applyLang(){
   $("navEmbed").innerHTML=SVG.send+'<span>'+t("nav_embed")+'</span><span class="ar">'+t("sub_embed")+'</span>';
   $("navCmds").innerHTML=SVG.terminal+'<span>'+t("nav_cmds")+'</span><span class="ar">'+t("sub_cmds")+'</span>';
   const nf=$("navFeat"); if(nf) nf.innerHTML=SVG.trophy+'<span>'+t("nav_feat")+'</span><span class="ar">'+t("sub_feat")+'</span>';
+  if(location.hash.indexOf("#/feat")===0){ const fsub=$("featSub"); const fcar=document.querySelector("[data-caret='featSub']"); if(fsub) fsub.classList.remove("hidden"); if(fcar) fcar.classList.add("open"); }
   const nm=$("navMod"); if(nm) nm.innerHTML=SVG.shield+'<span>'+t("nav_mod")+'</span><span class="ar">'+t("sub_mod")+'</span>';
   const nr=$("navRanks"), ns=$("navShop");
   if(nr) nr.innerHTML=SVG.trophy+'<span>'+t("nav_ranks")+'</span><span class="ar">'+t("sub_ranks")+'</span>';
@@ -1143,10 +1181,23 @@ function paintAuth(){
 function openDrawer(){ $("drawer").classList.add("on"); $("scrim").classList.add("on"); }
 function closeDrawer(){ $("drawer").classList.remove("on"); $("scrim").classList.remove("on"); }
 
+function navFilter(){
+  const box=$("navSearch"), drawer=$("drawer");
+  if(!box||!drawer) return;
+  const q=String(box.value||"").trim();
+  const on=!!q;
+  drawer.querySelectorAll(".nav-sec").forEach(function(el){ el.classList.toggle("nav-off", on); });
+  if(on){ drawer.querySelectorAll(".nav-sub").forEach(function(el){ el.classList.remove("hidden"); }); }
+  drawer.querySelectorAll(".nav-group").forEach(function(el){ el.classList.toggle("nav-off", on && !(el.textContent||"").includes(q)); });
+  drawer.querySelectorAll(".nav-item").forEach(function(el){ el.classList.toggle("nav-off", on && !(el.textContent||"").includes(q)); });
+}
 function markNav(route){
   const map={home:"navHome",servers:"navServers",server:"navServers",transfers:"navTransfers",top:"navTop",ranks:"navRanks",shop:"navShop",mod:"navMod",feat:"navFeat",premium:"navPremium",redeem:"navRedeem",admin:"navAdmin",store:"navStore",storePurchases:"navStorePurchases",storeMy:"navStoreMy",storeApply:"navStoreApply",tickets:"navTickets",ticket:"navTicketsMine",adminTickets:"navTicketsAdmin",forms:"navForms",formsQs:"navFormsQs",formsTpl:"navFormsTpl",formsCond:"navFormsCond",formsResp:"navFormsResp",formsExp:"navFormsExp",control:"navControl",cmds:"navCmds",embed:"navEmbed"};
   Object.values(map).forEach(id=>{ const el=$(id); if(el) el.classList.remove("active"); });
   if(map[route]){ const el=$(map[route]); if(el) el.classList.add("active"); }
+  const qmap={home:"qkHome",mod:"qkMod",forms:"qkForms",formsQs:"qkForms",formsTpl:"qkForms",formsCond:"qkForms",formsResp:"qkForms",formsExp:"qkForms",tickets:"qkTickets",ticket:"qkTickets",store:"qkStore",storePurchases:"qkStore",storeMy:"qkStore",storeApply:"qkStore"};
+  document.querySelectorAll(".nav-quick .qk").forEach(function(el){ el.classList.remove("active"); });
+  const qEl=qmap[route]?$(qmap[route]):null; if(qEl) qEl.classList.add("active");
 }
 
 /* ---------------- views ---------------- */
@@ -2757,7 +2808,7 @@ function viewFeat(){
   const sbChName=(((S.prot&&S.prot.channels)||[]).find(c=>String(c.id)===sbCh0)||{}).name||"";
   const st=F.settings, sb=st.starboard||{}, sg=st.suggestions||{}, iv=st.invites||{}, ct=st.counter||{}, ap=st.applications||{}, so=st.social||{};
   return head+picker+`
-  <section class="card pad" style="margin-bottom:12px">
+  <section class="card pad" id="secSb" style="margin-bottom:12px">
     <b style="font-size:14px">الستار بورد</b>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
       <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="sbOn" ${sb.on?"checked":""}> تشغيل</label>
@@ -2775,21 +2826,21 @@ function viewFeat(){
       البوت يحذف رسالة الستار بورد تلقائياً إذا نزل عدد التفاعلات تحت الحد — هذا السلوك ثابت في البوت وما له مفتاح تشغيل/إيقاف.
     </div>
   </section>
-  <section class="card pad" style="margin-bottom:12px">
+  <section class="card pad" id="secSg" style="margin-bottom:12px">
     <b style="font-size:14px">الاقتراحات</b>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
       <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="sgOn" ${sg.on?"checked":""}> تشغيل</label>
       <div style="flex:2;min-width:160px"><label class="lbl">قناة الاقتراحات</label><select class="inp" id="sgCh"><option value="">-</option>${featChs(sg.channel)}</select></div>
     </div>
   </section>
-  <section class="card pad" style="margin-bottom:12px">
+  <section class="card pad" id="secIv" style="margin-bottom:12px">
     <b style="font-size:14px">متتبع الدعوات</b>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
       <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="ivOn" ${iv.on?"checked":""}> تشغيل</label>
       <div style="flex:2;min-width:160px"><label class="lbl">قناة إعلان الدخول</label><select class="inp" id="ivCh"><option value="">-</option>${featChs(iv.channel)}</select></div>
     </div>
   </section>
-  <section class="card pad" style="margin-bottom:12px">
+  <section class="card pad" id="secCt" style="margin-bottom:12px">
     <b style="font-size:14px">عدّاد الأعضاء</b>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
       <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="ctOn" ${ct.on?"checked":""}> تشغيل</label>
@@ -2798,7 +2849,7 @@ function viewFeat(){
     </div>
   </section>
   <section class="card pad" style="margin-bottom:12px">
-  <section class="card pad" style="margin-bottom:12px">
+  <section class="card pad" id="secTv" style="margin-bottom:12px">
     <b style="font-size:14px">قنوات صوت مؤقتة</b>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
       <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="tvOn" ${(st.tempVoice&&st.tempVoice.on)?"checked":""}> تشغيل</label>
@@ -2806,7 +2857,7 @@ function viewFeat(){
       <div><div class="lbl">حد الأعضاء (0 = بلا حد)</div><input class="inp" id="tvLimit" type="number" min="0" max="99" value="${Number((st.tempVoice&&st.tempVoice.limit)||0)}" style="max-width:120px" /></div>
     </div>
   </section>
-  <section class="card pad" style="margin-bottom:12px">
+  <section class="card pad" id="secSo" style="margin-bottom:12px">
     <b style="font-size:14px">تنبيهات يوتيوب</b>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
       <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="soOn" ${so.on?"checked":""}> تشغيل</label>
@@ -4342,11 +4393,19 @@ async function render(){
     if(__seq===RENDER_SEQ && location.hash==="#/cmds"){ $("view").innerHTML=viewCmds(); bindCmds(); }
     return;
   }
-  if(hash==="/feat"){
+  if(hash==="/feat" || hash.startsWith("/feat/")){
+    const ftab=hash.split("/")[2]||"";
     currentRoute="feat"; markNav("feat");
     $("view").innerHTML=viewFeat();
-    await loadFeat();
-    if(__seq===RENDER_SEQ && location.hash==="#/feat"){ $("view").innerHTML=viewFeat(); bindFeat(); }
+    if(!S.feat || !S.feat.settings){
+      await loadFeat();
+      if(__seq===RENDER_SEQ && currentRoute==="feat"){ $("view").innerHTML=viewFeat(); bindFeat(); }
+    } else { bindFeat(); }
+    if(ftab){
+      const fmap={starboard:"secSb",suggestions:"secSg",invites:"secIv",counter:"secCt",tempvoice:"secTv",social:"secSo"};
+      const target=$(fmap[ftab]||"");
+      if(target){ setTimeout(()=>{ try{ target.scrollIntoView({block:"start"}); target.style.boxShadow="0 0 0 2px rgba(0,255,94,.45)"; setTimeout(()=>{ target.style.boxShadow=""; },2200); }catch(e){} },250); }
+    }
     return;
   }
   if(hash==="/mod"){
@@ -4491,6 +4550,12 @@ document.addEventListener("click", async (e)=>{
   if(e.target.closest("#menuLogout")){ closeAvatarMenu(); clearToken(); S.me=null; S.guilds=null; closeDrawer(); location.hash="#/"; render(); return; }
   if(!e.target.closest("#avatarMenu") && !e.target.closest("#topAvatar")) closeAvatarMenu();
   if(e.target.closest("#logoutBtn")){ clearAvatarMenuOnLogout(); clearToken(); S.me=null; S.guilds=null; closeDrawer(); location.hash="#/"; render(); return; }
+  const gc=e.target.closest("[data-caret]");
+  if(gc){
+    const gsub=$(gc.dataset.caret);
+    if(gsub){ const gopen=gsub.classList.contains("hidden"); gsub.classList.toggle("hidden", !gopen); gc.classList.toggle("open", gopen); }
+    return;
+  }
   if(e.target.closest("#storeCaret")){
     const sub=$("storeSub"), c=$("storeCaret");
     const open=sub.classList.contains("hidden");
