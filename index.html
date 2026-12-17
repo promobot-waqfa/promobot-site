@@ -399,6 +399,7 @@ const $ = (id) => document.getElementById(id);
 
 /* أيقونات SVG بدل الإيموجي */
 const SVG = {
+  send: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>',
   globe: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:-2px;margin-inline-end:6px"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 2.5 15.4 0 18M12 3c-2.5 2.6-2.5 15.4 0 18"/></svg>',
   chat: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:-2px;margin-inline-end:6px"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-6a8 8 0 0 1 8-11h2a8 8 0 0 1 8 6Z"/></svg>',
   lock: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
@@ -1259,16 +1260,7 @@ function viewControl(){
   </div>
   ${ctlEmbedFields("ctlW", c.welcome||{}, t("ctl_welcome"))}
   ${ctlEmbedFields("ctlL", c.leave||{}, t("ctl_leave"))}
-  <div class="card pad fade">
-    <b style="font-size:14px">${t("ctl_send")}</b>
-    <label class="lbl">${t("ctl_channel")}</label><select class="inp" id="ctlSendChannel">${tkOpts(tkAssets().channels, "", t("ctl_no_channel"))}</select>
-    <label class="lbl">${t("ctl_title")}</label><input class="inp" id="ctlSendTitle" />
-    <label class="lbl">${t("ctl_desc")}</label><textarea class="inp" id="ctlSendDesc" rows="3"></textarea>
-    <div style="display:flex;gap:8px;align-items:flex-end">
-      <div><label class="lbl">${t("ctl_color")}</label><input class="inp" id="ctlSendColor" type="color" value="#00ff5e" style="width:90px;padding:4px;height:42px" /></div>
-    </div>
-    <div class="tk-actions"><button class="btn btn-primary" id="ctlSave">${t("save_btn")}</button><button class="btn btn-ghost" id="ctlSendBtn">${t("ctl_send_now")}</button></div>
-  </div>`;
+  <div style="display:flex;justify-content:flex-end"><button class="btn btn-primary" id="ctlSave" style="width:auto;min-width:130px;padding:11px 26px">${t("save_btn")}</button></div>`;
 }
 function readEmbedFields(prefix){
   const v=(id)=>{ const el=$(id); return el?el.value.trim():""; };
@@ -1283,17 +1275,6 @@ function bindControl(){
     save.disabled=false; save.textContent=old;
     if(ok){ toast(t("saved")); await new Promise(r=>setTimeout(r,3000)); await loadControl(); if(currentRoute==="control"){ $("view").innerHTML=viewControl(); bindControl(); } }
     else toast(t("err_generic")+" ("+((data&&data.error)||"")+")",true);
-  });
-  const send=$("ctlSendBtn");
-  if(send) send.addEventListener("click", async ()=>{
-    const ch=($("ctlSendChannel")||{}).value||"";
-    if(!ch){ toast(t("ctl_no_channel"),true); return; }
-    const embed={ title:($("ctlSendTitle").value||"").trim(), desc:($("ctlSendDesc").value||"").trim(), color:($("ctlSendColor").value||"#00ff5e") };
-    if(!embed.title && !embed.desc){ toast(t("ctl_need_content"),true); return; }
-    const old=send.textContent; send.disabled=true; send.textContent=t("saving");
-    const {ok,data}=await api("/api/control?guildId="+encodeURIComponent(S.protGuild),{method:"POST",body:JSON.stringify({kind:"control_send_embed",payload:{channelId:ch,embed}})});
-    send.disabled=false; send.textContent=old;
-    if(ok) toast(t("ctl_sent")); else toast(t("err_generic")+" ("+((data&&data.error)||"")+")",true);
   });
 }
 async function loadControl(){
