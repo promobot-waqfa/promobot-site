@@ -565,7 +565,7 @@ async function handleGuilds(request, env, headers) {
   const protectedRows = await env.DB.prepare("SELECT guild_id FROM protected_guilds").all();
   const protectedSet = new Set((protectedRows.results || []).map((r) => String(r.guild_id)));
 
-  const guilds = (Array.isArray(list) ? list : []).map((g) => {
+  const allGuilds = (Array.isArray(list) ? list : []).map((g) => {
     const perms = BigInt(g.permissions || 0);
     const admin = !!g.owner || (perms & ADMIN_BIT) === ADMIN_BIT;
     const manage = admin || (perms & MANAGE_GUILD_BIT) === MANAGE_GUILD_BIT;
@@ -581,6 +581,8 @@ async function handleGuilds(request, env, headers) {
     };
   });
 
+  // نعرض بس السيرفرات اللي المستخدم يديرها: مالك أو ADMINISTRATOR أو MANAGE_GUILD
+  const guilds = allGuilds.filter((g) => g.admin || g.manage);
   guilds.sort((a, b) => Number(b.admin) - Number(a.admin) || Number(b.has_bot) - Number(a.has_bot) || a.name.localeCompare(b.name));
   return json({ guilds, needs_login: false, invite_base: inviteBase(env) }, 200, headers);
 }
