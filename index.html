@@ -1128,7 +1128,14 @@ async function loadMyProducts(){
   try{ const {ok,data}=await api("/api/store/my-products"); if(ok) S.myProducts=data.products||[]; }catch(e){ S.myProducts=S.myProducts||[]; }
 }
 async function loadSeller(){
-  try{ const {ok,data}=await api("/api/store/seller"); if(ok) S.seller=data.seller||{status:"none"}; }catch(e){ S.seller=S.seller||{status:"none"}; }
+  for(let i=0;i<3;i++){
+    try{
+      const {ok,data}=await api("/api/store/seller");
+      if(ok && data && data.seller){ S.seller=data.seller; return; }
+    }catch(e){}
+    await new Promise(r=>setTimeout(r,700));
+  }
+  if(!S.seller) S.seller={status:"none"};
 }
 function taxPct(){
   const r=Number(S.storeRate||0);
@@ -1164,7 +1171,8 @@ function viewStorePurchases(){
 function viewStoreMy(){
   const head=`<div class="head"><div><h2>${t("store_my")}</h2><p>${t("store_my_sub")}</p></div></div>`;
   if(!S.me) return head+`<div class="card empty">${t("needs_login")}</div>`;
-  const st=(S.seller&&S.seller.status)||"none";
+  if(!S.seller) return head+'<div class="list"><div class="skel" style="height:160px"></div></div>';
+  const st=S.seller.status||"none";
   if(st!=="approved") return head+`<div class="card empty" style="text-align:center">
       <p style="color:var(--muted);font-size:13px;line-height:1.9;margin:0 0 14px">${t("store_need_approved")}</p>
       <a class="btn btn-primary" href="#/store/apply">${t("store_apply")}</a></div>`;
