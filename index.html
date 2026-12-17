@@ -2534,6 +2534,15 @@ document.addEventListener("click", async (e)=>{
     c.classList.toggle("open", open);
     return;
   }
+  if(e.target.closest("#ticketsCaret")){
+    const sub=$("ticketsSub"), c=$("ticketsCaret");
+    if(sub&&c){
+      const open=sub.classList.contains("hidden");
+      sub.classList.toggle("hidden", !open);
+      c.classList.toggle("open", open);
+    }
+    return;
+  }
   if(e.target.closest("#burger")){ openDrawer(); return; }
   if(e.target.closest("#scrim")){ closeDrawer(); return; }
   if(e.target.closest("[data-close]")){ $("modalWrap").classList.remove("on"); return; }
