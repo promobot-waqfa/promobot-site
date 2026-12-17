@@ -296,6 +296,8 @@
   .feat-grid .card{padding:15px 14px}
   .feat-grid h4{margin:0 0 6px;font-size:14px}
   .feat-grid p{margin:0;color:var(--muted);font-size:11.5px;line-height:1.7}
+  .pbar{height:9px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
+  .pbar i{display:block;height:100%;background:linear-gradient(90deg,#00ff5e,#7dd3fc);border-radius:99px;transition:width .35s ease}
   .shots{display:grid;gap:10px;margin-bottom:6px}
   .shot{margin:0;overflow:hidden;padding:0}
   .shot img{max-width:none}
@@ -433,6 +435,8 @@
   <a class="nav-item" data-nav href="#/servers" id="navServers"></a>
   <a class="nav-item" data-nav href="#/transfers" id="navTransfers"></a>
   <a class="nav-item" data-nav href="#/top" id="navTop"></a>
+  <a class="nav-item" data-nav href="#/ranks" id="navRanks"></a>
+  <a class="nav-item" data-nav href="#/shop" id="navShop"></a>
   <a class="nav-item" data-nav href="#/premium" id="navPremium"></a>
   <a class="nav-item hidden" data-nav href="#/protection" id="navProtect"></a>
   <a class="nav-item hidden" data-nav href="#/protection" id="navLog"></a>
@@ -555,6 +559,24 @@ const I18N = {
     log_sub:"كل ما نُشر في الموقع والبوت.",
     top_tab_diamonds:"الدايموند", top_tab_rep:"الريب", top_tab_premium:"أيام البريميوم", top_days:"يوم",
     top_empty_diamonds:"ما فيه أحد عنده دايموند بعد.", top_empty_rep:"ما أحد أخذ Rep بعد.", top_empty_premium:"ما فيه أحد عنده بريميوم نشط الآن.",
+    top_tab_xp:"الخبرة", top_empty_xp:"ما أحد جمع خبرة بعد.",
+    nav_ranks:"سلّم الرتب", sub_ranks:"Rep والمزايا", nav_shop:"متجر التحسينات", sub_shop:"اصرف خبرتك",
+    pf_level:"المستوى", pf_rep:"Rep", pf_notier:"بدون رتبة", pf_nobadge:"ما فيه شارات بعد",
+    pf_xpbar:"شريط الخبرة", pf_tierbar:"التقدّم للرتبة الجاية", pf_next:"الرتبة الجاية:", pf_left:"باقي",
+    pf_rank_dia:"مركزك في الدايموند", pf_rank_rep:"مركزك في الـRep", pf_rank_xp:"مركزك في الخبرة",
+    pf_tickets:"التذاكر", pf_rated:"تقييم", pf_norat:"ما فيه تقييم",
+    pf_season:"موسم", pf_season_rep:"Rep هذا الموسم", pf_season_ends:"ينتهي", pf_share:"انسخ رابط الملف", pf_copied:"تم نسخ الرابط",
+    rk_title:"سلّم الرتب", rk_sub:"كل رتبة تجيبها بالـRep، ومزاياها مطبقة فعلياً في البوت.",
+    rk_have:"واصلتها", rk_progress:"تقدّمك",
+    rk_p1a:"لون اسمك يتغيّر في السيرفر", rk_p1b:"أولوية في التذاكر (تذكرتك تفتح بأولوية مهمة)",
+    rk_p2a:"إيمبد مخصص في تذاكرك", rk_p2b:"توقيع باسمك يظهر في تذييل تذاكرك",
+    rk_p3a:"تذاكر مفتوحة أكثر (+٢)", rk_p3b:"دخول قناة السفراء",
+    rk_p4a:"رتبة دائمة + شعار جنب اسمك", rk_p4b:"ميزات جديدة توصلك قبل الناس",
+    sh_title:"متجر التحسينات", sh_sub:"اصرف خبرتك على تحسينات لها مدة واضحة.",
+    sh_balance:"خبرتك القابلة للصرف", sh_coupon:"عندك قسيمة خصم فعّالة:", sh_login:"سجّل دخولك عشان تشتري وتشوف ممتلكاتك.",
+    sh_mine:"ممتلكاتي", sh_none:"ما عندك تحسينات فعّالة الآن.", sh_buy:"اشترِ", sh_need:"خبرتك ما تكفي",
+    sh_active:"فعّال", sh_days:"المدة:", sh_once:"مرة وحدة", sh_bought:"تم الشراء وفُعّل التحسين.", sh_fail:"ما قدرنا نكمل الشراء. جرّب بعد شوي.",
+    hm_progress:"تقدّمك", hm_level:"المستوى", hm_rep:"Rep", hm_next:"لرتبة", hm_shop:"متجر التحسينات", hm_ranks:"سلّم الرتب", pf_open:"افتح ملفي",
     ctl_vars:"المتغيرات المتاحة", ctl_vars_hint:"اكتب أي متغير داخل العنوان أو الوصف أو التذييل وينستبدل تلقائياً وقت الإرسال.",
     emb_title:"إرسال إمبد", emb_sub:"أنشئ إمبدات جاهزة وأرسلها متى شئت، بدون ما تلمس إعدادات الترحيب.",
     emb_new:"إمبد جديد", emb_name:"اسم الإمبد (لك فقط)", emb_name_ph:"مثال: إعلان", emb_save_new:"حفظ الإمبد",
@@ -735,6 +757,24 @@ const I18N = {
     cmp_basic:"Standard", cmp_prio:"Priority", cmp_yes:"Yes", cmp_no:"No", cmp_cta:"See premium plans",
     log_sub:"Everything shipped on the site and the bot.",
     top_tab_diamonds:"Diamonds", top_tab_rep:"Rep", top_tab_premium:"Premium days", top_days:"days",
+    top_tab_xp:"XP", top_empty_xp:"Nobody has earned XP yet.",
+    nav_ranks:"Rep ranks", sub_ranks:"Rep and perks", nav_shop:"Upgrade shop", sub_shop:"Spend your XP",
+    pf_level:"Level", pf_rep:"Rep", pf_notier:"No rank yet", pf_nobadge:"No badges yet",
+    pf_xpbar:"XP bar", pf_tierbar:"Progress to next rank", pf_next:"Next rank:", pf_left:"left",
+    pf_rank_dia:"Diamonds rank", pf_rank_rep:"Rep rank", pf_rank_xp:"XP rank",
+    pf_tickets:"Tickets", pf_rated:"rated", pf_norat:"No ratings",
+    pf_season:"Season", pf_season_rep:"Rep this season", pf_season_ends:"ends", pf_share:"Copy profile link", pf_copied:"Link copied",
+    rk_title:"Rep ranks", rk_sub:"Each rank is earned with Rep, and its perks are actually applied by the bot.",
+    rk_have:"reached", rk_progress:"Your progress",
+    rk_p1a:"Your name colour changes in the server", rk_p1b:"Ticket priority (your tickets open as important)",
+    rk_p2a:"Custom embed in your tickets", rk_p2b:"A signature with your name in your ticket footer",
+    rk_p3a:"More open tickets (+2)", rk_p3b:"Access to the ambassadors channel",
+    rk_p4a:"Permanent role + badge next to your name", rk_p4b:"New features before everyone else",
+    sh_title:"Upgrade shop", sh_sub:"Spend your XP on upgrades with a clear duration.",
+    sh_balance:"Spendable XP", sh_coupon:"Active discount coupon:", sh_login:"Sign in to buy and see your items.",
+    sh_mine:"My items", sh_none:"You have no active upgrades yet.", sh_buy:"Buy", sh_need:"Not enough XP",
+    sh_active:"Active", sh_days:"Duration:", sh_once:"One time", sh_bought:"Purchased and activated.", sh_fail:"Could not complete the purchase. Try again shortly.",
+    hm_progress:"Your progress", hm_level:"Level", hm_rep:"Rep", hm_next:"to", hm_shop:"Upgrade shop", hm_ranks:"Rep ranks", pf_open:"Open my profile",
     top_empty_diamonds:"Nobody has diamonds yet.", top_empty_rep:"Nobody has Rep yet.", top_empty_premium:"Nobody has active premium right now.",
     ctl_vars:"Available variables", ctl_vars_hint:"Put any variable in the title, description or footer and it is filled in when sent.",
     emb_title:"Send embed", emb_sub:"Build ready embeds and send them any time, without touching the welcome settings.",
@@ -960,6 +1000,9 @@ function applyLang(){
   if($("addBotBtn")) $("addBotBtn").textContent=t("add_bot");
   $("navEmbed").innerHTML=SVG.send+'<span>'+t("nav_embed")+'</span><span class="ar">'+t("sub_embed")+'</span>';
   $("navCmds").innerHTML=SVG.terminal+'<span>'+t("nav_cmds")+'</span><span class="ar">'+t("sub_cmds")+'</span>';
+  const nr=$("navRanks"), ns=$("navShop");
+  if(nr) nr.innerHTML=SVG.trophy+'<span>'+t("nav_ranks")+'</span><span class="ar">'+t("sub_ranks")+'</span>';
+  if(ns) ns.innerHTML=SVG.bag+'<span>'+t("nav_shop")+'</span><span class="ar">'+t("sub_shop")+'</span>';
   $("navControl").innerHTML=SVG.gear+'<span>'+t("nav_control")+'</span><span class="ar">'+t("sub_control")+'</span>';
   $("navRedeem").innerHTML=SVG.key+'<span>'+t("nav_redeem")+'</span><span class="ar">'+t("sub_redeem")+'</span>';
   $("navAdmin").innerHTML=SVG.gear+'<span>'+t("nav_admin")+'</span><span class="ar">'+t("sub_admin")+'</span>';
@@ -1027,7 +1070,7 @@ function openDrawer(){ $("drawer").classList.add("on"); $("scrim").classList.add
 function closeDrawer(){ $("drawer").classList.remove("on"); $("scrim").classList.remove("on"); }
 
 function markNav(route){
-  const map={home:"navHome",servers:"navServers",server:"navServers",transfers:"navTransfers",top:"navTop",premium:"navPremium",redeem:"navRedeem",admin:"navAdmin",store:"navStore",storePurchases:"navStorePurchases",storeMy:"navStoreMy",storeApply:"navStoreApply",tickets:"navTickets",ticket:"navTicketsMine",adminTickets:"navTicketsAdmin",control:"navControl",cmds:"navCmds",embed:"navEmbed"};
+  const map={home:"navHome",servers:"navServers",server:"navServers",transfers:"navTransfers",top:"navTop",ranks:"navRanks",shop:"navShop",premium:"navPremium",redeem:"navRedeem",admin:"navAdmin",store:"navStore",storePurchases:"navStorePurchases",storeMy:"navStoreMy",storeApply:"navStoreApply",tickets:"navTickets",ticket:"navTicketsMine",adminTickets:"navTicketsAdmin",control:"navControl",cmds:"navCmds",embed:"navEmbed"};
   Object.values(map).forEach(id=>{ const el=$(id); if(el) el.classList.remove("active"); });
   if(map[route]){ const el=$(map[route]); if(el) el.classList.add("active"); }
 }
@@ -1137,6 +1180,26 @@ function viewHome(){
     <div class="v"><span class="dot ${st.online?"":"off"}"></span>${st.online?(st.tag||t("stat_bot_on")):t("stat_bot_off")}</div>
     <div class="s">${st.guilds!=null?fmt(st.guilds)+" "+t("stat_servers_s"):""}</div>
   </div>
+
+  ${S.myProfile?(()=>{const mp=S.myProfile; const ti=tierOfRep(mp.rep,S.tiers); return `<section class="card pad fade" style="margin-top:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px">
+      <b style="font-size:13.5px">${t("hm_progress")}</b>
+      <a href="#/u/${mp.id}" style="color:var(--neon);font-size:12px;text-decoration:none">${t("pf_open")}</a>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px">
+      <span>${t("hm_level")} ${fmt(mp.level)}</span><span>${fmt((mp.xp&&mp.xp.total)||0)} XP</span>
+    </div>
+    <div class="pbar"><i style="width:${(mp.xp&&mp.xp.pct)||0}%"></i></div>
+    <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:11px 0 6px">
+      <span>${t("hm_rep")} ${fmt(mp.rep)}${ti.cur?" · "+esc(LANG==="en"?ti.cur.en:ti.cur.ar):""}</span>
+      <span>${ti.next?`${t("hm_next")} ${esc(LANG==="en"?ti.next.en:ti.next.ar)}: ${fmt(Math.max(0,(ti.to||0)-(mp.rep||0)))}`:"MAX"}</span>
+    </div>
+    <div class="pbar"><i style="width:${ti.pct}%"></i></div>
+    <div class="tk-actions" style="margin-top:12px">
+      <a class="btn" href="#/shop" style="width:auto;padding:9px 16px;text-decoration:none">${t("hm_shop")}</a>
+      <a class="btn" href="#/ranks" style="width:auto;padding:9px 16px;text-decoration:none">${t("hm_ranks")}</a>
+    </div>
+  </section>`;})():""}
 
   <div class="head"><div><h2>${t("shots_title")}</h2><p>${t("shots_sub")}</p></div></div>
   <div class="shots">
@@ -2088,8 +2151,8 @@ function viewManage(){
   </section>`;
 }
 
-const TOP_TYPES=["diamonds","rep","premium"];
-function topUnit(type){ return type==="rep" ? "Rep" : type==="premium" ? t("top_days") : ""; }
+const TOP_TYPES=["diamonds","rep","premium","xp"];
+function topUnit(type){ return type==="rep" ? "Rep" : type==="premium" ? t("top_days") : type==="xp" ? "XP" : ""; }
 
 /* ---------------- legal pages ---------------- */
 const LEGAL_TODO_AR=[
@@ -2254,6 +2317,206 @@ function viewLegal(kind){
     <ul style="margin:8px 0 0;padding-inline-start:18px;color:var(--muted);font-size:12px;line-height:1.95">${todo.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
   </section>`;
   return head+intro+secs+fill+`<div class="tk-actions"><a class="btn" style="width:auto;padding:10px 18px;text-decoration:none" href="mailto:promobotsupport@gmail.com">promobotsupport@gmail.com</a></div><p class="foot" style="margin-top:16px"><a href="#/privacy">${t("legal_privacy")}</a> · <a href="#/terms">${t("legal_terms")}</a> · <a href="#/changelog">${t("legal_changelog")}</a></p>`;
+}
+
+/* ---------------- نظام التقدّم: الملف العام، الرتب، المتجر ---------------- */
+async function loadProfile(id){
+  try{
+    const res=await fetch(API+"/api/profile/"+encodeURIComponent(id));
+    S.profile=res.ok?await res.json():null;
+  }catch(e){ S.profile=null; }
+  return S.profile;
+}
+async function loadShop(){
+  try{
+    const {data}=await api("/api/shop");
+    S.shopData=data; S.tiers=data&&data.tiers?data.tiers:TIERS_FALLBACK;
+  }catch(e){ S.shopData={catalog:[],balance:0,owned:{},logged:false}; }
+  return S.shopData;
+}
+function bindProgress(){
+  const share=$("shareProfile");
+  if(share) share.addEventListener("click", async ()=>{
+    const url=share.dataset.url;
+    try{ await navigator.clipboard.writeText(url); toast(t("pf_copied")); }
+    catch(e){ toast(url); }
+  });
+  document.querySelectorAll("[data-buy]").forEach(b=>b.addEventListener("click", async ()=>{
+    if(b.disabled) return;
+    b.disabled=true;
+    try{
+      const {data}=await api("/api/shop/buy",{method:"POST",body:JSON.stringify({itemId:b.dataset.buy})});
+      if(!data||!data.id) throw new Error((data&&data.error)||"fail");
+      let done=false;
+      for(let i=0;i<25;i++){
+        await new Promise(r=>setTimeout(r,900));
+        const st=await api("/api/job/"+data.id);
+        const job=st&&st.data;
+        if(job&&job.status&&job.status!=="pending"){
+          if(job.status==="done"){ toast(t("sh_bought")); await loadShop(); $("view").innerHTML=viewShop(); bindProgress(); }
+          else { toast(t("sh_fail"),true); b.disabled=false; }
+          done=true; break;
+        }
+      }
+      if(!done) b.disabled=false;
+    }catch(e){ toast(t("sh_fail"),true); b.disabled=false; }
+  }));
+}
+const API_BASE = API;
+const TOP_TYPES_XP = "xp";
+
+function xpLevelOf(total){ return Math.min(50, Math.floor(Math.sqrt((Number(total)||0)/50))); }
+function xpNeeded(level){ return 50*level*level; }
+
+function tierOfRep(rep, tiers){
+  const list=(tiers&&tiers.length)?tiers:TIERS_FALLBACK;
+  const n=Number(rep)||0; let idx=-1;
+  for(let i=0;i<list.length;i++) if(n>=Number(list[i].at)) idx=i;
+  const cur=idx>=0?list[idx]:null, next=idx+1<list.length?list[idx+1]:null;
+  const from=cur?Number(cur.at):0, to=next?Number(next.at):null;
+  return {cur, next, from, to,
+    have: to===null?null:Math.max(0,n-from),
+    need: to===null?null:to-from,
+    pct: to===null?100:Math.min(100,Math.round(((n-from)/(to-from))*100))};
+}
+const TIERS_FALLBACK=[
+  {key:"trusted",at:10,ar:"موثوق",en:"Trusted",color:"#7dd3fc"},
+  {key:"supporter",at:25,ar:"داعم",en:"Supporter",color:"#a78bfa"},
+  {key:"ambassador",at:50,ar:"سفير",en:"Ambassador",color:"#f59e0b"},
+  {key:"legendary",at:100,ar:"أسطوري",en:"Legendary",color:"#ffd35c"}
+];
+
+function viewProfile(){
+  const p=S.profile;
+  if(!p) return `<div class="list">${'<div class="skel" style="height:150px"></div>'.repeat(3)}</div>`;
+  const ti=tierOfRep(p.rep, S.tiers);
+  const xp=p.xp||{};
+  const nameStyle=p.cosmetics&&p.cosmetics.gradient?'background:linear-gradient(90deg,#00ff5e,#7dd3fc);-webkit-background-clip:text;background-clip:text;color:transparent':'';
+  const badges=(p.badges||[]).map(b=>`<span class="tag" style="border-color:${b.color}55;color:${b.color}">${esc(b.ar)}</span>`).join(" ");
+  const ranks=p.ranks||{};
+  const rankRow=(label,obj,unit)=>{
+    if(!obj) return "";
+    return `<div class="card stat"><div class="k">${esc(label)}</div><div class="v">#${obj.rank}</div><div class="s">${fmt(obj.value)} ${unit||""}</div></div>`;
+  };
+  const tk=p.tickets||{};
+  const shareUrl=`${API_BASE}/u/${p.id}`;
+  return `
+  <section class="card fade" style="padding:20px 18px;margin-bottom:12px">
+    <div style="display:flex;align-items:center;gap:14px">
+      ${p.avatar?`<img class="ava" style="width:64px;height:64px" src="${esc(p.avatar)}" alt="" />`:`<div class="ava" style="width:64px;height:64px"></div>`}
+      <div style="min-width:0;flex:1">
+        <div style="font-weight:800;font-size:19px;${nameStyle}">${esc(p.name)}</div>
+        <div style="color:var(--muted);font-size:12.5px;direction:ltr;text-align:start">ID ${esc(p.id)}</div>
+        <div style="margin-top:7px;display:flex;gap:6px;flex-wrap:wrap">${badges||`<span class="tag muted">${t("pf_nobadge")}</span>`}</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <div class="card stat"><div class="k">${t("pf_level")}</div><div class="v">${fmt(xp.level||0)}</div><div class="s">${fmt(xp.total||0)} XP</div></div>
+    <div class="card stat"><div class="k">${t("pf_rep")}</div><div class="v">${fmt(p.rep||0)}</div><div class="s">${ti.cur?esc(LANG==="en"?ti.cur.en:ti.cur.ar):t("pf_notier")}</div></div>
+  </div>
+
+  <section class="card pad fade" style="margin:12px 0">
+    <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-bottom:7px">
+      <span>${t("pf_xpbar")}</span><span>${xp.max?"MAX":`${fmt(xp.total||0)} / ${fmt(xp.nextAt||0)}`}</span>
+    </div>
+    <div class="pbar"><i style="width:${xp.max?100:(xp.pct||0)}%"></i></div>
+    <div style="margin-top:14px;display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-bottom:7px">
+      <span>${t("pf_tierbar")}</span><span>${ti.next?`${fmt(ti.have)} / ${fmt(ti.need)}`:"MAX"}</span>
+    </div>
+    <div class="pbar"><i style="width:${ti.pct}%"></i></div>
+    ${ti.next?`<div class="hint" style="margin-top:9px">${t("pf_next")} <b>${esc(LANG==="en"?ti.next.en:ti.next.ar)}</b> — ${t("pf_left")} ${fmt(Math.max(0,(ti.to||0)-(p.rep||0)))}</div>`:""}
+  </section>
+
+  <div class="grid">
+    ${rankRow(t("pf_rank_dia"),ranks.diamonds,"")}
+    ${rankRow(t("pf_rank_rep"),ranks.rep,"")}
+  </div>
+  <div class="grid" style="margin-top:12px">
+    ${rankRow(t("pf_rank_xp"),ranks.xp,"XP")}
+    <div class="card stat"><div class="k">${t("pf_tickets")}</div><div class="v">${fmt(tk.count||0)}</div><div class="s">${tk.rating?`★ ${tk.rating} · ${fmt(tk.rated||0)} ${t("pf_rated")}`:t("pf_norat")}</div></div>
+  </div>
+
+  ${p.season?`<section class="card pad fade" style="margin-top:12px">
+    <b style="font-size:13.5px">${t("pf_season")} #${p.season.n}</b>
+    <p style="margin:8px 0 0;color:var(--muted);font-size:12.5px;line-height:1.9">${t("pf_season_rep")}: <b style="color:var(--neon)">${fmt(p.season.rep)}</b>${p.season.endsAt?` · ${t("pf_season_ends")} ${dateStr(p.season.endsAt)}`:""}</p>
+  </section>`:""}
+
+  <div class="tk-actions" style="margin-top:14px">
+    <button class="btn" id="shareProfile" data-url="${esc(shareUrl)}">${t("pf_share")}</button>
+  </div>`;
+}
+
+function viewRanks(){
+  const tiers=S.tiers||TIERS_FALLBACK;
+  const perks={
+    trusted:[t("rk_p1a"),t("rk_p1b")],
+    supporter:[t("rk_p2a"),t("rk_p2b")],
+    ambassador:[t("rk_p3a"),t("rk_p3b")],
+    legendary:[t("rk_p4a"),t("rk_p4b")]
+  };
+  const me=S.profile&&S.profile.rep!=null?S.profile.rep:(S.me&&S.me.rep)||0;
+  const ti=tierOfRep(me,tiers);
+  const rows=tiers.map((x,i)=>{
+    const done=Number(me)>=Number(x.at);
+    return `<section class="card pad fade" style="margin-bottom:10px;border-color:${done?x.color+'66':'var(--line)'}">
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="tag" style="border-color:${x.color}66;color:${x.color}">${esc(LANG==="en"?x.en:x.ar)}</span>
+        <span style="color:var(--muted);font-size:12px">${fmt(x.at)} Rep</span>
+        ${done?`<span style="margin-inline-start:auto;color:var(--neon);font-size:12px;font-weight:700">${t("rk_have")}</span>`:""}
+      </div>
+      <ul style="margin:9px 0 0;padding-inline-start:18px;color:var(--text);font-size:12.5px;line-height:1.95">
+        ${(perks[x.key]||[]).map(p=>`<li>${esc(p)}</li>`).join("")}
+      </ul>
+    </section>`;
+  }).join("");
+  const bar=`<section class="card pad fade" style="margin-bottom:12px">
+    <div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-bottom:7px">
+      <span>${t("rk_progress")}</span><span>${ti.next?`${fmt(ti.have)} / ${fmt(ti.need)}`:"MAX"}</span>
+    </div>
+    <div class="pbar"><i style="width:${ti.pct}%"></i></div>
+  </section>`;
+  return `<div class="head"><div><h2>${t("rk_title")}</h2><p>${t("rk_sub")}</p></div></div>`+bar+rows;
+}
+
+function viewShop(){
+  const shop=S.shopData;
+  if(!shop) return `<div class="list">${'<div class="skel" style="height:90px"></div>'.repeat(3)}</div>`;
+  const bal=Number(shop.balance||0);
+  const owned=shop.owned||{};
+  const now=Date.now();
+  const items=(shop.catalog||[]).map(it=>{
+    const exp=Number(owned[it.id])||0;
+    const active=exp>now;
+    const can=bal>=Number(it.cost);
+    return `<section class="card pad fade" style="margin-bottom:10px">
+      <div style="display:flex;align-items:center;gap:9px">
+        <b style="font-size:13.5px">${esc(LANG==="en"?it.en:it.ar)}</b>
+        <span class="tag" style="margin-inline-start:auto">${fmt(it.cost)} XP</span>
+      </div>
+      <div style="color:var(--muted);font-size:12px;margin-top:6px">${it.days?`${t("sh_days")} ${fmt(it.days)}`:t("sh_once")}${active?` · <span style="color:var(--neon)">${t("sh_active")} ${dateStr(exp)}</span>`:""}</div>
+      <div class="tk-actions" style="margin-top:9px">
+        <button class="btn ${active?"":"btn-primary"}" data-buy="${esc(it.id)}" ${active||!can?"disabled":""} style="width:auto;padding:9px 16px">${active?t("sh_active"):(can?t("sh_buy"):t("sh_need"))}</button>
+      </div>
+    </section>`;
+  }).join("");
+  const mine=Object.entries(owned).filter(([,v])=>Number(v)>now).map(([k,v])=>{
+    const it=(shop.catalog||[]).find(x=>x.id===k);
+    return `<div class="card row" style="margin-bottom:8px"><div class="rname">${esc(it?(LANG==="en"?it.en:it.ar):k)}</div><div class="rsub">${dateStr(Number(v))}</div></div>`;
+  }).join("");
+  return `<div class="head"><div><h2>${t("sh_title")}</h2><p>${t("sh_sub")}</p></div></div>
+  <section class="card pad fade" style="margin-bottom:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <span style="color:var(--muted);font-size:12.5px">${t("sh_balance")}</span>
+      <b style="font-size:18px;color:var(--neon)">${fmt(bal)} XP</b>
+    </div>
+    ${shop.coupon?`<div class="hint" style="margin-top:8px;color:var(--gold)">${t("sh_coupon")} ${fmt(shop.coupon)}%</div>`:""}
+    ${shop.logged?"":`<div class="hint" style="margin-top:8px">${t("sh_login")}</div>`}
+  </section>
+  ${items}
+  <div class="head" style="margin-top:16px"><div><h2>${t("sh_mine")}</h2></div></div>
+  ${mine||`<div class="card empty">${t("sh_none")}</div>`}`;
 }
 
 function viewTop(){
@@ -3000,6 +3263,9 @@ async function render(){
     markNav(currentRoute);
     view.innerHTML = currentRoute==="home" ? viewHome() : viewServers();
     if(currentRoute==="home") startDailyClock();
+    if(currentRoute==="home" && me && (!S.myProfile || S.myProfile.id!==me.id)){
+      loadProfile(me.id).then(()=>{ if(currentRoute==="home"){ $("view").innerHTML=viewHome(); startDailyClock(); } });
+    }
     if(currentRoute==="home"){ if(!S.guilds) loadGuilds().then(()=>{ if(currentRoute==="home") render(); }); }
     else { if(!S.guilds) { view.innerHTML=viewServers(); loadGuilds().then(()=>render()); } }
     return;
@@ -3189,6 +3455,29 @@ async function render(){
     currentRoute="premium"; markNav("premium");
     view.innerHTML=viewPremium();
     if(!S.plans){ await loadPlans(); if(currentRoute==="premium") view.innerHTML=viewPremium(); }
+    return;
+  }
+  if(hash.startsWith("/u/")){
+    const pid=hash.slice(3).replace(/[^0-9]/g,"");
+    currentRoute="profile"; markNav(null);
+    S.profile=null;
+    $("view").innerHTML=viewProfile();
+    await Promise.all([loadProfile(pid), S.tiers?null:loadShop()]);
+    if(currentRoute==="profile"){ $("view").innerHTML=viewProfile(); bindProgress(); }
+    return;
+  }
+  if(hash==="/ranks"){
+    currentRoute="ranks"; markNav("ranks");
+    $("view").innerHTML=viewRanks();
+    if(!S.profile && S.me) { await loadProfile(S.me.id); }
+    if(currentRoute==="ranks") $("view").innerHTML=viewRanks();
+    return;
+  }
+  if(hash==="/shop"){
+    currentRoute="shop"; markNav("shop");
+    $("view").innerHTML=viewShop();
+    await loadShop();
+    if(currentRoute==="shop"){ $("view").innerHTML=viewShop(); bindProgress(); }
     return;
   }
   if(hash==="/top"){

@@ -217,6 +217,300 @@ async function readPremium(env, discordId) {
   return row ? Number(row.expires_at) : 0;
 }
 
+// ================= نظام التقدّم: خبرة / Rep / متجر تحسينات / مواسم =================
+const DEFAULT_TIERS = [
+  { key: "trusted", at: 10, ar: "موثوق", en: "Trusted", color: "#7dd3fc" },
+  { key: "supporter", at: 25, ar: "داعم", en: "Supporter", color: "#a78bfa" },
+  { key: "ambassador", at: 50, ar: "سفير", en: "Ambassador", color: "#f59e0b" },
+  { key: "legendary", at: 100, ar: "أسطوري", en: "Legendary", color: "#ffd35c" },
+];
+const XP_BASE = 50;
+const MAX_LEVEL = 50;
+const levelFromXp = (xp) => Math.min(MAX_LEVEL, Math.floor(Math.sqrt((Number(xp) || 0) / XP_BASE)));
+const xpForLevel = (lvl) => XP_BASE * lvl * lvl;
+
+async function kvGet(env, id, fallback) {
+  try {
+    const row = await env.DB.prepare("SELECT body FROM progress_kv WHERE id = ?").bind(id).first();
+    if (!row) return fallback;
+    return JSON.parse(row.body);
+  } catch (_) {
+    return fallback;
+  }
+}
+
+function tierOf(rep, tiers) {
+  const list = Array.isArray(tiers) && tiers.length ? tiers : DEFAULT_TIERS;
+  const n = Number(rep) || 0;
+  let idx = -1;
+  for (let i = 0; i < list.length; i++) if (n >= Number(list[i].at)) idx = i;
+  const cur = idx >= 0 ? list[idx] : null;
+  const next = idx + 1 < list.length ? list[idx + 1] : null;
+  const from = cur ? Number(cur.at) : 0;
+  const to = next ? Number(next.at) : null;
+  return {
+    tier: cur ? cur.key : null,
+    tierAr: cur ? cur.ar : null,
+    tierColor: cur ? cur.color : null,
+    next: next ? next.key : null,
+    nextAr: next ? next.ar : null,
+    nextAt: to,
+    have: to === null ? null : Math.max(0, n - from),
+    need: to === null ? null : to - from,
+    pct: to === null ? 100 : Math.min(100, Math.round(((n - from) / (to - from)) * 100)),
+  };
+}
+
+async function handleProgressSync(request, env) {
+  const key = env.BACKEND_KEY || "";
+  if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400); }
+  const st = [];
+  const kv = (id, v) => st.push(env.DB.prepare("INSERT INTO progress_kv (id, body) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body").bind(id, JSON.stringify(v)));
+  if (body.season && typeof body.season === "object") kv("season", body.season);
+  if (Array.isArray(body.hall)) kv("hall", body.hall);
+  if (Array.isArray(body.shop)) kv("shop", body.shop);
+  if (Array.isArray(body.tiers)) kv("tiers", body.tiers);
+
+  const names = body.names && typeof body.names === "object" ? body.names : {};
+  for (const [id, v] of Object.entries(names)) {
+    if (!/^\d{5,25}$/.test(id) || !v || typeof v !== "object") continue;
+    st.push(env.DB.prepare("INSERT INTO names (discord_id, name, avatar) VALUES (?,?,?) ON CONFLICT(discord_id) DO UPDATE SET name=excluded.name, avatar=excluded.avatar")
+      .bind(id, String(v.n || "").slice(0, 80), String(v.a || "").slice(0, 300)));
+  }
+  const xp = body.xp && typeof body.xp === "object" ? body.xp : {};
+  const xpb = body.xpb && typeof body.xpb === "object" ? body.xpb : {};
+  const ids = new Set([...Object.keys(xp), ...Object.keys(xpb)]);
+  for (const id of ids) {
+    if (!/^\d{5,25}$/.test(id)) continue;
+    st.push(env.DB.prepare("INSERT INTO user_xp (discord_id, total, balance) VALUES (?,?,?) ON CONFLICT(discord_id) DO UPDATE SET total=excluded.total, balance=excluded.balance")
+      .bind(id, Math.trunc(Number(xp[id]) || 0), Math.trunc(Number(xpb[id]) || 0)));
+  }
+  const owned = body.owned && typeof body.owned === "object" ? body.owned : {};
+  for (const [id, v] of Object.entries(owned)) {
+    if (!/^\d{5,25}$/.test(id) || !v || typeof v !== "object") continue;
+    st.push(env.DB.prepare("INSERT INTO shop_owned (discord_id, body) VALUES (?,?) ON CONFLICT(discord_id) DO UPDATE SET body=excluded.body").bind(id, JSON.stringify(v)));
+  }
+  const srep = body.srep && typeof body.srep === "object" ? body.srep : {};
+  const sn = Number(body.season && body.season.n) || 1;
+  st.push(env.DB.prepare("DELETE FROM season_rep WHERE season = ?").bind(sn));
+  for (const [id, v] of Object.entries(srep)) {
+    if (!/^\d{5,25}$/.test(id)) continue;
+    const amt = Math.trunc(Number(v) || 0);
+    if (amt <= 0) continue;
+    st.push(env.DB.prepare("INSERT INTO season_rep (season, discord_id, amount) VALUES (?,?,?) ON CONFLICT(season, discord_id) DO UPDATE SET amount=excluded.amount").bind(sn, id, amt));
+  }
+  // D1 يقبل دفعات كبيرة، نقسّمها لدفعات أصغر
+  for (let i = 0; i < st.length; i += 60) await env.DB.batch(st.slice(i, i + 60));
+  return json({ ok: true, rows: st.length });
+}
+
+async function publicName(env, id) {
+  const row = await env.DB.prepare("SELECT name, avatar FROM names WHERE discord_id = ?").bind(id).first();
+  if (row && row.name) return { name: row.name, avatar: row.avatar || null };
+  try {
+    const res = await fetch(`https://discord.com/api/v10/users/${id}`, { headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` } });
+    if (res.ok) {
+      const u = await res.json();
+      return { name: u.global_name || u.username, avatar: avatarUrl(u.id, u.avatar, 128) };
+    }
+  } catch (_) {}
+  return { name: `#${String(id).slice(-4)}`, avatar: null };
+}
+
+async function rankOf(env, table, col, id) {
+  const mine = await env.DB.prepare(`SELECT ${col} AS v FROM ${table} WHERE discord_id = ?`).bind(id).first();
+  if (!mine || !Number(mine.v)) return null;
+  const above = await env.DB.prepare(`SELECT COUNT(*) AS c FROM ${table} WHERE ${col} > ?`).bind(Number(mine.v)).first();
+  return { value: Number(mine.v), rank: Number((above && above.c) || 0) + 1 };
+}
+
+async function handleProfile(request, env, headers, id) {
+  if (!/^\d{5,25}$/.test(id)) return json({ error: "bad_id" }, 400, headers);
+  const [who, xpRow, repRow, premRow, ownedRow, tiers, season, hall] = await Promise.all([
+    publicName(env, id),
+    env.DB.prepare("SELECT total, balance FROM user_xp WHERE discord_id = ?").bind(id).first(),
+    env.DB.prepare("SELECT amount FROM reputation WHERE discord_id = ?").bind(id).first(),
+    env.DB.prepare("SELECT expires_at FROM premium WHERE discord_id = ?").bind(id).first(),
+    env.DB.prepare("SELECT body FROM shop_owned WHERE discord_id = ?").bind(id).first(),
+    kvGet(env, "tiers", DEFAULT_TIERS),
+    kvGet(env, "season", null),
+    kvGet(env, "hall", []),
+  ]);
+  const total = Number((xpRow && xpRow.total) || 0);
+  const balance = Number((xpRow && xpRow.balance) || 0);
+  const rep = Number((repRow && repRow.amount) || 0);
+  const level = levelFromXp(total);
+  const nextAt = level >= MAX_LEVEL ? null : xpForLevel(level + 1);
+  const curBase = xpForLevel(level);
+  const xpPct = nextAt === null ? 100 : Math.min(100, Math.round(((total - curBase) / Math.max(1, nextAt - curBase)) * 100));
+
+  const [diaRank, repRank, xpRank] = await Promise.all([
+    rankOf(env, "balances", "diamonds", id),
+    rankOf(env, "reputation", "amount", id),
+    rankOf(env, "user_xp", "total", id),
+  ]);
+
+  const tRows = await env.DB.prepare("SELECT body FROM tickets WHERE owner_id = ? AND deleted = 0").bind(id).all();
+  let tCount = 0, rated = 0, ratingSum = 0, closed = 0;
+  for (const r of tRows.results || []) {
+    let b = null;
+    try { b = JSON.parse(r.body); } catch (_) {}
+    tCount++;
+    if (b && b.status === "closed") closed++;
+    const rt = b && Number(b.rating);
+    if (rt > 0) { rated++; ratingSum += rt; }
+  }
+
+  let srep = 0;
+  if (season && Number(season.n)) {
+    const row = await env.DB.prepare("SELECT amount FROM season_rep WHERE season = ? AND discord_id = ?").bind(Number(season.n), id).first();
+    srep = Number((row && row.amount) || 0);
+  }
+
+  const badges = [];
+  const ti = tierOf(rep, tiers);
+  if (ti.tier) badges.push({ key: ti.tier, ar: ti.tierAr, color: ti.tierColor });
+  for (const h of Array.isArray(hall) ? hall : []) {
+    if ((h.top || []).some((x) => String(x.id) === id)) badges.push({ key: "season" + h.n, ar: `بطل الموسم ${h.n}`, color: "#ffd35c" });
+  }
+  if (Number(premRow && premRow.expires_at) > Date.now()) badges.push({ key: "premium", ar: "بريميوم", color: "#00ff5e" });
+
+  let own = {};
+  try { own = JSON.parse((ownedRow && ownedRow.body) || "{}"); } catch (_) {}
+  const now = Date.now();
+  const cosmetics = { gradient: Number(own.gradient) > now, pinned: Number(own.pin) > now, coupon: Number(own.coupon) || 0 };
+
+  const best = [diaRank, repRank, xpRank].filter(Boolean).sort((a, b) => a.rank - b.rank)[0] || null;
+
+  return json({
+    id,
+    name: who.name,
+    avatar: who.avatar,
+    level,
+    xp: { total, balance, level, nextAt, pct: xpPct, max: level >= MAX_LEVEL },
+    rep,
+    rank: ti,
+    season: season ? { n: Number(season.n), rep: srep, endsAt: Number(season.end) || null } : null,
+    best,
+    ranks: { diamonds: diaRank, rep: repRank, xp: xpRank },
+    tickets: { count: tCount, closed, rated, rating: rated ? Math.round((ratingSum / rated) * 10) / 10 : null },
+    badges,
+    cosmetics,
+  }, 200, headers);
+}
+
+async function handleShop(request, env, headers) {
+  const catalog = await kvGet(env, "shop", []);
+  const tiers = await kvGet(env, "tiers", DEFAULT_TIERS);
+  const out = { catalog, tiers, balance: 0, owned: {}, coupon: 0, logged: false };
+  const session = await getSession(request, env);
+  if (session) {
+    out.logged = true;
+    const id = session.discord_id;
+    const xpRow = await env.DB.prepare("SELECT balance FROM user_xp WHERE discord_id = ?").bind(id).first();
+    out.balance = Number((xpRow && xpRow.balance) || 0);
+    const o = await env.DB.prepare("SELECT body FROM shop_owned WHERE discord_id = ?").bind(id).first();
+    let own = {};
+    try { own = JSON.parse((o && o.body) || "{}"); } catch (_) {}
+    const now = Date.now();
+    for (const [k, v] of Object.entries(own)) {
+      if (k === "coupon") { out.coupon = Number(v) || 0; continue; }
+      if (Number(v) > now) out.owned[k] = Number(v);
+    }
+  }
+  return json(out, 200, headers);
+}
+
+async function handleShopBuy(request, env, headers) {
+  if (request.method !== "POST") return json({ error: "method" }, 405, headers);
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const itemId = String(body.itemId || "");
+  const catalog = await kvGet(env, "shop", []);
+  if (!catalog.some((x) => x.id === itemId)) return json({ error: "bad_item" }, 400, headers);
+  const r = await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at) VALUES ('shop_buy', ?, 'pending', ?, ?)")
+    .bind(JSON.stringify({ userId: session.discord_id, itemId }), session.discord_id, Date.now()).run();
+  return json({ ok: true, id: r.meta ? r.meta.last_row_id : null }, 200, headers);
+}
+
+async function handleJobState(request, env, headers, id) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const row = await env.DB.prepare("SELECT id, kind, status, error, result, actor_id FROM admin_jobs WHERE id = ?").bind(Number(id)).first();
+  if (!row || row.actor_id !== session.discord_id) return json({ error: "not_found" }, 404, headers);
+  let result = null;
+  try { result = row.result ? JSON.parse(row.result) : null; } catch (_) {}
+  return json({ id: row.id, kind: row.kind, status: row.status, error: row.error || null, result }, 200, headers);
+}
+
+async function handleSeasons(request, env, headers) {
+  const season = await kvGet(env, "season", null);
+  const hall = await kvGet(env, "hall", []);
+  let top = [];
+  if (season && Number(season.n)) {
+    const rows = await env.DB.prepare("SELECT discord_id, amount FROM season_rep WHERE season = ? AND amount > 0 ORDER BY amount DESC LIMIT 10").bind(Number(season.n)).all();
+    const list = rows.results || [];
+    const people = await Promise.all(list.map((r) => publicName(env, r.discord_id)));
+    top = list.map((r, i) => ({ rank: i + 1, id: r.discord_id, value: Number(r.amount), name: people[i].name, avatar: people[i].avatar }));
+  }
+  const hist = (Array.isArray(hall) ? hall : []).map((h) => ({
+    n: h.n,
+    start: h.start,
+    end: h.end,
+    top: (h.top || []).map((x) => ({ id: x.id, rep: x.rep })),
+  }));
+  const ids = [...new Set(hist.flatMap((h) => h.top.map((x) => x.id)))];
+  const names = {};
+  for (const id of ids) names[id] = (await publicName(env, id)).name;
+  for (const h of hist) for (const x of h.top) x.name = names[x.id] || null;
+  return json({ season, top, hall: hist }, 200, headers);
+}
+
+async function handleUserPage(request, env, id) {
+  if (!/^\d{5,25}$/.test(id)) return new Response("Not found", { status: 404 });
+  const site = siteUrl(env) || "";
+  const who = await publicName(env, id);
+  const xpRow = await env.DB.prepare("SELECT total FROM user_xp WHERE discord_id = ?").bind(id).first();
+  const repRow = await env.DB.prepare("SELECT amount FROM reputation WHERE discord_id = ?").bind(id).first();
+  const rep = Number((repRow && repRow.amount) || 0);
+  const tiers = await kvGet(env, "tiers", DEFAULT_TIERS);
+  const ti = tierOf(rep, tiers);
+  const level = levelFromXp((xpRow && xpRow.total) || 0);
+  const title = `${who.name} — PromoBot`;
+  const desc = `المستوى ${level} · Rep ${rep}${ti.tierAr ? " · " + ti.tierAr : ""} · ملف PromoBot`;
+  const img = `${site}/assets/og-card.png`;
+  const target = `${site}/#/u/${id}`;
+  const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<title>${escapeHtml(title)}</title>
+<meta name="description" content="${escapeHtml(desc)}">
+<meta property="og:type" content="profile">
+<meta property="og:site_name" content="PromoBot">
+<meta property="og:title" content="${escapeHtml(title)}">
+<meta property="og:description" content="${escapeHtml(desc)}">
+<meta property="og:image" content="${img}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="${target}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${escapeHtml(title)}">
+<meta name="twitter:description" content="${escapeHtml(desc)}">
+<meta name="twitter:image" content="${img}">
+<link rel="canonical" href="${target}">
+<script>location.replace(${JSON.stringify(target)});</script>
+</head><body style="background:#000;color:#e7f5ea;font-family:system-ui,sans-serif;padding:40px">
+<p>جاري فتح ملف <b>${escapeHtml(who.name)}</b>… <a href="${target}" style="color:#00ff5e">اضغط هنا</a></p>
+</body></html>`;
+  return new Response(html, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=60" } });
+}
+
+function escapeHtml(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
 async function handleSync(request, env) {
   const key = env.BACKEND_KEY || "";
   if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
@@ -674,6 +968,9 @@ async function handleTop(request, env, headers) {
   if (type === "rep") {
     const r = await env.DB.prepare("SELECT discord_id, amount FROM reputation WHERE amount > 0 ORDER BY amount DESC LIMIT 20").all();
     rows = (r.results || []).map((x) => ({ id: x.discord_id, value: Number(x.amount) }));
+  } else if (type === "xp") {
+    const r = await env.DB.prepare("SELECT discord_id, total FROM user_xp WHERE total > 0 ORDER BY total DESC LIMIT 20").all();
+    rows = (r.results || []).map((x) => ({ id: x.discord_id, value: Number(x.total) }));
   } else if (type === "premium") {
     const r = await env.DB.prepare("SELECT discord_id, expires_at FROM premium WHERE expires_at > ? ORDER BY expires_at DESC LIMIT 20").bind(Date.now()).all();
     rows = (r.results || []).map((x) => ({ id: x.discord_id, value: Math.max(0, Math.ceil((Number(x.expires_at) - Date.now()) / 86400000)) }));
@@ -777,15 +1074,35 @@ async function handlePremiumBuy(request, env, headers) {
   const existing = await env.DB.prepare("SELECT id FROM purchases WHERE discord_id = ? OR buyer_id = ?").bind(buyer, buyer).first();
   if (existing) return json({ queued: true, already: true }, 200, headers);
 
+  let price = plan.price;
+  let couponPct = 0;
+  let ownBody = null;
+  try {
+    const o = await env.DB.prepare("SELECT body FROM shop_owned WHERE discord_id = ?").bind(buyer).first();
+    if (o && o.body) {
+      ownBody = JSON.parse(o.body);
+      couponPct = Number(ownBody && ownBody.coupon) || 0;
+      if (couponPct > 0) price = Math.max(1, Math.round(plan.price * (100 - couponPct) / 100));
+    }
+  } catch (_) {}
+
   const balance = await readBalance(env, buyer);
-  if (balance !== null && Number(balance) < plan.price) {
-    return json({ error: "insufficient", balance, price: plan.price }, 200, headers);
+  if (balance !== null && Number(balance) < price) {
+    return json({ error: "insufficient", balance, price }, 200, headers);
   }
 
   const res = await env.DB.prepare("INSERT INTO purchases (discord_id, plan, created_at, buyer_id) VALUES (?, ?, ?, ?)")
     .bind(target, body.plan, Date.now(), buyer)
     .run();
-  return json({ queued: true, id: res.meta ? res.meta.last_row_id : null, target_id: target }, 200, headers);
+  const pid = res.meta ? res.meta.last_row_id : null;
+  if (pid && price !== plan.price) {
+    await env.DB.prepare("INSERT INTO purchase_discount (purchase_id, price) VALUES (?, ?) ON CONFLICT(purchase_id) DO UPDATE SET price=excluded.price").bind(pid, price).run();
+  }
+  if (couponPct > 0 && ownBody) {
+    ownBody.coupon = 0;
+    await env.DB.prepare("UPDATE shop_owned SET body = ? WHERE discord_id = ?").bind(JSON.stringify(ownBody), buyer).run();
+  }
+  return json({ queued: true, id: pid, target_id: target, price, coupon: couponPct }, 200, headers);
 }
 
 // ===== إلغاء البريميوم واسترداد نسبي =====
@@ -891,7 +1208,7 @@ async function handlePremiumState(request, env, headers) {
 async function handlePremiumPending(request, env) {
   const key = env.BACKEND_KEY || "";
   if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
-  const rows = await env.DB.prepare("SELECT id, discord_id, plan, buyer_id FROM purchases ORDER BY created_at LIMIT 10").all();
+  const rows = await env.DB.prepare("SELECT p.id, p.discord_id, p.plan, p.buyer_id, d.price AS price FROM purchases p LEFT JOIN purchase_discount d ON d.purchase_id = p.id ORDER BY p.created_at LIMIT 10").all();
   return json({ purchases: rows.results || [] });
 }
 
@@ -1396,6 +1713,12 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS control_settings (guild_id TEXT PRIMARY KEY, body TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS command_settings (id TEXT PRIMARY KEY, body TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS reputation (discord_id TEXT PRIMARY KEY, amount INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS user_xp (discord_id TEXT PRIMARY KEY, total INTEGER NOT NULL DEFAULT 0, balance INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS progress_kv (id TEXT PRIMARY KEY, body TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS shop_owned (discord_id TEXT PRIMARY KEY, body TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS season_rep (season INTEGER NOT NULL, discord_id TEXT NOT NULL, amount INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (season, discord_id))`,
+  `CREATE TABLE IF NOT EXISTS names (discord_id TEXT PRIMARY KEY, name TEXT, avatar TEXT)`,
+  `CREATE TABLE IF NOT EXISTS purchase_discount (purchase_id INTEGER PRIMARY KEY, price INTEGER NOT NULL)`,
 ];
 const ALTERS = [
   `ALTER TABLE sessions ADD COLUMN access_token TEXT`,
@@ -1881,6 +2204,13 @@ export default {
     if (p === "/api/mail") return handleMailList(request, env, headers);
     if (p === "/api/codes/redeem") return handleCodeRedeem(request, env, headers);
     if (p.startsWith("/api/codes/redeem/")) return handleCodeRedeemState(request, env, headers, p.slice("/api/codes/redeem/".length));
+    if (p === "/api/progress/sync") return request.method === "POST" ? handleProgressSync(request, env) : json({ error: "method" }, 405);
+    if (p.startsWith("/api/profile/")) return handleProfile(request, env, headers, p.slice("/api/profile/".length));
+    if (p === "/api/shop") return handleShop(request, env, headers);
+    if (p === "/api/shop/buy") return handleShopBuy(request, env, headers);
+    if (p === "/api/seasons") return handleSeasons(request, env, headers);
+    if (p.startsWith("/api/job/")) return handleJobState(request, env, headers, p.slice("/api/job/".length));
+    if (p.startsWith("/u/")) return handleUserPage(request, env, p.slice(3));
     if (p === "/api/top") return handleTop(request, env, headers);
     if (p === "/api/transfers") return handleTransfers(request, env, headers);
     if (p === "/api/premium/plans") return json({ plans: planList() }, 200, headers);
