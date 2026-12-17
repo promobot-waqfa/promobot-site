@@ -1396,7 +1396,7 @@ async function handleAdminJob(request, env, headers) {
   let body;
   try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
   const kind = String(body.kind || "");
-  if (!["code_add", "premium_set", "premium_remove", "mail_send", "product_add", "product_del"].includes(kind)) return json({ error: "bad_kind" }, 400, headers);
+  if (!["code_add", "premium_set", "premium_remove", "mail_send", "product_add", "product_del", "xp_grant"].includes(kind)) return json({ error: "bad_kind" }, 400, headers);
   const now = Date.now();
   const r = await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at) VALUES (?,?,?,?,?)")
     .bind(kind, JSON.stringify(body.payload || {}), "pending", gate.session.discord_id, now).run();

@@ -695,6 +695,7 @@ const I18N = {
     admin_codes:"الأكواد", admin_code:"الكود", admin_uses:"عدد الاستخدامات", admin_reward:"نوع المكافأة",
     admin_amount:"عدد الدايموند", admin_duration:"مدة البريميوم", admin_expiry:"مدة الصلاحية (اختياري)",
     admin_add_code:"إضافة الكود", admin_no_codes:"ما فيه أكواد بعد.", admin_forever:"دائم",
+    admin_xp:"نقاط الخبرة", admin_xp_sub:"أعطِ أو اسحب خبرة بأي آيدي، حتى لو العضو مو في السيرفر. يتسجل في سجل الأدمن.", admin_xp_amount:"الكمية (+ أو -)", admin_xp_reason:"السبب (اختياري)", admin_xp_give:"تنفيذ", admin_xp_badid:"آيدي غير صحيح — لازم أرقام فقط (17–20 رقم).", admin_xp_badamount:"اكتب كمية غير صفرية.",
     admin_premium:"البريميوم", admin_user_id:"آيدي الحساب", admin_guild_id:"آيدي السيرفر", admin_days:"عدد الأيام",
     admin_grant:"منح / تعديل", admin_remove:"إزالة",
     admin_mail:"إرسال بريد", admin_target:"المستلمون", admin_t_user:"مستخدم معين", admin_t_bot:"كل مستخدمي البوت", admin_t_server:"أعضاء سيرفر",
@@ -894,6 +895,7 @@ const I18N = {
     admin_codes:"Codes", admin_code:"Code", admin_uses:"Uses", admin_reward:"Reward type",
     admin_amount:"Diamonds", admin_duration:"Premium length", admin_expiry:"Expiry (optional)",
     admin_add_code:"Add code", admin_no_codes:"No codes yet.", admin_forever:"forever",
+    admin_xp:"Experience points", admin_xp_sub:"Grant or remove XP by Discord ID, even if the member is not in the server. Recorded in the admin log.", admin_xp_amount:"Amount (+ or -)", admin_xp_reason:"Reason (optional)", admin_xp_give:"Run", admin_xp_badid:"Invalid ID — digits only (17-20).", admin_xp_badamount:"Enter a non-zero amount.",
     admin_premium:"Premium", admin_user_id:"Account ID", admin_guild_id:"Server ID", admin_days:"Days",
     admin_grant:"Grant / edit", admin_remove:"Remove",
     admin_mail:"Send mail", admin_target:"Recipients", admin_t_user:"One user", admin_t_bot:"All bot users", admin_t_server:"Server members",
@@ -1686,6 +1688,18 @@ function viewAdmin(){
   </section>
 
   <section class="card pad fade" style="margin-bottom:12px">
+    <b style="font-size:15px">${t("admin_xp")}</b>
+    <div class="sub" style="margin-top:6px">${t("admin_xp_sub")}</div>
+    <label class="lbl">${t("admin_user_id")}</label>
+    <input class="inp" id="axpUser" inputmode="numeric" autocomplete="off" placeholder="123456789012345678" />
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <div style="flex:1"><label class="lbl">${t("admin_xp_amount")}</label><input class="inp" id="axpAmount" type="number" step="1" placeholder="+100 / -50" /></div>
+      <div style="flex:2"><label class="lbl">${t("admin_xp_reason")}</label><input class="inp" id="axpReason" autocomplete="off" maxlength="120" /></div>
+    </div>
+    <div style="margin-top:12px"><button class="btn btn-primary" id="axpGive">${t("admin_xp_give")}</button></div>
+  </section>
+
+  <section class="card pad fade" style="margin-bottom:12px">
     <b style="font-size:15px">${t("admin_mail")}</b>
     <label class="lbl">${t("admin_target")}</label>
     <select class="inp" id="amTarget"><option value="user">${t("admin_t_user")}</option><option value="bot">${t("admin_t_bot")}</option><option value="server">${t("admin_t_server")}</option></select>
@@ -1763,6 +1777,14 @@ function bindAdmin(){
     duration:$("acDur").value||null,
     expiry:($("acExpiry").value||"").trim()
   }, acAdd));
+  const axp=$("axpGive");
+  if(axp) axp.addEventListener("click", ()=>{
+    const id=($("axpUser").value||"").trim();
+    const amount=Math.trunc(Number($("axpAmount").value||0));
+    if(!/^[0-9]{5,25}$/.test(id)){ toast(t("admin_xp_badid"),true); return; }
+    if(!amount){ toast(t("admin_xp_badamount"),true); return; }
+    send("xp_grant",{userId:id,amount,reason:(($("axpReason").value||"").trim().slice(0,120))}, axp);
+  });
   const apGrant=$("apGrant");
   if(apGrant) apGrant.addEventListener("click", ()=>send("premium_set",{userId:($("apUser").value||"").trim(),days:Number($("apDays").value||0)}, apGrant));
   const apRemove=$("apRemove");
