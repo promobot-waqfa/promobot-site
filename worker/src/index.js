@@ -481,6 +481,14 @@ async function handleExport(request, env, headers, kind) {
   }
   return json({ error: "bad_kind" }, 400, headers);
 }
+async function handlePermRun(request, env, headers) {
+  if (request.method !== "POST") return json({ error: "method" }, 405, headers);
+  const gate = await requireAdmin(request, env, headers);
+  if (gate.err) return gate.err;
+  const r = await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at) VALUES ('perm_audit', '{}', 'pending', ?, ?)").bind(gate.session.discord_id, Date.now()).run();
+  return json({ ok: true, id: r.meta ? r.meta.last_row_id : null }, 200, headers);
+}
+
 async function handlePermSync(request, env) {
   const key = env.BACKEND_KEY || "";
   if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
@@ -2462,6 +2470,7 @@ export default {
     if (p.startsWith("/api/export/")) return handleExport(request, env, headers, p.slice("/api/export/".length));
     if (p === "/api/perm/sync") return handlePermSync(request, env);
     if (p === "/api/perm/audit") return handlePermAudit(request, env, headers);
+    if (p === "/api/perm/run") return handlePermRun(request, env, headers);
     if (p === "/api/feat/settings") return handleFeatSettings(request, env, headers);
     if (p === "/api/feat/save") return handleFeatSave(request, env, headers);
     if (p === "/api/seasons") return handleSeasons(request, env, headers);
