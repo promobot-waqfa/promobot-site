@@ -766,7 +766,11 @@ const S = { me:null, guilds:null, plans:null, needsLogin:false };
 const GUILD_KEY = "promobot_guild";
 try { S.protGuild = localStorage.getItem(GUILD_KEY) || ""; } catch(e) { S.protGuild = ""; }
 function saveGuild(id){
+  const prev = S.protGuild || "";
   S.protGuild = id || "";
+  if (String(prev) !== String(S.protGuild)) {
+    S.ctl = null; S.cmds = null; S.tkAssets = null; S.tkStats = null; S.tcfg = null; S.inboxAdmin = null;
+  }
   try { if(S.protGuild) localStorage.setItem(GUILD_KEY, S.protGuild); else localStorage.removeItem(GUILD_KEY); } catch(e) {}
   paintManage();
 }
@@ -1202,7 +1206,12 @@ function viewCmds(){
   if(!S.me) return head+`<div class="card empty">${t("needs_login")}</div>`;
   if(!S.protGuild) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px;margin:0 0 12px">${t("tickets_pick_server")}</p><a class="btn btn-primary" href="#/servers">${t("nav_servers")}</a></div>`;
   if(!S.cmds) return head+'<div class="list"><div class="skel" style="height:240px"></div></div>';
-  const list=(S.cmds.list||[]);
+  const ovCmds=((S.cmds.overrides&&S.cmds.overrides.commands)||{});
+  const botList=(S.cmds.list||[]);
+  const list=botList.length?botList:Object.keys(ovCmds).map((orig)=>{
+    const o=ovCmds[orig]||{};
+    return { name:(o.alias||orig), original:orig, description:"", noPrefix:!!o.noPrefix, enabled:o.enabled!==false };
+  });
   const pre=((S.cmds.overrides&&S.cmds.overrides.prefix)||"");
   return head+`
   <div class="card pad fade" style="margin-bottom:12px">
@@ -1221,7 +1230,7 @@ function bindCmds(){
   const save=$("cmdSave");
   if(!save) return;
   save.addEventListener("click", async ()=>{
-    const commands={};
+    const commands=Object.assign({}, ((S.cmds&&S.cmds.overrides&&S.cmds.overrides.commands)||{}));
     document.querySelectorAll('input[data-f="name"]').forEach((el)=>{
       const orig=el.dataset.cmd;
       const noP=document.querySelector(`input[data-cmd="${CSS.escape(orig)}"][data-f="noprefix"]`);
@@ -1237,11 +1246,12 @@ function bindCmds(){
   });
 }
 async function loadCmds(){
-  if(!S.protGuild) return;
+  const gid = S.protGuild;
+  if(!gid) return;
   try{
-    const {ok,data}=await api("/api/commands?guildId="+encodeURIComponent(S.protGuild));
-    if(ok&&data) S.cmds={list:data.list||[],overrides:data.overrides||{prefix:"",commands:{}}};
-  }catch(e){ S.cmds=S.cmds||{list:[],overrides:{}}; }
+    const {ok,data}=await api("/api/commands?guildId="+encodeURIComponent(gid));
+    if(ok&&data && S.protGuild===gid) S.cmds={guildId:gid, list:data.list||[], overrides:data.overrides||{prefix:"",commands:{}}};
+  }catch(e){ if(S.protGuild===gid) S.cmds=S.cmds||{list:[],overrides:{}}; }
 }
 function viewControl(){
   const head=`<div class="head"><div><h2>${t("ctl_title_page")}</h2><p>${t("ctl_sub")}</p></div></div>`;
@@ -1278,12 +1288,13 @@ function bindControl(){
   });
 }
 async function loadControl(){
-  if(!S.protGuild) return;
+  const gid = S.protGuild;
+  if(!gid) return;
   try{
-    const {ok,data}=await api("/api/control?guildId="+encodeURIComponent(S.protGuild));
-    if(ok&&data) S.ctl=data.config||{};
-  }catch(e){ S.ctl=S.ctl||{}; }
-  try{ const r=await api("/api/control?assets=1&guildId="+encodeURIComponent(S.protGuild)); if(r.ok&&r.data&&r.data.assets) S.tkAssets=r.data.assets; }catch(e){}
+    const {ok,data}=await api("/api/control?guildId="+encodeURIComponent(gid));
+    if(ok&&data && S.protGuild===gid) S.ctl=data.config||{};
+  }catch(e){ if(S.protGuild===gid) S.ctl=S.ctl||{}; }
+  try{ const r=await api("/api/control?assets=1&guildId="+encodeURIComponent(gid)); if(r.ok&&r.data&&r.data.assets && S.protGuild===gid) S.tkAssets=r.data.assets; }catch(e){}
 }
 function viewRedeem(){
   const head=`<div class="head"><div><h2>${t("redeem_title")}</h2><p>${t("redeem_sub")}</p></div></div>`;
