@@ -1094,8 +1094,7 @@ function applyLang(){
   $("navCmds").innerHTML=SVG.terminal+'<span>'+t("nav_cmds")+'</span><span class="ar">'+t("sub_cmds")+'</span>';
   const nf=$("navFeat"); if(nf) nf.innerHTML=SVG.trophy+'<span>'+t("nav_feat")+'</span><span class="ar">'+t("sub_feat")+'</span>';
   const tvItem=$("navFeatTv");
-  const premNow=!!(S.me&&S.me.premium&&S.me.premium.active);
-  if(tvItem){ const lk=tvItem.querySelector(".lock"); if(premNow && lk) lk.remove(); else if(!premNow && !lk) tvItem.insertAdjacentHTML("beforeend",'<span class="lock">'+SVG.lock+'</span>'); }
+  paintPremiumLocks();
   if(location.hash.indexOf("#/feat")===0){ const fsub=$("featSub"); const fcar=document.querySelector("[data-caret='featSub']"); if(fsub) fsub.classList.remove("hidden"); if(fcar) fcar.classList.add("open"); }
   const nm=$("navMod"); if(nm) nm.innerHTML=SVG.shield+'<span>'+t("nav_mod")+'</span><span class="ar">'+t("sub_mod")+'</span>';
   const nr=$("navRanks"), ns=$("navShop");
@@ -1117,6 +1116,16 @@ function applyLang(){
   paintAuth();
 }
 
+function paintPremiumLocks(){
+  const active=!!(S.me && S.me.premium && S.me.premium.active);
+  ["navFeatTv"].forEach(id=>{
+    const el=$(id);
+    if(!el) return;
+    const lk=el.querySelector(".lock");
+    if(active && lk) lk.remove();
+    else if(!active && !lk) el.insertAdjacentHTML("beforeend",'<span class="lock">'+SVG.lock+'</span>');
+  });
+}
 function paintManage(){
   const active=!!(S.me && S.me.premium && S.me.premium.active);
   const hasGuild=!!S.protGuild;
@@ -2165,13 +2174,13 @@ function toggleHtml(id, on){
 
 /* ---------------- الحماية والإشراف ---------------- */
 const MOD_ACTIONS=[["delete","حذف"],["warn","تحذير"],["timeout","تايم أوت"],["kick","كيك"]];
-function modRuleRow(key,label,st,extra){
+function modRuleRow(key,label,st,extra,dis){
   const r=st[key]||{};
   const opts=MOD_ACTIONS.map(([v,n])=>`<option value="${v}" ${r.action===v?"selected":""}>${n}</option>`).join("");
   return `<div class="card pad" style="margin-bottom:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
     <b style="font-size:13px;min-width:130px">${label}</b>
-    <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" data-am-on="${key}" ${r.on?"checked":""}> تشغيل</label>
-    <select class="inp" data-am-act="${key}" style="width:auto;min-width:110px">${opts}</select>
+    <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" data-am-on="${key}" ${r.on?"checked":""} ${dis||""}> تشغيل</label>
+    <select class="inp" data-am-act="${key}" style="width:auto;min-width:110px" ${dis||""}>${opts}</select>
     ${extra||""}
   </div>`;
 }
@@ -2209,6 +2218,17 @@ function viewMod(){
     modRuleRow("caps","كابس",am),
     modRuleRow("repeat","رسائل متكررة",am)
   ].join("");
+  const isPrem=!!(S.me&&S.me.premium&&S.me.premium.active);
+  const amDis=isPrem?"":"disabled";
+  const premRules=`<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:13px">أوتومود متقدم</b>${isPrem?"":`<span style="font-size:10.5px;font-weight:800;color:#ffd35c;border:1px solid rgba(255,211,92,.45);border-radius:20px;padding:2px 9px;display:inline-flex;align-items:center;gap:4px">${SVG.lock} بريميوم</span>`}</div>
+    ${isPrem?"":`<div style="font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.8">هالقواعد لأصحاب البريميوم فقط. القيم الحالية ظاهرة لك للقراءة، والتعديل يتوقف لين تشترك.</div>`}
+    <div style="margin-top:8px;${isPrem?"":"opacity:.55"}">
+      ${modRuleRow("zalgo","تشويش الحروف (zalgo)",am,"",amDis)}
+      ${modRuleRow("emoji","حد الإيموجي في الرسالة",am,`<input class="inp" data-am-num="emoji" type="number" min="1" max="50" value="${Number((am.emoji&&am.emoji.max)||12)}" style="width:110px" ${amDis}>`,amDis)}
+      ${modRuleRow("newline","حد الأسطر في الرسالة",am,`<input class="inp" data-am-num="newline" type="number" min="1" max="50" value="${Number((am.newline&&am.newline.max)||8)}" style="width:110px" ${amDis}>`,amDis)}
+    </div>
+  </div>`;
   const slowList=((S.slow&&Array.isArray(S.slow.channels)&&S.slow.channels.length)?S.slow.channels:((S.prot&&S.prot.channels)||[]))
     .filter(c=>[0,5,15].includes(Number(c.type)))
     .map(c=>({id:c.id,name:c.name,slow:Number(c.slow||0)}));
@@ -2253,6 +2273,7 @@ function viewMod(){
     <b style="font-size:14px">الأوتومود</b>
     <div class="sub" style="margin:6px 0 10px">كل قاعدة لها تشغيل/إيقاف وعقوبة. المشرفون (Manage Messages) والقنوات المستثناة ما تنطبق عليهم.</div>
     ${rules}
+    ${premRules}
     <div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px">
       <label class="lbl">جرّب القواعد (اختبار جاف — ما ينفّذ شي على السيرفر)</label>
       <textarea class="inp" id="amTestText" rows="2" style="resize:vertical" placeholder="اكتب نص تجربة: رابط، دعوة، كابس..."></textarea>
@@ -2327,8 +2348,9 @@ function bindMod(){
     const patch={warn:{at3:$("modAt3").value,at5:$("modAt5").value,timeoutMin:Number($("modTimeoutMin").value||60)},
       automod:{}, raid:{on:$("raidOn").checked,joinLimit:Number($("raidLimit").value||10),windowSec:Number($("raidWindow").value||30),minAgeDays:Number($("raidAge").value||0),action:$("raidAction").value},
       logs:{channel:$("logChannel").value||null}};
-    document.querySelectorAll("[data-am-on]").forEach(x=>{ const k=x.dataset.amOn; patch.automod[k]=patch.automod[k]||{}; patch.automod[k].on=x.checked; });
-    document.querySelectorAll("[data-am-act]").forEach(x=>{ const k=x.dataset.amAct; patch.automod[k]=patch.automod[k]||{}; patch.automod[k].action=x.value; });
+    document.querySelectorAll("[data-am-on]").forEach(x=>{ if(x.disabled) return; const k=x.dataset.amOn; patch.automod[k]=patch.automod[k]||{}; patch.automod[k].on=x.checked; });
+    document.querySelectorAll("[data-am-act]").forEach(x=>{ if(x.disabled) return; const k=x.dataset.amAct; patch.automod[k]=patch.automod[k]||{}; patch.automod[k].action=x.value; });
+    document.querySelectorAll("[data-am-num]").forEach(x=>{ if(x.disabled) return; const k=x.dataset.amNum; patch.automod[k]=patch.automod[k]||{}; patch.automod[k].max=Math.max(1,Math.min(50,Math.trunc(Number(x.value)||1))); });
     btn.disabled=true; const old=btn.textContent; btn.textContent=t("saving");
     try{
       const {data}=await api("/api/mod/save",{method:"POST",body:JSON.stringify({guild:gid,patch})});
@@ -2867,7 +2889,9 @@ function featJobsHTML(isPrem){
     }).join("")||`<div style="font-size:12px;color:var(--muted)">ما فيه رسائل مجدولة بعد.</div>`;
     const aItems=((ar&&ar.items)||[]).map(it=>`<div class="kv"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(String(it.trigger||"").slice(0,40))} ← ${esc(String(it.reply||"").slice(0,40))}</span><button class="btn btn-ghost sm" data-ar-del="${esc(String(it.id||""))}" ${dis}>حذف</button></div>`).join("")||`<div style="font-size:12px;color:var(--muted)">ما فيه ردود تلقائية بعد.</div>`;
     const sLim=sched?(sched.limit?("الباقة المجانية: "+sched.limit+" · المتبقي "+Math.max(0,sched.limit-((sched.items||[]).length))):"بلا حدود"):"";
-    const aLim=ar?(ar.limit?("الباقة المجانية: "+ar.limit+" · المتبقي "+Math.max(0,ar.limit-((ar.items||[]).length))):"بلا حدود"):"";
+    const arCount=((ar&&ar.items)||[]).length;
+    const arAtLimit=!isPrem&&arCount>=1;
+    const aLim=isPrem?"بلا حدود":("الباقة المجانية: ١ رد · "+(arAtLimit?"وصلت الحد":"المتبقي "+Math.max(0,1-arCount)));
     return `
   <section class="card pad" id="secSched" style="margin-bottom:12px${isPrem?"":";border-color:rgba(255,211,92,.35)"}">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:14px">رسائل مجدولة</b>${isPrem?"":lockB}</div>
@@ -2884,15 +2908,16 @@ function featJobsHTML(isPrem){
       ${isPrem?"":`<a class="btn btn-ghost sm" href="#/premium" style="width:auto">${t("prot_locked_cta")}</a>`}
     </div>
   </section>
-  <section class="card pad" id="secAr" style="margin-bottom:12px${isPrem?"":";border-color:rgba(255,211,92,.35)"}">
-    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:14px">ردود تلقائية</b>${isPrem?"":lockB}</div>
-    ${isPrem?"":note}
+  <section class="card pad" id="secAr" style="margin-bottom:12px">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:14px">ردود تلقائية</b>${isPrem?`<span style="font-size:10.5px;font-weight:800;color:var(--neon);border:1px solid rgba(0,255,94,.45);border-radius:20px;padding:2px 9px">بلا حدود</span>`:`<span style="font-size:10.5px;font-weight:800;color:#7dd3fc;border:1px solid rgba(125,211,252,.4);border-radius:20px;padding:2px 9px">مجاني: ١ رد</span>`}</div>
     <div style="font-size:11.5px;color:var(--muted);margin-top:6px">${esc(aLim)}</div>
     <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">${aItems}</div>
-    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end;${isPrem?"":"opacity:.55"}">
-      <div style="flex:1;min-width:150px"><div class="lbl">لو أحد كتب</div><input class="inp" id="arTrigger" maxlength="200" placeholder="مثال: السلام عليكم" ${dis}></div>
-      <div style="flex:2;min-width:180px"><div class="lbl">البوت يرد</div><input class="inp" id="arReply" maxlength="1500" placeholder="وعليكم السلام" ${dis}></div>
-      <button class="btn btn-primary sm" id="arAddBtn" ${dis}>إضافة</button>
+    ${arAtLimit?`<div style="font-size:11.5px;color:#ffd35c;margin-top:8px">احذف رد قديم أول عشان تضيف رد جديد. البريميوم يضيف بلا حدود.</div>`:""}
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end;${arAtLimit?"opacity:.55":""}">
+      <div style="flex:1;min-width:150px"><div class="lbl">لو أحد كتب</div><input class="inp" id="arTrigger" maxlength="200" placeholder="مثال: السلام عليكم" ${arAtLimit?"disabled":""}></div>
+      <div style="flex:2;min-width:180px"><div class="lbl">البوت يرد</div><input class="inp" id="arReply" maxlength="1500" placeholder="وعليكم السلام" ${arAtLimit?"disabled":""}></div>
+      <button class="btn btn-primary sm" id="arAddBtn" ${arAtLimit?"disabled":""}>إضافة</button>
+      ${isPrem?"":`<a class="btn btn-ghost sm" href="#/premium" style="width:auto">بلا حدود مع البريميوم</a>`}
     </div>
   </section>`;
   }catch(e){ return ""; }
@@ -2937,6 +2962,8 @@ function bindJobs(){
     const trigger=(($("arTrigger")||{}).value||"").trim();
     const reply=(($("arReply")||{}).value||"").trim();
     if(!trigger||!reply){ toast("اكتب الكلمة والرد",true); return; }
+    const isP=!!(S.me&&S.me.premium&&S.me.premium.active);
+    if(!isP && ((S.ar&&S.ar.items)||[]).length>=1){ toast("احذف رد قديم أول عشان تضيف رد جديد",true); return; }
     ab.disabled=true;
     const r=await featJob("ar_add",{trigger,reply});
     ab.disabled=false;
@@ -3773,6 +3800,11 @@ async function loadMe(force){
   }catch(e){ S.me=null; }
   paintAuth();
   paintManage();
+  paintPremiumLocks();
+  if(!S._mePainted){
+    S._mePainted=true;
+    try{ if(currentRoute==="feat"||currentRoute==="shop"||currentRoute==="manage"||currentRoute==="mod") render(); }catch(_){}
+  }
   return S.me;
 }
 
