@@ -1093,6 +1093,8 @@ function applyLang(){
   $("navEmbed").innerHTML=SVG.send+'<span>'+t("nav_embed")+'</span><span class="ar">'+t("sub_embed")+'</span>';
   $("navCmds").innerHTML=SVG.terminal+'<span>'+t("nav_cmds")+'</span><span class="ar">'+t("sub_cmds")+'</span>';
   const nf=$("navFeat"); if(nf) nf.innerHTML=SVG.trophy+'<span>'+t("nav_feat")+'</span><span class="ar">'+t("sub_feat")+'</span>';
+  const tvItem=$("navFeatTv");
+  if(tvItem){ const lk=tvItem.querySelector(".lock"); if(active && lk) lk.remove(); else if(!active && !lk) tvItem.insertAdjacentHTML("beforeend",'<span class="lock">'+SVG.lock+'</span>'); }
   if(location.hash.indexOf("#/feat")===0){ const fsub=$("featSub"); const fcar=document.querySelector("[data-caret='featSub']"); if(fsub) fsub.classList.remove("hidden"); if(fcar) fcar.classList.add("open"); }
   const nm=$("navMod"); if(nm) nm.innerHTML=SVG.shield+'<span>'+t("nav_mod")+'</span><span class="ar">'+t("sub_mod")+'</span>';
   const nr=$("navRanks"), ns=$("navShop");
@@ -2792,6 +2794,7 @@ function viewFeat(){
   const picker="";
   const F=S.feat;
   if(!F||!F.settings) return head+picker+'<div class="list">'+'<div class="skel" style="height:200px"></div>'+'</div>';
+  const isPrem=!!(S.me&&S.me.premium&&S.me.premium.active);
   const sbCh0=String(((F.settings.starboard||{}).channel)||"");
   const sbChName=(((S.prot&&S.prot.channels)||[]).find(c=>String(c.id)===sbCh0)||{}).name||"";
   const st=F.settings, sb=st.starboard||{}, sg=st.suggestions||{}, iv=st.invites||{}, ct=st.counter||{}, ap=st.applications||{}, so=st.social||{};
@@ -2837,12 +2840,17 @@ function viewFeat(){
     </div>
   </section>
   <section class="card pad" style="margin-bottom:12px">
-  <section class="card pad" id="secTv" style="margin-bottom:12px">
-    <b style="font-size:14px">قنوات صوت مؤقتة</b>
-    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
-      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="tvOn" ${(st.tempVoice&&st.tempVoice.on)?"checked":""}> تشغيل</label>
-      <div><div class="lbl">قناة اللوبي الصوتية</div><select class="inp" id="tvLobby"><option value="">-</option>${featVc(st.tempVoice&&st.tempVoice.lobby)}</select></div>
-      <div><div class="lbl">حد الأعضاء (0 = بلا حد)</div><input class="inp" id="tvLimit" type="number" min="0" max="99" value="${Number((st.tempVoice&&st.tempVoice.limit)||0)}" style="max-width:120px" /></div>
+  <section class="card pad" id="secTv" style="margin-bottom:12px${isPrem?"":";border-color:rgba(255,211,92,.35)"}">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <b style="font-size:14px">قنوات صوت مؤقتة</b>
+      ${isPrem?"":`<span style="font-size:10.5px;font-weight:800;color:#ffd35c;border:1px solid rgba(255,211,92,.45);border-radius:20px;padding:2px 9px;display:inline-flex;align-items:center;gap:4px">${SVG.lock} بريميوم</span>`}
+    </div>
+    ${isPrem?"":`<div style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.9">هذي الميزة لأصحاب البريميوم فقط. إعداداتك الحالية محفوظة كما هي وما تنمسح، وتقدر تشوفها — بس التعديل يتوقف لين تشترك.</div>`}
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end;${isPrem?"":"opacity:.55"}">
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="tvOn" ${(st.tempVoice&&st.tempVoice.on)?"checked":""} ${isPrem?"":"disabled"}> تشغيل</label>
+      <div><div class="lbl">قناة اللوبي الصوتية</div><select class="inp" id="tvLobby" ${isPrem?"":"disabled"}><option value="">-</option>${featVc(st.tempVoice&&st.tempVoice.lobby)}</select></div>
+      <div><div class="lbl">حد الأعضاء (0 = بلا حد)</div><input class="inp" id="tvLimit" type="number" min="0" max="99" value="${Number((st.tempVoice&&st.tempVoice.limit)||0)}" style="max-width:120px" ${isPrem?"":"disabled"} /></div>
+      ${isPrem?"":`<a class="btn btn-ghost sm" href="#/premium" style="width:auto">${t("prot_locked_cta")}</a>`}
     </div>
   </section>
   <section class="card pad" id="secSo" style="margin-bottom:12px">
