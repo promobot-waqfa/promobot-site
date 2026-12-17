@@ -2240,6 +2240,16 @@ function featVc(sel){
 }
 function viewFeat(){
   const FORM_TYPES=[{k:"application",label:"تقديم"},{k:"feedback",label:"فيد باك"},{k:"complaint",label:"شكوى"},{k:"partner",label:"شراكة"},{k:"role",label:"طلب رتبة"}];
+  const FORM_TPLS={
+    admin:{label:"تقديم إداري",q:["text: اسمك وعمرك؟","select: كم ساعة تقدر تعطي للسيرفر يومياً؟ | أقل من ساعة ; 1-3 ساعات ; 3-6 ساعات ; أكثر من 6","long: ليش تبي تنضم لفريق الإدارة؟","long: موقف صار لك كأدمن وكيف تعاملت معه؟","bool: عندك خبرة سابقة في الإدارة؟"]},
+    support:{label:"فريق الدعم",q:["text: اسمك وعمرك؟","select: أي شفت تقدر تغطي؟ | صباحي ; مسائي ; ليلي ; أي وقت","long: كيف تتعامل مع عضو غاضب؟","number: كم ساعة أسبوعياً تقدر تخصصها؟","bool: تعرف تستخدم التذاكر؟"]},
+    developer:{label:"مطوّر / بوتات",q:["text: اسمك وعمرك؟","long: وش لغات البرمجة اللي تتقنها؟","long: اذكر مشروعين سويتهم (روابط)","select: خبرتك في discord.js؟ | مبتدئ ; متوسط ; متقدم ; خبير","file: أرفق نماذج من شغلك"]},
+    events:{label:"فريق الفعاليات",q:["text: اسمك وعمرك؟","long: وش فكرة فعالية تقدر تنظمها؟","select: متى تكون متفرغ؟ | نهاية الأسبوع ; أيام الأسبوع ; كل الوقت","number: كم فعالية نظمت قبل؟","long: كيف تجذب المشاركين؟"]},
+    partner:{label:"شراكة",q:["text: اسم الجهة أو السيرفر؟","number: كم عدد أعضاء سيرفرك؟","long: وش عرض الشراكة اللي تقترحه؟","text: رابط دعوة سيرفرك (دائم)","bool: تقبل الشراكة المتبادلة؟"]},
+    feedback:{label:"فيد باك وتقييم",q:["scale: قيّم السيرفر من 5","long: وش أعجبك؟","long: وش نقدر نحسّن؟","bool: تنصح غيرك ينضم؟"]},
+    role:{label:"طلب رتبة",q:["text: أي رتبة تبي؟","long: ليش تستحقها؟","long: خبرتك في المجال؟","scale: قيّم نفسك من 5"]},
+    clan:{label:"انضمام كلان",q:["text: اسمك في اللعبة وآي دي اللاعب؟","select: مستواك في اللعبة؟ | مبتدئ ; متوسط ; محترف","number: كم ساعة تلعب يومياً؟","multi: وش الأدوار اللي تجيدها؟ | هجوم ; دفاع ; دعم ; قناص","long: ليش تبي تنضم لنا؟"]}
+  };
   const fmAll=((S.feat&&S.feat.settings)||{}).forms||{};
   const fmType=S.fmType||"application";
   const fm=fmAll[fmType]||{on:false,title:"",questions:[],channel:"",review:"",role:"",acceptMsg:"",rejectMsg:""};
@@ -2303,24 +2313,43 @@ function viewFeat(){
   </section>
   <section class="card pad" style="margin-bottom:12px">
     <b style="font-size:14px">الاستمارات</b>
-    <div style="font-size:11px;color:var(--muted);margin-top:4px">اختر النوع، عدّل حقوله، واحفظ. البوت ينشر لوحة الاستمارة في قناة النشر تلقائياً.</div>
+    <div style="font-size:11px;color:var(--muted);margin-top:4px">اختر النوع، عدّل الأسئلة والشروط، واحفظ. البوت ينشر اللوحة في قناة النشر تلقائياً.</div>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
-      <div style="flex:1;min-width:150px"><label class="lbl">النوع</label><select class="inp" id="fmType">${FORM_TYPES.map(x=>`<option value="${x.k}" ${fmType===x.k?"selected":""}>${x.label}</option>`).join("")}</select></div>
+      <div style="flex:1;min-width:140px"><label class="lbl">النوع</label><select class="inp" id="fmType">${FORM_TYPES.map(x=>`<option value="${x.k}" ${fmType===x.k?"selected":""}>${x.label}</option>`).join("")}</select></div>
+      <div style="flex:1;min-width:140px"><label class="lbl">قالب جاهز</label><select class="inp" id="fmTpl"><option value="">- اختر قالباً -</option>${Object.keys(FORM_TPLS).map(k=>`<option value="${k}">${FORM_TPLS[k].label}</option>`).join("")}</select></div>
       <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="fmOn" ${fm.on?"checked":""}> تشغيل</label>
     </div>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
       <div style="flex:1;min-width:150px"><label class="lbl">قناة النشر (اللوحة)</label><select class="inp" id="fmCh"><option value="">-</option>${featChs(fm.channel)}</select></div>
       <div style="flex:1;min-width:150px"><label class="lbl">قناة القرارات</label><select class="inp" id="fmRv"><option value="">-</option>${featChs(fm.review)}</select></div>
-    </div>
-    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-      <div style="flex:1;min-width:150px"><label class="lbl">الرتبة عند القبول (اسم أو ID)</label><input class="inp" id="fmRole" value="${esc(fm.role||"")}" placeholder="عضو"></div>
       <div style="flex:1;min-width:150px"><label class="lbl">عنوان الاستمارة</label><input class="inp" id="fmTitle" value="${esc(fm.title||"")}"></div>
     </div>
-    <label class="lbl" style="margin-top:10px">الأسئلة (كل سؤال في سطر، حتى 5)</label>
-    <textarea class="inp" id="fmQs" rows="4" style="resize:vertical">${esc((fm.questions||[]).join("\n"))}</textarea>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-      <div style="flex:1;min-width:180px"><label class="lbl">رسالة القبول (خاص)</label><textarea class="inp" id="fmAcc" rows="2" style="resize:vertical">${esc(fm.acceptMsg||"")}</textarea></div>
-      <div style="flex:1;min-width:180px"><label class="lbl">رسالة الرفض (خاص)</label><textarea class="inp" id="fmRej" rows="2" style="resize:vertical">${esc(fm.rejectMsg||"")}</textarea></div>
+      <div style="flex:1;min-width:150px"><label class="lbl">الرتبة عند القبول</label><input class="inp" id="fmRole" value="${esc(fm.role||"")}" placeholder="اسم أو ID"></div>
+      <div style="flex:1;min-width:150px"><label class="lbl">رتبة معلّقة (اختياري)</label><input class="inp" id="fmRolePending" value="${esc(fm.rolePending||"")}" placeholder="اسم أو ID"></div>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="fmThreads" ${fm.threads!==false?"checked":""}> ثريد لكل استمارة</label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="fmVoting" ${fm.voting!==false?"checked":""}> تصويت المراجعين</label>
+    </div>
+    <label class="lbl" style="margin-top:10px">الأسئلة (كل سؤال في سطر: نوع: السؤال | خيار1 ; خيار2)</label>
+    <textarea class="inp" id="fmQs" rows="7" style="resize:vertical;font-family:monospace;direction:ltr;text-align:left">${esc((fm.questions||[]).map(q=>typeof q==="string"?q:`${q.t}: ${q.q}${(q.opts&&q.opts.length)?" | "+q.opts.join(" ; "):""}`).join("\n"))}</textarea>
+    <div style="font-size:11px;color:var(--muted);margin-top:4px">الأنواع: text (نص قصير) · long (نص طويل) · select (اختيار واحد) · multi (اختيار متعدد) · bool (نعم/لا) · number (رقم) · scale (تقييم 1-5) · file (رفع ملف في الثريد). حط - قبل السؤال لجعله اختيارياً.</div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <div style="flex:1;min-width:150px"><label class="lbl">رسالة القبول (خاص)</label><textarea class="inp" id="fmAcc" rows="2" style="resize:vertical">${esc(fm.acceptMsg||"")}</textarea></div>
+      <div style="flex:1;min-width:150px"><label class="lbl">رسالة الرفض (خاص)</label><textarea class="inp" id="fmRej" rows="2" style="resize:vertical">${esc(fm.rejectMsg||"")}</textarea></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px">
+      <div style="flex:1;min-width:110px"><label class="lbl">أقل عمر حساب (يوم)</label><input class="inp" id="fmMinAge" type="number" min="0" value="${Number((fm.cond||{}).minAgeDays||0)}"></div>
+      <div style="flex:1;min-width:110px"><label class="lbl">أقل مدة عضوية (يوم)</label><input class="inp" id="fmMinMem" type="number" min="0" value="${Number((fm.cond||{}).minMemberDays||0)}"></div>
+      <div style="flex:1;min-width:110px"><label class="lbl">كولداون (ساعة)</label><input class="inp" id="fmCool" type="number" min="0" value="${Number((fm.cond||{}).cooldownHours||0)}"></div>
+      <div style="flex:1;min-width:110px"><label class="lbl">أقصى استمارات مفتوحة</label><input class="inp" id="fmMaxOpen" type="number" min="0" value="${Number((fm.cond||{}).maxOpen||0)}"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <div style="flex:1;min-width:150px"><label class="lbl">رتب مطلوبة (ID مفصولة بفاصلة)</label><input class="inp" id="fmReqRoles" value="${esc(((fm.cond||{}).reqRoles||[]).join(","))}"></div>
+      <div style="flex:1;min-width:150px"><label class="lbl">رتب ممنوعة (ID مفصولة بفاصلة)</label><input class="inp" id="fmBlockRoles" value="${esc(((fm.cond||{}).blockRoles||[]).join(","))}"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <div style="flex:1;min-width:150px"><label class="lbl">يفتح في (YYYY-MM-DD HH:MM)</label><input class="inp" id="fmOpenAt" value="${esc(((fm.cond||{}).openAt||""))}" placeholder="اختياري"></div>
+      <div style="flex:1;min-width:150px"><label class="lbl">يغلق في (YYYY-MM-DD HH:MM)</label><input class="inp" id="fmCloseAt" value="${esc(((fm.cond||{}).closeAt||""))}" placeholder="اختياري"></div>
     </div>
   </section>
   <section class="card pad" style="margin-bottom:12px">
@@ -2376,6 +2405,12 @@ function bindFeat(){
     const all=((S.feat&&S.feat.settings)||{}).forms||{};
     $("view").innerHTML=viewFeat(); bindFeat();
   });
+  const tplSel=$("fmTpl");
+  if(tplSel) tplSel.addEventListener("change", ()=>{
+    const t=FORM_TPLS[tplSel.value]; if(!t) return;
+    const qs=$("fmQs"); if(qs) qs.value=t.q.join("\n");
+    toast("تم تعبئة أسئلة القالب — احفظ لتطبيقه");
+  });
   const btn=$("featSave");
   if(btn) btn.addEventListener("click", async ()=>{
     const gid=S.protGuild||""; if(!gid) return;
@@ -2384,7 +2419,7 @@ function bindFeat(){
       suggestions:{on:$("sgOn").checked,channel:$("sgCh").value||""},
       invites:{on:$("ivOn").checked,channel:$("ivCh").value||""},
       counter:{on:$("ctOn").checked,channel:$("ctCh").value||"",format:$("ctFmt").value||"الأعضاء: {n}"},
-      forms:{[S.fmType||"application"]:{on:!!($("fmOn")||{}).checked,channel:($("fmCh")||{}).value||"",review:($("fmRv")||{}).value||"",role:(($("fmRole")||{}).value||"").trim(),title:(($("fmTitle")||{}).value||"").trim(),questions:((($("fmQs")||{}).value||"").split("\n").map(x=>x.trim()).filter(Boolean).slice(0,5)),acceptMsg:(($("fmAcc")||{}).value||"").trim(),rejectMsg:(($("fmRej")||{}).value||"").trim()}},
+      forms:{[S.fmType||"application"]:{on:!!($("fmOn")||{}).checked,channel:($("fmCh")||{}).value||"",review:($("fmRv")||{}).value||"",role:(($("fmRole")||{}).value||"").trim(),rolePending:(($("fmRolePending")||{}).value||"").trim(),title:(($("fmTitle")||{}).value||"").trim(),threads:!!($("fmThreads")||{}).checked,voting:!!($("fmVoting")||{}).checked,questions:((($("fmQs")||{}).value||"").split("\n").map(x=>x.trim()).filter(Boolean)),acceptMsg:(($("fmAcc")||{}).value||"").trim(),rejectMsg:(($("fmRej")||{}).value||"").trim(),cond:{minAgeDays:Number((($("fmMinAge")||{}).value||0)),minMemberDays:Number((($("fmMinMem")||{}).value||0)),cooldownHours:Number((($("fmCool")||{}).value||0)),maxOpen:Number((($("fmMaxOpen")||{}).value||0)),reqRoles:(($("fmReqRoles")||{}).value||"").split(/[,،\s]+/).map(x=>x.trim()).filter(Boolean),blockRoles:(($("fmBlockRoles")||{}).value||"").split(/[,،\s]+/).map(x=>x.trim()).filter(Boolean),openAt:(($("fmOpenAt")||{}).value||"").trim(),closeAt:(($("fmCloseAt")||{}).value||"").trim()}}},
       tempVoice:{on:!!($("tvOn")||{}).checked,lobby:($("tvLobby")||{}).value||"",limit:Number(($("tvLimit")||{}).value||0)},
       social:{on:!!($("soOn")||{}).checked,channel:($("soCh")||{}).value||"",sources:(($("soSrc")||{}).value||"").split("\n").map(x=>x.trim()).filter(Boolean).slice(0,5).map(u=>({type:"yt",url:u,channel:($("soCh")||{}).value||""}))}
     };
