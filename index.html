@@ -462,7 +462,8 @@ const I18N = {
     cmds_title:"تعديل الأوامر", cmds_sub:"غيّر كلمة أي أمر، وأضف له بريفكس أو اجعله بدون بريفكس.",
     cmds_prefix_title:"البريفكس الموحّد", cmds_prefix:"بريفكس كل الاختصارات", cmds_how_body:"اختر بريفكس واحد (مثل !). بعدها أي أمر تكتبه بكلمته أو اختصاره يعمل في الشات: !ban @user. تغيير «كلمة الأمر» يغيّر اسم أمر السلاش نفسه، والاختصار يشتغل تحت نفس البريفكس. «بدون بريفكس» يجعل الأمر يعمل بكلمته فقط بدون أي بريفكس. اترك البريفكس فارغاً لإيقاف النسخة النصية كلها.",
     cmds_count:"عدد الأوامر", cmds_empty:"لا توجد أوامر بعد. انتظر مزامنة البوت.",
-    cmd_word:"كلمة الأمر / الاختصار", cmd_noprefix:"بدون بريفكس", cmd_enabled:"مفعّل",
+    cmd_word:"كلمة الأمر / الاختصار", cmd_noprefix:"بدون بريفكس", cmd_enabled:"مفعّل", cmd_disabled:"معطّل",
+    cmds_enabled_hint:"كل الأوامر مفعّلة افتراضياً. أزل العلامة عن «مفعّل» إذا بغيت تعطّل أمر.",
     tickets_all_status:"الكل", tickets_search:"بحث", tickets_deleted:"محذوفة", tickets_delete:"حذف", tickets_delete_confirm:"حذف التذكرة نهائياً؟ السجل يبقى محفوظاً.",
     tickets_settings:"إعدادات التذاكر", tickets_types:"أنواع التذاكر", tickets_types_sub:"كل نوع له كاتجوري ورتبة وأسئلة خاصة.",
     tickets_guild_id:"سيرفر التذاكر (آي دي)", tickets_guild_hint:"آي دي السيرفر اللي تنفتح فيه القنوات",
@@ -625,7 +626,8 @@ const I18N = {
     cmds_title:"Edit commands", cmds_sub:"Change any command's word, add a prefix, or make it work with no prefix.",
     cmds_prefix_title:"One shared prefix", cmds_prefix:"Prefix for every shortcut", cmds_how_body:"Pick one prefix (like !). Any command then works in chat by its word or its shortcut: !ban @user. Changing the command word renames the slash command itself, and the shortcut works under the same prefix. \"No prefix\" makes that command work with just its word. Leave the prefix empty to turn text commands off.",
     cmds_count:"Commands", cmds_empty:"No commands yet. Wait for the bot to sync.",
-    cmd_word:"Command word / shortcut", cmd_noprefix:"No prefix", cmd_enabled:"Enabled",
+    cmd_word:"Command word / shortcut", cmd_noprefix:"No prefix", cmd_enabled:"Enabled", cmd_disabled:"Disabled",
+    cmds_enabled_hint:"Every command is enabled by default. Untick \"Enabled\" to disable one.",
     tickets_all_status:"All", tickets_search:"Search", tickets_deleted:"deleted", tickets_delete:"Delete", tickets_delete_confirm:"Delete this ticket for good? The transcript is kept.",
     tickets_settings:"Ticket settings", tickets_types:"Ticket types", tickets_types_sub:"Each type has its own category, role and questions.",
     tickets_guild_id:"Tickets server (ID)", tickets_guild_hint:"ID of the server where channels are created",
@@ -1196,7 +1198,7 @@ function cmdRow(c){
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <div style="flex:1;min-width:150px"><label class="lbl">${t("cmd_word")}</label><input class="inp" data-cmd="${esc(c.original)}" data-f="name" value="${esc(c.name)}" /></div>
       <label style="display:flex;gap:5px;align-items:center;font-size:11.5px;color:var(--muted);margin-top:16px"><input type="checkbox" data-cmd="${esc(c.original)}" data-f="noprefix" ${c.noPrefix?"checked":""} />${t("cmd_noprefix")}</label>
-      <label style="display:flex;gap:5px;align-items:center;font-size:11.5px;color:var(--muted);margin-top:16px"><input type="checkbox" data-cmd="${esc(c.original)}" data-f="enabled" ${c.enabled!==false?"checked":""} />${t("cmd_enabled")}</label>
+      <label style="display:flex;gap:5px;align-items:center;font-size:11.5px;margin-top:16px"><input type="checkbox" data-cmd="${esc(c.original)}" data-f="enabled" ${c.enabled!==false?"checked":""} /><span data-cmd="${esc(c.original)}" data-f="enabledlabel" style="color:${c.enabled!==false?"var(--neon)":"var(--muted)"}">${c.enabled!==false?t("cmd_enabled"):t("cmd_disabled")}</span></label>
     </div>
     <p style="color:var(--muted);font-size:11.5px;margin:6px 0 0">${esc(c.description||"")}</p>
   </div>`;
@@ -1218,6 +1220,7 @@ function viewCmds(){
     <b style="font-size:13.5px">${t("cmds_prefix_title")}</b>
     <label class="lbl">${t("cmds_prefix")}</label>
     <input class="inp" id="cmdPrefix" maxlength="3" value="${esc(pre)}" placeholder="!" style="width:120px;max-width:120px" />
+    <p style="color:var(--muted);font-size:11.5px;margin:6px 0 0">${t("cmds_enabled_hint")}</p>
     <p style="color:var(--muted);font-size:12px;line-height:1.9;margin:8px 0 0">${t("cmds_how_body")}</p>
   </div>
   <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px">
@@ -1229,6 +1232,10 @@ function viewCmds(){
 function bindCmds(){
   const save=$("cmdSave");
   if(!save) return;
+  document.querySelectorAll('input[data-f="enabled"]').forEach((el)=>el.addEventListener("change",()=>{
+    const lab=document.querySelector(`span[data-cmd="${CSS.escape(el.dataset.cmd)}"][data-f="enabledlabel"]`);
+    if(lab){ lab.textContent = el.checked ? t("cmd_enabled") : t("cmd_disabled"); lab.style.color = el.checked ? "var(--neon)" : "var(--muted)"; }
+  }));
   save.addEventListener("click", async ()=>{
     const commands=Object.assign({}, ((S.cmds&&S.cmds.overrides&&S.cmds.overrides.commands)||{}));
     document.querySelectorAll('input[data-f="name"]').forEach((el)=>{
