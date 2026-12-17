@@ -3460,24 +3460,24 @@ async function render(){
   if(hash.startsWith("/u/")){
     const pid=hash.slice(3).replace(/[^0-9]/g,"");
     currentRoute="profile"; markNav(null);
-    S.profile=null;
+    if(!S.profile || S.profile.id!==pid) S.profile=null;
     $("view").innerHTML=viewProfile();
-    await Promise.all([loadProfile(pid), S.tiers?null:loadShop()]);
-    if(currentRoute==="profile"){ $("view").innerHTML=viewProfile(); bindProgress(); }
+    try{ await loadProfile(pid); if(!S.tiers) await loadShop(); }catch(e){}
+    $("view").innerHTML=viewProfile(); bindProgress();
     return;
   }
   if(hash==="/ranks"){
     currentRoute="ranks"; markNav("ranks");
     $("view").innerHTML=viewRanks();
-    if(!S.profile && S.me) { await loadProfile(S.me.id); }
-    if(currentRoute==="ranks") $("view").innerHTML=viewRanks();
+    try{ if(!S.profile && S.me) await loadProfile(S.me.id); if(!S.tiers) await loadShop(); }catch(e){}
+    $("view").innerHTML=viewRanks();
     return;
   }
   if(hash==="/shop"){
     currentRoute="shop"; markNav("shop");
     $("view").innerHTML=viewShop();
-    await loadShop();
-    if(currentRoute==="shop"){ $("view").innerHTML=viewShop(); bindProgress(); }
+    try{ await loadShop(); }catch(e){}
+    $("view").innerHTML=viewShop(); bindProgress();
     return;
   }
   if(hash==="/top"){
