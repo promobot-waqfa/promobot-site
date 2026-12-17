@@ -1550,9 +1550,16 @@ async function handlePremiumBuy(request, env, headers) {
     return json({ error: "insufficient", balance, price, listPrice, discount, couponCode }, 200, headers);
   }
 
-  const res = await env.DB.prepare("INSERT INTO purchases (discord_id, plan, created_at, buyer_id) VALUES (?, ?, ?, ?)")
-    .bind(target, body.plan, Date.now(), buyer)
-    .run();
+  let res;
+  try {
+    res = await env.DB.prepare("INSERT INTO purchases (discord_id, plan, created_at, buyer_id, coupon_code, status) VALUES (?, ?, ?, ?, ?, 'pending')")
+      .bind(target, body.plan, Date.now(), buyer, couponCode || null)
+      .run();
+  } catch (_) {
+    res = await env.DB.prepare("INSERT INTO purchases (discord_id, plan, created_at, buyer_id) VALUES (?, ?, ?, ?)")
+      .bind(target, body.plan, Date.now(), buyer)
+      .run();
+  }
   const pid = res.meta ? res.meta.last_row_id : null;
   if (pid && price !== plan.price) {
     await env.DB.prepare("INSERT INTO purchase_discount (purchase_id, price) VALUES (?, ?) ON CONFLICT(purchase_id) DO UPDATE SET price=excluded.price").bind(pid, price).run();
@@ -1660,13 +1667,38 @@ async function handlePremiumCouponRedeem(request, env, headers) {
   return json({ ok: !!r.ok, error: r.ok ? null : (r.error || "redeem_failed"), result: r.result || null }, 200, headers);
 }
 
+async function handlePremiumPurchaseInfo(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const id = String(session.discord_id);
+  let pending = null;
+  try {
+    const row = await env.DB.prepare(
+      "SELECT p.id, p.plan, p.created_at, p.buyer_id, d.price AS discount_price FROM purchases p LEFT JOIN purchase_discount d ON d.purchase_id = p.id WHERE p.discord_id = ? OR p.buyer_id = ? ORDER BY p.id DESC LIMIT 1"
+    ).bind(id, id).first();
+    pending = row || null;
+  } catch (_) {}
+  let last = null;
+  try {
+    last = await env.DB.prepare("SELECT plan, price, expires_at, created_at FROM purchase_log WHERE discord_id = ? ORDER BY id DESC LIMIT 1").bind(id).first();
+  } catch (_) {}
+  return json({ ok: true, account: id, pending, last_purchase: last }, 200, headers);
+}
+
 async function handlePremiumState(request, env, headers) {
   const session = await getSession(request, env);
   if (!session) return json({ error: "no_session" }, 401, headers);
   const id = session.discord_id;
   const balance = await readBalance(env, id);
   const expiry = await readPremium(env, id);
-  const pending = await env.DB.prepare("SELECT id FROM purchases WHERE discord_id = ?").bind(id).first();
+  let pending = null;
+  let lastError = null;
+  try {
+    pending = await env.DB.prepare("SELECT id FROM purchases WHERE (discord_id = ? OR buyer_id = ?) AND (status IS NULL OR status = 'pending')").bind(id, id).first();
+    lastError = await env.DB.prepare("SELECT plan, error, created_at FROM purchases WHERE (discord_id = ? OR buyer_id = ?) AND status = 'failed' ORDER BY id DESC LIMIT 1").bind(id, id).first();
+  } catch (_) {
+    pending = await env.DB.prepare("SELECT id FROM purchases WHERE discord_id = ?").bind(id).first();
+  }
   const last = await env.DB.prepare(
     "SELECT plan, price, expires_at, created_at FROM purchase_log WHERE discord_id = ? ORDER BY id DESC LIMIT 1"
   ).bind(id).first();
@@ -1676,6 +1708,7 @@ async function handlePremiumState(request, env, headers) {
       premium: { active: expiry > Date.now(), expires_at: expiry || null },
       pending: !!pending,
       last_purchase: last || null,
+      last_error: lastError || null,
     },
     200,
     headers
@@ -1685,8 +1718,14 @@ async function handlePremiumState(request, env, headers) {
 async function handlePremiumPending(request, env) {
   const key = env.BACKEND_KEY || "";
   if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
-  const rows = await env.DB.prepare("SELECT p.id, p.discord_id, p.plan, p.buyer_id, d.price AS price FROM purchases p LEFT JOIN purchase_discount d ON d.purchase_id = p.id ORDER BY p.created_at LIMIT 10").all();
-  return json({ purchases: rows.results || [] });
+  let rows;
+  try {
+    rows = await env.DB.prepare("SELECT p.id, p.discord_id, p.plan, p.buyer_id, p.coupon_code, d.price AS price FROM purchases p LEFT JOIN purchase_discount d ON d.purchase_id = p.id WHERE (p.status IS NULL OR p.status = 'pending') ORDER BY p.created_at LIMIT 10").all();
+  } catch (_) {
+    rows = await env.DB.prepare("SELECT p.id, p.discord_id, p.plan, p.buyer_id, d.price AS price FROM purchases p LEFT JOIN purchase_discount d ON d.purchase_id = p.id ORDER BY p.created_at LIMIT 10").all();
+  }
+  const list = (rows.results || []).map((r) => Object.assign({}, r, { couponCode: r.coupon_code || null, coupon_code: r.coupon_code || null }));
+  return json({ purchases: list });
 }
 
 async function handlePremiumDone(request, env) {
@@ -1704,6 +1743,16 @@ async function handlePremiumDone(request, env) {
 
   const row = await env.DB.prepare("SELECT plan, buyer_id FROM purchases WHERE id = ? AND discord_id = ?").bind(purchaseId, id).first();
   const buyerId = String((body && body.buyer_id) || (row && row.buyer_id) || id);
+  if (!body.ok) {
+    // فشل التفعيل: نعلّم الصف failed عشان البوت ما يعيده، ونحفظ السبب للواجهة
+    const why = String((body && (body.error || body.reason)) || "failed").slice(0, 64);
+    try {
+      await env.DB.prepare("UPDATE purchases SET status = 'failed', error = ? WHERE id = ?").bind(why, purchaseId).run();
+    } catch (_) {
+      await env.DB.prepare("DELETE FROM purchases WHERE id = ?").bind(purchaseId).run();
+    }
+    return json({ ok: true, failed: true, error: why });
+  }
   await env.DB.prepare("DELETE FROM purchases WHERE id = ?").bind(purchaseId).run();
 
   if (body.ok) {
@@ -2304,6 +2353,9 @@ const ALTERS = [
   `ALTER TABLE sessions ADD COLUMN refresh_token TEXT`,
   `ALTER TABLE sessions ADD COLUMN token_expires INTEGER`,
   `ALTER TABLE purchases ADD COLUMN buyer_id TEXT`,
+  `ALTER TABLE purchases ADD COLUMN coupon_code TEXT`,
+  `ALTER TABLE purchases ADD COLUMN status TEXT`,
+  `ALTER TABLE purchases ADD COLUMN error TEXT`,
   `ALTER TABLE store_products ADD COLUMN quantity INTEGER NOT NULL DEFAULT 1`,
   `ALTER TABLE store_products ADD COLUMN sold_count INTEGER NOT NULL DEFAULT 0`,
   `ALTER TABLE tickets ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0`,
@@ -2819,6 +2871,7 @@ export default {
     if (p.startsWith("/api/protect/") && p.endsWith("/save")) return request.method === "POST" ? handleProtectSave(request, env, headers, p.slice(13, -5)) : json({ error: "method" }, 405);
     if (p.startsWith("/api/protect/")) return handleProtectGet(request, env, headers, p.slice(13));
     if (p === "/api/premium/buy") return request.method === "POST" ? handlePremiumBuy(request, env, headers) : json({ error: "method" }, 405, headers);
+    if (p === "/api/premium/purchase-info") return handlePremiumPurchaseInfo(request, env, headers);
     if (p === "/api/premium/coupon-redeem") return request.method === "POST" ? handlePremiumCouponRedeem(request, env, headers) : json({ error: "method" }, 405, headers);
     if (p === "/api/premium/state") return handlePremiumState(request, env, headers);
     if (p === "/api/premium/refund-quote") return handleRefundQuote(request, env, headers);
