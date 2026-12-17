@@ -229,6 +229,62 @@ async function handleSync(request, env) {
   const statements = [];
   const storeStatements = [];
 
+  // ===== delta: يطبّق فقط الصفوف المتغيرة (بدل إعادة كتابة الجداول) =====
+  if (body && body.delta) {
+    const d = body.delta || {};
+    const up = (table, keyCol, cols, set, map) => {
+      for (const [k, v] of Object.entries(set || {})) {
+        const vals = map(k, v);
+        if (!vals) continue;
+        const ph = vals.map(() => "?").join(",");
+        statements.push(env.DB.prepare(`INSERT INTO ${table} (${keyCol}, ${cols.join(",")}) VALUES (${ph}) ON CONFLICT(${keyCol}) DO UPDATE SET ${cols.map((c) => `${c}=excluded.${c}`).join(",")}`).bind(...vals));
+      }
+    };
+    const rm = (table, keyCol, ids) => {
+      for (const k of ids || []) statements.push(env.DB.prepare(`DELETE FROM ${table} WHERE ${keyCol} = ?`).bind(k));
+    };
+    if (d.credits) {
+      up("balances", "discord_id", ["diamonds"], d.credits.set, (k, v) => (/^\d{5,25}$/.test(k) && Number.isFinite(Number(v)) ? [k, Math.trunc(Number(v))] : null));
+      rm("balances", "discord_id", d.credits.del);
+    }
+    if (d.premium) {
+      up("premium", "discord_id", ["expires_at"], d.premium.set, (k, v) => (/^\d{5,25}$/.test(k) && Number.isFinite(Number(v)) ? [k, Math.trunc(Number(v))] : null));
+      rm("premium", "discord_id", d.premium.del);
+    }
+    if (d.dailies) {
+      up("dailies", "discord_id", ["last_at"], d.dailies.set, (k, v) => (/^\d{5,25}$/.test(k) && Number.isFinite(Number(v)) ? [k, Math.trunc(Number(v))] : null));
+      rm("dailies", "discord_id", d.dailies.del);
+    }
+    if (d.mail) {
+      up("mail", "discord_id", ["body"], d.mail.set, (k, v) => (/^\d{5,25}$/.test(k) && Array.isArray(v) ? [k, JSON.stringify(v)] : null));
+      rm("mail", "discord_id", d.mail.del);
+    }
+    if (d.codes) {
+      up("codes", "code", ["body"], d.codes.set, (k, v) => (k && v && typeof v === "object" ? [k, JSON.stringify(v)] : null));
+      rm("codes", "code", d.codes.del);
+    }
+    if (d.sellers) {
+      for (const [id, v] of Object.entries(d.sellers.set || {})) {
+        if (!/^\d{5,25}$/.test(id) || !v || typeof v !== "object") continue;
+        storeStatements.push(env.DB.prepare("INSERT INTO store_sellers (discord_id, status, proofs, at, decided_at) VALUES (?,?,?,?,?) ON CONFLICT(discord_id) DO UPDATE SET status=excluded.status, proofs=excluded.proofs, at=excluded.at, decided_at=excluded.decided_at")
+          .bind(id, String(v.status || "none"), Math.trunc(Number(v.proofs) || 0), v.at || null, v.decidedAt || null));
+      }
+      for (const id of d.sellers.del || []) storeStatements.push(env.DB.prepare("DELETE FROM store_sellers WHERE discord_id = ?").bind(id));
+    }
+    if (d.products) {
+      for (const [id, v] of Object.entries(d.products.set || {})) {
+        if (!id || !v || typeof v !== "object") continue;
+        const cur = await env.DB.prepare("SELECT status FROM store_products WHERE id = ?").bind(id).first();
+        if (cur && cur.status === "reserved") continue;
+        storeStatements.push(env.DB.prepare("INSERT INTO store_products (id, seller_id, name, desc, price, contact, content, tax_included, status, buyer_id, sold_at, created_at, tax, total, net, quantity, sold_count) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET seller_id=excluded.seller_id, name=excluded.name, desc=excluded.desc, price=excluded.price, content=excluded.content, tax_included=excluded.tax_included, status=excluded.status, buyer_id=excluded.buyer_id, sold_at=excluded.sold_at, tax=excluded.tax, total=excluded.total, net=excluded.net, quantity=excluded.quantity, sold_count=excluded.sold_count")
+          .bind(id, String(v.sellerId || ""), String(v.name || ""), String(v.desc || ""), Math.trunc(Number(v.price) || 0), String(v.contact || ""), String(v.content || ""), v.taxIncluded ? 1 : 0, String(v.status || "available"), v.lastBuyerId || null, v.lastSoldAt || null, v.createdAt || Date.now(), v.tax || null, v.total || null, v.net || null, Math.trunc(Number(v.quantity) || 0), Math.trunc(Number(v.soldCount) || 0)));
+      }
+      for (const id of d.products.del || []) storeStatements.push(env.DB.prepare("DELETE FROM store_products WHERE id = ? AND status != 'reserved'").bind(id));
+    }
+    // الأقسام الصغيرة (الحماية، الإحصاءات، الضريبة) تُطبّق بالمسار الكامل أدناه
+    body = body.small || {};
+  }
+
   if (body && body.credits) {
     const rows = Object.entries(body.credits)
       .filter(([id, v]) => /^\d{5,25}$/.test(id) && Number.isFinite(Number(v)))
