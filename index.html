@@ -472,6 +472,7 @@
   <a class="nav-item" data-nav href="#/transfers" id="navTransfers"></a>
   <div class="nav-sec" id="navSecMembers" data-ar="الأعضاء والخبرة" data-en="Members and progress">الأعضاء والخبرة</div>
   <a class="nav-item" data-nav href="#/top" id="navTop"></a>
+  <a class="nav-item" data-nav href="#/analytics" id="navAnalytics"></a>
   <a class="nav-item" data-nav href="#/ranks" id="navRanks"></a>
   <a class="nav-item" data-nav href="#/shop" id="navShop"></a>
   <a class="nav-item" data-nav href="#/premium" id="navPremium"></a>
@@ -631,7 +632,7 @@ const I18N = {
     feat_sub:"ستار بورد، اقتراحات، دعوات، عدّاد أعضاء، واستمارات — كلها من هنا.",
     mod_save:"توفير",
     mod_sub:"أوتومود، حماية غزو، سجلات، وسجل حالات لكل سيرفر.",
-    nav_ranks:"سلّم الرتب", sub_ranks:"Rep والمزايا", nav_shop:"متجر التحسينات", sub_shop:"اصرف خبرتك",
+    nav_ranks:"سلّم الرتب", sub_ranks:"Rep والمزايا", nav_shop:"متجر التحسينات", sub_shop:"اصرف خبرتك", nav_analytics:"التحليلات", sub_analytics:"أرقام السيرفر",
     pf_level:"المستوى", pf_rep:"Rep", pf_notier:"بدون رتبة", pf_nobadge:"ما فيه شارات بعد",
     pf_xpbar:"شريط الخبرة", pf_tierbar:"التقدّم للرتبة الجاية", pf_next:"الرتبة الجاية:", pf_left:"باقي",
     pf_rank_dia:"مركزك في الدايموند", pf_rank_rep:"مركزك في الـRep", pf_rank_xp:"مركزك في الخبرة",
@@ -837,7 +838,7 @@ const I18N = {
     log_sub:"Everything shipped on the site and the bot.",
     top_tab_diamonds:"Diamonds", top_tab_rep:"Rep", top_tab_premium:"Premium days", top_days:"days",
     top_tab_xp:"XP", top_empty_xp:"Nobody has earned XP yet.",
-    nav_ranks:"Rep ranks", sub_ranks:"Rep and perks", nav_shop:"Upgrade shop", sub_shop:"Spend your XP",
+    nav_ranks:"Rep ranks", sub_ranks:"Rep and perks", nav_shop:"Upgrade shop", sub_shop:"Spend your XP", nav_analytics:"Analytics", sub_analytics:"Server numbers",
     pf_level:"Level", pf_rep:"Rep", pf_notier:"No rank yet", pf_nobadge:"No badges yet",
     pf_xpbar:"XP bar", pf_tierbar:"Progress to next rank", pf_next:"Next rank:", pf_left:"left",
     pf_rank_dia:"Diamonds rank", pf_rank_rep:"Rep rank", pf_rank_xp:"XP rank",
@@ -1097,6 +1098,8 @@ function applyLang(){
   paintPremiumLocks();
   if(location.hash.indexOf("#/feat")===0){ const fsub=$("featSub"); const fcar=document.querySelector("[data-caret='featSub']"); if(fsub) fsub.classList.remove("hidden"); if(fcar) fcar.classList.add("open"); }
   const nm=$("navMod"); if(nm) nm.innerHTML=SVG.shield+'<span>'+t("nav_mod")+'</span><span class="ar">'+t("sub_mod")+'</span>';
+  const na=$("navAnalytics");
+  if(na) na.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>'+'<span>'+t("nav_analytics")+'</span><span class="ar">'+t("sub_analytics")+'</span>';
   const nr=$("navRanks"), ns=$("navShop");
   if(nr) nr.innerHTML=SVG.trophy+'<span>'+t("nav_ranks")+'</span><span class="ar">'+t("sub_ranks")+'</span>';
   if(ns) ns.innerHTML=SVG.bag+'<span>'+t("nav_shop")+'</span><span class="ar">'+t("sub_shop")+'</span>';
@@ -1189,7 +1192,7 @@ function navFilter(){
   drawer.querySelectorAll(".nav-item").forEach(function(el){ el.classList.toggle("nav-off", on && !(el.textContent||"").includes(q)); });
 }
 function markNav(route){
-  const map={home:"navHome",servers:"navServers",server:"navServers",transfers:"navTransfers",top:"navTop",ranks:"navRanks",shop:"navShop",mod:"navMod",feat:"navFeat",premium:"navPremium",redeem:"navRedeem",admin:"navAdmin",store:"navStore",storePurchases:"navStorePurchases",storeMy:"navStoreMy",storeApply:"navStoreApply",tickets:"navTickets",ticket:"navTicketsMine",adminTickets:"navTicketsAdmin",forms:"navForms",formsQs:"navFormsQs",formsTpl:"navFormsTpl",formsCond:"navFormsCond",formsResp:"navFormsResp",formsExp:"navFormsExp",control:"navControl",cmds:"navCmds",embed:"navEmbed"};
+  const map={home:"navHome",servers:"navServers",server:"navServers",transfers:"navTransfers",top:"navTop",ranks:"navRanks",shop:"navShop",mod:"navMod",feat:"navFeat",premium:"navPremium",redeem:"navRedeem",admin:"navAdmin",store:"navStore",storePurchases:"navStorePurchases",storeMy:"navStoreMy",storeApply:"navStoreApply",tickets:"navTickets",ticket:"navTicketsMine",adminTickets:"navTicketsAdmin",forms:"navForms",formsQs:"navFormsQs",formsTpl:"navFormsTpl",formsCond:"navFormsCond",formsResp:"navFormsResp",formsExp:"navFormsExp",control:"navControl",cmds:"navCmds",embed:"navEmbed",analytics:"navAnalytics"};
   Object.values(map).forEach(id=>{ const el=$(id); if(el) el.classList.remove("active"); });
   if(map[route]){ const el=$(map[route]); if(el) el.classList.add("active"); }
 }
@@ -3781,6 +3784,72 @@ function viewShop(){
   ${mine||`<div class="card empty">${t("sh_none")}</div>`}`;
 }
 
+async function loadAnalytics(days){
+  S.anDays=days||S.anDays||7;
+  const r=await featJob("analytics_overview",{days:S.anDays});
+  if(r.ok&&r.result) S.anData=r.result;
+  S.anErr=r.ok?null:(r.error||"err");
+  return S.anData;
+}
+function anRows(src,keys){
+  for(const k of keys){ if(Array.isArray(src&&src[k])) return src[k]; }
+  return [];
+}
+function anBars(rows,labelKeys,valKeys){
+  const rowsArr=rows.slice(0,12);
+  const val=r=>{ for(const k of valKeys){ if(r&&r[k]!=null&&!isNaN(Number(r[k]))) return Number(r[k]); } return 0; };
+  const lab=r=>{ for(const k of labelKeys){ if(r&&r[k]!=null&&String(r[k]).trim()!=="") return String(r[k]); } return "-"; };
+  const max=Math.max(1,...rowsArr.map(val));
+  return rowsArr.map(r=>{
+    const v=val(r), pct=Math.round(v/max*100);
+    return `<div style="margin-top:9px"><div style="display:flex;justify-content:space-between;font-size:12px"><span>${esc(lab(r))}</span><b>${fmt(v)}</b></div><div style="height:8px;border-radius:6px;background:rgba(255,255,255,.06);margin-top:4px;overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--neon);opacity:.75"></div></div></div>`;
+  }).join("");
+}
+function viewAnalytics(){
+  const isPrem=!!(S.me&&S.me.premium&&S.me.premium.active);
+  const head=`<div class="head"><div><h2>التحليلات</h2><p>نمو الأعضاء، أنشط الساعات، وأكثر الأوامر — من بيانات السيرفر.</p></div></div>`;
+  if(!token()) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px">${t("needs_login")}</p><a class="btn btn-primary" href="${API}/auth?prompt=consent">${t("relogin")}</a></div>`;
+  if(!S.protGuild) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px;margin:0 0 12px">${t("pick_from_servers")}</p><a class="btn btn-primary" href="#/servers">${t("nav_servers")}</a></div>`;
+  const lockB=`<span style="font-size:10.5px;font-weight:800;color:#ffd35c;border:1px solid rgba(255,211,92,.45);border-radius:20px;padding:2px 9px;display:inline-flex;align-items:center;gap:4px">${SVG.lock} بريميوم</span>`;
+  const days=S.anDays||7;
+  const chips=`<div class="tk-actions" style="margin:0 0 12px">${[7,30].map(d=>`<button class="btn ${d===days?"btn-primary":"btn-ghost"} sm" data-an-days="${d}" ${isPrem?"":"disabled"}>${d===7?"٧ أيام":"٣٠ يوم"}</button>`).join("")}</div>`;
+  const d=S.anData||{};
+  const members=anRows(d,["members","memberGrowth","growth","member_growth"]);
+  const hours=anRows(d,["hours","activeHours","hourly","active_hours"]);
+  const cmds=anRows(d,["commands","topCommands","top_commands"]);
+  const empty=msg=>`<div class="card empty" style="font-size:12px">${msg}</div>`;
+  const pending=!S.anData?`<div class="card empty" style="font-size:12px">جاري التحميل… أول ما يوصل العقد من البوت تظهر الأرقام هنا.</div>`:"";
+  const body=`
+  <section class="card pad" style="margin-bottom:12px${isPrem?"":";border-color:rgba(255,211,92,.35)"}">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:14px">نظرة عامة</b>${isPrem?"":lockB}</div>
+    ${isPrem?"":`<div style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.9">التحليلات لأصحاب البريميوم فقط. تقدر تشوف الصفحة — بس الفلاتر والبيانات تتوقف لين تشترك.</div>`}
+    <div style="margin-top:10px">${chips}</div>
+    <div style="font-size:11.5px;color:var(--muted)">المدة: ${days===7?"آخر ٧ أيام":"آخر ٣٠ يوم"}</div>
+  </section>
+  ${pending}
+  <section class="card pad" style="margin-bottom:12px">
+    <b style="font-size:13.5px">نمو الأعضاء</b>
+    ${members.length?anBars(members,["day","date","label","name"],["count","members","value","joins"]):empty("ما فيه بيانات نمو بعد.")}
+  </section>
+  <section class="card pad" style="margin-bottom:12px">
+    <b style="font-size:13.5px">أنشط الساعات</b>
+    ${hours.length?anBars(hours,["hour","label","h"],["count","messages","value"]):empty("ما فيه بيانات ساعات بعد.")}
+  </section>
+  <section class="card pad" style="margin-bottom:12px">
+    <b style="font-size:13.5px">أكثر الأوامر</b>
+    ${cmds.length?anBars(cmds,["name","command","cmd","label"],["count","uses","value"]):empty("ما فيه بيانات أوامر بعد.")}
+  </section>`;
+  return head+body;
+}
+function bindAnalytics(){
+  document.querySelectorAll("[data-an-days]").forEach(b=>b.addEventListener("click", async ()=>{
+    if(b.disabled) return;
+    S.anDays=Number(b.dataset.anDays)||7;
+    $("view").innerHTML=viewAnalytics(); bindAnalytics();
+    await loadAnalytics(S.anDays);
+    if(currentRoute==="analytics"){ $("view").innerHTML=viewAnalytics(); bindAnalytics(); }
+  }));
+}
 function viewTop(){
   const head=`<div class="head"><div><h2>${t("top_title")}</h2><p>${t("top_sub")}</p></div></div>`;
   const type=S.topType||"diamonds";
@@ -4784,6 +4853,12 @@ async function render(){
     $("view").innerHTML=viewProfile();
     try{ await loadProfile(pid); if(!S.tiers) await loadShop(); }catch(e){}
     $("view").innerHTML=viewProfile(); bindProgress();
+    return;
+  }
+  if(hash==="/analytics"){
+    currentRoute="analytics"; markNav("analytics");
+    $("view").innerHTML=viewAnalytics(); bindAnalytics();
+    if(!S.anData) loadAnalytics(S.anDays||7).then(()=>{ if(currentRoute==="analytics"){ $("view").innerHTML=viewAnalytics(); bindAnalytics(); } }).catch(()=>{});
     return;
   }
   if(hash==="/ranks"){
