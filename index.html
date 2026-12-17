@@ -2278,8 +2278,9 @@ function viewFeat(){
       <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="soOn" ${so.on?"checked":""}> تشغيل</label>
       <div><div class="lbl">قناة الإعلان</div><select class="inp" id="soCh"><option value="">-</option>${featChs(so.channel)}</select></div>
     </div>
-    <div style="margin-top:10px"><div class="lbl">معرّفات قنوات يوتيوب (سطر لكل قناة، تبدأ بـ UC)</div>
-      <textarea class="inp" id="soSrc" rows="3" placeholder="UCxxxxxxxxxxxxxxxxxxxxxx">${(so.sources||[]).map(x=>esc(x.id)).join("\n")}</textarea></div>
+    <div style="margin-top:10px"><div class="lbl">رابط قناة يوتيوب (سطر لكل قناة)</div>
+      <textarea class="inp" id="soSrc" rows="3" placeholder="https://www.youtube.com/@handle">${(so.sources||[]).map(x=>esc(x.url||x.id)).join("\n")}</textarea>
+      <div style="font-size:11px;color:var(--muted);margin-top:6px">يقبل youtube.com/@handle أو youtube.com/channel/UC... أو /c/ أو /user/</div></div>
   </section>
   <section class="card pad" style="margin-bottom:12px">
     <b style="font-size:14px">الاستمارات</b>
@@ -2347,11 +2348,16 @@ function bindFeat(){
       counter:{on:$("ctOn").checked,channel:$("ctCh").value||"",format:$("ctFmt").value||"الأعضاء: {n}"},
       applications:{on:$("apOn").checked,review:$("apCh").value||"",title:$("apTitle").value||"",questions:$("apQs").value.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,5)},
       tempVoice:{on:!!($("tvOn")||{}).checked,lobby:($("tvLobby")||{}).value||"",limit:Number(($("tvLimit")||{}).value||0)},
-      social:{on:!!($("soOn")||{}).checked,channel:($("soCh")||{}).value||"",sources:(($("soSrc")||{}).value||"").split("\n").map(x=>x.trim()).filter(x=>/^UC[\w-]{10,}$/.test(x)).slice(0,5).map(id=>({type:"yt",id,channel:($("soCh")||{}).value||""}))}
+      social:{on:!!($("soOn")||{}).checked,channel:($("soCh")||{}).value||"",sources:(($("soSrc")||{}).value||"").split("\n").map(x=>x.trim()).filter(Boolean).slice(0,5).map(u=>({type:"yt",url:u,channel:($("soCh")||{}).value||""}))}
     };
     btn.disabled=true; const old=btn.textContent; btn.textContent=t("saving");
     try{
       const {data}=await api("/api/feat/save",{method:"POST",body:JSON.stringify({guild:gid,patch})});
+      if(data&&data.error==="bad_yt_url"){
+        toast("رابط قناة يوتيوب غير صالح: "+(data.url||"")+" — تأكد إنه رابط قناة صحيح",true);
+        btn.disabled=false; btn.textContent=old; return;
+      }
+      if(data&&data.error){ toast(t("err_generic"),true); btn.disabled=false; btn.textContent=old; return; }
       if(data&&data.id){ for(let i=0;i<20;i++){ await new Promise(r=>setTimeout(r,1500)); const st=await api("/api/admin/jobs"); const row=((st.data&&st.data.jobs)||[]).find(x=>x.id===data.id); if(row&&row.status!=="pending") break; } }
       toast(t("saved"));
       await loadFeat(); if(currentRoute==="feat"){ $("view").innerHTML=viewFeat(); bindFeat(); }
