@@ -1101,6 +1101,11 @@ async function handleTop(request, env, headers) {
       }
     })
   );
+  let premiumIds = new Set();
+  try {
+    const pr = await env.DB.prepare("SELECT discord_id FROM premium WHERE expires_at > ?").bind(Date.now()).all();
+    premiumIds = new Set(((pr && pr.results) || []).map((x) => String(x.discord_id)));
+  } catch (_) {}
   const top = rows.map((r, i) => ({
     rank: i + 1,
     id: r.id,
@@ -1108,6 +1113,7 @@ async function handleTop(request, env, headers) {
     diamonds: r.value,
     name: (names[i] && names[i].name) || `#${String(r.id).slice(-4)}`,
     avatar: (names[i] && names[i].avatar) || null,
+    premium: premiumIds.has(String(r.id)),
   }));
   return json({ top, type }, 200, headers);
 }

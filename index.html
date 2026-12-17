@@ -425,6 +425,7 @@
     .cmd-tools{flex-wrap:wrap;gap:8px;justify-content:space-between}
     .cmd-word{flex:1 1 100%;width:100%}
   }
+.prob{display:inline-block;font-size:9px;font-weight:900;letter-spacing:.5px;color:#0b0f0d;background:linear-gradient(180deg,#ffd97a,#e0a92b);padding:1px 5px;border-radius:5px;margin-inline-start:6px;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -2833,7 +2834,7 @@ function viewTop(){
     const val=(r.value!=null?r.value:r.diamonds)||0;
     const unit=topUnit(type);
     const inner=`<div class="rank ${cls}">${r.rank}</div>${ava}
-      <div class="rname">${r.name}</div>
+      <div class="rname">${r.name}${r.premium?`<span class="prob" title="${t("premium_active")}">PRO</span>`:""}</div>
       <div class="rval">${type==="diamonds"?'<span class="diamond"></span>':""}${fmt(val)}${unit?" "+unit:""}</div>`;
     return r.id?`<a class="card row" href="#/u/${esc(r.id)}" style="text-decoration:none;color:inherit">${inner}</a>`:`<div class="card row">${inner}</div>`;
   }).join("");
