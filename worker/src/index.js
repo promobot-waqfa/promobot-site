@@ -1799,7 +1799,7 @@ async function requireAdmin(request, env, headers) {
 
 const FEAT_JOB_KINDS = ["sched_list", "sched_add", "sched_remove", "ar_list", "ar_add", "ar_remove", "embed_send", "ticket_export", "ticket_retention", "ticket_prune", "ticket_config", "analytics_overview", "coupon_create", "coupon_list", "coupon_delete", "coupon_redeem", "gift_premium"];
 
-const XP_JOB_KINDS = ["xp_shop", "xp_buy"];
+const XP_JOB_KINDS = ["xp_shop", "xp_buy", "gift_premium"];
 
 async function handleFeatTicketConfig(request, env, headers) {
   if (request.method !== "GET") return json({ error: "method" }, 405, headers);
