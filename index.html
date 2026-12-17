@@ -584,8 +584,6 @@ const I18N = {
     top_tab_xp:"الخبرة", top_empty_xp:"ما أحد جمع خبرة بعد.",
     nav_mod:"الحماية والإشراف", sub_mod:"أوتومود وسجل حالات",
     mod_sub:"أوتومود، حماية غزو، سجلات، وسجل حالات لكل سيرفر.",
-    nav_mod:"Moderation", sub_mod:"Automod and cases",
-    mod_sub:"Automod, anti-raid, server logs and a case log per server.",
     nav_ranks:"سلّم الرتب", sub_ranks:"Rep والمزايا", nav_shop:"متجر التحسينات", sub_shop:"اصرف خبرتك",
     pf_level:"المستوى", pf_rep:"Rep", pf_notier:"بدون رتبة", pf_nobadge:"ما فيه شارات بعد",
     pf_xpbar:"شريط الخبرة", pf_tierbar:"التقدّم للرتبة الجاية", pf_next:"الرتبة الجاية:", pf_left:"باقي",
@@ -741,6 +739,8 @@ const I18N = {
   en: {
 
     nav_tickets:"Tickets", sub_tickets:"Support",
+    nav_mod:"Moderation", sub_mod:"Automod and cases",
+    mod_sub:"Automod, anti-raid, server logs and a case log per server.",
     tickets_title:"My tickets", tickets_sub:"Support tickets you opened — replies arrive here and in Discord.",
     tickets_new:"Open a ticket", tickets_new_sub:"Pick a type, describe the issue, and answer the questions.",
     tickets_open_btn:"Open a new ticket", tickets_empty:"No tickets yet.", tickets_new_msgs:"new replies",
@@ -2090,8 +2090,10 @@ function viewMod(){
   const head=`<div class="head"><div><h2>${t("nav_mod")}</h2><p>${t("mod_sub")}</p></div></div>`;
   if(!token()) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px">${t("needs_login")}</p><a class="btn btn-primary" href="${API}/auth?prompt=consent">${t("relogin")}</a></div>`;
   if(!gid) return head+`<div class="card empty">${t("pick_server")}</div>`;
+  const gopts=((S.guilds||[]).filter(g=>g.manage||g.admin||g.owner)).map(g=>`<option value="${g.id}" ${g.id===gid?"selected":""}>${esc(g.name||g.id)}</option>`).join("");
+  const picker=gopts?`<section class="card pad" style="margin-bottom:12px"><label class="lbl">${t("pick_server")}</label><select class="inp" id="modGuild"><option value="">—</option>${gopts}</select></section>`:"";
   const M=S.mod;
-  if(!M||!M.settings) return head+'<div class="list">'+'<div class="skel" style="height:200px"></div>'+'</div>';
+  if(!M||!M.settings) return head+picker+'<div class="list">'+'<div class="skel" style="height:200px"></div>'+'</div>';
   const st=M.settings;
   const am=st.automod||{}; const raid=st.raid||{}; const logs=st.logs||{};
   const chs=(S.prot&&S.prot.channels||[]).map(c=>`<option value="${c.id}" ${logs.channel===c.id?"selected":""}># ${c.name}</option>`).join("");
@@ -2109,7 +2111,7 @@ function viewMod(){
     <div class="rname">${esc(c.userName||c.userId)}<div class="rsub">${esc((c.reason||"").slice(0,80))}</div></div>
     <div class="rval" style="font-size:11px">${esc(c.type)} · ${dateStr(c.at)}</div>
   </div>`).join("");
-  return head+`
+  return head+picker+`
   <section class="card pad" style="margin-bottom:12px">
     <b style="font-size:14px">عتبات التحذيرات</b>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
@@ -2141,7 +2143,7 @@ function viewMod(){
     <select class="inp" id="logChannel"><option value="">— بدون —</option>${chs}</select>
     <div class="sub" style="margin-top:8px;font-size:12px">يتسجل: رسالة محذوفة/معدلة، دخول وخروج، تغيير رتب وكنية، إجراءات إدارية، تعديل قنوات.</div>
   </section>
-  <div class="tk-actions" style="margin-bottom:16px"><button class="btn btn-primary" id="modSave">${t("save")}</button></div>
+  <div class="tk-actions" style="margin-bottom:16px"><button class="btn btn-primary" id="modSave">${t("save_btn")}</button></div>
   <div class="head" style="margin-bottom:8px"><div><h3 style="margin:0;font-size:15px">سجل الحالات (${(M.cases||[]).length})</h3></div></div>
   <div class="gift-row" style="margin-bottom:10px">
     <input class="inp" id="modSearch" placeholder="بحث بآيدي العضو" value="${esc(S.modSearch||"")}">
@@ -2157,9 +2159,18 @@ async function loadMod(){
     const [a,b]=await Promise.all([api("/api/mod/settings"+q), api("/api/mod/cases"+q)]);
     S.mod={settings:(a.data&&a.data.settings)||{}, cases:(b.data&&b.data.cases)||[]};
   }catch(e){ S.mod={settings:{},cases:[]}; }
-  if(!S.prot){ try{ await loadProtection(); }catch(_){} }
+  try{ const {data:p}=await api("/api/protect/"+gid); if(p){ S.prot=p; } }catch(_){}
 }
 function bindMod(){
+  const gs=$("modGuild");
+  if(gs) gs.addEventListener("change", async ()=>{
+    S.protGuild=gs.value||"";
+    try{ if(S.protGuild) localStorage.setItem(GUILD_KEY,S.protGuild); else localStorage.removeItem(GUILD_KEY); }catch(_){}
+    S.mod=null; S.prot=null;
+    $("view").innerHTML=viewMod();
+    await loadMod();
+    if(currentRoute==="mod"){ $("view").innerHTML=viewMod(); bindMod(); }
+  });
   const btn=$("modSave");
   if(btn) btn.addEventListener("click", async ()=>{
     const gid=S.protGuild||""; if(!gid) return;
