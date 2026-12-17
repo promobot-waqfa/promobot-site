@@ -457,6 +457,7 @@ const I18N = {
     tickets_panel_style:"شكل الرسالة", tickets_style_embed:"إمبد", tickets_style_plain:"رسالة عادية",
     tickets_panel_color:"لون الإمبد", tickets_panel_image:"صورة اللوحة (رابط)", tickets_panel_thumb:"أيقونة صغيرة (رابط)", tickets_panel_footer:"نص التذييل",
     tickets_guild_from_dash:"السيرفر المستخدم (من اختيارك في الداشبورد)", tickets_pick_server_short:"اختر سيرفراً من صفحة السيرفرات",
+    tickets_guild_switch_warn:"تنبيه: الإعدادات الحالية على سيرفر آخر، والحفظ سينقل التذاكر إلى السيرفر المختار",
     tickets_no_category:"بدون كاتجوري (يُنشأ تلقائياً)", tickets_no_role:"بدون رتبة فريق", tickets_no_log:"بدون قناة سجل", tickets_no_panel_channel:"اختر قناة اللوحة",
     tickets_name_pattern:"نمط اسم القناة", tickets_blacklist:"بلاك ليست (آي دي كل واحد في سطر)",
     tickets_blacklist_hint:"الأعضاء الممنوعون من فتح التذاكر", tickets_type_welcome:"رسالة ترحيب خاصة بهذا النوع", tickets_type_welcome_ph:"اتركها فاضية لاستخدام الترحيب العام",
@@ -601,6 +602,7 @@ const I18N = {
     tickets_panel_style:"Message style", tickets_style_embed:"Embed", tickets_style_plain:"Plain message",
     tickets_panel_color:"Embed color", tickets_panel_image:"Panel image (URL)", tickets_panel_thumb:"Small icon (URL)", tickets_panel_footer:"Footer text",
     tickets_guild_from_dash:"Server used (from your dashboard selection)", tickets_pick_server_short:"Pick a server from the Servers page",
+    tickets_guild_switch_warn:"Heads up: the current settings belong to another server; saving moves tickets to the selected one",
     tickets_no_category:"No category (created automatically)", tickets_no_role:"No staff role", tickets_no_log:"No log channel", tickets_no_panel_channel:"Pick the panel channel",
     tickets_name_pattern:"Channel name pattern", tickets_blacklist:"Blacklist (one ID per line)",
     tickets_blacklist_hint:"Members who cannot open tickets", tickets_type_welcome:"Welcome message for this type", tickets_type_welcome_ph:"Leave empty to use the global welcome",
@@ -2069,6 +2071,7 @@ function viewAdminTickets(){
   const settings=`<section class="card pad fade" style="margin-top:14px">
     <b style="font-size:15px">${t("tickets_settings")}</b>
     <p style="color:var(--muted);font-size:12px;margin:8px 0 0">${t("tickets_guild_from_dash")}: <b style="color:var(--neon)">${esc(((S.guilds||[]).find(g=>g.id===S.protGuild)||{}).name || S.protGuild || t("tickets_pick_server_short"))}</b></p>
+    ${(c.guildId&&S.protGuild&&String(c.guildId)!==String(S.protGuild))?`<p style="color:var(--gold);font-size:12px;margin:6px 0 0">${t("tickets_guild_switch_warn")}: <b>${esc(((S.guilds||[]).find(g=>g.id===c.guildId)||{}).name||c.guildId)}</b> ← <b>${esc(((S.guilds||[]).find(g=>g.id===S.protGuild)||{}).name||S.protGuild)}</b></p>`:""}
     <label class="lbl">${t("tickets_category_id")}</label><select class="inp" id="tkCfgCat">${tkOpts(tkAssets().categories, c.categoryId, t("tickets_no_category"))}</select>
     <label class="lbl">${t("tickets_staff_role")}</label><select class="inp" id="tkCfgRole">${tkOpts(tkAssets().roles, c.staffRoleId, t("tickets_no_role"))}</select>
     <label class="lbl">${t("tickets_log_channel")}</label><select class="inp" id="tkCfgLog">${tkOpts(tkAssets().channels, c.logChannelId, t("tickets_no_log"))}</select>
