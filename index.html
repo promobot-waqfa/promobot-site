@@ -371,7 +371,6 @@
   </div>
   <div class="nav-sub hidden" id="ticketsSub">
     <a class="nav-item" data-nav href="#/tickets" id="navTicketsMine"></a>
-    <a class="nav-item" data-nav href="#/tickets/new" id="navTicketsNew"></a>
     <a class="nav-item hidden" data-nav href="#/admin/tickets" id="navTicketsAdmin"></a>
   </div>
   <a class="nav-item" data-nav href="#/redeem" id="navRedeem"></a>
@@ -435,7 +434,8 @@ const I18N = {
     tickets_too_many:"وصلت الحد الأقصى للتذاكر المفتوحة.", tickets_dup:"عندك تذكرة مفتوحة من نفس النوع.",
     tickets_cooldown:"انتظر قليلاً قبل فتح تذكرة جديدة.", tickets_no_guild:"التذاكر تحتاج سيرفراً محدداً من لوحة الأدمن.", tickets_no_types:"ما فيه أنواع تذاكر معرّفة بعد.",
     tickets_claimed_by:"المسؤول", tickets_no_channel:"بدون قناة ديسكورد", tickets_limits:"الحد {n} تذاكر مفتوحة، وبين كل تذكرة وأخرى {c} ثانية.",
-    tickets_admin:"كل التذاكر", tickets_admin_sub:"تذاكر المستخدمين مع الفلترة والإعدادات.",
+    tickets_admin:"التذاكر", tickets_admin_sub:"تذاكر المستخدمين مع الفلترة والإعدادات.",
+    tickets_open_from_discord:"التذاكر تُفتح من اللوحة في ديسكورد، وهنا تتابعها وترد عليها.",
     tickets_all_status:"الكل", tickets_search:"بحث", tickets_deleted:"محذوفة", tickets_delete:"حذف", tickets_delete_confirm:"حذف التذكرة نهائياً؟ السجل يبقى محفوظاً.",
     tickets_settings:"إعدادات التذاكر", tickets_types:"أنواع التذاكر", tickets_types_sub:"كل نوع له كاتجوري ورتبة وأسئلة خاصة.",
     tickets_guild_id:"سيرفر التذاكر (آي دي)", tickets_guild_hint:"آي دي السيرفر اللي تنفتح فيه القنوات",
@@ -574,7 +574,8 @@ const I18N = {
     tickets_too_many:"You reached the open-ticket limit.", tickets_dup:"You already have an open ticket of this type.",
     tickets_cooldown:"Wait a moment before opening another ticket.", tickets_no_guild:"Tickets need a server set in the admin panel.", tickets_no_types:"No ticket types defined yet.",
     tickets_claimed_by:"Handler", tickets_no_channel:"No Discord channel", tickets_limits:"Limit {n} open tickets, {c}s between tickets.",
-    tickets_admin:"All tickets", tickets_admin_sub:"Every user ticket with filters and settings.",
+    tickets_admin:"Tickets", tickets_admin_sub:"Every user ticket with filters and settings.",
+    tickets_open_from_discord:"Tickets open from the panel in Discord; here you follow and reply to them.",
     tickets_all_status:"All", tickets_search:"Search", tickets_deleted:"deleted", tickets_delete:"Delete", tickets_delete_confirm:"Delete this ticket for good? The transcript is kept.",
     tickets_settings:"Ticket settings", tickets_types:"Ticket types", tickets_types_sub:"Each type has its own category, role and questions.",
     tickets_guild_id:"Tickets server (ID)", tickets_guild_hint:"ID of the server where channels are created",
@@ -777,7 +778,7 @@ function applyLang(){
   $("navTickets").innerHTML=SVG.ticket+'<span>'+t("nav_tickets")+'</span><span class="ar">'+t("sub_tickets")+'</span>';
   $("navTicketsMine").innerHTML=SVG.ticket+'<span>'+t("tickets_title")+'</span>';
   $("navTicketsNew").innerHTML=SVG.chat+'<span>'+t("tickets_new")+'</span>';
-  $("navTicketsAdmin").innerHTML=SVG.gear+'<span>'+t("tickets_admin")+'</span>';
+  $("navTicketsAdmin").innerHTML=SVG.ticket+'<span>'+t("tickets_admin")+'</span>';
   $("navRedeem").innerHTML=SVG.key+'<span>'+t("nav_redeem")+'</span><span class="ar">'+t("sub_redeem")+'</span>';
   $("navAdmin").innerHTML=SVG.gear+'<span>'+t("nav_admin")+'</span><span class="ar">'+t("sub_admin")+'</span>';
   $("navManage").href="#/manage";
@@ -1833,7 +1834,7 @@ function viewTickets(){
   const head=`<div class="head"><div><h2>${t("tickets_title")}</h2><p>${t("tickets_sub")}</p></div><span class="count">${fmt((S.tickets||[]).length)}</span></div>`;
   if(!S.me) return head+`<div class="card empty">${t("needs_login")}</div>`;
   const list=S.tickets||[];
-  const btn=`<div class="tk-actions"><a class="btn btn-primary sm" href="#/tickets/new">${t("tickets_open_btn")}</a></div>`;
+  const btn=`<p style="color:var(--muted);font-size:12px;margin:10px 0 0">${t("tickets_open_from_discord")}</p>`;
   if(!list.length) return head+`<div class="card empty">${t("tickets_empty")}</div>`+btn;
   const rows=list.map(x=>`<a class="card fade" href="#/tickets/${esc(x.id)}" style="display:block;text-decoration:none;color:inherit;margin-bottom:10px">
     <div class="tk-row">
@@ -2312,6 +2313,9 @@ async function render(){
     return;
   }
   if(hash==="/tickets/new"){
+    location.hash="#/tickets"; return;
+  }
+  if(hash==="__never__"){
     currentRoute="ticketNew"; markNav("tickets");
     $("view").innerHTML=viewTicketNew(); bindTickets();
     if(!S.tcfg){ await loadTicketsConfig(); if(currentRoute==="ticketNew"){ $("view").innerHTML=viewTicketNew(); } }
