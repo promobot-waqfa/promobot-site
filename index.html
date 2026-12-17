@@ -2155,6 +2155,7 @@ function viewMod(){
 }
 async function loadMod(){
   const gid=S.protGuild||"";
+  if(!S.guilds){ try{ const {data}=await api("/api/guilds"); S.guilds=(data&&(data.guilds||data.list))||[]; }catch(_){} }
   if(!gid) return;
   try{
     const q="?guild="+encodeURIComponent(gid)+(S.modSearch?"&user="+encodeURIComponent(S.modSearch):"");
