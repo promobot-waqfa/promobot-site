@@ -88,7 +88,23 @@ function fieldEl(q, i) {
   wrap.appendChild(lab);
   let input;
   if (q.t === "long") { input = document.createElement("textarea"); }
-  else if (q.t === "select" || q.t === "multi") {
+  else if (q.t === "multi") {
+    const box = document.createElement("div");
+    box.className = "opts";
+    box.dataset.multi = "1";
+    (q.opts || []).forEach((o) => {
+      const lbl = document.createElement("label");
+      lbl.className = "opt";
+      const cb = document.createElement("input");
+      cb.type = "checkbox"; cb.value = o;
+      const sp = document.createElement("span");
+      sp.textContent = o;
+      lbl.appendChild(cb); lbl.appendChild(sp);
+      box.appendChild(lbl);
+    });
+    input = box;
+  }
+  else if (q.t === "select") {
     input = document.createElement("select");
     if (q.t === "multi") input.multiple = true;
     const o0 = document.createElement("option");
@@ -115,7 +131,7 @@ function fieldEl(q, i) {
   input.dataset.qtype = q.t;
   if (q.t === "file") { wrap.appendChild(input); return { wrap, input: null }; }
   wrap.appendChild(input);
-  if (q.t === "multi") { const n = document.createElement("div"); n.className = "note"; n.textContent = "تقدر تختار أكثر من خيار (Ctrl/Cmd + كليك)."; wrap.appendChild(n); }
+  if (q.t === "multi") { const n = document.createElement("div"); n.className = "note"; n.textContent = "تقدر تختار أكثر من خيار."; wrap.appendChild(n); }
   if (q.t === "number") { const n = document.createElement("div"); n.className = "note"; n.textContent = "أرقام فقط."; wrap.appendChild(n); }
   return { wrap, input };
 }
@@ -163,7 +179,7 @@ function collect() {
     const { q, input } = FIELDS[i];
     if (!input) { out.push(""); continue; }
     let v = "";
-    if (q.t === "multi") v = [...input.selectedOptions].map((o) => o.value).filter(Boolean).join(" / ");
+    if (q.t === "multi") v = [...input.querySelectorAll("input[type=checkbox]")].filter((c) => c.checked).map((c) => c.value).join(" / ");
     else v = String(input.value || "").trim();
     if (q.req && !v) errors.push(q.q);
     if (q.t === "number" && v && !/^-?\d+([.,]\d+)?$/.test(v)) errors.push(q.q + " (أرقام فقط)");
