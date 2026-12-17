@@ -1685,7 +1685,11 @@ async function handleAdminTicketPanel(request, env, headers) {
 async function handleAdminGuildAssets(request, env, headers) {
   const gate = await requireAdmin(request, env, headers);
   if (gate.err) return gate.err;
-  const gid = new URL(request.url).searchParams.get("guildId") || "";
+  let gid = new URL(request.url).searchParams.get("guildId") || "";
+  if (!/^\d{5,25}$/.test(gid)) {
+    const cfg = await tConfig(env);
+    gid = String(cfg.guildId || "");
+  }
   if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
   if (!env.DISCORD_BOT_TOKEN) return json({ error: "no_token" }, 500, headers);
   const auth = { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` };

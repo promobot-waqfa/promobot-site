@@ -1821,7 +1821,7 @@ async function loadAdminTicketConfig(){
     const {ok,data}=await api("/api/admin/ticket-config");
     if(ok&&data&&data.config){
       S.tkCfgFull=data.config;
-      const gid=S.protGuild||data.config.guildId||"";
+      const gid=S.protGuild||data.config.guildId||((S.guilds||[])[0]||{}).id||"";
       if(gid){ try{ const r=await api("/api/admin/guild-assets?guildId="+gid); if(r.ok&&r.data) S.tkAssets=r.data; }catch(e){} }
       return data.config;
     }
@@ -1955,7 +1955,7 @@ function tkOpts(items, cur, emptyLabel){
 }
 function tkAssets(){ return S.tkAssets||{categories:[],channels:[],roles:[]}; }
 function viewAdminTickets(){
-  const head=`<div class="head"><div><h2>${t("tickets_admin")}</h2><p>${t("tickets_admin_sub")}</p></div><a class="btn btn-ghost sm" href="#/admin">${t("nav_admin")}</a></div>`;
+  const head=`<div class="head"><div><h2>${t("tickets_admin")}</h2><p>${t("tickets_admin_sub")}</p></div></div>`;
   if(!S.me||!S.me.is_admin) return head+`<div class="card empty">${t("admin_denied")}</div>`;
   const st=S.tkStats||{};
   const stats=`<div class="land-stats" style="margin-bottom:12px">
