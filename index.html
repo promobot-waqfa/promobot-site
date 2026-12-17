@@ -457,6 +457,8 @@ const I18N = {
     tickets_panel_color:"لون الإمبد", tickets_panel_image:"صورة اللوحة (رابط)", tickets_panel_thumb:"أيقونة صغيرة (رابط)", tickets_panel_footer:"نص التذييل",
     tickets_guild_from_dash:"السيرفر المستخدم (من اختيارك في الداشبورد)", tickets_pick_server_short:"اختر سيرفراً من صفحة السيرفرات",
     tickets_no_category:"بدون كاتجوري (يُنشأ تلقائياً)", tickets_no_role:"بدون رتبة فريق", tickets_no_log:"بدون قناة سجل", tickets_no_panel_channel:"اختر قناة اللوحة",
+    tickets_name_pattern:"نمط اسم القناة", tickets_blacklist:"بلاك ليست (آي دي كل واحد في سطر)",
+    tickets_blacklist_hint:"الأعضاء الممنوعون من فتح التذاكر", tickets_type_welcome:"رسالة ترحيب خاصة بهذا النوع", tickets_type_welcome_ph:"اتركها فاضية لاستخدام الترحيب العام",
     tickets_panel_label:"نص الزر/الخيار", tickets_panel_label_ph:"مثال: دعم فني",
     tickets_panel_emoji:"أيقونة (إيموجي اختياري)", tickets_panel_optdesc:"وصف الخيار في القائمة", tickets_panel_optdesc_ph:"سطر قصير يوضح نوع الطلب",
     tickets_panel_title:"عنوان اللوحة", tickets_panel_desc:"وصف اللوحة", tickets_publish_panel:"نشر/تحديث اللوحة",
@@ -598,6 +600,8 @@ const I18N = {
     tickets_panel_color:"Embed color", tickets_panel_image:"Panel image (URL)", tickets_panel_thumb:"Small icon (URL)", tickets_panel_footer:"Footer text",
     tickets_guild_from_dash:"Server used (from your dashboard selection)", tickets_pick_server_short:"Pick a server from the Servers page",
     tickets_no_category:"No category (created automatically)", tickets_no_role:"No staff role", tickets_no_log:"No log channel", tickets_no_panel_channel:"Pick the panel channel",
+    tickets_name_pattern:"Channel name pattern", tickets_blacklist:"Blacklist (one ID per line)",
+    tickets_blacklist_hint:"Members who cannot open tickets", tickets_type_welcome:"Welcome message for this type", tickets_type_welcome_ph:"Leave empty to use the global welcome",
     tickets_panel_label:"Button / option text", tickets_panel_label_ph:"e.g. Support",
     tickets_panel_emoji:"Icon (optional emoji)", tickets_panel_optdesc:"Option description", tickets_panel_optdesc_ph:"A short line describing the request",
     tickets_panel_title:"Panel title", tickets_panel_desc:"Panel description", tickets_publish_panel:"Publish / update panel",
@@ -2029,6 +2033,7 @@ function viewAdminTickets(){
       <label class="lbl">${t("tickets_type_name")}</label><input class="inp" data-type-name="${ti}" value="${esc(ty.name||"")}" />
       <label class="lbl">${t("tickets_category_id")}</label><select class="inp" data-type-cat="${ti}">${tkOpts(tkAssets().categories, ty.categoryId, t("tickets_no_category"))}</select>
       <label class="lbl">${t("tickets_staff_role")}</label><select class="inp" data-type-role="${ti}">${tkOpts(tkAssets().roles, ty.staffRoleId, t("tickets_no_role"))}</select>
+      <label class="lbl">${t("tickets_type_welcome")}</label><textarea class="inp" data-type-welcome="${ti}" rows="2" placeholder="${esc(t("tickets_type_welcome_ph"))}">${esc(ty.welcome||"")}</textarea>
       <label class="lbl">${t("tickets_panel_label")}</label><input class="inp" data-type-plabel="${ti}" value="${esc(ty.panelLabel||"")}" placeholder="${esc(t("tickets_panel_label_ph"))}" />
       <label class="lbl">${t("tickets_panel_emoji")}</label><input class="inp" data-type-pemoji="${ti}" value="${esc(ty.panelEmoji||"")}" placeholder="🎫" />
       <label class="lbl">${t("tickets_panel_optdesc")}</label><input class="inp" data-type-pdesc="${ti}" value="${esc(ty.panelDesc||"")}" placeholder="${esc(t("tickets_panel_optdesc_ph"))}" />
@@ -2062,7 +2067,9 @@ function viewAdminTickets(){
       <div style="flex:1"><label class="lbl">${t("tickets_cooldown_s")}</label><input class="inp" id="tkCfgCool" type="number" min="0" value="${Number(c.cooldownSec)||0}" /></div>
       <div style="flex:1"><label class="lbl">${t("tickets_autoclose_h")}</label><input class="inp" id="tkCfgAuto" type="number" min="0" value="${Number(c.autoCloseHours)||0}" /></div>
     </div>
+    <label class="lbl">${t("tickets_name_pattern")}</label><input class="inp" id="tkCfgName" value="${esc(c.namePattern||"ticket-{number}-{user}")}" placeholder="ticket-{number}-{user}" />
     <label class="lbl">${t("tickets_welcome")}</label><textarea class="inp" id="tkCfgWelcome" rows="3">${esc(c.welcome||"")}</textarea>
+    <label class="lbl">${t("tickets_blacklist")}</label><textarea class="inp" id="tkCfgBlack" rows="3" placeholder="${esc(t("tickets_blacklist_hint"))}">${esc((c.blacklist||[]).join("\n"))}</textarea>
     <label class="lbl">${t("tickets_quick_replies")}</label>
     <textarea class="inp" id="tkCfgQuick" rows="4" placeholder="${esc(t("tickets_quick_hint"))}">${esc((c.quickReplies||[]).map(q=>q.label+" | "+q.text).join("\n"))}</textarea>
     <label class="lbl">${t("tickets_panel_style")}</label><select class="inp" id="tkCfgPStyle">
@@ -2097,13 +2104,15 @@ function readCfgForm(){
   c.panelStyle=v("tkCfgPStyle")||"embed"; c.panelColor=v("tkCfgPColor")||"#00ff5e";
   c.panelImage=v("tkCfgPImage")||null; c.panelThumb=v("tkCfgPThumb")||null; c.panelFooter=v("tkCfgPFooter")||"";
   c.panelTitle=v("tkCfgPTitle")||""; c.panelDesc=v("tkCfgPDesc")||"";
-  c.welcome=v("tkCfgWelcome")||""; 
+  c.welcome=v("tkCfgWelcome")||""; c.namePattern=v("tkCfgName")||"ticket-{number}-{user}";
+  c.blacklist=v("tkCfgBlack").split(/[\s,]+/).map(x=>x.replace(/[^0-9]/g,"")).filter(x=>x.length>=5).slice(0,500); 
   c.quickReplies=v("tkCfgQuick").split("\n").map(l=>l.split("|")).filter(a=>a.length>=2&&a[0].trim()&&a.slice(1).join("|").trim()).map(a=>({label:a[0].trim().slice(0,40),text:a.slice(1).join("|").trim().slice(0,1000)}));
   (c.types||[]).forEach((ty,ti)=>{
     const nm=document.querySelector(`[data-type-name="${ti}"]`); if(nm) ty.name=nm.value.trim();
     const cat=document.querySelector(`[data-type-cat="${ti}"]`); if(cat) ty.categoryId=cat.value.trim()||null;
     const role=document.querySelector(`[data-type-role="${ti}"]`); if(role) ty.staffRoleId=role.value.trim()||null;
     const pr=document.querySelector(`[data-type-prio="${ti}"]`); if(pr) ty.defaultPriority=pr.value;
+    const tw=document.querySelector(`[data-type-welcome="${ti}"]`); if(tw) ty.welcome=tw.value.trim();
     const pl=document.querySelector(`[data-type-plabel="${ti}"]`); if(pl) ty.panelLabel=pl.value.trim();
     const pe=document.querySelector(`[data-type-pemoji="${ti}"]`); if(pe) ty.panelEmoji=pe.value.trim();
     const pd=document.querySelector(`[data-type-pdesc="${ti}"]`); if(pd) ty.panelDesc=pd.value.trim();
