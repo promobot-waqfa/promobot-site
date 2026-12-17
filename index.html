@@ -2236,7 +2236,7 @@ function viewFeat(){
   const picker=`<section class="card pad" style="margin-bottom:12px"><label class="lbl">${t("server_label")}</label><select class="inp" id="featGuild"><option value="">-</option>${gopts}</select></section>`;
   const F=S.feat;
   if(!F||!F.settings) return head+picker+'<div class="list">'+'<div class="skel" style="height:200px"></div>'+'</div>';
-  const st=F.settings, sb=st.starboard||{}, sg=st.suggestions||{}, iv=st.invites||{}, ct=st.counter||{}, ap=st.applications||{};
+  const st=F.settings, sb=st.starboard||{}, sg=st.suggestions||{}, iv=st.invites||{}, ct=st.counter||{}, ap=st.applications||{}, so=st.social||{};
   return head+picker+`
   <section class="card pad" style="margin-bottom:12px">
     <b style="font-size:14px">الستار بورد</b>
@@ -2267,6 +2267,16 @@ function viewFeat(){
       <div style="flex:2;min-width:160px"><label class="lbl">قناة صوتية</label><select class="inp" id="ctCh"><option value="">-</option>${featVc(ct.channel)}</select></div>
       <div style="flex:2;min-width:160px"><label class="lbl">الصيغة (n = الرقم)</label><input class="inp" id="ctFmt" value="${esc(ct.format||"الأعضاء: {n}")}"></div>
     </div>
+  </section>
+  <section class="card pad" style="margin-bottom:12px">
+  <section class="card pad" style="margin-bottom:12px">
+    <b style="font-size:14px">تنبيهات يوتيوب</b>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="soOn" ${so.on?"checked":""}> تشغيل</label>
+      <div><div class="lbl">قناة الإعلان</div><select class="inp" id="soCh"><option value="">-</option>${featChs(so.channel)}</select></div>
+    </div>
+    <div style="margin-top:10px"><div class="lbl">معرّفات قنوات يوتيوب (سطر لكل قناة، تبدأ بـ UC)</div>
+      <textarea class="inp" id="soSrc" rows="3" placeholder="UCxxxxxxxxxxxxxxxxxxxxxx">${(so.sources||[]).map(x=>esc(x.id)).join("\n")}</textarea></div>
   </section>
   <section class="card pad" style="margin-bottom:12px">
     <b style="font-size:14px">الاستمارات</b>
@@ -2306,7 +2316,8 @@ function bindFeat(){
       suggestions:{on:$("sgOn").checked,channel:$("sgCh").value||""},
       invites:{on:$("ivOn").checked,channel:$("ivCh").value||""},
       counter:{on:$("ctOn").checked,channel:$("ctCh").value||"",format:$("ctFmt").value||"الأعضاء: {n}"},
-      applications:{on:$("apOn").checked,review:$("apCh").value||"",title:$("apTitle").value||"",questions:$("apQs").value.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,5)}
+      applications:{on:$("apOn").checked,review:$("apCh").value||"",title:$("apTitle").value||"",questions:$("apQs").value.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,5)},
+      social:{on:!!($("soOn")||{}).checked,channel:($("soCh")||{}).value||"",sources:(($("soSrc")||{}).value||"").split("\n").map(x=>x.trim()).filter(x=>/^UC[\w-]{10,}$/.test(x)).slice(0,5).map(id=>({type:"yt",id,channel:($("soCh")||{}).value||""}))}
     };
     btn.disabled=true; const old=btn.textContent; btn.textContent=t("saving");
     try{
