@@ -454,6 +454,7 @@ const I18N = {
     ctl_joined:"عضو جديد في {server}", ctl_send:"إرسال إمبد الآن", ctl_send_now:"إرسال", ctl_sent:"تم الإرسال.",
     ctl_need_content:"اكتب عنواناً أو وصفاً.",
     nav_cmds:"تعديل الأوامر", sub_cmds:"الأسماء والبريفكس",
+    cmds_settings:"إعدادات الأوامر", cmds_update:"تحديث", cmds_search:"ابحث عن أمر…",
     nav_embed:"إرسال إمبد", sub_embed:"إمبدات جاهزة",
     ctl_vars:"المتغيرات المتاحة", ctl_vars_hint:"اكتب أي متغير داخل العنوان أو الوصف أو التذييل وينستبدل تلقائياً وقت الإرسال.",
     emb_title:"إرسال إمبد", emb_sub:"أنشئ إمبدات جاهزة وأرسلها متى شئت، بدون ما تلمس إعدادات الترحيب.",
@@ -620,6 +621,7 @@ const I18N = {
     ctl_joined:"New member in {server}", ctl_send:"Send an embed now", ctl_send_now:"Send", ctl_sent:"Sent.",
     ctl_need_content:"Write a title or a description.",
     nav_cmds:"Edit commands", sub_cmds:"Names and prefixes",
+    cmds_settings:"Command settings", cmds_update:"Update", cmds_search:"Search a command…",
     nav_embed:"Send embed", sub_embed:"Ready embeds",
     ctl_vars:"Available variables", ctl_vars_hint:"Put any variable in the title, description or footer and it is filled in when sent.",
     emb_title:"Send embed", emb_sub:"Build ready embeds and send them any time, without touching the welcome settings.",
@@ -1196,15 +1198,21 @@ function bindEmbed(){
     b.disabled=false;
   }));
 }
+function cmdCatLabel(cat){
+  const map={Currency:"العملة",General:"عام",Modarator:"الإدارة",Premium:"بريميوم"};
+  return map[cat]||cat||"أخرى";
+}
 function cmdRow(c){
   const ov=((S.cmds&&S.cmds.overrides&&S.cmds.overrides.commands)||{})[c.original]||{};
-  return `<div class="card pad fade" style="margin-bottom:8px">
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-      <div style="flex:1;min-width:150px"><label class="lbl">${t("cmd_word")}</label><input class="inp" data-cmd="${esc(c.original)}" data-f="name" value="${esc(c.name)}" /></div>
-      <label style="display:flex;gap:5px;align-items:center;font-size:11.5px;color:var(--muted);margin-top:16px"><input type="checkbox" data-cmd="${esc(c.original)}" data-f="noprefix" ${c.noPrefix?"checked":""} />${t("cmd_noprefix")}</label>
-      <label style="display:flex;gap:5px;align-items:center;font-size:11.5px;margin-top:16px"><input type="checkbox" data-cmd="${esc(c.original)}" data-f="enabled" ${c.enabled!==false?"checked":""} /><span data-cmd="${esc(c.original)}" data-f="enabledlabel" style="color:${c.enabled!==false?"var(--neon)":"var(--muted)"}">${c.enabled!==false?t("cmd_enabled"):t("cmd_disabled")}</span></label>
+  const on=c.enabled!==false;
+  return `<div class="cmd-row" data-row="${esc((c.name||"")+" "+(c.description||"")+" "+(c.original||""))}" style="display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid rgba(0,255,94,.10)">
+    <div style="flex:1;min-width:120px">
+      <b style="font-size:13px">${esc(c.name)}</b>
+      <p style="color:var(--muted);font-size:11.5px;margin:2px 0 0">${esc(c.description||"")}</p>
     </div>
-    <p style="color:var(--muted);font-size:11.5px;margin:6px 0 0">${esc(c.description||"")}</p>
+    <input class="inp" data-cmd="${esc(c.original)}" data-f="name" value="${esc(c.name)}" style="width:140px;margin:0;text-align:center" title="${esc(t("cmd_word"))}" />
+    <label style="display:flex;gap:5px;align-items:center;font-size:11.5px;white-space:nowrap"><input type="checkbox" data-cmd="${esc(c.original)}" data-f="enabled" ${on?"checked":""} /><span data-cmd="${esc(c.original)}" data-f="enabledlabel" style="color:${on?"var(--neon)":"var(--muted)"}">${on?t("cmd_enabled"):t("cmd_disabled")}</span></label>
+    <label style="display:flex;gap:5px;align-items:center;font-size:11.5px;color:var(--muted);white-space:nowrap"><input type="checkbox" data-cmd="${esc(c.original)}" data-f="noprefix" ${c.noPrefix?"checked":""} />${t("cmd_noprefix")}</label>
   </div>`;
 }
 function viewCmds(){
@@ -1219,64 +1227,105 @@ function viewCmds(){
     return { name:(o.alias||orig), original:orig, description:"", noPrefix:!!o.noPrefix, enabled:o.enabled!==false };
   });
   const pre=((S.cmds.overrides&&S.cmds.overrides.prefix)||"");
+  const cats={};
+  list.forEach(c=>{ const k=c.category||"General"; (cats[k]=cats[k]||[]).push(c); });
+  const order=["General","Currency","Modarator","Premium"];
+  const catKeys=Object.keys(cats).sort((a,b)=>{
+    const ia=order.indexOf(a), ib=order.indexOf(b);
+    return (ia<0?99:ia)-(ib<0?99:ib) || a.localeCompare(b);
+  });
+  const groups=catKeys.map(k=>`<section class="card pad fade" style="margin-bottom:12px" data-group="${esc(k)}">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <b style="font-size:13.5px">${esc(cmdCatLabel(k))}</b>
+      <span style="color:var(--muted);font-size:11.5px">${cats[k].length}</span>
+    </div>
+    ${cats[k].map(cmdRow).join("")}
+  </section>`).join("");
   return head+`
-  <div class="card pad fade" style="margin-bottom:12px">
-    <b style="font-size:13.5px">${t("cmds_prefix_title")}</b>
-    <label class="lbl">${t("cmds_prefix")}</label>
-    <input class="inp" id="cmdPrefix" maxlength="3" value="${esc(pre)}" placeholder="!" style="width:120px;max-width:120px" />
+  <section class="card pad fade" style="margin-bottom:12px">
+    <b style="font-size:14px">${t("cmds_settings")}</b>
+    <div style="display:flex;gap:8px;align-items:flex-end;margin-top:8px">
+      <div style="flex:1;max-width:220px"><label class="lbl">${t("cmds_prefix")}</label><input class="inp" id="cmdPrefix" maxlength="3" value="${esc(pre)}" placeholder="!" style="margin:0" /></div>
+      <button class="btn btn-primary" id="cmdPrefixUpdate" style="width:auto;min-width:110px;padding:11px 22px">${t("cmds_update")}</button>
+    </div>
     <p id="cmdPrefixWarn" style="display:none;color:var(--gold);font-size:11.5px;margin:6px 0 0">${t("cmds_no_slash")}</p>
-    <p style="color:var(--muted);font-size:11.5px;margin:6px 0 0">${t("cmds_enabled_hint")}</p>
-    <p style="color:var(--muted);font-size:12px;line-height:1.9;margin:8px 0 0">${t("cmds_how_body")}</p>
+    <p style="color:var(--muted);font-size:11.5px;margin:8px 0 0">${t("cmds_how_body")}</p>
+    <p style="color:var(--muted);font-size:11.5px;margin:4px 0 0">${t("cmds_enabled_hint")}</p>
+  </section>
+  <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+    <input class="inp" id="cmdSearch" placeholder="${t("cmds_search")}" style="margin:0;flex:1" />
+    <span style="color:var(--muted);font-size:12px;white-space:nowrap">${t("cmds_count")}: ${list.length}</span>
   </div>
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px">
-    <button class="btn btn-primary" id="cmdSave" style="width:auto;min-width:130px;padding:11px 26px">${t("save_btn")}</button>
-    <span style="color:var(--muted);font-size:12px">${t("cmds_count")}: ${list.length}</span>
-  </div>
-  ${list.length?list.map(cmdRow).join(""):`<div class="card empty">${t("cmds_empty")}</div>`}`;
+  ${list.length?groups:`<div class="card empty">${t("cmds_empty")}</div>`}
+  <div style="display:flex;justify-content:flex-end;margin-top:4px">
+    <button class="btn btn-primary" id="cmdSave" style="width:auto;min-width:150px;padding:12px 28px">${t("save_btn")}</button>
+  </div>`;
 }
 function cmdsWarn(msg){
   const w=$("cmdPrefixWarn");
   if(w){ w.textContent=msg; w.style.display="block"; }
   toast(msg, true);
 }
+function cmdsCollect(){
+  const commands=Object.assign({}, ((S.cmds&&S.cmds.overrides&&S.cmds.overrides.commands)||{}));
+  document.querySelectorAll('input[data-f="name"]').forEach((el)=>{
+    const orig=el.dataset.cmd;
+    const noP=document.querySelector(`input[data-cmd="${CSS.escape(orig)}"][data-f="noprefix"]`);
+    const en=document.querySelector(`input[data-cmd="${CSS.escape(orig)}"][data-f="enabled"]`);
+    commands[orig]={ alias:(el.value||"").trim(), noPrefix: !!(noP&&noP.checked), enabled: !(en&&!en.checked) };
+  });
+  return commands;
+}
+async function cmdsSave(){
+  const preVal=(($("cmdPrefix")||{}).value||"").trim();
+  if(preVal.includes("/")){ cmdsWarn(t("cmds_no_slash")); return false; }
+  const commands=cmdsCollect();
+  const bad=Object.entries(commands).find(([,v])=>String(v.alias||"").includes("/"));
+  if(bad){ cmdsWarn(t("cmds_no_slash_word")); return false; }
+  const {ok,data}=await api("/api/commands?guildId="+encodeURIComponent(S.protGuild),{method:"POST",body:JSON.stringify({overrides:{prefix:preVal,commands}})});
+  if(!ok){ toast(t("err_generic")+" ("+((data&&data.error)||"")+")",true); return false; }
+  toast(t("saved"));
+  await new Promise(r=>setTimeout(r,4000));
+  await loadCmds();
+  if(currentRoute==="cmds"){ $("view").innerHTML=viewCmds(); bindCmds(); }
+  return true;
+}
 function bindCmds(){
   const save=$("cmdSave");
   if(!save) return;
   const pre=$("cmdPrefix");
   if(pre) pre.addEventListener("input", ()=>{
-    if(pre.value.includes("/")){
-      pre.value=pre.value.replace(/\//g,"").slice(0,3);
-      cmdsWarn(t("cmds_no_slash"));
-    }
+    if(pre.value.includes("/")){ pre.value=pre.value.replace(/\//g,"").slice(0,3); cmdsWarn(t("cmds_no_slash")); }
   });
   document.querySelectorAll('input[data-f="name"]').forEach((el)=>el.addEventListener("input", ()=>{
-    if(el.value.includes("/")){
-      el.value=el.value.replace(/\//g,"");
-      cmdsWarn(t("cmds_no_slash_word"));
-    }
+    if(el.value.includes("/")){ el.value=el.value.replace(/\//g,""); cmdsWarn(t("cmds_no_slash_word")); }
   }));
   document.querySelectorAll('input[data-f="enabled"]').forEach((el)=>el.addEventListener("change",()=>{
     const lab=document.querySelector(`span[data-cmd="${CSS.escape(el.dataset.cmd)}"][data-f="enabledlabel"]`);
     if(lab){ lab.textContent = el.checked ? t("cmd_enabled") : t("cmd_disabled"); lab.style.color = el.checked ? "var(--neon)" : "var(--muted)"; }
   }));
-  save.addEventListener("click", async ()=>{
-    const commands=Object.assign({}, ((S.cmds&&S.cmds.overrides&&S.cmds.overrides.commands)||{}));
-    document.querySelectorAll('input[data-f="name"]').forEach((el)=>{
-      const orig=el.dataset.cmd;
-      const noP=document.querySelector(`input[data-cmd="${CSS.escape(orig)}"][data-f="noprefix"]`);
-      const en=document.querySelector(`input[data-cmd="${CSS.escape(orig)}"][data-f="enabled"]`);
-      commands[orig]={ alias:(el.value||"").trim(), noPrefix: !!(noP&&noP.checked), enabled: !(en&&!en.checked) };
+  const upd=$("cmdPrefixUpdate");
+  if(upd) upd.addEventListener("click", async ()=>{
+    const old=upd.textContent; upd.disabled=true; upd.textContent=t("saving");
+    await cmdsSave();
+    upd.disabled=false; upd.textContent=old;
+  });
+  const search=$("cmdSearch");
+  if(search) search.addEventListener("input", ()=>{
+    const q=(search.value||"").trim().toLowerCase();
+    document.querySelectorAll("[data-row]").forEach((row)=>{
+      const hit=!q || String(row.dataset.row||"").toLowerCase().includes(q);
+      row.style.display = hit ? "" : "none";
     });
-    const preVal=(($("cmdPrefix")||{}).value||"").trim();
-    if(preVal.includes("/")){ cmdsWarn(t("cmds_no_slash")); return; }
-    const badWord=Object.entries(commands).find(([,v])=>String(v.alias||"").includes("/"));
-    if(badWord){ cmdsWarn(t("cmds_no_slash_word")); return; }
-    const overrides={ prefix:preVal, commands };
+    document.querySelectorAll("[data-group]").forEach((g)=>{
+      const any=[...g.querySelectorAll("[data-row]")].some(r=>r.style.display!=="none");
+      g.style.display = any ? "" : "none";
+    });
+  });
+  save.addEventListener("click", async ()=>{
     const old=save.textContent; save.disabled=true; save.textContent=t("saving");
-    const {ok,data}=await api("/api/commands?guildId="+encodeURIComponent(S.protGuild),{method:"POST",body:JSON.stringify({overrides})});
+    await cmdsSave();
     save.disabled=false; save.textContent=old;
-    if(ok){ toast(t("saved")); await new Promise(r=>setTimeout(r,5000)); await loadCmds(); if(currentRoute==="cmds"){ $("view").innerHTML=viewCmds(); bindCmds(); } }
-    else toast(t("err_generic")+" ("+((data&&data.error)||"")+")",true);
   });
 }
 async function loadCmds(){
