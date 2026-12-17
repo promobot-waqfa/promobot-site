@@ -99,7 +99,7 @@
   html[dir="rtl"] .drawer{transform:translateX(102%)}
   .drawer.on{transform:translateX(0)!important}
   .drawer-head{display:flex;align-items:center;gap:10px;padding:18px 6px 16px;border-bottom:1px solid var(--line-2);margin-bottom:10px;
-    position:sticky;top:0;z-index:3;background:linear-gradient(180deg,#050805 78%,rgba(5,8,5,0))}
+    position:sticky;top:0;z-index:3;background:#050805;box-shadow:0 10px 14px -12px rgba(0,0,0,.9)}
   .drawer-head img{width:34px;height:34px;object-fit:contain}
   .drawer-head b{font-size:16px}
   .drawer-head small{display:block;color:var(--muted);font-size:11px;font-weight:500}
@@ -111,7 +111,8 @@
   .nav-item:hover{background:rgba(0,255,94,.06);border-color:var(--line)}
   .nav-item.active{background:rgba(0,255,94,.1);border-color:var(--line);color:var(--neon)}
   .nav-item svg{width:19px;height:19px;flex:none;opacity:.9}
-  .nav-item .ar{margin-inline-start:auto;font-size:12px;color:var(--muted);font-weight:500}
+  .nav-item>span:first-of-type{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nav-item .ar{margin-inline-start:auto;font-size:11.5px;color:var(--muted);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46%;flex:none;text-align:end}
   .drawer-foot{display:flex;flex-direction:column;gap:8px;padding-top:14px;margin-top:14px;border-top:1px solid var(--line-2);flex:none}
   .lang-btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:13px;
     background:linear-gradient(180deg,#0d160e,#070c07);border:1px solid var(--line);color:var(--text);
@@ -640,7 +641,7 @@ const I18N = {
     top_empty_diamonds:"ما فيه أحد عنده دايموند بعد.", top_empty_rep:"ما أحد أخذ Rep بعد.", top_empty_premium:"ما فيه أحد عنده بريميوم نشط الآن.",
     top_tab_xp:"الخبرة", top_empty_xp:"ما أحد جمع خبرة بعد.",
     nav_mod:"الحماية والإشراف", sub_mod:"أوتومود وسجل حالات",
-    nav_feat:"المميزات", sub_feat:"ستار بورد واقتراحات وتذكيرات",
+    nav_feat:"المميزات", sub_feat:"٦ مميزات",
     feat_sub:"ستار بورد، اقتراحات، دعوات، عدّاد أعضاء، واستمارات — كلها من هنا.",
     mod_save:"توفير",
     mod_sub:"أوتومود، حماية غزو، سجلات، وسجل حالات لكل سيرفر.",
@@ -802,7 +803,7 @@ const I18N = {
 
     nav_tickets:"Tickets", sub_tickets:"Support",
     nav_mod:"Moderation", sub_mod:"Automod and cases",
-    nav_feat:"Features", sub_feat:"Starboard, suggestions, reminders",
+    nav_feat:"Features", sub_feat:"6 features",
     feat_sub:"Starboard, suggestions, invites, member counter and applications.",
     mod_save:"Save",
     mod_sub:"Automod, anti-raid, server logs and a case log per server.",
