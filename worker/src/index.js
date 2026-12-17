@@ -1523,7 +1523,8 @@ async function handleTicketNew(request, env, headers) {
   let body;
   try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
   const cfg = await tConfig(env);
-  if (!cfg.guildId) return json({ error: "no_guild" }, 400, headers);
+  const wantGuild = /^\d{5,25}$/.test(String(body.guildId || "")) ? String(body.guildId) : "";
+  if (!cfg.guildId && !wantGuild) return json({ error: "no_guild" }, 400, headers);
   const type = (cfg.types || []).find((t) => t.id === String(body.typeId || ""));
   if (!type) return json({ error: "bad_type" }, 400, headers);
   const title = String(body.title || "").trim();
@@ -1547,6 +1548,7 @@ async function handleTicketNew(request, env, headers) {
     return json({ error: "cooldown", seconds: Math.ceil((cool * 1000 - (Date.now() - Number(last.last))) / 1000) }, 429, headers);
   }
   const id = await queueTicketJob(env, "ticket_create", {
+    guildId: wantGuild || cfg.guildId,
     ownerId: session.discord_id,
     ownerName: String(body.ownerName || "").slice(0, 60),
     typeId: type.id, title: title.slice(0, 120), desc: desc.slice(0, 2000),

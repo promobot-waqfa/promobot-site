@@ -446,6 +446,7 @@ const I18N = {
     tickets_questions:"الأسئلة", tickets_question:"نص السؤال", tickets_q_text:"نص", tickets_q_select:"قائمة",
     tickets_q_options:"خيارات مفصولة بفاصلة", tickets_q_required:"إلزامي", tickets_add_question:"إضافة سؤال",
     tickets_guild_required:"حدد سيرفر التذاكر أولاً.", tickets_back:"رجوع", tickets_staff_only:"هذا الإجراء للفريق فقط.",
+    tickets_pick_server:"اختر سيرفراً أولاً من صفحة السيرفرات، وقناة التذكرة تنفتح فيه.",
     dir:"rtl", lang:"العربية", other:"English",
     nav_home:"الرئيسية", nav_servers:"السيرفرات", nav_transfers:"آخر التحويلات", nav_top:"المتصدرون", nav_premium:"بريميوم PromoBot",
     sub_home:"لوحة حسابك", sub_servers:"سيرفراتك", sub_transfers:"تحويلاتك", sub_top:"أغنى اللاعبين", sub_premium:"باقات الاشتراك",
@@ -574,6 +575,7 @@ const I18N = {
     tickets_questions:"Questions", tickets_question:"Question text", tickets_q_text:"Text", tickets_q_select:"Select",
     tickets_q_options:"Comma separated options", tickets_q_required:"Required", tickets_add_question:"Add question",
     tickets_guild_required:"Set the tickets server first.", tickets_back:"Back", tickets_staff_only:"Staff only.",
+    tickets_pick_server:"Pick a server first from the Servers page; the ticket channel opens there.",
     dir:"ltr", lang:"English", other:"العربية",
     nav_home:"Home", nav_servers:"Servers", nav_transfers:"Latest Transfer", nav_top:"Top", nav_premium:"Buy Premium",
     sub_home:"Your dashboard", sub_servers:"Your servers", sub_transfers:"Your transfers", sub_top:"Richest players", sub_premium:"Subscription plans",
@@ -1818,7 +1820,9 @@ function viewTicketNew(){
   const head=`<div class="head"><div><h2>${t("tickets_new")}</h2><p>${t("tickets_new_sub")}</p></div></div>`;
   if(!S.me) return head+`<div class="card empty">${t("needs_login")}</div>`;
   if(!S.tcfg) return head+'<div class="list"><div class="skel" style="height:220px"></div></div>';
-  if(!S.tcfg.has_guild) return head+`<div class="card empty">${t("tickets_no_guild")}</div>`;
+  if(!S.tcfg.has_guild && !S.protGuild) return head+`<div class="card empty" style="text-align:center">
+    <p style="color:var(--muted);font-size:13px;margin:0 0 12px">${t("tickets_pick_server")}</p>
+    <a class="btn btn-primary" href="#/servers">${t("nav_servers")}</a></div>`;
   const types=S.tcfg.types||[];
   if(!types.length) return head+`<div class="card empty">${t("tickets_no_types")}</div>`;
   const sel=S.tkType||types[0].id;
@@ -2017,7 +2021,7 @@ function bindTicketNew(){
     const old=send.textContent; send.disabled=true; send.textContent=t("saving");
     let job=null;
     try{
-      const {ok,data}=await api("/api/tickets/new",{method:"POST",body:JSON.stringify({typeId,title,desc,answers,ownerName:(S.me.display_name||S.me.username)})});
+      const {ok,data}=await api("/api/tickets/new",{method:"POST",body:JSON.stringify({typeId,title,desc,answers,guildId:(S.protGuild||""),ownerName:(S.me.display_name||S.me.username)})});
       if(!ok){ send.disabled=false; send.textContent=old; toast(tkErr(data),true); return; }
       job=data.job;
     }catch(e){ send.disabled=false; send.textContent=old; toast(t("err_generic"),true); return; }
