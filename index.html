@@ -2830,7 +2830,11 @@ async function featJob(kind,payload){
       await new Promise(r=>setTimeout(r,1200));
       try{
         const st=await api("/api/job/"+data.id); const d=st.data||{};
-        if(d.status&&d.status!=="pending"&&d.status!=="running") return {ok:!d.error,error:d.error||null,result:d.result||null};
+        if(d.status&&d.status!=="pending"&&d.status!=="running"){
+          const res=d.result||null;
+          const bad=d.error||(res&&res.ok===false?(res.error||"failed"):null);
+          return {ok:!bad,error:bad,result:res};
+        }
       }catch(_){}
     }
     return {ok:false,error:"timeout"};
@@ -2844,7 +2848,11 @@ async function xpJob(kind,payload){
       await new Promise(r=>setTimeout(r,1200));
       try{
         const st=await api("/api/job/"+data.id); const d=st.data||{};
-        if(d.status&&d.status!=="pending"&&d.status!=="running") return {ok:!d.error,error:d.error||null,result:d.result||null};
+        if(d.status&&d.status!=="pending"&&d.status!=="running"){
+          const res=d.result||null;
+          const bad=d.error||(res&&res.ok===false?(res.error||"failed"):null);
+          return {ok:!bad,error:bad,result:res};
+        }
       }catch(_){}
     }
     return {ok:false,error:"timeout"};
