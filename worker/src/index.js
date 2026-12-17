@@ -1240,8 +1240,14 @@ async function handlePremiumDone(request, env) {
       await env.DB.prepare("INSERT INTO premium (discord_id, expires_at) VALUES (?, ?) ON CONFLICT(discord_id) DO UPDATE SET expires_at = ?")
         .bind(id, Math.trunc(Number(body.expires_at)), Math.trunc(Number(body.expires_at)))
         .run();
+      // الفاتورة تسجّل المبلغ المدفوع فعلاً بعد خصم القسيمة، مو سعر الخطة الكامل
+      let paid = plan.price;
+      try {
+        const d = await env.DB.prepare("SELECT price FROM purchase_discount WHERE purchase_id = ?").bind(purchaseId).first();
+        if (d && Number(d.price) > 0) paid = Number(d.price);
+      } catch (_) {}
       await env.DB.prepare("INSERT INTO purchase_log (discord_id, plan, price, expires_at, created_at) VALUES (?, ?, ?, ?, ?)")
-        .bind(id, row ? row.plan : "", plan.price, Math.trunc(Number(body.expires_at)), Date.now())
+        .bind(id, row ? row.plan : "", paid, Math.trunc(Number(body.expires_at)), Date.now())
         .run();
     }
   }

@@ -639,7 +639,7 @@ const I18N = {
     gift_pick:"اختر الخطة للإهداء", gift_warn:"الخصم من رصيدك أنت، والبريميوم يروح للحساب المحدد.",
     gift_final:"تأكيد الإهداء", support:"الدعم", gift_for:"إهداء إلى",
     premium_title:"بريميوم PromoBot", premium_sub:"نفس باقات أمر /buy-premium، بنفس السعر بالدايموند.",
-    days:"يوم", per_day:"دايموند باليوم", best:"الأكثر توفيراً", save:"توفير {n}%",
+    days:"يوم", per_day:"دايموند باليوم", best:"الأكثر توفيراً", save:"توفير {n}%", coupon_off:"خصم القسيمة {n}% · كان", c_coupon:"خصم القسيمة",
     your_balance:"رصيدك", current:"اشتراكك الحالي", until:"ينتهي في", not_subscribed:"ما عندك اشتراك نشط",
     buy:"شراء", buy_for:"شراء بـ {n}",
     confirm_title:"تأكيد الشراء", confirm_sub:"راجع التفاصيل قبل الخصم.",
@@ -838,7 +838,7 @@ const I18N = {
     gift_pick:"Pick the plan to gift", gift_warn:"The charge comes from your balance; premium goes to the selected account.",
     gift_final:"Confirm gift", support:"Support", gift_for:"Gift to",
     premium_title:"PromoBot Premium", premium_sub:"Same plans as /buy-premium, same diamond price.",
-    days:"days", per_day:"diamonds per day", best:"Best value", save:"Save {n}%",
+    days:"days", per_day:"diamonds per day", best:"Best value", save:"Save {n}%", coupon_off:"Coupon {n}% off · was", c_coupon:"Coupon discount",
     your_balance:"Your balance", current:"Current plan", until:"Ends", not_subscribed:"No active subscription",
     buy:"Buy", buy_for:"Buy for {n}",
     confirm_title:"Confirm purchase", confirm_sub:"Check the details before the charge.",
@@ -2634,13 +2634,16 @@ function viewPremium(){
       </div>
     </div>
   </section>`;
+  const couponPct=Number((S.shopData&&S.shopData.coupon)||0);
   const cards=plans.map(p=>{
     const best=p.id==="3m";
+    const pp=couponPct>0?Math.max(1,Math.round(Number(p.price)*(100-couponPct)/100)):Number(p.price);
     return `<div class="card plan ${best?"best":""}" data-plan="${p.id}">
       ${best?`<span class="best-tag">${t("best")}</span>`:""}
       <div class="days">${p.days} ${t("days")}</div>
-      <div class="price"><span class="diamond"></span>${fmt(p.price)}</div>
-      <div class="per">${fmt(p.per_day)} ${t("per_day")}</div>
+      <div class="price"><span class="diamond"></span>${fmt(pp)}</div>
+      ${couponPct>0?`<div class="per" style="color:var(--gold)">${t("coupon_off").replace("{n}",couponPct)} <s style="opacity:.55">${fmt(p.price)}</s></div>`:""}
+      <div class="per">${fmt(Math.round(pp/p.days))} ${t("per_day")}</div>
       ${p.saving>0?`<div class="save">${t("save").replace("{n}",p.saving)}</div>`:""}
     </div>`;
   }).join("");
@@ -2706,7 +2709,8 @@ async function openGiftConfirm(planId){
     <div class="sub">${t("confirm_sub")}</div>
     <div class="kv"><span>${t("gift_for")}</span><b>${target.display_name} (${target.id})</b></div>
     <div class="kv"><span>${t("c_plan")}</span><b>${p.days} ${t("days")}</b></div>
-    <div class="kv"><span>${t("c_price")}</span><b>${fmt(p.price)}<span class="diamond"></span></b></div>
+    <div class="kv"><span>${t("c_price")}</span><b>${fmt(price)}<span class="diamond"></span></b></div>
+    ${couponPct>0?`<div class="kv"><span style="color:var(--gold)">${t("c_coupon")} ${couponPct}%</span><b style="color:var(--gold)">−${fmt(Number(p.price)-price)}<span class="diamond"></span></b></div>`:""}
     <div class="kv"><span>${t("c_after")}</span><b class="${enough?"":"bad"}">${fmt(after)}<span class="diamond"></span></b></div>
     ${enough?"":`<div class="kv"><span style="color:var(--danger)">${t("insufficient")}</span><b></b></div>`}
     <div class="actions">
@@ -3463,7 +3467,7 @@ async function render(){
   if(hash==="/premium"){
     currentRoute="premium"; markNav("premium");
     view.innerHTML=viewPremium();
-    if(!S.plans){ await loadPlans(); if(currentRoute==="premium") view.innerHTML=viewPremium(); }
+    if(!S.plans||!S.shopData){ await Promise.all([loadPlans(), loadShop()]); if(currentRoute==="premium") view.innerHTML=viewPremium(); }
     return;
   }
   if(hash.startsWith("/u/")){
@@ -3607,10 +3611,13 @@ async function openConfirm(planId){
   const plans=S.plans||[]; const p=plans.find(x=>x.id===planId);
   if(!p) return;
   const me=await loadMe(true); if(!me) return;
+  if(!S.shopData){ try{ await loadShop(); }catch(_){} }
+  const couponPct=Number((S.shopData&&S.shopData.coupon)||0);
+  const price=couponPct>0?Math.max(1,Math.round(Number(p.price)*(100-couponPct)/100)):Number(p.price);
   const active=me.premium&&me.premium.active;
   const base=active?Number(me.premium.expires_at):Date.now();
   const expiry=base+p.days*86400000;
-  const after=Number(me.diamonds)-p.price;
+  const after=Number(me.diamonds)-price;
   const enough=after>=0;
   $("modal").innerHTML=`
     <h3>${t("confirm_title")}</h3>
