@@ -163,12 +163,6 @@
   .nav-sub{display:flex;flex-direction:column;gap:4px;margin:2px 0 6px;padding-inline-start:14px}
   .nav-sub .nav-item{font-size:13.5px;padding:10px 12px;color:var(--muted)}
   .nav-sub .nav-item.active{color:var(--neon)}
-  .nav-search{width:100%;box-sizing:border-box;height:38px;border-radius:11px;border:1px solid var(--line);background:#070d08;color:var(--text);padding:0 12px;font-family:inherit;font-size:12.5px;margin:2px 0 8px}
-  .nav-search:focus{border-color:rgba(0,255,94,.45);outline:none}
-  .nav-quick{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:4px}
-  .nav-quick .qk{display:flex;align-items:center;justify-content:center;height:38px;border-radius:11px;border:1px solid var(--line);background:#070d08;color:var(--muted)}
-  .nav-quick .qk svg{width:17px;height:17px}
-  .nav-quick .qk.active{color:var(--neon);border-color:rgba(0,255,94,.5);background:rgba(0,255,94,.12)}
   .nav-sec{font-size:10.5px;letter-spacing:.5px;color:var(--muted);opacity:.7;padding:12px 4px 3px}
   .nav-item.nav-off,.nav-group.nav-off,.nav-sec.nav-off{display:none}
   .fm-tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;margin:0 -2px 6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
@@ -471,14 +465,6 @@
   <div class="drawer-head">
     <img id="drawerLogo" src="assets/logo.png" alt="" />
     <div><b id="drawerTitle">PromoBot</b><small id="drawerSub">Dashboard</small></div>
-  </div>
-  <input class="nav-search" id="navSearch" data-ar="ابحث في القائمة…" data-en="Search menu…" placeholder="ابحث في القائمة…" />
-  <div class="nav-quick">
-    <a class="qk" href="#/" id="qkHome" data-ar="الرئيسية" data-en="Home" title="الرئيسية"></a>
-    <a class="qk" href="#/mod" id="qkMod" data-ar="الإشراف" data-en="Moderation" title="الإشراف"></a>
-    <a class="qk" href="#/forms" id="qkForms" data-ar="الاستبيانات" data-en="Forms" title="الاستبيانات"></a>
-    <a class="qk" href="#/tickets" id="qkTickets" data-ar="التذاكر" data-en="Tickets" title="التذاكر"></a>
-    <a class="qk" href="#/store" id="qkStore" data-ar="المتجر" data-en="Store" title="المتجر"></a>
   </div>
   <div class="nav-sec" id="navSecServer" data-ar="السيرفر" data-en="Server">السيرفر</div>
   <a class="nav-item" data-nav href="#/" id="navHome"></a>
@@ -1095,9 +1081,7 @@ function applyLang(){
   $("navTicketsAdmin").innerHTML=SVG.ticket+'<span>'+t("tickets_admin")+'</span>';
   const fsItems=[["navFeatSb","star","ستار بورد","Starboard"],["navFeatSg","chat","الاقتراحات","Suggestions"],["navFeatIv","mail","متتبع الدعوات","Invites"],["navFeatCt","gear","عدّاد الأعضاء","Member counter"],["navFeatTv","terminal","قنوات صوت مؤقتة","Temp voice"],["navFeatSo","globe","تنبيهات يوتيوب","YouTube alerts"]];
   fsItems.forEach(function(it){ const el=$(it[0]); if(el) el.innerHTML=SVG[it[1]]+"<span>"+(LANG==="en"?it[3]:it[2])+"</span>"; });
-  [["qkHome","home"],["qkMod","shield"],["qkForms","forms"],["qkTickets","ticket"],["qkStore","bag"]].forEach(function(q){ const el=$(q[0]); if(el){ el.innerHTML=(ICONS[q[1]]||SVG[q[1]]||""); el.title=el.getAttribute(LANG==="en"?"data-en":"data-ar")||""; } });
-  document.querySelectorAll("#drawer [data-ar]").forEach(function(el){ const lab=el.getAttribute(LANG==="en"?"data-en":"data-ar"); if(!lab) return; if(el.id==="navSearch"){ el.placeholder=lab; } else if(el.classList.contains("nav-sec")){ el.textContent=lab; } });
-  const ns0=$("navSearch"); if(ns0 && !ns0.dataset.wired){ ns0.dataset.wired="1"; ns0.addEventListener("input", navFilter); }
+  document.querySelectorAll("#drawer .nav-sec[data-ar]").forEach(function(el){ const lab=el.getAttribute(LANG==="en"?"data-en":"data-ar"); if(lab) el.textContent=lab; });
   $("navForms").innerHTML=SVG.forms+'<span>'+t("nav_forms")+'</span><span class="ar">'+t("sub_forms")+'</span>';
   $("navFormsAll").innerHTML=SVG.forms+'<span>'+t("forms_all")+'</span>';
   $("navFormsQs").innerHTML=SVG.badge+'<span>'+t("forms_qs")+'</span>';
@@ -1196,9 +1180,6 @@ function markNav(route){
   const map={home:"navHome",servers:"navServers",server:"navServers",transfers:"navTransfers",top:"navTop",ranks:"navRanks",shop:"navShop",mod:"navMod",feat:"navFeat",premium:"navPremium",redeem:"navRedeem",admin:"navAdmin",store:"navStore",storePurchases:"navStorePurchases",storeMy:"navStoreMy",storeApply:"navStoreApply",tickets:"navTickets",ticket:"navTicketsMine",adminTickets:"navTicketsAdmin",forms:"navForms",formsQs:"navFormsQs",formsTpl:"navFormsTpl",formsCond:"navFormsCond",formsResp:"navFormsResp",formsExp:"navFormsExp",control:"navControl",cmds:"navCmds",embed:"navEmbed"};
   Object.values(map).forEach(id=>{ const el=$(id); if(el) el.classList.remove("active"); });
   if(map[route]){ const el=$(map[route]); if(el) el.classList.add("active"); }
-  const qmap={home:"qkHome",mod:"qkMod",forms:"qkForms",formsQs:"qkForms",formsTpl:"qkForms",formsCond:"qkForms",formsResp:"qkForms",formsExp:"qkForms",tickets:"qkTickets",ticket:"qkTickets",store:"qkStore",storePurchases:"qkStore",storeMy:"qkStore",storeApply:"qkStore"};
-  document.querySelectorAll(".nav-quick .qk").forEach(function(el){ el.classList.remove("active"); });
-  const qEl=qmap[route]?$(qmap[route]):null; if(qEl) qEl.classList.add("active");
 }
 
 /* ---------------- views ---------------- */
@@ -2042,6 +2023,17 @@ function viewStoreApply(){
     <p style="color:var(--neon);font-weight:700;margin:0 0 12px">${t("store_approved")}</p>
     <a class="btn btn-primary" href="#/store/my">${t("store_my")}</a></div>`;
   const rejected = st==="rejected";
+  const rep=Number((S.seller&&S.seller.rep)||0), needRep=10;
+  if(rep<needRep) return head+`
+  <section class="card pad gold-card fade" style="text-align:center">
+    <div style="margin-bottom:10px;color:#ffd35c">${SVG.lock}</div>
+    <h3 style="margin:0 0 8px;color:#ffd35c">تحتاج ١٠ Rep تصير بائع معتمد</h3>
+    <p style="color:var(--muted);font-size:13px;line-height:1.9;margin:0 0 14px">عندك الآن <b style="color:var(--neon)">${fmt(rep)}</b> من ١٠. اجمع Rep من تقييمات الأعضاء لك في ديسكورد، وبعدها يفتح لك التقديم هنا مباشرة.</p>
+    <div style="height:8px;border-radius:99px;background:#0b120c;border:1px solid var(--line);overflow:hidden;margin:0 auto 16px;max-width:320px">
+      <div style="height:100%;width:${Math.max(4,Math.min(100,Math.round(rep/needRep*100)))}%;background:linear-gradient(90deg,#28ff85,#00c247)"></div>
+    </div>
+    <a class="btn btn-ghost" href="#/ranks">كيف أجمع Rep؟</a>
+  </section>`;
   return head+`
   <section class="card pad fade">
     ${rejected?`<p style="color:#ff9b9b;font-size:13px;margin:0 0 12px">${t("store_rejected")}</p>`:""}
@@ -2458,14 +2450,16 @@ function fmTabsBar(tab){
   return `<div class="fm-tabs">${FM_TABS.map(([k,l])=>`<a href="#/forms${k==="forms"?"":"/"+k}" class="${tab===k?"on":""}">${t(l)}</a>`).join("")}</div>`;
 }
 function fmGuildBar(){
-  const all=(S.guilds||[]);
-  const withBot=all.filter(g=>g.has_bot);
-  const list=withBot.length?withBot:all;
-  const cur=String(S.protGuild||"");
-  const opts=list.map(g=>`<option value="${g.id}" ${cur===String(g.id)?"selected":""}>${esc(g.name||g.id)}</option>`).join("");
-  return `<section class="card pad" style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
-    <div style="flex:2;min-width:180px"><label class="lbl">السيرفر</label><select class="inp" id="fmGuild"><option value="">- اختر سيرفراً -</option>${opts}</select></div>
-    <div style="font-size:11.5px;color:var(--muted);flex:1;min-width:150px;padding-bottom:6px">كل سيرفر له استماراته وشروطه.</div>
+  const gid=String(S.protGuild||"");
+  const g=((S.guilds||[]).find(x=>String(x.id)===gid))||null;
+  const name=g?(g.name||gid):(gid||"");
+  return `<section class="card pad" style="margin-bottom:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <div style="flex:2;min-width:170px">
+      <div class="lbl">السيرفر الحالي</div>
+      <div style="font-size:13.5px;font-weight:700;margin-top:4px">${name?esc(name):"ما اخترت سيرفر"}</div>
+    </div>
+    <a class="btn btn-ghost sm" href="#/servers" style="width:auto">${gid?"تغيير السيرفر من «السيرفرات»":"اختر سيرفراً من «السيرفرات»"}</a>
+    <div style="font-size:11.5px;color:var(--muted);flex:1;min-width:150px">الاختيار يتم من صفحة السيرفرات ثم «إدارة».</div>
   </section>`;
 }
 function fmCondFromDOM(){
@@ -2699,13 +2693,6 @@ function bindForms(tab){
   const vw=$("view");
   if(vw) vw.addEventListener("input", ()=>{ S.fmDirty=true; });
   const repaint=()=>{ if(String(currentRoute).startsWith("form")){ $("view").innerHTML=viewForms(tab); bindForms(tab); } };
-  const gsel=$("fmGuild");
-  if(gsel) gsel.addEventListener("change", async ()=>{
-    saveGuild(gsel.value||""); S.feat=null; S.prot=null; S.meta=null;
-    await fmLoadBasics();
-    repaint();
-    loadFeat().then(()=>{ if(String(currentRoute).startsWith("form") && !S.fmDirty) repaint(); }).catch(()=>{});
-  });
   document.querySelectorAll("[data-copy]").forEach(b=>b.addEventListener("click", async ()=>{
     const v=b.dataset.copy||"";
     try{ await navigator.clipboard.writeText(v); toast("تم النسخ"); }catch(e){ toast(v); }
