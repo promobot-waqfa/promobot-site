@@ -438,6 +438,7 @@
   <a class="nav-item" data-nav href="#/top" id="navTop"></a>
   <a class="nav-item" data-nav href="#/ranks" id="navRanks"></a>
   <a class="nav-item" data-nav href="#/shop" id="navShop"></a>
+  <a class="nav-item" data-nav href="#/mod" id="navMod"></a>
   <a class="nav-item" data-nav href="#/premium" id="navPremium"></a>
   <a class="nav-item hidden" data-nav href="#/protection" id="navProtect"></a>
   <a class="nav-item hidden" data-nav href="#/protection" id="navLog"></a>
@@ -561,6 +562,10 @@ const I18N = {
     top_tab_diamonds:"الدايموند", top_tab_rep:"الريب", top_tab_premium:"أيام البريميوم", top_days:"يوم",
     top_empty_diamonds:"ما فيه أحد عنده دايموند بعد.", top_empty_rep:"ما أحد أخذ Rep بعد.", top_empty_premium:"ما فيه أحد عنده بريميوم نشط الآن.",
     top_tab_xp:"الخبرة", top_empty_xp:"ما أحد جمع خبرة بعد.",
+    nav_mod:"الحماية والإشراف", sub_mod:"أوتومود وسجل حالات",
+    mod_sub:"أوتومود، حماية غزو، سجلات، وسجل حالات لكل سيرفر.",
+    nav_mod:"Moderation", sub_mod:"Automod and cases",
+    mod_sub:"Automod, anti-raid, server logs and a case log per server.",
     nav_ranks:"سلّم الرتب", sub_ranks:"Rep والمزايا", nav_shop:"متجر التحسينات", sub_shop:"اصرف خبرتك",
     pf_level:"المستوى", pf_rep:"Rep", pf_notier:"بدون رتبة", pf_nobadge:"ما فيه شارات بعد",
     pf_xpbar:"شريط الخبرة", pf_tierbar:"التقدّم للرتبة الجاية", pf_next:"الرتبة الجاية:", pf_left:"باقي",
@@ -1003,6 +1008,7 @@ function applyLang(){
   if($("addBotBtn")) $("addBotBtn").textContent=t("add_bot");
   $("navEmbed").innerHTML=SVG.send+'<span>'+t("nav_embed")+'</span><span class="ar">'+t("sub_embed")+'</span>';
   $("navCmds").innerHTML=SVG.terminal+'<span>'+t("nav_cmds")+'</span><span class="ar">'+t("sub_cmds")+'</span>';
+  const nm=$("navMod"); if(nm) nm.innerHTML=SVG.shield+'<span>'+t("nav_mod")+'</span><span class="ar">'+t("sub_mod")+'</span>';
   const nr=$("navRanks"), ns=$("navShop");
   if(nr) nr.innerHTML=SVG.trophy+'<span>'+t("nav_ranks")+'</span><span class="ar">'+t("sub_ranks")+'</span>';
   if(ns) ns.innerHTML=SVG.bag+'<span>'+t("nav_shop")+'</span><span class="ar">'+t("sub_shop")+'</span>';
@@ -1075,7 +1081,7 @@ function openDrawer(){ $("drawer").classList.add("on"); $("scrim").classList.add
 function closeDrawer(){ $("drawer").classList.remove("on"); $("scrim").classList.remove("on"); }
 
 function markNav(route){
-  const map={home:"navHome",servers:"navServers",server:"navServers",transfers:"navTransfers",top:"navTop",ranks:"navRanks",shop:"navShop",premium:"navPremium",redeem:"navRedeem",admin:"navAdmin",store:"navStore",storePurchases:"navStorePurchases",storeMy:"navStoreMy",storeApply:"navStoreApply",tickets:"navTickets",ticket:"navTicketsMine",adminTickets:"navTicketsAdmin",control:"navControl",cmds:"navCmds",embed:"navEmbed"};
+  const map={home:"navHome",servers:"navServers",server:"navServers",transfers:"navTransfers",top:"navTop",ranks:"navRanks",shop:"navShop",mod:"navMod",premium:"navPremium",redeem:"navRedeem",admin:"navAdmin",store:"navStore",storePurchases:"navStorePurchases",storeMy:"navStoreMy",storeApply:"navStoreApply",tickets:"navTickets",ticket:"navTicketsMine",adminTickets:"navTicketsAdmin",control:"navControl",cmds:"navCmds",embed:"navEmbed"};
   Object.values(map).forEach(id=>{ const el=$(id); if(el) el.classList.remove("active"); });
   if(map[route]){ const el=$(map[route]); if(el) el.classList.add("active"); }
 }
@@ -2045,6 +2051,116 @@ async function delProduct(id, btn){
 
 function toggleHtml(id, on){
   return `<div class="sw ${on?"on":""}" id="${id}" data-on="${on?1:0}"><i></i></div>`;
+}
+
+/* ---------------- الحماية والإشراف ---------------- */
+const MOD_ACTIONS=[["delete","حذف"],["warn","تحذير"],["timeout","تايم أوت"],["kick","كيك"]];
+function modRuleRow(key,label,st,extra){
+  const r=st[key]||{};
+  const opts=MOD_ACTIONS.map(([v,n])=>`<option value="${v}" ${r.action===v?"selected":""}>${n}</option>`).join("");
+  return `<div class="card pad" style="margin-bottom:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <b style="font-size:13px;min-width:130px">${label}</b>
+    <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" data-am-on="${key}" ${r.on?"checked":""}> تشغيل</label>
+    <select class="inp" data-am-act="${key}" style="width:auto;min-width:110px">${opts}</select>
+    ${extra||""}
+  </div>`;
+}
+function viewMod(){
+  const gid=S.protGuild||"";
+  const head=`<div class="head"><div><h2>${t("nav_mod")}</h2><p>${t("mod_sub")}</p></div></div>`;
+  if(!token()) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px">${t("needs_login")}</p><a class="btn btn-primary" href="${API}/auth?prompt=consent">${t("relogin")}</a></div>`;
+  if(!gid) return head+`<div class="card empty">${t("pick_server")}</div>`;
+  const M=S.mod;
+  if(!M||!M.settings) return head+'<div class="list">'+'<div class="skel" style="height:200px"></div>'+'</div>';
+  const st=M.settings;
+  const am=st.automod||{}; const raid=st.raid||{}; const logs=st.logs||{};
+  const chs=(S.prot&&S.prot.channels||[]).map(c=>`<option value="${c.id}" ${logs.channel===c.id?"selected":""}># ${c.name}</option>`).join("");
+  const rules=[
+    modRuleRow("spam","سبام / سرعة",am),
+    modRuleRow("links","روابط",am),
+    modRuleRow("invites","دعوات ديسكورد",am),
+    modRuleRow("words","كلمات محظورة",am),
+    modRuleRow("mentions","منشن جماعي",am),
+    modRuleRow("caps","كابس",am),
+    modRuleRow("repeat","رسائل متكررة",am)
+  ].join("");
+  const caseRows=(M.cases||[]).map(c=>`<div class="card row" style="margin-bottom:6px">
+    <div class="rank">#${c.id}</div>
+    <div class="rname">${esc(c.userName||c.userId)}<div class="rsub">${esc((c.reason||"").slice(0,80))}</div></div>
+    <div class="rval" style="font-size:11px">${esc(c.type)} · ${dateStr(c.at)}</div>
+  </div>`).join("");
+  return head+`
+  <section class="card pad" style="margin-bottom:12px">
+    <b style="font-size:14px">عتبات التحذيرات</b>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <div style="flex:1;min-width:140px"><label class="lbl">٣ تحذيرات</label>
+        <select class="inp" id="modAt3">${MOD_ACTIONS.map(([v,n])=>`<option value="${v}" ${(st.warn&&st.warn.at3)===v?"selected":""}>${n}</option>`).join("")}<option value="none" ${(st.warn&&st.warn.at3)==="none"?"selected":""}>بلا</option></select></div>
+      <div style="flex:1;min-width:140px"><label class="lbl">٥ تحذيرات</label>
+        <select class="inp" id="modAt5">${MOD_ACTIONS.map(([v,n])=>`<option value="${v}" ${(st.warn&&st.warn.at5)===v?"selected":""}>${n}</option>`).join("")}<option value="none" ${(st.warn&&st.warn.at5)==="none"?"selected":""}>بلا</option></select></div>
+      <div style="flex:1;min-width:120px"><label class="lbl">مدة التايم أوت (دقيقة)</label><input class="inp" id="modTimeoutMin" type="number" min="1" value="${(st.warn&&st.warn.timeoutMin)||60}"></div>
+    </div>
+  </section>
+  <section class="card pad" style="margin-bottom:12px">
+    <b style="font-size:14px">الأوتومود</b>
+    <div class="sub" style="margin:6px 0 10px">كل قاعدة لها تشغيل/إيقاف وعقوبة. المشرفون (Manage Messages) والقنوات المستثناة ما تنطبق عليهم.</div>
+    ${rules}
+  </section>
+  <section class="card pad" style="margin-bottom:12px">
+    <b style="font-size:14px">حماية الغزو</b>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="raidOn" ${raid.on?"checked":""}> تشغيل</label>
+      <div style="flex:1;min-width:110px"><label class="lbl">حد الدخول</label><input class="inp" id="raidLimit" type="number" min="1" value="${raid.joinLimit||10}"></div>
+      <div style="flex:1;min-width:110px"><label class="lbl">خلال (ثانية)</label><input class="inp" id="raidWindow" type="number" min="5" value="${raid.windowSec||30}"></div>
+      <div style="flex:1;min-width:110px"><label class="lbl">عمر الحساب (يوم)</label><input class="inp" id="raidAge" type="number" min="0" value="${raid.minAgeDays||0}"></div>
+      <div style="flex:1;min-width:110px"><label class="lbl">الإجراء</label><select class="inp" id="raidAction"><option value="kick" ${raid.action==="kick"?"selected":""}>كيك</option><option value="ban" ${raid.action==="ban"?"selected":""}>بان</option></select></div>
+    </div>
+  </section>
+  <section class="card pad" style="margin-bottom:12px">
+    <b style="font-size:14px">سجلات السيرفر</b>
+    <label class="lbl">قناة السجلات</label>
+    <select class="inp" id="logChannel"><option value="">— بدون —</option>${chs}</select>
+    <div class="sub" style="margin-top:8px;font-size:12px">يتسجل: رسالة محذوفة/معدلة، دخول وخروج، تغيير رتب وكنية، إجراءات إدارية، تعديل قنوات.</div>
+  </section>
+  <div class="tk-actions" style="margin-bottom:16px"><button class="btn btn-primary" id="modSave">${t("save")}</button></div>
+  <div class="head" style="margin-bottom:8px"><div><h3 style="margin:0;font-size:15px">سجل الحالات (${(M.cases||[]).length})</h3></div></div>
+  <div class="gift-row" style="margin-bottom:10px">
+    <input class="inp" id="modSearch" placeholder="بحث بآيدي العضو" value="${esc(S.modSearch||"")}">
+    <button class="btn" id="modSearchBtn">بحث</button>
+  </div>
+  ${caseRows||`<div class="card empty">ما فيه حالات بعد</div>`}`;
+}
+async function loadMod(){
+  const gid=S.protGuild||"";
+  if(!gid) return;
+  try{
+    const q="?guild="+encodeURIComponent(gid)+(S.modSearch?"&user="+encodeURIComponent(S.modSearch):"");
+    const [a,b]=await Promise.all([api("/api/mod/settings"+q), api("/api/mod/cases"+q)]);
+    S.mod={settings:(a.data&&a.data.settings)||{}, cases:(b.data&&b.data.cases)||[]};
+  }catch(e){ S.mod={settings:{},cases:[]}; }
+  if(!S.prot){ try{ await loadProtection(); }catch(_){} }
+}
+function bindMod(){
+  const btn=$("modSave");
+  if(btn) btn.addEventListener("click", async ()=>{
+    const gid=S.protGuild||""; if(!gid) return;
+    const patch={warn:{at3:$("modAt3").value,at5:$("modAt5").value,timeoutMin:Number($("modTimeoutMin").value||60)},
+      automod:{}, raid:{on:$("raidOn").checked,joinLimit:Number($("raidLimit").value||10),windowSec:Number($("raidWindow").value||30),minAgeDays:Number($("raidAge").value||0),action:$("raidAction").value},
+      logs:{channel:$("logChannel").value||null}};
+    document.querySelectorAll("[data-am-on]").forEach(x=>{ const k=x.dataset.amOn; patch.automod[k]=patch.automod[k]||{}; patch.automod[k].on=x.checked; });
+    document.querySelectorAll("[data-am-act]").forEach(x=>{ const k=x.dataset.amAct; patch.automod[k]=patch.automod[k]||{}; patch.automod[k].action=x.value; });
+    btn.disabled=true; const old=btn.textContent; btn.textContent=t("saving");
+    try{
+      const {data}=await api("/api/mod/save",{method:"POST",body:JSON.stringify({guild:gid,patch})});
+      if(data&&data.id){
+        for(let i=0;i<20;i++){ await new Promise(r=>setTimeout(r,1500)); const st=await api("/api/admin/jobs"); const row=((st.data&&st.data.jobs)||[]).find(x=>x.id===data.id); if(row&&row.status!=="pending"){ break; } }
+      }
+      toast(t("saved"));
+      await loadMod(); if(currentRoute==="mod"){ $("view").innerHTML=viewMod(); bindMod(); }
+    }catch(e){ toast(t("err_generic"),true); }
+    btn.disabled=false; btn.textContent=old;
+  });
+  const sb=$("modSearchBtn");
+  if(sb) sb.addEventListener("click", async ()=>{ S.modSearch=($("modSearch").value||"").trim(); await loadMod(); $("view").innerHTML=viewMod(); bindMod(); });
 }
 
 function viewProtection(){
@@ -3466,6 +3582,13 @@ async function render(){
     $("view").innerHTML=viewCmds();
     await loadCmds();
     if(__seq===RENDER_SEQ && location.hash==="#/cmds"){ $("view").innerHTML=viewCmds(); bindCmds(); }
+    return;
+  }
+  if(hash==="/mod"){
+    currentRoute="mod"; markNav("mod");
+    $("view").innerHTML=viewMod();
+    await loadMod();
+    if(__seq===RENDER_SEQ && location.hash==="#/mod"){ $("view").innerHTML=viewMod(); bindMod(); }
     return;
   }
   if(hash==="/control"){
