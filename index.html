@@ -453,9 +453,9 @@ const I18N = {
     ctl_need_content:"اكتب عنواناً أو وصفاً.",
     nav_cmds:"تعديل الأوامر", sub_cmds:"الأسماء والبريفكس",
     cmds_title:"تعديل الأوامر", cmds_sub:"غيّر كلمة أي أمر، وأضف له بريفكس أو اجعله بدون بريفكس.",
-    cmds_how:"كيف يعمل؟", cmds_how_body:"اسم الأمر يُطبّق على أمر السلاش فوراً بعد الحفظ. البريفكس يفعّل نسخة نصية من الأمر في الشات (مثال: !ban @user). «بدون بريفكس» يجعل الأمر يعمل بكلمته فقط. اترك خانة البريفكس فارغة لإبقاء الأمر على السلاش فقط.",
+    cmds_prefix_title:"البريفكس الموحّد", cmds_prefix:"بريفكس كل الاختصارات", cmds_how_body:"اختر بريفكس واحد (مثل !). بعدها أي أمر تكتبه بكلمته أو اختصاره يعمل في الشات: !ban @user. تغيير «كلمة الأمر» يغيّر اسم أمر السلاش نفسه، والاختصار يشتغل تحت نفس البريفكس. «بدون بريفكس» يجعل الأمر يعمل بكلمته فقط بدون أي بريفكس. اترك البريفكس فارغاً لإيقاف النسخة النصية كلها.",
     cmds_count:"عدد الأوامر", cmds_empty:"لا توجد أوامر بعد. انتظر مزامنة البوت.",
-    cmd_name:"كلمة الأمر", cmd_prefix:"البريفكس", cmd_noprefix:"بدون بريفكس", cmd_enabled:"مفعّل",
+    cmd_word:"كلمة الأمر / الاختصار", cmd_noprefix:"بدون بريفكس", cmd_enabled:"مفعّل",
     tickets_all_status:"الكل", tickets_search:"بحث", tickets_deleted:"محذوفة", tickets_delete:"حذف", tickets_delete_confirm:"حذف التذكرة نهائياً؟ السجل يبقى محفوظاً.",
     tickets_settings:"إعدادات التذاكر", tickets_types:"أنواع التذاكر", tickets_types_sub:"كل نوع له كاتجوري ورتبة وأسئلة خاصة.",
     tickets_guild_id:"سيرفر التذاكر (آي دي)", tickets_guild_hint:"آي دي السيرفر اللي تنفتح فيه القنوات",
@@ -611,9 +611,9 @@ const I18N = {
     ctl_need_content:"Write a title or a description.",
     nav_cmds:"Edit commands", sub_cmds:"Names and prefixes",
     cmds_title:"Edit commands", cmds_sub:"Change any command's word, add a prefix, or make it work with no prefix.",
-    cmds_how:"How it works", cmds_how_body:"The command name applies to the slash command right after saving. A prefix turns on a text version in chat (e.g. !ban @user). \"No prefix\" makes it work with just the word. Leave the prefix empty to keep it slash-only.",
+    cmds_prefix_title:"One shared prefix", cmds_prefix:"Prefix for every shortcut", cmds_how_body:"Pick one prefix (like !). Any command then works in chat by its word or its shortcut: !ban @user. Changing the command word renames the slash command itself, and the shortcut works under the same prefix. \"No prefix\" makes that command work with just its word. Leave the prefix empty to turn text commands off.",
     cmds_count:"Commands", cmds_empty:"No commands yet. Wait for the bot to sync.",
-    cmd_name:"Command word", cmd_prefix:"Prefix", cmd_noprefix:"No prefix", cmd_enabled:"Enabled",
+    cmd_word:"Command word / shortcut", cmd_noprefix:"No prefix", cmd_enabled:"Enabled",
     tickets_all_status:"All", tickets_search:"Search", tickets_deleted:"deleted", tickets_delete:"Delete", tickets_delete_confirm:"Delete this ticket for good? The transcript is kept.",
     tickets_settings:"Ticket settings", tickets_types:"Ticket types", tickets_types_sub:"Each type has its own category, role and questions.",
     tickets_guild_id:"Tickets server (ID)", tickets_guild_hint:"ID of the server where channels are created",
@@ -1085,14 +1085,11 @@ function ctlEmbedFields(prefix, e, label){
   </div>`;
 }
 function cmdRow(c){
-  const ov=(S.cmds&&S.cmds.overrides)||{};
-  const cur=ov[c.original]||{};
-  const prefix=cur.prefix===undefined?null:cur.prefix;
+  const ov=((S.cmds&&S.cmds.overrides&&S.cmds.overrides.commands)||{})[c.original]||{};
   return `<div class="card pad fade" style="margin-bottom:8px">
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-      <div style="flex:1;min-width:150px"><label class="lbl">${t("cmd_name")}</label><input class="inp" data-cmd="${esc(c.original)}" data-f="name" value="${esc(c.name)}" /></div>
-      <div style="width:110px"><label class="lbl">${t("cmd_prefix")}</label><input class="inp" data-cmd="${esc(c.original)}" data-f="prefix" value="${esc(prefix===null||prefix===undefined?"":prefix)}" maxlength="3" placeholder="!" ${prefix===""?"disabled":""} /></div>
-      <label style="display:flex;gap:5px;align-items:center;font-size:11.5px;color:var(--muted);margin-top:16px"><input type="checkbox" data-cmd="${esc(c.original)}" data-f="noprefix" ${prefix===""?"checked":""} />${t("cmd_noprefix")}</label>
+      <div style="flex:1;min-width:150px"><label class="lbl">${t("cmd_word")}</label><input class="inp" data-cmd="${esc(c.original)}" data-f="name" value="${esc(c.name)}" /></div>
+      <label style="display:flex;gap:5px;align-items:center;font-size:11.5px;color:var(--muted);margin-top:16px"><input type="checkbox" data-cmd="${esc(c.original)}" data-f="noprefix" ${c.noPrefix?"checked":""} />${t("cmd_noprefix")}</label>
       <label style="display:flex;gap:5px;align-items:center;font-size:11.5px;color:var(--muted);margin-top:16px"><input type="checkbox" data-cmd="${esc(c.original)}" data-f="enabled" ${c.enabled!==false?"checked":""} />${t("cmd_enabled")}</label>
     </div>
     <p style="color:var(--muted);font-size:11.5px;margin:6px 0 0">${esc(c.description||"")}</p>
@@ -1104,9 +1101,12 @@ function viewCmds(){
   if(!S.protGuild) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px;margin:0 0 12px">${t("tickets_pick_server")}</p><a class="btn btn-primary" href="#/servers">${t("nav_servers")}</a></div>`;
   if(!S.cmds) return head+'<div class="list"><div class="skel" style="height:240px"></div></div>';
   const list=(S.cmds.list||[]);
+  const pre=((S.cmds.overrides&&S.cmds.overrides.prefix)||"");
   return head+`
   <div class="card pad fade" style="margin-bottom:12px">
-    <b style="font-size:13.5px">${t("cmds_how")}</b>
+    <b style="font-size:13.5px">${t("cmds_prefix_title")}</b>
+    <label class="lbl">${t("cmds_prefix")}</label>
+    <input class="inp" id="cmdPrefix" maxlength="3" value="${esc(pre)}" placeholder="!" style="max-width:120px" />
     <p style="color:var(--muted);font-size:12px;line-height:1.9;margin:8px 0 0">${t("cmds_how_body")}</p>
   </div>
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
@@ -1118,25 +1118,19 @@ function viewCmds(){
 function bindCmds(){
   const save=$("cmdSave");
   if(!save) return;
-  const syncNoPrefix=(orig)=>{
-    const box=document.querySelector(`input[data-cmd="${CSS.escape(orig)}"][data-f="noprefix"]`);
-    const inp=document.querySelector(`input[data-cmd="${CSS.escape(orig)}"][data-f="prefix"]`);
-    if(box&&inp){ inp.disabled=box.checked; if(box.checked) inp.value=""; }
-  };
-  document.querySelectorAll('input[data-f="noprefix"]').forEach((el)=>el.addEventListener("change",()=>syncNoPrefix(el.dataset.cmd)));
   save.addEventListener("click", async ()=>{
-    const overrides={};
+    const commands={};
     document.querySelectorAll('input[data-f="name"]').forEach((el)=>{
       const orig=el.dataset.cmd;
       const noP=document.querySelector(`input[data-cmd="${CSS.escape(orig)}"][data-f="noprefix"]`);
-      const pre=document.querySelector(`input[data-cmd="${CSS.escape(orig)}"][data-f="prefix"]`);
       const en=document.querySelector(`input[data-cmd="${CSS.escape(orig)}"][data-f="enabled"]`);
-      overrides[orig]={ alias:(el.value||"").trim(), prefix: noP&&noP.checked ? "" : ((pre&&pre.value.trim())||null), enabled: !(en&&!en.checked) };
+      commands[orig]={ alias:(el.value||"").trim(), noPrefix: !!(noP&&noP.checked), enabled: !(en&&!en.checked) };
     });
+    const overrides={ prefix:(($("cmdPrefix")||{}).value||"").trim(), commands };
     const old=save.textContent; save.disabled=true; save.textContent=t("saving");
     const {ok,data}=await api("/api/commands?guildId="+encodeURIComponent(S.protGuild),{method:"POST",body:JSON.stringify({overrides})});
     save.disabled=false; save.textContent=old;
-    if(ok){ toast(t("saved")); await new Promise(r=>setTimeout(r,4000)); await loadCmds(); if(currentRoute==="cmds"){ $("view").innerHTML=viewCmds(); bindCmds(); } }
+    if(ok){ toast(t("saved")); await new Promise(r=>setTimeout(r,5000)); await loadCmds(); if(currentRoute==="cmds"){ $("view").innerHTML=viewCmds(); bindCmds(); } }
     else toast(t("err_generic")+" ("+((data&&data.error)||"")+")",true);
   });
 }
@@ -1144,7 +1138,7 @@ async function loadCmds(){
   if(!S.protGuild) return;
   try{
     const {ok,data}=await api("/api/commands?guildId="+encodeURIComponent(S.protGuild));
-    if(ok&&data) S.cmds={list:data.list||[],overrides:data.overrides||{}};
+    if(ok&&data) S.cmds={list:data.list||[],overrides:data.overrides||{prefix:"",commands:{}}};
   }catch(e){ S.cmds=S.cmds||{list:[],overrides:{}}; }
 }
 function viewControl(){
