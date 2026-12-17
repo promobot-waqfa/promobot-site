@@ -2162,6 +2162,30 @@ function viewMod(){
     modRuleRow("caps","كابس",am),
     modRuleRow("repeat","رسائل متكررة",am)
   ].join("");
+  const slowList=((S.slow&&Array.isArray(S.slow.channels)&&S.slow.channels.length)?S.slow.channels:((S.prot&&S.prot.channels)||[]))
+    .filter(c=>[0,5,15].includes(Number(c.type)))
+    .map(c=>({id:c.id,name:c.name,slow:Number(c.slow||0)}));
+  const secTxt=v=>v>0?(v<60?(v+" ثانية"):(Math.round(v/60)+" دقيقة")):"مطفأ";
+  const slowOpts=slowList.map(c=>`<option value="${c.id}"># ${esc(c.name)} — ${secTxt(c.slow)}</option>`).join("");
+  const slowChips=slowList.map(c=>{const v=c.slow;return `<span style="font-size:11.5px;padding:5px 9px;border-radius:9px;border:1px solid ${v>0?"rgba(0,255,94,.45)":"var(--line)"};color:${v>0?"var(--neon)":"var(--muted)"}"># ${esc(c.name)} · ${secTxt(v)}</span>`;}).join("");
+  const slowLast=(S.slow&&S.slow.last)||null;
+  const slowCard=`<section class="card pad" style="margin-bottom:12px">
+    <b style="font-size:14px">السلو مود</b>
+    <div class="sub" style="margin:6px 0 10px">يتطبّق فوراً على ديسكورد. اختر قناة وحدة أو كل القنوات النصية، وحدّد المدة، وبعدها اضغط «تطبيق» — ما يتغيّر شي قبل ما تضغط.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+      <div style="flex:2;min-width:180px"><label class="lbl">القناة</label>
+        <select class="inp" id="slowCh"><option value="all">كل القنوات النصية (${slowList.length})</option>${slowOpts}</select></div>
+      <div style="flex:1;min-width:140px"><label class="lbl">المدة</label>
+        <select class="inp" id="slowSec"><option value="0">إيقاف (٠)</option><option value="5">٥ ثواني</option><option value="10">١٠ ثواني</option><option value="30">٣٠ ثانية</option><option value="60">دقيقة</option><option value="300">٥ دقائق</option><option value="600">١٠ دقائق</option><option value="3600">ساعة</option><option value="21600">٦ ساعات</option></select></div>
+      <div style="flex:1;min-width:130px"><label class="lbl">أو مدة مخصصة (ثانية)</label><input class="inp" id="slowCustom" type="number" min="0" max="21600" placeholder="مثال 45"></div>
+    </div>
+    <div class="tk-actions"><button class="btn btn-primary sm" id="slowApply">تطبيق على ديسكورد</button><span id="slowOut" style="font-size:12px;color:var(--muted)"></span></div>
+    <div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px">
+      <div class="lbl">الحالة الحالية في ديسكورد</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${slowChips||`<span style="font-size:12px;color:var(--muted)">ما فيه قنوات نصية ظاهرة — تأكد أن البوت داخل السيرفر.</span>`}</div>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:8px">${slowLast?("آخر تطبيق من الموقع: "+(slowLast.channelId==="all"?"كل القنوات":"قناة واحدة")+" · "+secTxt(Number(slowLast.seconds||0))+" · "+dateStr(slowLast.at)):"ما فيه تطبيق من الموقع بعد."}</div>
+    </div>
+  </section>`;
   const caseRows=(M.cases||[]).map(c=>`<div class="card row" style="margin-bottom:6px">
     <div class="rank">#${c.id}</div>
     <div class="rname">${esc(c.userName||c.userId)}<div class="rsub">${esc((c.reason||"").slice(0,80))}</div></div>
@@ -2209,6 +2233,7 @@ function viewMod(){
     <select class="inp" id="logChannel"><option value="">— بدون —</option>${chs}</select>
     <div class="sub" style="margin-top:8px;font-size:12px">يتسجل: رسالة محذوفة/معدلة، دخول وخروج، تغيير رتب وكنية، إجراءات إدارية، تعديل قنوات.</div>
   </section>
+  ${slowCard}
   <div class="tk-actions" style="margin-bottom:16px"><button class="btn btn-primary" id="modSave">${t("mod_save")}</button></div>
   <div class="head" style="margin-bottom:8px"><div><h3 style="margin:0;font-size:15px">سجل الحالات (${(M.cases||[]).length})</h3></div></div>
   <div class="gift-row" style="margin-bottom:10px">
@@ -2232,9 +2257,10 @@ async function loadMod(){
   if(!gid) return;
   try{
     const q="?guild="+encodeURIComponent(gid)+(S.modSearch?"&user="+encodeURIComponent(S.modSearch):"");
-    const [a,b,c]=await Promise.all([api("/api/mod/settings"+q), api("/api/mod/cases"+q), api("/api/perm/audit?guild="+encodeURIComponent(gid)).catch(()=>({data:null}))]);
+    const [a,b,c,d]=await Promise.all([api("/api/mod/settings"+q), api("/api/mod/cases"+q), api("/api/perm/audit?guild="+encodeURIComponent(gid)).catch(()=>({data:null})), api("/api/mod/slowmode?guild="+encodeURIComponent(gid)).catch(()=>({data:null}))]);
     S.mod={settings:(a.data&&a.data.settings)||{}, cases:(b.data&&b.data.cases)||[]};
     S.perm=(c&&c.data&&c.data.audit)||null;
+    S.slow=(d&&d.data)||null;
   }catch(e){ S.mod={settings:{},cases:[]}; }
   try{ const {data:p}=await api("/api/protect/"+gid); if(p){ S.prot=p; } }catch(_){}
 }
@@ -2266,6 +2292,30 @@ function bindMod(){
       await loadMod(); if(currentRoute==="mod"){ $("view").innerHTML=viewMod(); bindMod(); }
     }catch(e){ toast(t("err_generic"),true); }
     btn.disabled=false; btn.textContent=old;
+  });
+  const slowBtn=$("slowApply");
+  if(slowBtn) slowBtn.addEventListener("click", async ()=>{
+    const gid=S.protGuild||""; if(!gid) return;
+    const customRaw=(($("slowCustom")||{}).value||"").trim();
+    const custom=Number(customRaw);
+    const seconds=(customRaw!=="" && Number.isFinite(custom))?Math.max(0,Math.min(21600,Math.trunc(custom))):Number(($("slowSec")||{}).value||0);
+    const channelId=($("slowCh")||{}).value||"all";
+    slowBtn.disabled=true; const old=slowBtn.textContent; slowBtn.textContent=t("saving");
+    const out=$("slowOut"); if(out) out.textContent="";
+    try{
+      const {ok,data}=await api("/api/mod/slowmode",{method:"POST",body:JSON.stringify({guild:gid,channelId,seconds})});
+      if(!ok||(data&&data.error)||!Array.isArray(data&&data.applied)){
+        const map={forbidden:"ما عندك صلاحية إدارة القنوات في هذا السيرفر.",bad_seconds:"المدة لازم تكون بين ٠ و٢١٦٠٠ ثانية.",bad_channel:"اختر قناة صحيحة.",no_channels:"ما فيه قنوات نصية لتطبيق السلو مود.",no_session:"سجّل دخول من جديد."};
+        toast(map[data&&data.error]||t("err_generic"),true);
+      }else{
+        const n=(data.applied||[]).length, f=(data.failed||[]).length;
+        toast(f?("تم التطبيق على "+n+" قناة، وفشل "+f):("تم تطبيق السلو مود على "+n+" قناة"));
+        await loadMod();
+        if(currentRoute==="mod"){ $("view").innerHTML=viewMod(); bindMod(); }
+        const o2=$("slowOut"); if(o2) o2.textContent=(f?("فشل "+f):"تم");
+      }
+    }catch(e){ toast(t("err_generic"),true); }
+    slowBtn.disabled=false; slowBtn.textContent=old;
   });
   const amBtn=$("amTestBtn");
   if(amBtn) amBtn.addEventListener("click", async ()=>{
