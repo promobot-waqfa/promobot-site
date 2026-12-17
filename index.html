@@ -2753,6 +2753,8 @@ function viewFeat(){
   const picker="";
   const F=S.feat;
   if(!F||!F.settings) return head+picker+'<div class="list">'+'<div class="skel" style="height:200px"></div>'+'</div>';
+  const sbCh0=String(((F.settings.starboard||{}).channel)||"");
+  const sbChName=(((S.prot&&S.prot.channels)||[]).find(c=>String(c.id)===sbCh0)||{}).name||"";
   const st=F.settings, sb=st.starboard||{}, sg=st.suggestions||{}, iv=st.invites||{}, ct=st.counter||{}, ap=st.applications||{}, so=st.social||{};
   return head+picker+`
   <section class="card pad" style="margin-bottom:12px">
@@ -2760,7 +2762,17 @@ function viewFeat(){
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
       <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="sbOn" ${sb.on?"checked":""}> تشغيل</label>
       <div style="flex:2;min-width:160px"><label class="lbl">القناة</label><select class="inp" id="sbCh"><option value="">-</option>${featChs(sb.channel)}</select></div>
-      <div style="flex:1;min-width:110px"><label class="lbl">أقل نجوم</label><input class="inp" id="sbMin" type="number" min="1" value="${sb.min||3}"></div>
+      <div style="flex:1;min-width:110px"><label class="lbl">أقل تفاعلات</label><input class="inp" id="sbMin" type="number" min="1" value="${sb.min||3}"></div>
+      <div style="flex:1;min-width:150px"><label class="lbl">إيموجي التفاعل</label><input class="inp" id="sbEmoji" value="${esc(sb.emoji||"⭐")}" placeholder="⭐ أو promobot_star"></div>
+    </div>
+    <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+      <button class="btn btn-ghost sm" type="button" data-sb-emoji="⭐">⭐</button>
+      <button class="btn btn-ghost sm" type="button" data-sb-emoji="promobot_star">نجمة التطبيق</button>
+      <button class="btn btn-ghost sm" type="button" data-sb-emoji="🔥">🔥</button>
+    </div>
+    <div style="font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.9">
+      الحالة الحالية: ${sb.on?"مفعّل":"متوقف"} · القناة: ${sbChName?("# "+esc(sbChName)):"غير محددة"} · أقل تفاعلات: ${Number(sb.min)||3} · الإيموجي: ${esc(sb.emoji||"⭐")}<br>
+      البوت يحذف رسالة الستار بورد تلقائياً إذا نزل عدد التفاعلات تحت الحد — هذا السلوك ثابت في البوت وما له مفتاح تشغيل/إيقاف.
     </div>
   </section>
   <section class="card pad" style="margin-bottom:12px">
@@ -2878,11 +2890,14 @@ function bindFeat(){
     const qs=$("fmQs"); if(qs) qs.value=t.q.join("\n");
     toast("تم تعبئة أسئلة القالب — احفظ لتطبيقه");
   });
+  document.querySelectorAll("[data-sb-emoji]").forEach(b=>b.addEventListener("click", ()=>{
+    const inp=$("sbEmoji"); if(inp){ inp.value=b.dataset.sbEmoji; toast("تم اختيار الإيموجي — احفظ لتطبيقه"); }
+  }));
   const btn=$("featSave");
   if(btn) btn.addEventListener("click", async ()=>{
     const gid=S.protGuild||""; if(!gid) return;
     const patch={
-      starboard:{on:$("sbOn").checked,channel:$("sbCh").value||"",min:Number($("sbMin").value||3)},
+      starboard:{on:$("sbOn").checked,channel:$("sbCh").value||"",min:Number($("sbMin").value||3),emoji:(($("sbEmoji")||{}).value||"").trim()||"⭐"},
       suggestions:{on:$("sgOn").checked,channel:$("sgCh").value||""},
       invites:{on:$("ivOn").checked,channel:$("ivCh").value||""},
       counter:{on:$("ctOn").checked,channel:$("ctCh").value||"",format:$("ctFmt").value||"الأعضاء: {n}"},
