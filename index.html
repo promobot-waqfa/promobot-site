@@ -2885,27 +2885,30 @@ function featJobsHTML(isPrem){
     const sItems=((sched&&sched.items)||[]).map(it=>{
       const hh=String(Number(it.hour)||0).padStart(2,"0"), mm=String(Number(it.minute)||0).padStart(2,"0");
       const wd=(it.weekday===null||it.weekday===undefined||it.weekday==="")?"كل يوم":("يوم "+it.weekday);
-      return `<div class="kv"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(String(it.content||"").slice(0,70))} · ${hh}:${mm} · ${esc(String(wd))}</span><button class="btn btn-ghost sm" data-sched-del="${esc(String(it.id||""))}" ${dis}>حذف</button></div>`;
+      return `<div class="kv"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(String(it.content||"").slice(0,70))} · ${hh}:${mm} · ${esc(String(wd))}</span><button class="btn btn-ghost sm" data-sched-del="${esc(String(it.id||""))}">حذف</button></div>`;
     }).join("")||`<div style="font-size:12px;color:var(--muted)">ما فيه رسائل مجدولة بعد.</div>`;
-    const aItems=((ar&&ar.items)||[]).map(it=>`<div class="kv"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(String(it.trigger||"").slice(0,40))} ← ${esc(String(it.reply||"").slice(0,40))}</span><button class="btn btn-ghost sm" data-ar-del="${esc(String(it.id||""))}" ${dis}>حذف</button></div>`).join("")||`<div style="font-size:12px;color:var(--muted)">ما فيه ردود تلقائية بعد.</div>`;
-    const sLim=sched?(sched.limit?("الباقة المجانية: "+sched.limit+" · المتبقي "+Math.max(0,sched.limit-((sched.items||[]).length))):"بلا حدود"):"";
+    const aItems=((ar&&ar.items)||[]).map(it=>`<div class="kv"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(String(it.trigger||"").slice(0,40))} ← ${esc(String(it.reply||"").slice(0,40))}</span><button class="btn btn-ghost sm" data-ar-del="${esc(String(it.id||""))}">حذف</button></div>`).join("")||`<div style="font-size:12px;color:var(--muted)">ما فيه ردود تلقائية بعد.</div>`;
+    const arNum=n=>String(n).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
+    const sCount=((sched&&sched.items)||[]).length;
+    const sAtLimit=!isPrem&&sCount>=1;
+    const sLim=isPrem?"بلا حدود":("الباقة المجانية: ١ رسالة · "+(sAtLimit?"وصلت الحد":"المتبقي "+arNum(Math.max(0,1-sCount))));
     const arCount=((ar&&ar.items)||[]).length;
     const arAtLimit=!isPrem&&arCount>=1;
-    const aLim=isPrem?"بلا حدود":("الباقة المجانية: ١ رد · "+(arAtLimit?"وصلت الحد":"المتبقي "+Math.max(0,1-arCount)));
+    const aLim=isPrem?"بلا حدود":("الباقة المجانية: ١ رد · "+(arAtLimit?"وصلت الحد":"المتبقي "+arNum(Math.max(0,1-arCount))));
     return `
-  <section class="card pad" id="secSched" style="margin-bottom:12px${isPrem?"":";border-color:rgba(255,211,92,.35)"}">
-    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:14px">رسائل مجدولة</b>${isPrem?"":lockB}</div>
-    ${isPrem?"":note}
+  <section class="card pad" id="secSched" style="margin-bottom:12px">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:14px">رسائل مجدولة</b>${isPrem?`<span style="font-size:10.5px;font-weight:800;color:var(--neon);border:1px solid rgba(0,255,94,.45);border-radius:20px;padding:2px 9px">بلا حدود</span>`:`<span style="font-size:10.5px;font-weight:800;color:#7dd3fc;border:1px solid rgba(125,211,252,.4);border-radius:20px;padding:2px 9px">مجاني: ١ رسالة</span>`}</div>
     <div style="font-size:11.5px;color:var(--muted);margin-top:6px">${esc(sLim)}</div>
     <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">${sItems}</div>
-    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end;${isPrem?"":"opacity:.55"}">
-      <div><div class="lbl">القناة</div><select class="inp" id="schedCh" ${dis}><option value="">-</option>${featChs("")}</select></div>
-      <div style="flex:2;min-width:180px"><div class="lbl">النص</div><input class="inp" id="schedText" maxlength="1500" placeholder="الرسالة اللي ترسل كل يوم" ${dis}></div>
-      <div><div class="lbl">الساعة</div><input class="inp" id="schedHour" type="number" min="0" max="23" value="12" style="max-width:80px" ${dis}></div>
-      <div><div class="lbl">الدقيقة</div><input class="inp" id="schedMin" type="number" min="0" max="59" value="0" style="max-width:80px" ${dis}></div>
-      <div><div class="lbl">التكرار</div><select class="inp" id="schedDay" ${dis}><option value="">كل يوم</option><option value="0">الأحد</option><option value="1">الاثنين</option><option value="2">الثلاثاء</option><option value="3">الأربعاء</option><option value="4">الخميس</option><option value="5">الجمعة</option><option value="6">السبت</option></select></div>
-      <button class="btn btn-primary sm" id="schedAddBtn" ${dis}>إضافة</button>
-      ${isPrem?"":`<a class="btn btn-ghost sm" href="#/premium" style="width:auto">${t("prot_locked_cta")}</a>`}
+    ${sAtLimit?`<div style="font-size:11.5px;color:#ffd35c;margin-top:8px">احذف رسالة قديمة أول عشان تضيف رسالة جديدة. البريميوم يضيف بلا حدود.</div>`:""}
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end;${sAtLimit?"opacity:.55":""}">
+      <div><div class="lbl">القناة</div><select class="inp" id="schedCh" ${sAtLimit?"disabled":""}><option value="">-</option>${featChs("")}</select></div>
+      <div style="flex:2;min-width:180px"><div class="lbl">النص</div><input class="inp" id="schedText" maxlength="1500" placeholder="الرسالة اللي ترسل كل يوم" ${sAtLimit?"disabled":""}></div>
+      <div><div class="lbl">الساعة</div><input class="inp" id="schedHour" type="number" min="0" max="23" value="12" style="max-width:80px" ${sAtLimit?"disabled":""}></div>
+      <div><div class="lbl">الدقيقة</div><input class="inp" id="schedMin" type="number" min="0" max="59" value="0" style="max-width:80px" ${sAtLimit?"disabled":""}></div>
+      <div><div class="lbl">التكرار</div><select class="inp" id="schedDay" ${sAtLimit?"disabled":""}><option value="">كل يوم</option><option value="0">الأحد</option><option value="1">الاثنين</option><option value="2">الثلاثاء</option><option value="3">الأربعاء</option><option value="4">الخميس</option><option value="5">الجمعة</option><option value="6">السبت</option></select></div>
+      <button class="btn btn-primary sm" id="schedAddBtn" ${sAtLimit?"disabled":""}>إضافة</button>
+      ${isPrem?"":`<a class="btn btn-ghost sm" href="#/premium" style="width:auto">بلا حدود مع البريميوم</a>`}
     </div>
   </section>
   <section class="card pad" id="secAr" style="margin-bottom:12px">
@@ -2947,6 +2950,8 @@ function bindJobs(){
     const ch=($("schedCh")||{}).value||"";
     const content=(($("schedText")||{}).value||"").trim();
     if(!ch||!content){ toast("اختر القناة واكتب النص",true); return; }
+    const isP=!!(S.me&&S.me.premium&&S.me.premium.active);
+    if(!isP && ((S.sched&&S.sched.items)||[]).length>=1){ toast("احذف رسالة قديمة أول عشان تضيف رسالة جديدة",true); return; }
     const hour=Math.min(23,Math.max(0,Math.trunc(Number(($("schedHour")||{}).value)||0)));
     const minute=Math.min(59,Math.max(0,Math.trunc(Number(($("schedMin")||{}).value)||0)));
     const wdv=($("schedDay")||{}).value;
@@ -5072,6 +5077,16 @@ function takeToken(){
   if(error) setTimeout(()=>toast(t("err_login")+" ("+error+")",true),300);
 }
 
+let _meRefreshAt=0;
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState!=="visible") return;
+  if(Date.now()-_meRefreshAt<60000) return;
+  _meRefreshAt=Date.now();
+  loadMe(true).then(()=>{
+    paintPremiumLocks();
+    if(["feat","mod","shop","manage"].includes(currentRoute)){ try{ render(); }catch(_){} }
+  }).catch(()=>{});
+});
 window.addEventListener("hashchange",()=>{ closeDrawer(); render(); });
 takeToken();
 applyLang();
