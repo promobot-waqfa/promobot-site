@@ -2536,9 +2536,10 @@ function viewTop(){
     const ava=r.avatar?`<img class="ava" src="${r.avatar}" alt="" />`:`<div class="ava"></div>`;
     const val=(r.value!=null?r.value:r.diamonds)||0;
     const unit=topUnit(type);
-    return `<div class="card row"><div class="rank ${cls}">${r.rank}</div>${ava}
+    const inner=`<div class="rank ${cls}">${r.rank}</div>${ava}
       <div class="rname">${r.name}</div>
-      <div class="rval">${type==="diamonds"?'<span class="diamond"></span>':""}${fmt(val)}${unit?" "+unit:""}</div></div>`;
+      <div class="rval">${type==="diamonds"?'<span class="diamond"></span>':""}${fmt(val)}${unit?" "+unit:""}</div>`;
+    return r.id?`<a class="card row" href="#/u/${esc(r.id)}" style="text-decoration:none;color:inherit">${inner}</a>`:`<div class="card row">${inner}</div>`;
   }).join("");
   return head+tabs+`<div class="list">${rows}</div>`;
 }
