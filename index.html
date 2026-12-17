@@ -2110,7 +2110,8 @@ function viewMod(){
     (a.channels||[]).forEach(c=>{
       const m=c.missing||[]; if(!m.length) return;
       const label=c.label||c.key;
-      rows.push(`<div style="font-size:12px;color:#ffb3b3;margin-top:6px">${esc(label)}${c.name?` (#${esc(c.name)})`:""}: ${m.map(x=>`<code>${esc(x)}</code>`).join("، ")}</div>`);
+      const txt=m.includes("not_configured")?"غير محددة — حددها من صفحة المميزات":m.map(x=>`<code>${esc(x)}</code>`).join("، ");
+      rows.push(`<div style="font-size:12px;color:#ffb3b3;margin-top:6px">${esc(label)}${c.name?` (#${esc(c.name)})`:""}: ${txt}</div>`);
     });
     if(!rows.length) return `<section class="card pad" style="margin-bottom:12px"><b style="font-size:13px">صلاحيات البوت</b><div style="font-size:12px;color:var(--muted);margin-top:6px">كل الصلاحيات المطلوبة موجودة في القنوات المستخدمة.</div></section>`;
     return `<section class="card pad" style="margin-bottom:12px;border-color:#5a2a2a"><b style="font-size:13px">⚠️ صلاحيات ناقصة</b>${rows.join("")}</section>`;
