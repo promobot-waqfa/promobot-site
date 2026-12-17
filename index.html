@@ -286,6 +286,10 @@
   .feat-grid .card{padding:15px 14px}
   .feat-grid h4{margin:0 0 6px;font-size:14px}
   .feat-grid p{margin:0;color:var(--muted);font-size:11.5px;line-height:1.7}
+  .shots{display:grid;gap:10px;margin-bottom:6px}
+  .shot{margin:0;overflow:hidden;padding:0}
+  .shot img{display:block;width:100%;height:auto;background:#0b0f12}
+  .shot figcaption{color:var(--muted);font-size:11.5px;padding:9px 12px;line-height:1.7}
   .feat-grid .ico{font-size:18px;margin-bottom:8px;display:block;color:var(--neon)}
   .sg{display:flex;align-items:center;gap:11px;padding:11px 13px}
   .sg img,.sg .ph{width:38px;height:38px;border-radius:12px;object-fit:cover;background:#0d150e;border:1px solid var(--line-2)}
@@ -525,7 +529,9 @@ const I18N = {
     nav_embed:"إرسال إمبد", sub_embed:"إمبدات جاهزة",
     legal_terms:"شروط الخدمة", legal_privacy:"سياسة الخصوصية", legal_changelog:"سجل التحديثات",
     legal_updated:"آخر تحديث: ١٧ ديسمبر ٢٠٢٦", legal_todo:"خانات ناقصة يكملها صاحب البوت",
-    add_bot:"أضف البوت", docs_title:"توثيق الأوامر", docs_sub:"كل أوامر البوت بشرحها، مبنية من بيانات البوت نفسها.",
+    add_bot:"أضف البوت", shots_title:"شوف البوت وهو شغال", shots_sub:"لقطات مبنية من بيانات البوت الحقيقية (لوحة التذاكر المنشورة، تذكرة #1010، ونتيجة /top).",
+    shots_panel:"لوحة التذاكر كما نُشرت في السيرفر", shots_ticket:"تذكرة حقيقية: استلام، إغلاق بسبب، تقييم ٥ نجوم", shots_top:"أمر /top بنتائج حقيقية",
+    docs_title:"توثيق الأوامر", docs_sub:"كل أوامر البوت بشرحها، مبنية من بيانات البوت نفسها.",
     docs_note:"الأوامر كلها سلاش (/). أي أمر يقبل بريفكس نصي إذا فعّلته من «تعديل الأوامر». الخيارات بعلامة ? اختيارية.",
     cmp_title:"مقارنة: مجاني وبريميوم", cmp_sub:"الفرق بين الحساب المجاني والبريميوم، من إعدادات البوت الفعلية.",
     cmp_free:"مجاني", cmp_prem:"بريميوم", cmp_tax:"ضريبة التحويل", cmp_xp:"الخبرة", cmp_xp_free:"عادية", cmp_xp_prem:"ضعف الخبرة",
@@ -704,7 +710,9 @@ const I18N = {
     nav_embed:"Send embed", sub_embed:"Ready embeds",
     legal_terms:"Terms of Service", legal_privacy:"Privacy Policy", legal_changelog:"Changelog",
     legal_updated:"Last updated: 17 December 2026", legal_todo:"Placeholders for the bot owner to fill",
-    add_bot:"Add bot", docs_title:"Command docs", docs_sub:"Every bot command with its description, built from the bot's own data.",
+    add_bot:"Add bot", shots_title:"See the bot in action", shots_sub:"Shots built from the bot's real data (the published ticket panel, ticket #1010, and a real /top result).",
+    shots_panel:"The ticket panel as published in the server", shots_ticket:"A real ticket: claimed, closed with a reason, rated 5 stars", shots_top:"/top with real results",
+    docs_title:"Command docs", docs_sub:"Every bot command with its description, built from the bot's own data.",
     docs_note:"All commands are slash (/). Any command also takes a text prefix if you enable it in the command editor. Options marked ? are optional.",
     cmp_title:"Free vs Premium", cmp_sub:"The difference between a free account and premium, from the bot's actual settings.",
     cmp_free:"Free", cmp_prem:"Premium", cmp_tax:"Transfer tax", cmp_xp:"XP", cmp_xp_free:"Normal", cmp_xp_prem:"Double XP",
@@ -1038,6 +1046,12 @@ function viewLanding(){
       <div class="card"><span class="ico">${SVG.crown}</span><h4>${t("feat_prem_title")}</h4><p>${t("feat_prem_sub")}</p></div>
       <div class="card"><span class="ico">${SVG.diamond}</span><h4>${t("feat_daily_title")}</h4><p>${t("feat_daily_sub")}</p></div>
       <div class="card"><span class="ico">${SVG.trophy}</span><h4>${t("feat_top_title")}</h4><p>${t("feat_top_sub")}</p></div>
+    </div>
+    <div class="head"><div><h2>${t("shots_title")}</h2><p>${t("shots_sub")}</p></div></div>
+    <div class="shots">
+      <figure class="card shot"><img src="assets/bot-panel.png" alt="ticket panel" loading="lazy" /><figcaption>${t("shots_panel")}</figcaption></figure>
+      <figure class="card shot"><img src="assets/bot-ticket.png" alt="ticket" loading="lazy" /><figcaption>${t("shots_ticket")}</figcaption></figure>
+      <figure class="card shot"><img src="assets/bot-top.png" alt="top" loading="lazy" /><figcaption>${t("shots_top")}</figcaption></figure>
     </div>
     ${rows?`<div class="head"><div><h2>${t("top_servers")}</h2></div></div><div class="list">${rows}</div>`:""}
   </div>`;
