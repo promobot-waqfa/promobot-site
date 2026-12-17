@@ -4395,7 +4395,16 @@ function giftErrMsg(e){
         try{
           const {data:st}=await api("/api/premium/state");
           if(st && !st.pending && Number(st.last_purchase&&st.last_purchase.created_at)>started-8000){
-            clearInterval(timer); $("modalWrap").classList.remove("on"); toast(t("bought")); await loadMe(true); render(); return;
+            clearInterval(timer); $("modalWrap").classList.remove("on");
+            const paid=Number(buyInfo.price), lst=Number(buyInfo.listPrice), dsc=Number(buyInfo.discount)||0;
+            let m=t("bought");
+            if(isFinite(paid)&&paid>=0) m+=" · "+fmt(paid)+(paid===0?" (مجاني بالكوبون)":" دايموند");
+            if(dsc>0 && isFinite(lst) && lst>paid) m+=" (قبل الخصم "+fmt(lst)+")";
+            toast(m);
+            if(buyInfo.couponCode){
+              try{ await api("/api/premium/coupon-redeem",{method:"POST",body:JSON.stringify({code:buyInfo.couponCode})}); }catch(_){}
+            }
+            await loadMe(true); render(); return;
           }
           if(Date.now()-started>30000){ clearInterval(timer); toast(t("err_generic"),true); }
         }catch(_){}
@@ -5384,6 +5393,7 @@ async function openConfirm(planId){
       const bodyA={plan:p.id,request_id:reqId()};
       if(cc) bodyA.couponCode=cc;
       const {data}=await api("/api/premium/buy",{method:"POST",body:JSON.stringify(bodyA)});
+      const buyInfo=data||{};
       if(data.error==="insufficient"){ toast(t("insufficient"),true); buy.disabled=false; buy.textContent=t("confirm"); return; }
       toast(t("pending"));
       const started=Date.now();
