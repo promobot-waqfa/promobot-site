@@ -162,6 +162,14 @@
   .nav-sub{display:flex;flex-direction:column;gap:4px;margin:2px 0 6px;padding-inline-start:14px}
   .nav-sub .nav-item{font-size:13.5px;padding:10px 12px;color:var(--muted)}
   .nav-sub .nav-item.active{color:var(--neon)}
+  .fm-tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;margin:0 -2px 6px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .fm-tabs::-webkit-scrollbar{display:none}
+  .fm-tabs a{flex:none;padding:9px 13px;border-radius:11px;border:1px solid var(--line);color:var(--muted);font-size:12.5px;font-weight:700;text-decoration:none;background:#070d08;white-space:nowrap}
+  .fm-tabs a.on{background:rgba(0,255,94,.14);border-color:rgba(0,255,94,.5);color:var(--neon)}
+  .fm-tpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px}
+  .fm-tpl .t{font-weight:800;font-size:14px}
+  .fm-tpl .q{color:var(--muted);font-size:11.5px;line-height:1.75;margin:6px 0 10px;max-height:120px;overflow:auto}
+  .fm-type{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
   .prod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
   .prod{display:flex;flex-direction:column;gap:8px}
   .prod .pname{font-weight:800;font-size:15px}
@@ -485,6 +493,18 @@
     <a class="nav-item" data-nav href="#/tickets" id="navTicketsMine"></a>
     <a class="nav-item hidden" data-nav href="#/admin/tickets" id="navTicketsAdmin"></a>
   </div>
+  <div class="nav-group">
+    <a class="nav-item" data-nav href="#/forms" id="navForms"></a>
+    <button class="nav-caret" id="formsCaret" aria-label="forms menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 15 6-6 6 6"/></svg></button>
+  </div>
+  <div class="nav-sub hidden" id="formsSub">
+    <a class="nav-item" data-nav href="#/forms" id="navFormsAll"></a>
+    <a class="nav-item" data-nav href="#/forms/questions" id="navFormsQs"></a>
+    <a class="nav-item" data-nav href="#/forms/templates" id="navFormsTpl"></a>
+    <a class="nav-item" data-nav href="#/forms/conditions" id="navFormsCond"></a>
+    <a class="nav-item" data-nav href="#/forms/responses" id="navFormsResp"></a>
+    <a class="nav-item" data-nav href="#/forms/export" id="navFormsExp"></a>
+  </div>
   <a class="nav-item" data-nav href="#/control" id="navControl"></a>
   <a class="nav-item" data-nav href="#/cmds" id="navCmds"></a>
   <a class="nav-item" data-nav href="#/embed" id="navEmbed"></a>
@@ -533,6 +553,7 @@ const SVG = {
   badge: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 2 2.4 2.1 3.1-.4.9 3 2.6 1.7-1.4 2.9 1.4 2.9-2.6 1.7-.9 3-3.1-.4L12 22l-2.4-2.1-3.1.4-.9-3L3 15.6l1.4-2.9L3 9.8l2.6-1.7.9-3 3.1.4L12 2Z"/><path d="m9 12 2 2 4-4"/></svg>',
   chevron: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>',
   ticket: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8a2 2 0 0 0 0 4v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3a2 2 0 0 1 0-4V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2Z"/><path d="M9 9h6M9 13h4"/></svg>',
+  forms: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3h7l4 4v14H7V3Z"/><path d="M14 3v4h4M10 11h5M10 15h5"/></svg>',
   star_big: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="m12 2 3 6.5 7 1-5 4.9 1.2 7L12 18l-6.2 3.4L7 14.4 2 9.5l7-1L12 2Z"/></svg>'
 };
 
@@ -697,6 +718,8 @@ const I18N = {
     bots_title:"الحماية من إضافة البوتات", roles_title:"الحماية من حذف الرتب", rooms_title:"الحماية من حذف الرومات",
     log_title:"Log الحماية", log_channel:"قناة السجلات", log_none:"بدون قناة",
     nav_redeem:"استرداد كود", sub_redeem:"أكوادك", nav_admin:"أدمن", sub_admin:"لوحة التحكم",
+    nav_forms:"الاستبيانات", sub_forms:"الاستمارات والردود",
+    forms_all:"الاستمارات", forms_qs:"الأسئلة", forms_tpl:"القوالب", forms_cond:"الشروط", forms_resp:"الردود", forms_exp:"التصدير",
     nav_store:"متجر", sub_store:"المنتجات", store_all:"المتجر", store_purchases:"مشترياتي", store_my:"منتجاتي", store_apply:"طلب بائع",
     store_title:"المتجر", store_sub:"منتجات معروضة من بائعين معتمدين. المنتج يختفي أول ما ينشرى.",
     store_empty:"ما فيه منتجات معروضة حالياً.", store_seller:"البائع", store_tax:"الضريبة",
@@ -902,6 +925,8 @@ const I18N = {
     bots_title:"Anti bot add", roles_title:"Anti role delete", rooms_title:"Anti channel delete",
     log_title:"Protection log", log_channel:"Log channel", log_none:"No channel",
     nav_redeem:"Redeem code", sub_redeem:"Your codes", nav_admin:"Admin", sub_admin:"Control panel",
+    nav_forms:"Forms", sub_forms:"Forms and responses",
+    forms_all:"Forms", forms_qs:"Questions", forms_tpl:"Templates", forms_cond:"Conditions", forms_resp:"Responses", forms_exp:"Export",
     nav_store:"Store", sub_store:"Products", store_all:"Store", store_purchases:"My purchases", store_my:"My products", store_apply:"Become a seller",
     store_title:"Store", store_sub:"Products from approved sellers. An item disappears as soon as it sells.",
     store_empty:"No products listed yet.", store_seller:"Seller", store_tax:"Tax",
@@ -1035,6 +1060,13 @@ function applyLang(){
   $("navTickets").innerHTML=SVG.ticket+'<span>'+t("nav_tickets")+'</span><span class="ar">'+t("sub_tickets")+'</span>';
   $("navTicketsMine").innerHTML=SVG.ticket+'<span>'+t("tickets_title")+'</span>';
   $("navTicketsAdmin").innerHTML=SVG.ticket+'<span>'+t("tickets_admin")+'</span>';
+  $("navForms").innerHTML=SVG.forms+'<span>'+t("nav_forms")+'</span><span class="ar">'+t("sub_forms")+'</span>';
+  $("navFormsAll").innerHTML=SVG.forms+'<span>'+t("forms_all")+'</span>';
+  $("navFormsQs").innerHTML=SVG.badge+'<span>'+t("forms_qs")+'</span>';
+  $("navFormsTpl").innerHTML=SVG.box+'<span>'+t("forms_tpl")+'</span>';
+  $("navFormsCond").innerHTML=SVG.lock+'<span>'+t("forms_cond")+'</span>';
+  $("navFormsResp").innerHTML=SVG.receipt+'<span>'+t("forms_resp")+'</span>';
+  $("navFormsExp").innerHTML=SVG.terminal+'<span>'+t("forms_exp")+'</span>';
   if($("addBotBtn")) $("addBotBtn").textContent=t("add_bot");
   $("navEmbed").innerHTML=SVG.send+'<span>'+t("nav_embed")+'</span><span class="ar">'+t("sub_embed")+'</span>';
   $("navCmds").innerHTML=SVG.terminal+'<span>'+t("nav_cmds")+'</span><span class="ar">'+t("sub_cmds")+'</span>';
@@ -1112,7 +1144,7 @@ function openDrawer(){ $("drawer").classList.add("on"); $("scrim").classList.add
 function closeDrawer(){ $("drawer").classList.remove("on"); $("scrim").classList.remove("on"); }
 
 function markNav(route){
-  const map={home:"navHome",servers:"navServers",server:"navServers",transfers:"navTransfers",top:"navTop",ranks:"navRanks",shop:"navShop",mod:"navMod",feat:"navFeat",premium:"navPremium",redeem:"navRedeem",admin:"navAdmin",store:"navStore",storePurchases:"navStorePurchases",storeMy:"navStoreMy",storeApply:"navStoreApply",tickets:"navTickets",ticket:"navTicketsMine",adminTickets:"navTicketsAdmin",control:"navControl",cmds:"navCmds",embed:"navEmbed"};
+  const map={home:"navHome",servers:"navServers",server:"navServers",transfers:"navTransfers",top:"navTop",ranks:"navRanks",shop:"navShop",mod:"navMod",feat:"navFeat",premium:"navPremium",redeem:"navRedeem",admin:"navAdmin",store:"navStore",storePurchases:"navStorePurchases",storeMy:"navStoreMy",storeApply:"navStoreApply",tickets:"navTickets",ticket:"navTicketsMine",adminTickets:"navTicketsAdmin",forms:"navForms",formsQs:"navFormsQs",formsTpl:"navFormsTpl",formsCond:"navFormsCond",formsResp:"navFormsResp",formsExp:"navFormsExp",control:"navControl",cmds:"navCmds",embed:"navEmbed"};
   Object.values(map).forEach(id=>{ const el=$(id); if(el) el.classList.remove("active"); });
   if(map[route]){ const el=$(map[route]); if(el) el.classList.add("active"); }
 }
@@ -2278,9 +2310,8 @@ function featChs(sel){
   const chs=((S.prot&&S.prot.channels)||[]).filter(c=>Number(c.type)===2);
   return chs.map(c=>`<option value="${c.id}" ${sel===c.id?"selected":""}>${esc(c.name)}</option>`).join("");
 }
-function viewFeat(){
-  const FORM_TYPES=[{k:"application",label:"تقديم"},{k:"feedback",label:"فيد باك"},{k:"complaint",label:"شكوى"},{k:"partner",label:"شراكة"},{k:"role",label:"طلب رتبة"}];
-  const FORM_TPLS={
+const FORM_TYPES=[{k:"application",label:"تقديم"},{k:"feedback",label:"فيد باك"},{k:"complaint",label:"شكوى"},{k:"partner",label:"شراكة"},{k:"role",label:"طلب رتبة"}];
+const FORM_TPLS={
     admin:{label:"تقديم إداري",q:["text: اسمك وعمرك؟","select: كم ساعة تقدر تعطي للسيرفر يومياً؟ | أقل من ساعة ; 1-3 ساعات ; 3-6 ساعات ; أكثر من 6","long: ليش تبي تنضم لفريق الإدارة؟","long: موقف صار لك كأدمن وكيف تعاملت معه؟","bool: عندك خبرة سابقة في الإدارة؟"]},
     support:{label:"فريق الدعم",q:["text: اسمك وعمرك؟","select: أي شفت تقدر تغطي؟ | صباحي ; مسائي ; ليلي ; أي وقت","long: كيف تتعامل مع عضو غاضب؟","number: كم ساعة أسبوعياً تقدر تخصصها؟","bool: تعرف تستخدم التذاكر؟"]},
     developer:{label:"مطوّر / بوتات",q:["text: اسمك وعمرك؟","long: وش لغات البرمجة اللي تتقنها؟","long: اذكر مشروعين سويتهم (روابط)","select: خبرتك في discord.js؟ | مبتدئ ; متوسط ; متقدم ; خبير","file: أرفق نماذج من شغلك"]},
@@ -2289,7 +2320,359 @@ function viewFeat(){
     feedback:{label:"فيد باك وتقييم",q:["scale: قيّم السيرفر من 5","long: وش أعجبك؟","long: وش نقدر نحسّن؟","bool: تنصح غيرك ينضم؟"]},
     role:{label:"طلب رتبة",q:["text: أي رتبة تبي؟","long: ليش تستحقها؟","long: خبرتك في المجال؟","scale: قيّم نفسك من 5"]},
     clan:{label:"انضمام كلان",q:["text: اسمك في اللعبة وآي دي اللاعب؟","select: مستواك في اللعبة؟ | مبتدئ ; متوسط ; محترف","number: كم ساعة تلعب يومياً؟","multi: وش الأدوار اللي تجيدها؟ | هجوم ; دفاع ; دعم ; قناص","long: ليش تبي تنضم لنا؟"]}
+};
+
+/* ---------------- الاستبيانات: أنواع الأسئلة والقوالب والتبويبات ---------------- */
+const FM_QKINDS=[
+  {k:"text",label:"نص قصير",ex:"text: اسمك وعمرك؟",note:"سطر واحد"},
+  {k:"long",label:"نص طويل",ex:"long: ليش تبي تنضم؟",note:"عدة أسطر"},
+  {k:"select",label:"اختيار واحد",ex:"select: أي شفت؟ | صباحي ; مسائي",note:"خيار واحد من قائمة"},
+  {k:"multi",label:"اختيار متعدد",ex:"multi: وش تجيد؟ | هجوم ; دفاع",note:"أكثر من خيار"},
+  {k:"bool",label:"نعم / لا",ex:"bool: عندك خبرة سابقة؟",note:"زرين"},
+  {k:"number",label:"رقم",ex:"number: كم ساعة أسبوعياً؟",note:"أرقام فقط"},
+  {k:"scale",label:"تقييم من ٥",ex:"scale: قيّم نفسك من 5",note:"نجوم"},
+  {k:"file",label:"رفع ملف",ex:"file: أرفق نماذج من شغلك",note:"مرفق في الثريد"}
+];
+const FM_TABS=[["forms","forms_all"],["questions","forms_qs"],["templates","forms_tpl"],["conditions","forms_cond"],["responses","forms_resp"],["export","forms_exp"]];
+
+function fmCfg(type){
+  const all=((S.feat&&S.feat.settings)||{}).forms||{};
+  return all[type]||{on:false,title:"",questions:[],channel:"",review:"",role:"",acceptMsg:"",rejectMsg:""};
+}
+function fmQsText(cfg){
+  return (((cfg||{}).questions)||[]).map(q=>typeof q==="string"?q:`${q.t||"text"}: ${q.q||""}${(q.opts&&q.opts.length)?" | "+q.opts.join(" ; "):""}`).join("\n");
+}
+function fmFormLink(gid,type){
+  const base=location.origin+location.pathname.replace(/index\.html$/,"");
+  return base+"form.html?guild="+encodeURIComponent(gid)+"&type="+encodeURIComponent(type);
+}
+function fmTabsBar(tab){
+  return `<div class="fm-tabs">${FM_TABS.map(([k,l])=>`<a href="#/forms${k==="forms"?"":"/"+k}" class="${tab===k?"on":""}">${t(l)}</a>`).join("")}</div>`;
+}
+function fmGuildBar(){
+  const all=(S.guilds||[]);
+  const withBot=all.filter(g=>g.has_bot);
+  const list=withBot.length?withBot:all;
+  const opts=list.map(g=>`<option value="${g.id}" ${S.protGuild===g.id?"selected":""}>${esc(g.name||g.id)}</option>`).join("");
+  return `<section class="card pad" style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+    <div style="flex:2;min-width:180px"><label class="lbl">السيرفر</label><select class="inp" id="fmGuild"><option value="">- اختر سيرفراً -</option>${opts}</select></div>
+    <div style="font-size:11.5px;color:var(--muted);flex:1;min-width:150px;padding-bottom:6px">كل سيرفر له استماراته وشروطه.</div>
+  </section>`;
+}
+function fmCondFromDOM(){
+  return {minAgeDays:Number((($("fmMinAge")||{}).value||0)),minMemberDays:Number((($("fmMinMem")||{}).value||0)),cooldownHours:Number((($("fmCool")||{}).value||0)),maxOpen:Number((($("fmMaxOpen")||{}).value||0)),reqRoles:(($("fmReqRoles")||{}).value||"").split(/[,،\s]+/).map(x=>x.trim()).filter(Boolean),blockRoles:(($("fmBlockRoles")||{}).value||"").split(/[,،\s]+/).map(x=>x.trim()).filter(Boolean),openAt:(($("fmOpenAt")||{}).value||"").trim(),closeAt:(($("fmCloseAt")||{}).value||"").trim()};
+}
+function fmPatchFromDOM(){
+  return {on:!!($("fmOn")||{}).checked,channel:($("fmCh")||{}).value||"",review:($("fmRv")||{}).value||"",role:(($("fmRole")||{}).value||"").trim(),rolePending:(($("fmRolePending")||{}).value||"").trim(),reviewersRole:(($("fmReviewers")||{}).value||"").trim(),title:(($("fmTitle")||{}).value||"").trim(),threads:!!($("fmThreads")||{}).checked,voting:!!($("fmVoting")||{}).checked,questions:((($("fmQs")||{}).value||"").split("\n").map(x=>x.trim()).filter(Boolean)),acceptMsg:(($("fmAcc")||{}).value||"").trim(),rejectMsg:(($("fmRej")||{}).value||"").trim(),cond:fmCondFromDOM()};
+}
+async function fmReload(){
+  const gid=S.protGuild||""; if(!gid) return;
+  try{ const {data}=await api("/api/feat/settings?guild="+encodeURIComponent(gid)); S.feat={settings:(data&&data.settings)||{}}; }catch(_){}
+}
+async function fmSave(patchFn, okMsg){
+  const gid=S.protGuild||""; if(!gid){ toast(t("pick_from_servers"),true); return false; }
+  const all=(S.feat&&S.feat.settings)||{};
+  const type=S.fmType||"application";
+  const forms=Object.assign({}, all.forms||{});
+  forms[type]=patchFn(Object.assign({}, forms[type]||{}));
+  const patch=Object.assign({}, all, {forms});
+  try{
+    const {ok,data}=await api("/api/feat/save",{method:"POST",body:JSON.stringify({guild:gid,patch})});
+    if(!ok || (data&&data.error)){ toast(t("err_generic"),true); return false; }
+    if(data&&data.id){
+      for(let i=0;i<8;i++){
+        await new Promise(r=>setTimeout(r,1200));
+        try{ const st=await api("/api/job/"+data.id); const row=st.data||{}; if(row.status&&row.status!=="pending"&&row.status!=="running") break; }catch(_){}
+      }
+    }
+    await fmReload();
+    toast(okMsg||t("saved"));
+    return true;
+  }catch(e){ toast(t("err_generic"),true); return false; }
+}
+
+function fmEditorHTML(fm, fmType){
+  return `
+  <section class="card pad" style="margin-bottom:12px">
+    <b style="font-size:14px">الاستمارات</b>
+    <div style="font-size:11px;color:var(--muted);margin-top:4px">اختر النوع، عدّل الأسئلة والشروط، واحفظ. البوت ينشر اللوحة في قناة النشر تلقائياً.</div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
+      <div style="flex:1;min-width:140px"><label class="lbl">النوع</label><select class="inp" id="fmType">${FORM_TYPES.map(x=>`<option value="${x.k}" ${fmType===x.k?"selected":""}>${x.label}</option>`).join("")}</select></div>
+      <div style="flex:1;min-width:140px"><label class="lbl">قالب جاهز</label><select class="inp" id="fmTpl"><option value="">- اختر قالباً -</option>${Object.keys(FORM_TPLS).map(k=>`<option value="${k}">${FORM_TPLS[k].label}</option>`).join("")}</select></div>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="fmOn" ${fm.on?"checked":""}> تشغيل</label>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <div style="flex:1;min-width:150px"><label class="lbl">قناة النشر (اللوحة)</label><select class="inp" id="fmCh"><option value="">-</option>${featChs(fm.channel)}</select></div>
+      <div style="flex:1;min-width:150px"><label class="lbl">قناة القرارات</label><select class="inp" id="fmRv"><option value="">-</option>${featChs(fm.review)}</select></div>
+      <div style="flex:1;min-width:150px"><label class="lbl">عنوان الاستمارة</label><input class="inp" id="fmTitle" value="${esc(fm.title||"")}"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <div style="flex:1;min-width:150px"><label class="lbl">الرتبة عند القبول</label><select class="inp" id="fmRole">${featRoles(fm.role)}</select></div>
+      <div style="flex:1;min-width:150px"><label class="lbl">رتبة معلّقة (اختياري)</label><select class="inp" id="fmRolePending">${featRoles(fm.rolePending)}</select></div>
+      <div style="flex:1;min-width:150px"><label class="lbl">رتبة المراجعين</label><select class="inp" id="fmReviewers">${featRoles(fm.reviewersRole)}</select></div>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="fmThreads" ${fm.threads!==false?"checked":""}> ثريد لكل استمارة</label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="fmVoting" ${fm.voting!==false?"checked":""}> تصويت المراجعين</label>
+    </div>
+    <label class="lbl" style="margin-top:10px">الأسئلة (كل سؤال في سطر: نوع: السؤال | خيار1 ; خيار2)</label>
+    <textarea class="inp" id="fmQs" rows="7" style="resize:vertical;font-family:monospace;direction:ltr;text-align:left">${esc((fm.questions||[]).map(q=>typeof q==="string"?q:`${q.t}: ${q.q}${(q.opts&&q.opts.length)?" | "+q.opts.join(" ; "):""}`).join("\n"))}</textarea>
+    <div style="font-size:11px;color:var(--muted);margin-top:4px">الأنواع: text (نص قصير) · long (نص طويل) · select (اختيار واحد) · multi (اختيار متعدد) · bool (نعم/لا) · number (رقم) · scale (تقييم 1-5) · file (رفع ملف في الثريد). حط - قبل السؤال لجعله اختيارياً.</div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <div style="flex:1;min-width:150px"><label class="lbl">رسالة القبول (خاص)</label><textarea class="inp" id="fmAcc" rows="2" style="resize:vertical">${esc(fm.acceptMsg||"")}</textarea></div>
+      <div style="flex:1;min-width:150px"><label class="lbl">رسالة الرفض (خاص)</label><textarea class="inp" id="fmRej" rows="2" style="resize:vertical">${esc(fm.rejectMsg||"")}</textarea></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px">
+      <div style="flex:1;min-width:110px"><label class="lbl">أقل عمر حساب (يوم)</label><input class="inp" id="fmMinAge" type="number" min="0" value="${Number((fm.cond||{}).minAgeDays||0)}"></div>
+      <div style="flex:1;min-width:110px"><label class="lbl">أقل مدة عضوية (يوم)</label><input class="inp" id="fmMinMem" type="number" min="0" value="${Number((fm.cond||{}).minMemberDays||0)}"></div>
+      <div style="flex:1;min-width:110px"><label class="lbl">كولداون (ساعة)</label><input class="inp" id="fmCool" type="number" min="0" value="${Number((fm.cond||{}).cooldownHours||0)}"></div>
+      <div style="flex:1;min-width:110px"><label class="lbl">أقصى استمارات مفتوحة</label><input class="inp" id="fmMaxOpen" type="number" min="0" value="${Number((fm.cond||{}).maxOpen||0)}"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <div style="flex:1;min-width:150px"><label class="lbl">رتب مطلوبة (ID مفصولة بفاصلة)</label><input class="inp" id="fmReqRoles" value="${esc(((fm.cond||{}).reqRoles||[]).join(","))}"></div>
+      <div style="flex:1;min-width:150px"><label class="lbl">رتب ممنوعة (ID مفصولة بفاصلة)</label><input class="inp" id="fmBlockRoles" value="${esc(((fm.cond||{}).blockRoles||[]).join(","))}"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <div style="flex:1;min-width:150px"><label class="lbl">يفتح في (YYYY-MM-DD HH:MM)</label><input class="inp" id="fmOpenAt" value="${esc(((fm.cond||{}).openAt||""))}" placeholder="اختياري"></div>
+      <div style="flex:1;min-width:150px"><label class="lbl">يغلق في (YYYY-MM-DD HH:MM)</label><input class="inp" id="fmCloseAt" value="${esc(((fm.cond||{}).closeAt||""))}" placeholder="اختياري"></div>
+    </div>
+  </section>`;
+}
+
+function fmCondHTML(fm){
+  const c=fm.cond||{};
+  return `<section class="card pad">
+    <b style="font-size:14px">شروط القبول</b>
+    <div style="font-size:11.5px;color:var(--muted);margin-top:4px">تُفحص قبل ما يقدر العضو يفتح الاستمارة. صفر = بدون شرط.</div>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+      <div style="flex:1;min-width:110px"><label class="lbl">أقل عمر حساب (يوم)</label><input class="inp" id="fmMinAge" type="number" min="0" value="${Number(c.minAgeDays||0)}"></div>
+      <div style="flex:1;min-width:110px"><label class="lbl">أقل مدة عضوية (يوم)</label><input class="inp" id="fmMinMem" type="number" min="0" value="${Number(c.minMemberDays||0)}"></div>
+      <div style="flex:1;min-width:110px"><label class="lbl">كولداون (ساعة)</label><input class="inp" id="fmCool" type="number" min="0" value="${Number(c.cooldownHours||0)}"></div>
+      <div style="flex:1;min-width:110px"><label class="lbl">أقصى استمارات مفتوحة</label><input class="inp" id="fmMaxOpen" type="number" min="0" value="${Number(c.maxOpen||0)}"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <div style="flex:1;min-width:150px"><label class="lbl">رتب مطلوبة (ID مفصولة بفاصلة)</label><input class="inp" id="fmReqRoles" value="${esc((c.reqRoles||[]).join(","))}"></div>
+      <div style="flex:1;min-width:150px"><label class="lbl">رتب ممنوعة (ID مفصولة بفاصلة)</label><input class="inp" id="fmBlockRoles" value="${esc((c.blockRoles||[]).join(","))}"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <div style="flex:1;min-width:150px"><label class="lbl">يفتح في (YYYY-MM-DD HH:MM)</label><input class="inp" id="fmOpenAt" value="${esc(c.openAt||"")}" placeholder="اختياري"></div>
+      <div style="flex:1;min-width:150px"><label class="lbl">يغلق في (YYYY-MM-DD HH:MM)</label><input class="inp" id="fmCloseAt" value="${esc(c.closeAt||"")}" placeholder="اختياري"></div>
+    </div>
+  </section>`;
+}
+
+function fmQuestionsHTML(fm, type){
+  const label=(FORM_TYPES.find(x=>x.k===type)||{}).label||type;
+  return `
+  <section class="card pad" style="margin-bottom:12px">
+    <b style="font-size:14px">أنواع الأسئلة</b>
+    <div style="font-size:11.5px;color:var(--muted);margin-top:4px">كل نوع له صيغة سطر. حط <b>-</b> قبل السؤال لجعله اختيارياً.</div>
+    <div class="fm-type" style="margin-top:12px">
+      ${FM_QKINDS.map(q=>`<div style="border:1px solid var(--line);border-radius:12px;padding:11px">
+        <div style="font-weight:800;font-size:13px">${q.label}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px">${q.note}</div>
+        <div style="font-family:monospace;direction:ltr;text-align:left;font-size:11px;color:var(--neon);margin-top:6px;word-break:break-word">${esc(q.ex)}</div>
+      </div>`).join("")}
+    </div>
+  </section>
+  <section class="card pad">
+    <b style="font-size:14px">منشئ الأسئلة</b>
+    <div style="font-size:11.5px;color:var(--muted);margin-top:4px">النوع الحالي: ${esc(label)} — السؤال ينضاف آخر القائمة وتحفظ متى ما جهزت.</div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
+      <div style="flex:1;min-width:130px"><label class="lbl">النوع</label><select class="inp" id="fqKind">${FM_QKINDS.map(q=>`<option value="${q.k}">${q.label}</option>`).join("")}</select></div>
+      <div style="flex:2;min-width:180px"><label class="lbl">السؤال</label><input class="inp" id="fqText" placeholder="اكتب السؤال"></div>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="fqOpt"> اختياري</label>
+    </div>
+    <div style="margin-top:8px"><label class="lbl">الخيارات (افصل بينها بـ ;) — للاختيار فقط</label><input class="inp" id="fqOpts" placeholder="صباحي ; مسائي ; ليلي"></div>
+    <div class="tk-actions"><button class="btn btn-ghost sm" id="fqAdd">إضافة السؤال</button></div>
+    <label class="lbl" style="margin-top:12px">أسئلة الاستمارة (سطر لكل سؤال)</label>
+    <textarea class="inp" id="fmQsBuild" rows="8" style="resize:vertical;font-family:monospace;direction:ltr;text-align:left">${esc(fmQsText(fm))}</textarea>
+    <div class="tk-actions"><button class="btn btn-primary" id="fmQsSave">${t("save_btn")}</button></div>
+  </section>`;
+}
+
+function fmTemplatesHTML(fm, type){
+  const label=(FORM_TYPES.find(x=>x.k===type)||{}).label||type;
+  return `<section class="card pad">
+    <b style="font-size:14px">القوالب الجاهزة</b>
+    <div style="font-size:11.5px;color:var(--muted);margin-top:4px">تطبيق قالب يستبدل أسئلة النوع الحالي (${esc(label)}).</div>
+    <div class="fm-tpl" style="margin-top:12px">
+      ${Object.keys(FORM_TPLS).map(k=>{const tp=FORM_TPLS[k];return `<div style="border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column">
+        <div class="t">${esc(tp.label)}</div>
+        <div class="q">${tp.q.map(x=>esc(x)).join("<br>")}</div>
+        <button class="btn btn-ghost sm" data-fmtpl="${k}" style="width:100%;margin-top:auto">تطبيق القالب</button>
+      </div>`;}).join("")}
+    </div>
+  </section>`;
+}
+
+function fmResponsesHTML(all, gid){
+  const on=Object.keys(all||{}).filter(k=>all[k]&&all[k].on);
+  const cards=on.length?on.map(k=>{
+    const c=all[k]; const link=fmFormLink(gid,k);
+    return `<div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <b style="font-size:13.5px">${esc(c.title||k)}</b>
+        <span style="font-size:11px;color:var(--neon);border:1px solid rgba(0,255,94,.4);border-radius:20px;padding:2px 8px">مفتوحة</span>
+        <span style="font-size:11px;color:var(--muted)">${esc(k)}</span>
+      </div>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.9">
+        ${(c.questions||[]).length} سؤال · ${c.review?"قناة قرارات محددة":"بدون قناة قرارات"} · ${c.threads!==false?"ثريد لكل استمارة":"بدون ثريد"} · ${c.voting!==false?"تصويت المراجعين":"بدون تصويت"}
+      </div>
+      <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
+        <a class="btn btn-ghost sm" href="${link}" target="_blank" rel="noopener">فتح الاستمارة</a>
+        <button class="btn btn-ghost sm" data-copy="${esc(link)}">نسخ الرابط</button>
+      </div>
+    </div>`;
+  }).join(""):`<p style="color:var(--muted);font-size:12.5px;margin:10px 0 0">ما فيه استمارة مفعّلة الآن. فعّل استمارة من تبويب الاستمارات.</p>`;
+  return `<section class="card pad" style="margin-bottom:12px">
+    <b style="font-size:14px">روابط الاستمارات</b>
+    <div style="font-size:11.5px;color:var(--muted);margin-top:4px">الرابط يفتح استمارة عامة يرسلها العضو من الموقع مباشرة.</div>
+    ${cards}
+  </section>
+  <section class="card pad">
+    <b style="font-size:14px">وين تروح الردود</b>
+    <div style="font-size:12.5px;color:var(--muted);line-height:1.95;margin-top:8px">
+      كل رد يوصل للبوت وينشر في قناة النشر، ويفتح له ثريد خاص للأسئلة والملفات، والمراجعين يصوّتون من داخل الثريد. القرار يوصل العضو برسالة خاصة، والرتبة تُعطى تلقائياً عند القبول.
+    </div>
+    <div style="font-size:11.5px;color:var(--muted);margin-top:10px">سجل الردود نفسه محفوظ داخل ديسكورد (الثريدات)، وما يُعرض على الموقع.</div>
+  </section>`;
+}
+
+function fmExportHTML(){
+  return `<section class="card pad" style="margin-bottom:12px">
+    <b style="font-size:14px">تصدير بيانات السيرفر</b>
+    <div style="font-size:11.5px;color:var(--muted);margin-top:4px">ملفات CSV تُنزّل مباشرة.</div>
+    <div class="tk-actions">
+      <button class="btn btn-ghost" id="exEco2">الاقتصاد</button>
+      <button class="btn btn-ghost" id="exTk2">التذاكر</button>
+      <button class="btn btn-ghost" id="exCs2">سجل الحالات</button>
+    </div>
+  </section>
+  <section class="card pad">
+    <b style="font-size:14px">نسخة احتياطية للاستمارات</b>
+    <div style="font-size:11.5px;color:var(--muted);margin-top:4px">ملف JSON فيه كل الاستمارات وإعداداتها: الأنواع، الأسئلة، الشروط، القنوات، والرتب.</div>
+    <div class="tk-actions"><button class="btn btn-ghost" id="fmJson">تنزيل JSON</button></div>
+  </section>`;
+}
+
+function viewForms(tab){
+  tab=tab||"forms";
+  const head=`<div class="head"><div><h2>${t("nav_forms")}</h2><p>كل شي عن الاستمارات في مكان واحد: الإنشاء، الأسئلة، الشروط، القوالب، الردود، والتصدير.</p></div></div>`;
+  if(!token()) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px">${t("needs_login")}</p><a class="btn btn-primary" href="${API}/auth?prompt=consent">${t("relogin")}</a></div>`;
+  const gid=S.protGuild||"";
+  const bar=fmGuildBar()+fmTabsBar(tab);
+  if(!gid) return head+bar+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px;margin:0 0 12px">${t("pick_from_servers")}</p><a class="btn btn-primary" href="#/servers">${t("nav_servers")}</a></div>`;
+  if(!S.feat||!S.feat.settings) return head+bar+'<div class="list"><div class="skel" style="height:220px"></div></div>';
+  const type=S.fmType||"application";
+  const fm=fmCfg(type);
+  const all=((S.feat&&S.feat.settings)||{}).forms||{};
+  if(tab==="questions") return head+bar+fmQuestionsHTML(fm,type);
+  if(tab==="templates") return head+bar+fmTemplatesHTML(fm,type);
+  if(tab==="conditions") return head+bar+fmCondHTML(fm)+`<div class="tk-actions"><button class="btn btn-primary" id="fmCondSave">${t("save_btn")}</button></div>`;
+  if(tab==="responses") return head+bar+fmResponsesHTML(all,gid);
+  if(tab==="export") return head+bar+fmExportHTML();
+  return head+bar+fmEditorHTML(fm,type)+`<div class="tk-actions"><button class="btn btn-primary" id="fmSave">${t("save_btn")}</button></div>`;
+}
+
+function bindForms(tab){
+  tab=tab||"forms";
+  const caret=$("formsCaret"), sub=$("formsSub");
+  if(caret&&sub&&location.hash.startsWith("#/forms")){ sub.classList.remove("hidden"); caret.classList.add("open"); }
+  const repaint=()=>{ if(String(currentRoute).startsWith("form")){ $("view").innerHTML=viewForms(tab); bindForms(tab); } };
+  const gsel=$("fmGuild");
+  if(gsel) gsel.addEventListener("change", async ()=>{
+    saveGuild(gsel.value||""); S.feat=null;
+    await loadFeat();
+    repaint();
+  });
+  document.querySelectorAll("[data-copy]").forEach(b=>b.addEventListener("click", async ()=>{
+    const v=b.dataset.copy||"";
+    try{ await navigator.clipboard.writeText(v); toast("تم النسخ"); }catch(e){ toast(v); }
+  }));
+  const fts=$("fmType");
+  if(fts) fts.addEventListener("change", ()=>{ S.fmType=fts.value||"application"; repaint(); });
+  const tplSel=$("fmTpl");
+  if(tplSel) tplSel.addEventListener("change", ()=>{
+    const tp=FORM_TPLS[tplSel.value]; if(!tp) return;
+    const qs=$("fmQs"); if(qs){ qs.value=tp.q.join("\n"); toast("تم تعبئة أسئلة القالب — احفظ لتطبيقه"); }
+  });
+  const sv=$("fmSave");
+  if(sv) sv.addEventListener("click", async ()=>{
+    sv.disabled=true; const old=sv.textContent; sv.textContent=t("saving");
+    const done=await fmSave(cfg=>Object.assign({},cfg,fmPatchFromDOM()),null);
+    sv.disabled=false; sv.textContent=old;
+    if(done) repaint();
+  });
+  const cs=$("fmCondSave");
+  if(cs) cs.addEventListener("click", async ()=>{
+    cs.disabled=true; const old=cs.textContent; cs.textContent=t("saving");
+    const done=await fmSave(cfg=>Object.assign({},cfg,{cond:fmCondFromDOM()}),null);
+    cs.disabled=false; cs.textContent=old;
+    if(done) repaint();
+  });
+  const qadd=$("fqAdd");
+  if(qadd) qadd.addEventListener("click", ()=>{
+    const kind=($("fqKind")||{}).value||"text";
+    const txt=(($("fqText")||{}).value||"").trim();
+    if(!txt){ toast("اكتب السؤال",true); return; }
+    const opt=!!($("fqOpt")||{}).checked;
+    const opts=(($("fqOpts")||{}).value||"").split(";").map(x=>x.trim()).filter(Boolean);
+    let line=(opt?"- ":"")+kind+": "+txt;
+    if(opts.length && (kind==="select"||kind==="multi")) line+=" | "+opts.join(" ; ");
+    const ta=$("fmQsBuild");
+    if(ta) ta.value=(ta.value.trim()?ta.value.replace(/\s*$/,"")+"\n":"")+line;
+    if($("fqText")) $("fqText").value="";
+    if($("fqOpts")) $("fqOpts").value="";
+    if($("fqOpt")) $("fqOpt").checked=false;
+    toast("انضاف السؤال — احفظ");
+  });
+  const qsv=$("fmQsSave");
+  if(qsv) qsv.addEventListener("click", async ()=>{
+    qsv.disabled=true; const old=qsv.textContent; qsv.textContent=t("saving");
+    const qs=(($("fmQsBuild")||{}).value||"").split("\n").map(x=>x.trim()).filter(Boolean);
+    const done=await fmSave(cfg=>Object.assign({},cfg,{questions:qs}),null);
+    qsv.disabled=false; qsv.textContent=old;
+    if(done) repaint();
+  });
+  document.querySelectorAll("[data-fmtpl]").forEach(b=>b.addEventListener("click", async ()=>{
+    const tp=FORM_TPLS[b.dataset.fmtpl]; if(!tp) return;
+    const type=S.fmType||"application";
+    const cur=fmCfg(type);
+    if((cur.questions||[]).length && !confirm("استبدال أسئلة الاستمارة الحالية بأسئلة القالب؟")) return;
+    b.disabled=true;
+    const done=await fmSave(cfg=>Object.assign({},cfg,{questions:tp.q.slice(),title:(cfg.title||tp.label)}),"تم تطبيق القالب");
+    b.disabled=false;
+    if(done) repaint();
+  }));
+  const dl=async(path,name)=>{
+    try{
+      const tk=token();
+      const r=await fetch(API+path,{headers:tk?{Authorization:"Bearer "+tk}:{}});
+      if(!r.ok){ toast(t("err_generic"),true); return; }
+      const blob=await r.blob();
+      const a=document.createElement("a");
+      a.href=URL.createObjectURL(blob); a.download=name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+      toast(t("saved"));
+    }catch(e){ toast(t("err_generic"),true); }
   };
+  const gidNow=S.protGuild||"";
+  [["exEco2","/api/export/economy","economy.csv"],["exTk2","/api/export/tickets?guild="+encodeURIComponent(gidNow),"tickets.csv"],["exCs2","/api/export/cases?guild="+encodeURIComponent(gidNow),"cases.csv"]].forEach(([id,path,name])=>{
+    const el=$(id); if(el) el.addEventListener("click",()=>dl(path,name));
+  });
+  const js=$("fmJson");
+  if(js) js.addEventListener("click", ()=>{
+    const data=JSON.stringify({guild:gidNow,forms:((S.feat&&S.feat.settings)||{}).forms||{},exported_at:new Date().toISOString()},null,2);
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));
+    a.download="forms-"+gidNow+".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    toast(t("saved"));
+  });
+}
+
+function viewFeat(){
   const fmAll=((S.feat&&S.feat.settings)||{}).forms||{};
   const fmType=S.fmType||"application";
   const fm=fmAll[fmType]||{on:false,title:"",questions:[],channel:"",review:"",role:"",acceptMsg:"",rejectMsg:""};
@@ -2351,48 +2734,7 @@ function viewFeat(){
       <textarea class="inp" id="soSrc" rows="3" placeholder="https://www.youtube.com/@handle">${(so.sources||[]).map(x=>esc(x.url||x.id)).join("\n")}</textarea>
       <div style="font-size:11px;color:var(--muted);margin-top:6px">يقبل youtube.com/@handle أو youtube.com/channel/UC... أو /c/ أو /user/</div></div>
   </section>
-  <section class="card pad" style="margin-bottom:12px">
-    <b style="font-size:14px">الاستمارات</b>
-    <div style="font-size:11px;color:var(--muted);margin-top:4px">اختر النوع، عدّل الأسئلة والشروط، واحفظ. البوت ينشر اللوحة في قناة النشر تلقائياً.</div>
-    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
-      <div style="flex:1;min-width:140px"><label class="lbl">النوع</label><select class="inp" id="fmType">${FORM_TYPES.map(x=>`<option value="${x.k}" ${fmType===x.k?"selected":""}>${x.label}</option>`).join("")}</select></div>
-      <div style="flex:1;min-width:140px"><label class="lbl">قالب جاهز</label><select class="inp" id="fmTpl"><option value="">- اختر قالباً -</option>${Object.keys(FORM_TPLS).map(k=>`<option value="${k}">${FORM_TPLS[k].label}</option>`).join("")}</select></div>
-      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="fmOn" ${fm.on?"checked":""}> تشغيل</label>
-    </div>
-    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-      <div style="flex:1;min-width:150px"><label class="lbl">قناة النشر (اللوحة)</label><select class="inp" id="fmCh"><option value="">-</option>${featChs(fm.channel)}</select></div>
-      <div style="flex:1;min-width:150px"><label class="lbl">قناة القرارات</label><select class="inp" id="fmRv"><option value="">-</option>${featChs(fm.review)}</select></div>
-      <div style="flex:1;min-width:150px"><label class="lbl">عنوان الاستمارة</label><input class="inp" id="fmTitle" value="${esc(fm.title||"")}"></div>
-    </div>
-    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-      <div style="flex:1;min-width:150px"><label class="lbl">الرتبة عند القبول</label><select class="inp" id="fmRole">${featRoles(fm.role)}</select></div>
-      <div style="flex:1;min-width:150px"><label class="lbl">رتبة معلّقة (اختياري)</label><select class="inp" id="fmRolePending">${featRoles(fm.rolePending)}</select></div>
-      <div style="flex:1;min-width:150px"><label class="lbl">رتبة المراجعين</label><select class="inp" id="fmReviewers">${featRoles(fm.reviewersRole)}</select></div>
-      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="fmThreads" ${fm.threads!==false?"checked":""}> ثريد لكل استمارة</label>
-      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="fmVoting" ${fm.voting!==false?"checked":""}> تصويت المراجعين</label>
-    </div>
-    <label class="lbl" style="margin-top:10px">الأسئلة (كل سؤال في سطر: نوع: السؤال | خيار1 ; خيار2)</label>
-    <textarea class="inp" id="fmQs" rows="7" style="resize:vertical;font-family:monospace;direction:ltr;text-align:left">${esc((fm.questions||[]).map(q=>typeof q==="string"?q:`${q.t}: ${q.q}${(q.opts&&q.opts.length)?" | "+q.opts.join(" ; "):""}`).join("\n"))}</textarea>
-    <div style="font-size:11px;color:var(--muted);margin-top:4px">الأنواع: text (نص قصير) · long (نص طويل) · select (اختيار واحد) · multi (اختيار متعدد) · bool (نعم/لا) · number (رقم) · scale (تقييم 1-5) · file (رفع ملف في الثريد). حط - قبل السؤال لجعله اختيارياً.</div>
-    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-      <div style="flex:1;min-width:150px"><label class="lbl">رسالة القبول (خاص)</label><textarea class="inp" id="fmAcc" rows="2" style="resize:vertical">${esc(fm.acceptMsg||"")}</textarea></div>
-      <div style="flex:1;min-width:150px"><label class="lbl">رسالة الرفض (خاص)</label><textarea class="inp" id="fmRej" rows="2" style="resize:vertical">${esc(fm.rejectMsg||"")}</textarea></div>
-    </div>
-    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px">
-      <div style="flex:1;min-width:110px"><label class="lbl">أقل عمر حساب (يوم)</label><input class="inp" id="fmMinAge" type="number" min="0" value="${Number((fm.cond||{}).minAgeDays||0)}"></div>
-      <div style="flex:1;min-width:110px"><label class="lbl">أقل مدة عضوية (يوم)</label><input class="inp" id="fmMinMem" type="number" min="0" value="${Number((fm.cond||{}).minMemberDays||0)}"></div>
-      <div style="flex:1;min-width:110px"><label class="lbl">كولداون (ساعة)</label><input class="inp" id="fmCool" type="number" min="0" value="${Number((fm.cond||{}).cooldownHours||0)}"></div>
-      <div style="flex:1;min-width:110px"><label class="lbl">أقصى استمارات مفتوحة</label><input class="inp" id="fmMaxOpen" type="number" min="0" value="${Number((fm.cond||{}).maxOpen||0)}"></div>
-    </div>
-    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-      <div style="flex:1;min-width:150px"><label class="lbl">رتب مطلوبة (ID مفصولة بفاصلة)</label><input class="inp" id="fmReqRoles" value="${esc(((fm.cond||{}).reqRoles||[]).join(","))}"></div>
-      <div style="flex:1;min-width:150px"><label class="lbl">رتب ممنوعة (ID مفصولة بفاصلة)</label><input class="inp" id="fmBlockRoles" value="${esc(((fm.cond||{}).blockRoles||[]).join(","))}"></div>
-    </div>
-    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-      <div style="flex:1;min-width:150px"><label class="lbl">يفتح في (YYYY-MM-DD HH:MM)</label><input class="inp" id="fmOpenAt" value="${esc(((fm.cond||{}).openAt||""))}" placeholder="اختياري"></div>
-      <div style="flex:1;min-width:150px"><label class="lbl">يغلق في (YYYY-MM-DD HH:MM)</label><input class="inp" id="fmCloseAt" value="${esc(((fm.cond||{}).closeAt||""))}" placeholder="اختياري"></div>
-    </div>
-  </section>
+  ${fmEditorHTML(fm, fmType)}
   <section class="card pad" style="margin-bottom:12px">
     <b style="font-size:14px">تصدير البيانات (CSV)</b>
     <div class="tk-actions" style="margin-top:10px">
@@ -2474,7 +2816,7 @@ function bindFeat(){
       suggestions:{on:$("sgOn").checked,channel:$("sgCh").value||""},
       invites:{on:$("ivOn").checked,channel:$("ivCh").value||""},
       counter:{on:$("ctOn").checked,channel:$("ctCh").value||"",format:$("ctFmt").value||"الأعضاء: {n}"},
-      forms:{[S.fmType||"application"]:{on:!!($("fmOn")||{}).checked,channel:($("fmCh")||{}).value||"",review:($("fmRv")||{}).value||"",role:(($("fmRole")||{}).value||"").trim(),rolePending:(($("fmRolePending")||{}).value||"").trim(),reviewersRole:(($("fmReviewers")||{}).value||"").trim(),title:(($("fmTitle")||{}).value||"").trim(),threads:!!($("fmThreads")||{}).checked,voting:!!($("fmVoting")||{}).checked,questions:((($("fmQs")||{}).value||"").split("\n").map(x=>x.trim()).filter(Boolean)),acceptMsg:(($("fmAcc")||{}).value||"").trim(),rejectMsg:(($("fmRej")||{}).value||"").trim(),cond:{minAgeDays:Number((($("fmMinAge")||{}).value||0)),minMemberDays:Number((($("fmMinMem")||{}).value||0)),cooldownHours:Number((($("fmCool")||{}).value||0)),maxOpen:Number((($("fmMaxOpen")||{}).value||0)),reqRoles:(($("fmReqRoles")||{}).value||"").split(/[,،\s]+/).map(x=>x.trim()).filter(Boolean),blockRoles:(($("fmBlockRoles")||{}).value||"").split(/[,،\s]+/).map(x=>x.trim()).filter(Boolean),openAt:(($("fmOpenAt")||{}).value||"").trim(),closeAt:(($("fmCloseAt")||{}).value||"").trim()}}},
+      forms:{[S.fmType||"application"]:fmPatchFromDOM()},
       tempVoice:{on:!!($("tvOn")||{}).checked,lobby:($("tvLobby")||{}).value||"",limit:Number(($("tvLimit")||{}).value||0)},
       social:{on:!!($("soOn")||{}).checked,channel:($("soCh")||{}).value||"",sources:(($("soSrc")||{}).value||"").split("\n").map(x=>x.trim()).filter(Boolean).slice(0,5).map(u=>({type:"yt",url:u,channel:($("soCh")||{}).value||""}))}
     };
@@ -3929,6 +4271,19 @@ async function render(){
     if(__seq===RENDER_SEQ && location.hash==="#/mod"){ $("view").innerHTML=viewMod(); bindMod(); }
     return;
   }
+  if(hash==="/forms" || hash.startsWith("/forms/")){
+    const sub=hash.split("/")[2]||"";
+    const tab=(sub==="questions"||sub==="templates"||sub==="conditions"||sub==="responses"||sub==="export")?sub:"forms";
+    const rmap={forms:"forms",questions:"formsQs",templates:"formsTpl",conditions:"formsCond",responses:"formsResp",export:"formsExp"};
+    currentRoute="forms"; markNav(rmap[tab]);
+    if(!S.guilds) { try{ await loadGuilds(); }catch(_){} }
+    $("view").innerHTML=viewForms(tab); bindForms(tab);
+    if(!S.feat || !S.feat.settings){
+      await loadFeat();
+      if(__seq===RENDER_SEQ && currentRoute==="forms"){ $("view").innerHTML=viewForms(tab); bindForms(tab); }
+    }
+    return;
+  }
   if(hash==="/control"){
     currentRoute="control"; markNav("control");
     $("view").innerHTML=viewControl();
@@ -4056,6 +4411,15 @@ document.addEventListener("click", async (e)=>{
   }
   if(e.target.closest("#ticketsCaret")){
     const sub=$("ticketsSub"), c=$("ticketsCaret");
+    if(sub&&c){
+      const open=sub.classList.contains("hidden");
+      sub.classList.toggle("hidden", !open);
+      c.classList.toggle("open", open);
+    }
+    return;
+  }
+  if(e.target.closest("#formsCaret")){
+    const sub=$("formsSub"), c=$("formsCaret");
     if(sub&&c){
       const open=sub.classList.contains("hidden");
       sub.classList.toggle("hidden", !open);
