@@ -592,6 +592,56 @@ async function handleFeatSave(request, env, headers) {
   return json({ ok: true, id: r.meta ? r.meta.last_row_id : null }, 200, headers);
 }
 
+// استمارة عامة: يعرض الأسئلة فقط (بدون أي بيانات أعضاء)
+async function handleFormPublic(request, env, headers) {
+  const u = new URL(request.url);
+  const gid = String(u.searchParams.get("guild") || "");
+  const type = String(u.searchParams.get("type") || "");
+  if (!/^\d{5,25}$/.test(gid) || !/^[a-z]{3,20}$/.test(type)) return json({ error: "bad_params" }, 400, headers);
+  const row = await env.DB.prepare("SELECT body FROM feat_settings WHERE guild_id = ?").bind(gid).first();
+  let settings = null;
+  try { settings = row && row.body ? JSON.parse(row.body) : null; } catch (_) {}
+  const cfg = settings && settings.forms ? settings.forms[type] : null;
+  if (!cfg || !cfg.on) return json({ error: "form_off" }, 404, headers);
+  const qs = (Array.isArray(cfg.questions) ? cfg.questions : []).slice(0, 25).map((q) => {
+    const o = typeof q === "string" ? { q: q, t: "text", opts: [], req: true } : { q: String(q.q || ""), t: String(q.t || "text"), opts: Array.isArray(q.opts) ? q.opts : [], req: q.req !== false };
+    return { q: o.q.slice(0, 200), t: o.t, opts: o.opts.slice(0, 24).map((x) => String(x).slice(0, 100)), req: o.req };
+  });
+  return json({ guild: gid, type, title: String(cfg.title || "استمارة").slice(0, 100), questions: qs }, 200, headers);
+}
+
+// إرسال استمارة من الموقع: جلسة مطلوبة + حد لكل IP + حجم محدود، ثم مهمة للبوت
+async function handleFormSubmit(request, env, headers) {
+  if (request.method !== "POST") return json({ error: "method" }, 405, headers);
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const gid = String(body.guild || "");
+  const type = String(body.type || "");
+  const answers = Array.isArray(body.answers) ? body.answers : null;
+  if (!/^\d{5,25}$/.test(gid) || !/^[a-z]{3,20}$/.test(type) || !answers) return json({ error: "bad_params" }, 400, headers);
+  if (answers.length > 25) return json({ error: "too_many" }, 400, headers);
+  if (answers.some((a) => String(a == null ? "" : a).length > 900)) return json({ error: "too_long" }, 400, headers);
+  const row = await env.DB.prepare("SELECT body FROM feat_settings WHERE guild_id = ?").bind(gid).first();
+  let settings = null;
+  try { settings = row && row.body ? JSON.parse(row.body) : null; } catch (_) {}
+  const cfg = settings && settings.forms ? settings.forms[type] : null;
+  if (!cfg || !cfg.on) return json({ error: "form_off" }, 404, headers);
+
+  // حد أقصى 5 إرسالات لكل IP في الساعة
+  const ip = String(request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "unknown").split(",")[0].trim().slice(0, 60);
+  const hour = Math.floor(Date.now() / 3600000);
+  const cur = await env.DB.prepare("SELECT n FROM form_ip WHERE ip = ? AND hour = ?").bind(ip, hour).first();
+  const used = cur ? Number(cur.n) || 0 : 0;
+  if (used >= 5) return json({ error: "rate_limited" }, 429, headers);
+  await env.DB.prepare("INSERT INTO form_ip (ip, hour, n) VALUES (?,?,1) ON CONFLICT(ip, hour) DO UPDATE SET n = n + 1").bind(ip, hour).run();
+
+  const r = await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at) VALUES ('form_submit', ?, 'pending', ?, ?)")
+    .bind(JSON.stringify({ guildId: gid, type, userId: session.discord_id, answers: answers.map((a) => String(a == null ? "" : a).slice(0, 900)), ip }), session.discord_id, Date.now()).run();
+  return json({ ok: true, id: r.meta ? r.meta.last_row_id : null }, 200, headers);
+}
+
 async function handleModSync(request, env) {
   const key = env.BACKEND_KEY || "";
   if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
@@ -1974,6 +2024,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS names (discord_id TEXT PRIMARY KEY, name TEXT, avatar TEXT)`,
   `CREATE TABLE IF NOT EXISTS purchase_discount (purchase_id INTEGER PRIMARY KEY, price INTEGER NOT NULL)`,
 ];
+SCHEMA.push(`CREATE TABLE IF NOT EXISTS form_ip (ip TEXT NOT NULL, hour INTEGER NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (ip, hour))`);
+
 const ALTERS = [
   `ALTER TABLE sessions ADD COLUMN access_token TEXT`,
   `ALTER TABLE sessions ADD COLUMN refresh_token TEXT`,
@@ -2473,6 +2525,8 @@ export default {
     if (p === "/api/perm/run") return handlePermRun(request, env, headers);
     if (p === "/api/feat/settings") return handleFeatSettings(request, env, headers);
     if (p === "/api/feat/save") return handleFeatSave(request, env, headers);
+    if (p === "/api/forms/public") return handleFormPublic(request, env, headers);
+    if (p === "/api/forms/submit") return handleFormSubmit(request, env, headers);
     if (p === "/api/seasons") return handleSeasons(request, env, headers);
     if (p.startsWith("/api/job/")) return handleJobState(request, env, headers, p.slice("/api/job/".length));
     if (p.startsWith("/u/")) return handleUserPage(request, env, p.slice(3));
