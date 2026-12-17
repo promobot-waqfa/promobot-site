@@ -1678,8 +1678,32 @@ async function handleAdminTicketPanel(request, env, headers) {
   if (request.method !== "POST") return json({ error: "method" }, 405, headers);
   let body;
   try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
-  const job = await queueTicketJob(env, "ticket_panel", { channelId: String(body.channelId || "") }, gate.session.discord_id);
+  const job = await queueTicketJob(env, "ticket_panel", { channelId: String(body.channelId || ""), guildId: String(body.guildId || "") }, gate.session.discord_id);
   return json({ ok: true, job }, 200, headers);
+}
+
+async function handleAdminGuildAssets(request, env, headers) {
+  const gate = await requireAdmin(request, env, headers);
+  if (gate.err) return gate.err;
+  const gid = new URL(request.url).searchParams.get("guildId") || "";
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  if (!env.DISCORD_BOT_TOKEN) return json({ error: "no_token" }, 500, headers);
+  const auth = { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` };
+  try {
+    const [chRes, roRes] = await Promise.all([
+      fetch(`https://discord.com/api/v10/guilds/${gid}/channels`, { headers: auth }),
+      fetch(`https://discord.com/api/v10/guilds/${gid}/roles`, { headers: auth }),
+    ]);
+    if (!chRes.ok) return json({ error: "guild_not_found" }, 400, headers);
+    const channels = await chRes.json();
+    const roles = roRes.ok ? await roRes.json() : [];
+    const cats = (channels || []).filter((c) => c.type === 4).map((c) => ({ id: c.id, name: c.name }));
+    const texts = (channels || []).filter((c) => c.type === 0).map((c) => ({ id: c.id, name: c.name, parent: c.parent_id || null }));
+    const roleList = (roles || []).filter((r) => !r.managed && r.name !== "@everyone").map((r) => ({ id: r.id, name: r.name })).sort((a, b) => a.name.localeCompare(b.name));
+    return json({ categories: cats, channels: texts, roles: roleList }, 200, headers);
+  } catch (e) {
+    return json({ error: "assets_failed" }, 502, headers);
+  }
 }
 
 async function handleAdminTicketConfig(request, env, headers) {
@@ -1726,6 +1750,7 @@ export default {
     if (p === "/api/admin/tickets") return handleAdminTickets(request, env, headers);
     if (p === "/api/admin/ticket-config") return handleAdminTicketConfig(request, env, headers);
     if (p === "/api/admin/ticket-panel") return handleAdminTicketPanel(request, env, headers);
+    if (p === "/api/admin/guild-assets") return handleAdminGuildAssets(request, env, headers);
     if (p === "/api/tickets/transcript") return handleTicketTranscript(request, env, headers);
     if (p === "/api/admin/job") return handleAdminJob(request, env, headers);
     if (p === "/api/admin/jobs") return handleAdminJobs(request, env, headers);
