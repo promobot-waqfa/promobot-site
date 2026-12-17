@@ -481,6 +481,35 @@ async function handleExport(request, env, headers, kind) {
   }
   return json({ error: "bad_kind" }, 400, headers);
 }
+async function handlePermSync(request, env) {
+  const key = env.BACKEND_KEY || "";
+  if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
+  if (request.method !== "POST") return json({ error: "method" }, 405);
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400); }
+  const audit = body && body.audit && typeof body.audit === "object" ? body.audit : {};
+  const st = [];
+  const now = Date.now();
+  for (const [gid, row] of Object.entries(audit)) {
+    if (!/^\d{5,25}$/.test(gid)) continue;
+    st.push(env.DB.prepare("INSERT INTO perm_audit (guild_id, body, updated_at) VALUES (?,?,?) ON CONFLICT(guild_id) DO UPDATE SET body=excluded.body, updated_at=excluded.updated_at").bind(gid, JSON.stringify(row), now));
+  }
+  if (st.length) await env.DB.batch(st);
+  return json({ ok: true, guilds: st.length }, 200);
+}
+
+async function handlePermAudit(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const gid = String(new URL(request.url).searchParams.get("guild") || "");
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  if (!(await canManageGuild(env, session, gid))) return json({ error: "forbidden" }, 403, headers);
+  const row = await env.DB.prepare("SELECT body, updated_at FROM perm_audit WHERE guild_id = ?").bind(gid).first();
+  let audit = null;
+  try { audit = row && row.body ? JSON.parse(row.body) : null; } catch (_) {}
+  return json({ guild: gid, audit, updated_at: row ? row.updated_at : null }, 200, headers);
+}
+
 async function handleFeatSettings(request, env, headers) {
   const session = await getSession(request, env);
   if (!session) return json({ error: "no_session" }, 401, headers);
@@ -1932,6 +1961,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS mod_settings (guild_id TEXT PRIMARY KEY, body TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS mod_cases (guild_id TEXT NOT NULL, case_id INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY (guild_id, case_id))`,
   `CREATE TABLE IF NOT EXISTS feat_settings (guild_id TEXT PRIMARY KEY, body TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS perm_audit (guild_id TEXT PRIMARY KEY, body TEXT NOT NULL, updated_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS season_rep (season INTEGER NOT NULL, discord_id TEXT NOT NULL, amount INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (season, discord_id))`,
   `CREATE TABLE IF NOT EXISTS names (discord_id TEXT PRIMARY KEY, name TEXT, avatar TEXT)`,
   `CREATE TABLE IF NOT EXISTS purchase_discount (purchase_id INTEGER PRIMARY KEY, price INTEGER NOT NULL)`,
@@ -2430,6 +2460,8 @@ export default {
     if (p === "/api/mod/save") return handleModSave(request, env, headers);
     if (p === "/api/feat/sync") return request.method === "POST" ? handleFeatSync(request, env) : json({ error: "method" }, 405);
     if (p.startsWith("/api/export/")) return handleExport(request, env, headers, p.slice("/api/export/".length));
+    if (p === "/api/perm/sync") return handlePermSync(request, env);
+    if (p === "/api/perm/audit") return handlePermAudit(request, env, headers);
     if (p === "/api/feat/settings") return handleFeatSettings(request, env, headers);
     if (p === "/api/feat/save") return handleFeatSave(request, env, headers);
     if (p === "/api/seasons") return handleSeasons(request, env, headers);
