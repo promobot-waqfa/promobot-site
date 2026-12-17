@@ -1645,11 +1645,24 @@ async function handleAdminTickets(request, env, headers) {
   if (q) list = list.filter((t) => (String(t.title || "") + " " + String(t.ownerName || "") + " " + String(t.ownerId || "") + " " + String(t.num || "")).toLowerCase().includes(q));
   const cfg = await tConfig(env);
   const all = parsed.filter((t) => !t.deleted);
+  const firstReply = (t) => {
+    const msgs = (t.transcript || []).filter((m) => m.side === "staff" || m.side === "discord");
+    return msgs.length ? Number(msgs[0].at) - Number(t.createdAt) : null;
+  };
+  const avg = (arr) => (arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : null);
+  const replyTimes = all.map(firstReply).filter((x) => Number.isFinite(x) && x >= 0);
+  const closeTimes = all.filter((t) => t.status === "closed" && t.closedAt).map((t) => Number(t.closedAt) - Number(t.createdAt)).filter((x) => x >= 0);
+  const ratings = all.map((t) => (t.rating && Number(t.rating.stars)) || 0).filter((x) => x > 0);
   const stats = {
     open: all.filter((t) => t.status === "open").length,
     claimed: all.filter((t) => t.status === "claimed").length,
     closed: all.filter((t) => t.status === "closed").length,
     deleted: parsed.filter((t) => t.deleted).length,
+    total: all.length,
+    avg_reply_ms: avg(replyTimes),
+    avg_close_ms: avg(closeTimes),
+    avg_rating: ratings.length ? Number((ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1)) : null,
+    rated: ratings.length,
   };
   return json({ tickets: list.map(tSummary), stats, config: cfg }, 200, headers);
 }
