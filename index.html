@@ -2239,6 +2239,10 @@ function featVc(sel){
   return chs.map(c=>`<option value="${c.id}" ${sel===c.id?"selected":""}>${esc(c.name)}</option>`).join("");
 }
 function viewFeat(){
+  const FORM_TYPES=[{k:"application",label:"تقديم"},{k:"feedback",label:"فيد باك"},{k:"complaint",label:"شكوى"},{k:"partner",label:"شراكة"},{k:"role",label:"طلب رتبة"}];
+  const fmAll=((S.feat&&S.feat.settings)||{}).forms||{};
+  const fmType=S.fmType||"application";
+  const fm=fmAll[fmType]||{on:false,title:"",questions:[],channel:"",review:"",role:"",acceptMsg:"",rejectMsg:""};
   const gid=S.protGuild||"";
   const head=`<div class="head"><div><h2>${t("nav_feat")}</h2><p>${t("feat_sub")}</p></div></div>`;
   if(!token()) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px">${t("needs_login")}</p><a class="btn btn-primary" href="${API}/auth?prompt=consent">${t("relogin")}</a></div>`;
@@ -2299,13 +2303,25 @@ function viewFeat(){
   </section>
   <section class="card pad" style="margin-bottom:12px">
     <b style="font-size:14px">الاستمارات</b>
+    <div style="font-size:11px;color:var(--muted);margin-top:4px">اختر النوع، عدّل حقوله، واحفظ. البوت ينشر لوحة الاستمارة في قناة النشر تلقائياً.</div>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
-      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="apOn" ${ap.on?"checked":""}> تشغيل</label>
-      <div style="flex:2;min-width:160px"><label class="lbl">قناة المراجعة</label><select class="inp" id="apCh"><option value="">-</option>${featChs(ap.review)}</select></div>
-      <div style="flex:2;min-width:160px"><label class="lbl">عنوان الاستمارة</label><input class="inp" id="apTitle" value="${esc(ap.title||"استمارة تقديم")}"></div>
+      <div style="flex:1;min-width:150px"><label class="lbl">النوع</label><select class="inp" id="fmType">${FORM_TYPES.map(x=>`<option value="${x.k}" ${fmType===x.k?"selected":""}>${x.label}</option>`).join("")}</select></div>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="fmOn" ${fm.on?"checked":""}> تشغيل</label>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <div style="flex:1;min-width:150px"><label class="lbl">قناة النشر (اللوحة)</label><select class="inp" id="fmCh"><option value="">-</option>${featChs(fm.channel)}</select></div>
+      <div style="flex:1;min-width:150px"><label class="lbl">قناة القرارات</label><select class="inp" id="fmRv"><option value="">-</option>${featChs(fm.review)}</select></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <div style="flex:1;min-width:150px"><label class="lbl">الرتبة عند القبول (اسم أو ID)</label><input class="inp" id="fmRole" value="${esc(fm.role||"")}" placeholder="عضو"></div>
+      <div style="flex:1;min-width:150px"><label class="lbl">عنوان الاستمارة</label><input class="inp" id="fmTitle" value="${esc(fm.title||"")}"></div>
     </div>
     <label class="lbl" style="margin-top:10px">الأسئلة (كل سؤال في سطر، حتى 5)</label>
-    <textarea class="inp" id="apQs" rows="4" style="resize:vertical">${esc((ap.questions||[]).join("\n"))}</textarea>
+    <textarea class="inp" id="fmQs" rows="4" style="resize:vertical">${esc((fm.questions||[]).join("\n"))}</textarea>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <div style="flex:1;min-width:180px"><label class="lbl">رسالة القبول (خاص)</label><textarea class="inp" id="fmAcc" rows="2" style="resize:vertical">${esc(fm.acceptMsg||"")}</textarea></div>
+      <div style="flex:1;min-width:180px"><label class="lbl">رسالة الرفض (خاص)</label><textarea class="inp" id="fmRej" rows="2" style="resize:vertical">${esc(fm.rejectMsg||"")}</textarea></div>
+    </div>
   </section>
   <section class="card pad" style="margin-bottom:12px">
     <b style="font-size:14px">تصدير البيانات (CSV)</b>
@@ -2353,6 +2369,13 @@ function bindFeat(){
   if(e1) e1.addEventListener("click",()=>dl("/api/export/economy","economy.csv"));
   if(e2) e2.addEventListener("click",()=>dl("/api/export/tickets?guild="+encodeURIComponent(gidNow),"tickets.csv"));
   if(e3) e3.addEventListener("click",()=>dl("/api/export/cases?guild="+encodeURIComponent(gidNow),"cases.csv"));
+  const fts=$("fmType");
+  if(fts) fts.addEventListener("change", ()=>{
+    // نحفظ القيم الحالية للنوع الظاهر قبل التبديل
+    S.fmType=fts.value||"application";
+    const all=((S.feat&&S.feat.settings)||{}).forms||{};
+    $("view").innerHTML=viewFeat(); bindFeat();
+  });
   const btn=$("featSave");
   if(btn) btn.addEventListener("click", async ()=>{
     const gid=S.protGuild||""; if(!gid) return;
@@ -2361,7 +2384,7 @@ function bindFeat(){
       suggestions:{on:$("sgOn").checked,channel:$("sgCh").value||""},
       invites:{on:$("ivOn").checked,channel:$("ivCh").value||""},
       counter:{on:$("ctOn").checked,channel:$("ctCh").value||"",format:$("ctFmt").value||"الأعضاء: {n}"},
-      applications:{on:$("apOn").checked,review:$("apCh").value||"",title:$("apTitle").value||"",questions:$("apQs").value.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,5)},
+      forms:{[S.fmType||"application"]:{on:!!($("fmOn")||{}).checked,channel:($("fmCh")||{}).value||"",review:($("fmRv")||{}).value||"",role:(($("fmRole")||{}).value||"").trim(),title:(($("fmTitle")||{}).value||"").trim(),questions:((($("fmQs")||{}).value||"").split("\n").map(x=>x.trim()).filter(Boolean).slice(0,5)),acceptMsg:(($("fmAcc")||{}).value||"").trim(),rejectMsg:(($("fmRej")||{}).value||"").trim()}},
       tempVoice:{on:!!($("tvOn")||{}).checked,lobby:($("tvLobby")||{}).value||"",limit:Number(($("tvLimit")||{}).value||0)},
       social:{on:!!($("soOn")||{}).checked,channel:($("soCh")||{}).value||"",sources:(($("soSrc")||{}).value||"").split("\n").map(x=>x.trim()).filter(Boolean).slice(0,5).map(u=>({type:"yt",url:u,channel:($("soCh")||{}).value||""}))}
     };
