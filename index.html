@@ -2401,6 +2401,17 @@ async function render(){
     $("view").innerHTML=viewInbox(false); bindInbox();
     return;
   }
+  if(hash.startsWith("/admin/tickets/")){
+    const id=hash.split("/")[3]||"";
+    currentRoute="adminTickets"; markNav("tickets");
+    $("view").innerHTML='<div class="list"><div class="skel" style="height:220px"></div></div>';
+    await loadTicket(id);
+    if(__seq!==RENDER_SEQ || !location.hash.startsWith("#/admin/tickets/")) return;
+    await loadAdminTickets(); await loadAdminTicketConfig();
+    if(__seq!==RENDER_SEQ) return;
+    $("view").innerHTML=viewAdminTickets(); bindAdminTickets(); bindInbox();
+    return;
+  }
   if(hash==="/admin/tickets"){
     currentRoute="adminTickets"; markNav("tickets");
     if(!S.me||!S.me.is_admin){ $("view").innerHTML=viewAdminTickets(); return; }
