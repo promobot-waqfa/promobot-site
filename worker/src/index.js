@@ -699,6 +699,76 @@ async function handleModSync(request, env) {
   return json({ ok: true, guilds: Object.keys(settings).length, cases: Object.keys(cases).length });
 }
 
+// السلو مود: قراءة الحالة الحقيقية من ديسكورد + تطبيقها مباشرة بتوكن البوت
+async function discordSetSlow(env, channelId, seconds) {
+  try {
+    const res = await fetch(`https://discord.com/api/v10/channels/${channelId}`, {
+      method: "PATCH",
+      headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "content-type": "application/json" },
+      body: JSON.stringify({ rate_limit_per_user: seconds }),
+    });
+    let data = null;
+    try { data = await res.json(); } catch (_) {}
+    return {
+      ok: res.ok,
+      slow: data && Number.isFinite(Number(data.rate_limit_per_user)) ? Number(data.rate_limit_per_user) : null,
+      error: res.ok ? null : String((data && (data.message || data.code)) || res.status),
+    };
+  } catch (e) {
+    return { ok: false, slow: null, error: "network" };
+  }
+}
+
+async function handleSlowmode(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const u = new URL(request.url);
+  const gid = String(u.searchParams.get("guild") || "");
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  if (!(await canManageGuild(env, session, gid))) return json({ error: "forbidden" }, 403, headers);
+
+  if (request.method === "GET") {
+    const channels = await guildChannels(env, gid);
+    let last = null;
+    try {
+      const row = await env.DB.prepare("SELECT body FROM stats WHERE id = ?").bind("slowmode:" + gid).first();
+      if (row && row.body) last = JSON.parse(row.body);
+    } catch (_) {}
+    return json({ guild: gid, channels, last }, 200, headers);
+  }
+  if (request.method !== "POST") return json({ error: "method" }, 405, headers);
+
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const target = String(body.channelId || "");
+  const seconds = Math.trunc(Number(body.seconds));
+  if (!Number.isFinite(seconds) || seconds < 0 || seconds > 21600) return json({ error: "bad_seconds" }, 400, headers);
+
+  const channels = await guildChannels(env, gid);
+  let ids = [];
+  if (target === "all") ids = channels.filter((c) => [0, 5, 15].includes(Number(c.type))).map((c) => c.id);
+  else if (/^\d{5,25}$/.test(target)) ids = [target];
+  else return json({ error: "bad_channel" }, 400, headers);
+  if (!ids.length) return json({ error: "no_channels" }, 404, headers);
+
+  const applied = [];
+  const failed = [];
+  for (const id of ids) {
+    const r = await discordSetSlow(env, id, seconds);
+    if (r.ok) applied.push({ id, slow: r.slow });
+    else failed.push({ id, error: r.error });
+    await new Promise((z) => setTimeout(z, 120));
+  }
+
+  const rec = { channelId: target, seconds, at: Date.now(), by: session.discord_id, applied: applied.length, failed: failed.length };
+  try {
+    await env.DB.prepare("INSERT INTO stats (id, body) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET body = ?")
+      .bind("slowmode:" + gid, JSON.stringify(rec), JSON.stringify(rec)).run();
+  } catch (_) {}
+
+  return json({ ok: failed.length === 0, guild: gid, applied, failed, last: rec }, 200, headers);
+}
+
 async function handleModSettings(request, env, headers) {
   const session = await getSession(request, env);
   if (!session) return json({ error: "no_session" }, 401, headers);
@@ -1610,7 +1680,7 @@ async function guildChannels(env, guildId) {
     return (Array.isArray(list) ? list : [])
       .filter((c) => [0, 5, 2, 13, 15].includes(c.type))
       .sort((a, b) => (a.position || 0) - (b.position || 0))
-      .map((c) => ({ id: c.id, name: c.name, type: c.type }));
+      .map((c) => ({ id: c.id, name: c.name, type: c.type, slow: Math.max(0, Number(c.rate_limit_per_user || 0)) }));
   } catch (_) { return []; }
 }
 
@@ -2550,6 +2620,7 @@ export default {
     if (p === "/api/mod/settings") return handleModSettings(request, env, headers);
     if (p === "/api/mod/cases") return handleModCases(request, env, headers);
     if (p === "/api/mod/save") return handleModSave(request, env, headers);
+    if (p === "/api/mod/slowmode") return handleSlowmode(request, env, headers);
     if (p === "/api/feat/sync") return request.method === "POST" ? handleFeatSync(request, env) : json({ error: "method" }, 405);
     if (p.startsWith("/api/export/")) return handleExport(request, env, headers, p.slice("/api/export/".length));
     if (p === "/api/perm/sync") return handlePermSync(request, env);
