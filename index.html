@@ -1917,12 +1917,12 @@ function tkItem(x){
       <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">${tBadge(x)}${tPrio(x.priority)}${x.channel?"":`<span class="tk-badge closed">${t("tickets_no_channel")}</span>`}</div>
     </div></a>`;
 }
-function viewInbox(admin){
+function viewInbox(admin,bare){
   S.inboxAdmin=!!admin;
   const all=admin?(S.tkAdmin||[]):(S.tickets||[]);
   const counts=tkCounts(all);
   const list=tkFiltered(all);
-  const head=`<div class="head"><div><h2>${admin?t("tickets_admin"):t("tickets_title")}</h2><p>${admin?t("tickets_admin_sub"):t("tickets_sub")}</p></div><span class="count">${fmt(counts.all)}</span></div>`;
+  const head=bare?"":`<div class="head"><div><h2>${admin?t("tickets_admin"):t("tickets_title")}</h2><p>${admin?t("tickets_admin_sub"):t("tickets_sub")}</p></div><span class="count">${fmt(counts.all)}</span></div>`;
   if(!S.me) return head+`<div class="card empty">${t("needs_login")}</div>`;
   const chips=`<div class="tk-type" id="tkFilters">${["","open","claimed","closed"].map(st=>`<button type="button" data-st="${st}" class="${(S.tkFilter||"")===st?"on":""}">${st?t(T_STATUS[st]):t("tickets_all_status")} <span style="opacity:.7">${fmt(st?counts[st]:counts.all)}</span></button>`).join("")}</div>`;
   const typeSel=`<select class="inp" id="tkTypeFilter" style="margin:10px 0 0"><option value="">${t("tickets_all_types")}</option>${((S.tkCfg&&S.tkCfg.types)||[]).map(ty=>`<option value="${esc(ty.id)}" ${S.tkTypeFilter===ty.id?"selected":""}>${esc(ty.name)}</option>`).join("")}</select>`;
@@ -2086,7 +2086,7 @@ function viewAdminTickets(){
     <label class="lbl">${t("tickets_panel_desc")}</label><textarea class="inp" id="tkCfgPDesc" rows="3">${esc(c.panelDesc||"")}</textarea>
     <div class="tk-actions"><button class="btn btn-primary sm" id="tkCfgSave">${t("save_btn")}</button><button class="btn btn-ghost sm" id="tkPanelPublish">${t("tickets_publish_panel")}</button><button class="btn btn-ghost sm" id="tkTypeAdd">+ ${t("tickets_add_type")}</button></div>
   </section>`;
-  return head+viewInbox(true)+`<div class="head" style="margin-top:18px"><div><h2>${t("tickets_types")}</h2><p>${t("tickets_types_sub")}</p></div></div>`+types+settings;
+  return head+viewInbox(true,true)+`<div class="head" style="margin-top:18px"><div><h2>${t("tickets_types")}</h2><p>${t("tickets_types_sub")}</p></div></div>`+types+settings;
 }
 function readCfgForm(){
   const c=JSON.parse(JSON.stringify(S.tkCfgFull||{types:[]}));
