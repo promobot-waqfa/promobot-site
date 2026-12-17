@@ -3624,6 +3624,26 @@ function bindProgress(){
       if(!done) b.disabled=false;
     }catch(e){ toast(t("sh_fail"),true); b.disabled=false; }
   }));
+  document.querySelectorAll("[data-buy-xp]").forEach(b=>b.addEventListener("click", async ()=>{
+    if(b.disabled) return;
+    b.disabled=true;
+    const itemId=b.dataset.buyXp;
+    try{
+      const payload={itemId,requestId:reqId()};
+      if(S.protGuild) payload.guildId=S.protGuild;
+      const r=await xpJob("xp_buy",payload);
+      if(!r.ok){
+        b.disabled=false;
+        const e=r.error;
+        toast(e==="insufficient"?"رصيد XP ما يكفي":e==="bad_item"?"هذا العنصر مو من كتالوج XP":jobErrMsg(e),true);
+        return;
+      }
+      const res=r.result||{};
+      toast("تم الشراء · رصيدك الآن "+fmt(Number(res.balanceAfter)||0)+" XP"+(res.replay?" · طلب مكرر":""));
+      await loadXpShop(); await loadShop();
+      $("view").innerHTML=viewShop(); bindProgress();
+    }catch(e){ toast(t("err_generic"),true); b.disabled=false; }
+  }));
 }
 const API_BASE = API;
 const TOP_TYPES_XP = "xp";
