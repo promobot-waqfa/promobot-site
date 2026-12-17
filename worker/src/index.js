@@ -1790,6 +1790,24 @@ async function requireAdmin(request, env, headers) {
 
 const FEAT_JOB_KINDS = ["sched_list", "sched_add", "sched_remove", "ar_list", "ar_add", "ar_remove", "embed_send", "ticket_export", "ticket_retention", "ticket_prune"];
 
+const XP_JOB_KINDS = ["xp_shop", "xp_buy"];
+
+async function handleXpJob(request, env, headers) {
+  if (request.method !== "POST") return json({ error: "method" }, 405, headers);
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const kind = String(body.kind || "");
+  if (!XP_JOB_KINDS.includes(kind)) return json({ error: "bad_kind" }, 400, headers);
+  const payload = (body.payload && typeof body.payload === "object") ? body.payload : {};
+  const full = Object.assign({}, payload, { userId: String(session.discord_id) });
+  const r = await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at) VALUES (?,?,?,?,?)")
+    .bind(kind, JSON.stringify(full), "pending", session.discord_id, Date.now()).run();
+  const id = r.meta && r.meta.last_row_id ? r.meta.last_row_id : null;
+  return json({ ok: true, id }, 200, headers);
+}
+
 async function handleFeatJob(request, env, headers) {
   if (request.method !== "POST") return json({ error: "method" }, 405, headers);
   const session = await getSession(request, env);
@@ -2633,6 +2651,7 @@ export default {
     if (p === "/api/commands") return handleCommands(request, env, headers);
     if (p === "/api/tickets/transcript") return handleTicketTranscript(request, env, headers);
     if (p === "/api/feat/job") return handleFeatJob(request, env, headers);
+    if (p === "/api/xp/job") return handleXpJob(request, env, headers);
     if (p === "/api/admin/job") return handleAdminJob(request, env, headers);
     if (p === "/api/admin/jobs") return handleAdminJobs(request, env, headers);
     if (p === "/api/admin/codes") return handleAdminCodes(request, env, headers);
