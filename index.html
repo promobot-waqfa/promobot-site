@@ -327,6 +327,44 @@
   .tk-type{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
   .tk-type button{padding:9px 13px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font-size:13px;cursor:pointer}
   .tk-type button.on{border-color:var(--neon);background:rgba(0,255,94,.1);color:var(--neon)}
+
+  /* ---------- command editor + responsive ---------- */
+  .cmds-pref{display:flex;gap:8px;align-items:flex-end;margin-top:8px}
+  .cmds-pref-f{flex:1;max-width:220px;min-width:0}
+  .cmds-pref-f .inp{width:100%}
+  #cmdPrefixUpdate{width:auto;min-width:110px;padding:11px 22px}
+  .cmds-search{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+  .cmds-search .inp{margin:0;flex:1;min-width:0}
+  .cmds-count{color:var(--muted);font-size:12px;white-space:nowrap}
+  .cmds-group-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .cmds-group-head b{font-size:13.5px}
+  .cmds-group-head span{color:var(--muted);font-size:11.5px}
+  .cmds-save{display:flex;justify-content:flex-end;margin-top:4px}
+  .cmds-save .btn{width:auto;min-width:150px;padding:12px 28px}
+  .cmd-row{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid rgba(0,255,94,.10)}
+  .cmd-main{flex:1;min-width:0}
+  .cmd-main .cmd-name{font-size:13px;word-break:break-word}
+  .cmd-main .cmd-desc{color:var(--muted);font-size:11.5px;margin:2px 0 0;line-height:1.6;word-break:break-word}
+  .cmd-tools{display:flex;gap:10px;align-items:center;flex:none}
+  .cmd-word{width:140px;margin:0;text-align:center;flex:none}
+  .cmd-tog{display:flex;gap:5px;align-items:center;font-size:11.5px;white-space:nowrap}
+  .cmd-tog.muted{color:var(--muted)}
+  @media (max-width:600px){
+    .wrap{padding:0 12px 44px}
+    .topbar{padding:11px 12px;margin:0 -12px 14px;gap:8px}
+    .brand{font-size:15px}
+    .card.pad{padding:14px}
+    .head h2{font-size:19px}
+    .head p{font-size:12px}
+    .cmds-pref{flex-direction:column;align-items:stretch}
+    .cmds-pref-f{max-width:none}
+    #cmdPrefixUpdate{width:100%}
+    .cmds-save{justify-content:stretch}
+    .cmds-save .btn{width:100%;min-width:0}
+    .cmd-row{flex-direction:column;align-items:stretch;gap:8px}
+    .cmd-tools{flex-wrap:wrap;gap:8px;justify-content:space-between}
+    .cmd-word{flex:1 1 100%;width:100%}
+  }
 </style>
 </head>
 <body>
@@ -1212,14 +1250,16 @@ function cmdCatLabel(cat){
 function cmdRow(c){
   const ov=((S.cmds&&S.cmds.overrides&&S.cmds.overrides.commands)||{})[c.original]||{};
   const on=c.enabled!==false;
-  return `<div class="cmd-row" data-row="${esc((c.name||"")+" "+(c.description||"")+" "+(c.original||""))}" style="display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid rgba(0,255,94,.10)">
-    <div style="flex:1;min-width:120px">
-      <b style="font-size:13px">${esc(c.name)}</b>
-      <p style="color:var(--muted);font-size:11.5px;margin:2px 0 0">${esc(c.description||"")}</p>
+  return `<div class="cmd-row" data-row="${esc((c.name||"")+" "+(c.description||"")+" "+(c.original||""))}">
+    <div class="cmd-main">
+      <b class="cmd-name">${esc(c.name)}</b>
+      <p class="cmd-desc">${esc(c.description||"")}</p>
     </div>
-    <input class="inp" data-cmd="${esc(c.original)}" data-f="name" value="${esc(c.name)}" style="width:140px;margin:0;text-align:center" title="${esc(t("cmd_word"))}" />
-    <label style="display:flex;gap:5px;align-items:center;font-size:11.5px;white-space:nowrap"><input type="checkbox" data-cmd="${esc(c.original)}" data-f="enabled" ${on?"checked":""} /><span data-cmd="${esc(c.original)}" data-f="enabledlabel" style="color:${on?"var(--neon)":"var(--muted)"}">${on?t("cmd_enabled"):t("cmd_disabled")}</span></label>
-    <label style="display:flex;gap:5px;align-items:center;font-size:11.5px;color:var(--muted);white-space:nowrap"><input type="checkbox" data-cmd="${esc(c.original)}" data-f="noprefix" ${c.noPrefix?"checked":""} />${t("cmd_noprefix")}</label>
+    <div class="cmd-tools">
+      <input class="inp cmd-word" data-cmd="${esc(c.original)}" data-f="name" value="${esc(c.name)}" title="${esc(t("cmd_word"))}" />
+      <label class="cmd-tog"><input type="checkbox" data-cmd="${esc(c.original)}" data-f="enabled" ${on?"checked":""} /><span data-cmd="${esc(c.original)}" data-f="enabledlabel" style="color:${on?"var(--neon)":"var(--muted)"}">${on?t("cmd_enabled"):t("cmd_disabled")}</span></label>
+      <label class="cmd-tog muted"><input type="checkbox" data-cmd="${esc(c.original)}" data-f="noprefix" ${c.noPrefix?"checked":""} />${t("cmd_noprefix")}</label>
+    </div>
   </div>`;
 }
 function viewCmds(){
@@ -1242,31 +1282,29 @@ function viewCmds(){
     return (ia<0?99:ia)-(ib<0?99:ib) || a.localeCompare(b);
   });
   const groups=catKeys.map(k=>`<section class="card pad fade" style="margin-bottom:12px" data-group="${esc(k)}">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <b style="font-size:13.5px">${esc(cmdCatLabel(k))}</b>
-      <span style="color:var(--muted);font-size:11.5px">${cats[k].length}</span>
+    <div class="cmds-group-head">
+      <b>${esc(cmdCatLabel(k))}</b>
+      <span>${cats[k].length}</span>
     </div>
     ${cats[k].map(cmdRow).join("")}
   </section>`).join("");
   return head+`
   <section class="card pad fade" style="margin-bottom:12px">
     <b style="font-size:14px">${t("cmds_settings")}</b>
-    <div style="display:flex;gap:8px;align-items:flex-end;margin-top:8px">
-      <div style="flex:1;max-width:220px"><label class="lbl">${t("cmds_prefix")}</label><input class="inp" id="cmdPrefix" maxlength="3" value="${esc(pre)}" placeholder="!" style="margin:0" /></div>
-      <button class="btn btn-primary" id="cmdPrefixUpdate" style="width:auto;min-width:110px;padding:11px 22px">${t("cmds_update")}</button>
+    <div class="cmds-pref">
+      <div class="cmds-pref-f"><label class="lbl">${t("cmds_prefix")}</label><input class="inp" id="cmdPrefix" maxlength="3" value="${esc(pre)}" placeholder="!" style="margin:0" /></div>
+      <button class="btn btn-primary" id="cmdPrefixUpdate">${t("cmds_update")}</button>
     </div>
     <p id="cmdPrefixWarn" style="display:none;color:var(--gold);font-size:11.5px;margin:6px 0 0">${t("cmds_no_slash")}</p>
     <p style="color:var(--muted);font-size:11.5px;margin:8px 0 0">${t("cmds_how_body")}</p>
     <p style="color:var(--muted);font-size:11.5px;margin:4px 0 0">${t("cmds_enabled_hint")}</p>
   </section>
-  <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
-    <input class="inp" id="cmdSearch" placeholder="${t("cmds_search")}" style="margin:0;flex:1" />
-    <span style="color:var(--muted);font-size:12px;white-space:nowrap">${t("cmds_count")}: ${list.length}</span>
+  <div class="cmds-search">
+    <input class="inp" id="cmdSearch" placeholder="${t("cmds_search")}" />
+    <span class="cmds-count">${t("cmds_count")}: ${list.length}</span>
   </div>
   ${list.length?groups:`<div class="card empty">${t("cmds_empty")}</div>`}
-  <div style="display:flex;justify-content:flex-end;margin-top:4px">
-    <button class="btn btn-primary" id="cmdSave" style="width:auto;min-width:150px;padding:12px 28px">${t("save_btn")}</button>
-  </div>`;
+  <div class="cmds-save"><button class="btn btn-primary" id="cmdSave">${t("save_btn")}</button></div>`;
 }
 function cmdsWarn(msg){
   const w=$("cmdPrefixWarn");
