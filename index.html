@@ -1722,6 +1722,7 @@ async function render(){
   if(hash==="/store/my"){
     currentRoute="storeMy"; markNav("store");
     $("view").innerHTML=viewStoreMy();
+    await loadSeller();
     await loadMyProducts();
     if(currentRoute==="storeMy"){ $("view").innerHTML=viewStoreMy(); bindStore(); }
     return;
