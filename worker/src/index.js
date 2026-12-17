@@ -35,8 +35,27 @@ function siteOrigin(env) {
   }
 }
 
+const EXTRA_SITE_ORIGINS = [
+  "https://promobot.bot.cd",
+  "http://promobot.bot.cd",
+  "https://www.promobot.bot.cd",
+  "https://promobot-waqfa.github.io",
+];
+function allowedOrigins(env) {
+  const set = new Set(EXTRA_SITE_ORIGINS);
+  try {
+    for (const raw of String(env.SITE_URL || "").split(",")) {
+      const s = raw.trim().replace(/\/+$/, "");
+      if (!s) continue;
+      try { set.add(new URL(s).origin); } catch (_) {}
+    }
+  } catch (_) {}
+  return set;
+}
 function corsHeaders(request, env) {
-  const allow = siteOrigin(env) || "*";
+  const origin = (request && request.headers && request.headers.get("origin")) || "";
+  const allowSet = allowedOrigins(env);
+  const allow = origin && allowSet.has(origin) ? origin : (siteOrigin(env) || "*");
   return {
     "access-control-allow-origin": allow,
     "access-control-allow-headers": "authorization,content-type",
@@ -147,7 +166,20 @@ async function handleAuthStart(request, env) {
   }
   const url0 = new URL(request.url);
   const state = randHex(16);
-  await env.DB.prepare("INSERT INTO oauth_states (state, created_at) VALUES (?, ?)").bind(state, Date.now()).run();
+  let back = "";
+  try {
+    const ref = request.headers.get("referer") || "";
+    if (ref) {
+      const o = new URL(ref).origin;
+      if (allowedOrigins(env).has(o)) back = o;
+    }
+  } catch (_) {}
+  try { await env.DB.prepare("ALTER TABLE oauth_states ADD COLUMN origin TEXT").run(); } catch (_) {}
+  try {
+    await env.DB.prepare("INSERT INTO oauth_states (state, created_at, origin) VALUES (?, ?, ?)").bind(state, Date.now(), back || null).run();
+  } catch (_) {
+    await env.DB.prepare("INSERT INTO oauth_states (state, created_at) VALUES (?, ?)").bind(state, Date.now()).run();
+  }
   const url = new URL("https://discord.com/oauth2/authorize");
   url.searchParams.set("client_id", env.CLIENT_ID || app.id);
   url.searchParams.set("response_type", "code");
@@ -162,7 +194,12 @@ async function handleAuthCallback(request, env) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
-  const site = siteUrl(env);
+  let site = siteUrl(env);
+  const known0 = state ? await env.DB.prepare("SELECT origin FROM oauth_states WHERE state = ?").bind(state).first() : null;
+  try {
+    const o = known0 && known0.origin ? String(known0.origin) : "";
+    if (o && allowedOrigins(env).has(o)) site = o;
+  } catch (_) {}
   const fail = (reason) => Response.redirect(`${site}/#error=${encodeURIComponent(reason)}`, 302);
 
   if (url.searchParams.get("error")) return fail("discord_denied");
