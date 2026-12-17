@@ -2161,9 +2161,22 @@ function viewMod(){
   </div>
   ${caseRows||`<div class="card empty">ما فيه حالات بعد</div>`}`;
 }
+async function ensureGuilds(){
+  if(S.guilds && S.guilds.length) return S.guilds;
+  for(let i=0;i<3;i++){
+    try{ const {data}=await api("/api/guilds"); const arr=(data&&(data.guilds||data.list))||[]; if(arr.length){ S.guilds=arr; break; } }catch(_){}
+    await new Promise(r=>setTimeout(r,800));
+  }
+  if(!S.guilds) S.guilds=[];
+  if(!S.protGuild && S.guilds.length){
+    const g=S.guilds.find(x=>x.manage||x.admin||x.owner)||S.guilds[0];
+    if(g&&g.id){ S.protGuild=g.id; try{ localStorage.setItem(GUILD_KEY,g.id); }catch(_){} }
+  }
+  return S.guilds;
+}
 async function loadMod(){
+  await ensureGuilds();
   const gid=S.protGuild||"";
-  if(!S.guilds){ try{ const {data}=await api("/api/guilds"); S.guilds=(data&&(data.guilds||data.list))||[]; }catch(_){} }
   if(!gid) return;
   try{
     const q="?guild="+encodeURIComponent(gid)+(S.modSearch?"&user="+encodeURIComponent(S.modSearch):"");
@@ -2267,8 +2280,8 @@ function viewFeat(){
   <div class="tk-actions"><button class="btn btn-primary" id="featSave">${t("save_btn")}</button></div>`;
 }
 async function loadFeat(){
+  await ensureGuilds();
   const gid=S.protGuild||"";
-  if(!S.guilds){ try{ const {data}=await api("/api/guilds"); S.guilds=(data&&(data.guilds||data.list))||[]; }catch(_){} }
   if(!gid) return;
   try{ const {data}=await api("/api/feat/settings?guild="+encodeURIComponent(gid)); S.feat={settings:(data&&data.settings)||{}}; }
   catch(e){ S.feat={settings:{}}; }
