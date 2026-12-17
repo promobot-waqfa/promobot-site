@@ -2297,7 +2297,10 @@ function bindMod(){
 /* ---------------- المميزات ---------------- */
 function featChs(sel){
   const chs=((S.prot&&S.prot.channels)||[]).filter(c=>[0,5,15].includes(Number(c.type)));
-  return chs.map(c=>`<option value="${c.id}" ${sel===c.id?"selected":""}># ${esc(c.name)}</option>`).join("");
+  const cur=String(sel||"");
+  let opts=chs.map(c=>`<option value="${c.id}" ${cur===String(c.id)?"selected":""}># ${esc(c.name)}</option>`).join("");
+  if(cur && !chs.some(c=>String(c.id)===cur)) opts=`<option value="${cur}" selected>${cur} (قناة غير موجودة)</option>`+opts;
+  return opts;
 }
 function featRoles(sel){
   const roles=((S.meta&&S.meta.roles)||[]).filter(r=>!r.managed);
@@ -2306,9 +2309,12 @@ function featRoles(sel){
   if(cur && !roles.some(r=>r.id===cur)) opts=`<option value="${cur}" selected>${cur} (غير موجود)</option>`+opts;
   return `<option value="">- بدون -</option>`+opts;
 }
-function featChs(sel){
+function featVc(sel){
   const chs=((S.prot&&S.prot.channels)||[]).filter(c=>Number(c.type)===2);
-  return chs.map(c=>`<option value="${c.id}" ${sel===c.id?"selected":""}>${esc(c.name)}</option>`).join("");
+  const cur=String(sel||"");
+  let opts=chs.map(c=>`<option value="${c.id}" ${cur===String(c.id)?"selected":""}>${esc(c.name)}</option>`).join("");
+  if(cur && !chs.some(c=>String(c.id)===cur)) opts=`<option value="${cur}" selected>${cur} (قناة غير موجودة)</option>`+opts;
+  return opts;
 }
 const FORM_TYPES=[{k:"application",label:"تقديم"},{k:"feedback",label:"فيد باك"},{k:"complaint",label:"شكوى"},{k:"partner",label:"شراكة"},{k:"role",label:"طلب رتبة"}];
 const FORM_TPLS={
