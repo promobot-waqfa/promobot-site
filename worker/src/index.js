@@ -2090,6 +2090,15 @@ async function handleStoreBuy(request, env, headers) {
   try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
   const id = String(body.id || "");
   if (!id) return json({ error: "bad_input" }, 400, headers);
+  const rid = (body && body.request_id) ? String(body.request_id).slice(0, 64) : "";
+  if (rid) {
+    const lockKey = "buyreq:" + session.discord_id + ":store:" + rid;
+    try {
+      const lockRes = await env.DB.prepare("INSERT INTO stats (id, body) VALUES (?, ?) ON CONFLICT(id) DO NOTHING").bind(lockKey, String(Date.now())).run();
+      const lockChanged = (lockRes.meta && typeof lockRes.meta.changes === "number") ? lockRes.meta.changes : 1;
+      if (!lockChanged) return json({ ok: true, duplicate: true, id: null }, 200, headers);
+    } catch (_) {}
+  }
   const now = Date.now();
   const upd = await env.DB.prepare("UPDATE store_products SET status = 'reserved', buyer_id = ? WHERE id = ? AND status = 'available' AND quantity > 0").bind(session.discord_id, id).run();
   const changed = upd.meta && upd.meta.changes ? upd.meta.changes : 0;
