@@ -723,7 +723,12 @@ async function handleSlowmode(request, env, headers) {
   const session = await getSession(request, env);
   if (!session) return json({ error: "no_session" }, 401, headers);
   const u = new URL(request.url);
-  const gid = String(u.searchParams.get("guild") || "");
+  let gid = String(u.searchParams.get("guild") || "");
+  let body = null;
+  if (request.method === "POST") {
+    try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+    if (!gid && body && body.guild) gid = String(body.guild);
+  }
   if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
   if (!(await canManageGuild(env, session, gid))) return json({ error: "forbidden" }, 403, headers);
 
@@ -738,10 +743,8 @@ async function handleSlowmode(request, env, headers) {
   }
   if (request.method !== "POST") return json({ error: "method" }, 405, headers);
 
-  let body;
-  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
-  const target = String(body.channelId || "");
-  const seconds = Math.trunc(Number(body.seconds));
+  const target = String((body && body.channelId) || "");
+  const seconds = Math.trunc(Number(body && body.seconds));
   if (!Number.isFinite(seconds) || seconds < 0 || seconds > 21600) return json({ error: "bad_seconds" }, 400, headers);
 
   const channels = await guildChannels(env, gid);
