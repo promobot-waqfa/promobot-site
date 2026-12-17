@@ -2701,7 +2701,10 @@ async function openGiftConfirm(planId){
   const plans=S.plans||[]; const p=plans.find(x=>x.id===planId); const target=GIFTTARGET;
   if(!p||!target) return;
   const me=await loadMe(true); if(!me) return;
-  const after=Number(me.diamonds)-p.price;
+  if(!S.shopData){ try{ await loadShop(); }catch(_){} }
+  const couponPct=Number((S.shopData&&S.shopData.coupon)||0);
+  const price=couponPct>0?Math.max(1,Math.round(Number(p.price)*(100-couponPct)/100)):Number(p.price);
+  const after=Number(me.diamonds)-price;
   const enough=after>=0;
   const expiry=Date.now()+p.days*86400000;
   $("modal").innerHTML=`
@@ -3623,7 +3626,8 @@ async function openConfirm(planId){
     <h3>${t("confirm_title")}</h3>
     <div class="sub">${t("confirm_sub")}</div>
     <div class="kv"><span>${t("c_plan")}</span><b>${p.days} ${t("days")}</b></div>
-    <div class="kv"><span>${t("c_price")}</span><b>${fmt(p.price)}<span class="diamond"></span></b></div>
+    <div class="kv"><span>${t("c_price")}</span><b>${fmt(price)}<span class="diamond"></span></b></div>
+    ${couponPct>0?`<div class="kv"><span style="color:var(--gold)">${t("c_coupon")} ${couponPct}%</span><b style="color:var(--gold)">−${fmt(Number(p.price)-price)}<span class="diamond"></span></b></div>`:""}
     <div class="kv"><span>${t("c_after")}</span><b class="${enough?"":"bad"}">${fmt(after)}<span class="diamond"></span></b></div>
     <div class="kv"><span>${t("c_expiry")}</span><b>${dateStr(expiry)}</b></div>
     ${active?`<div class="kv"><span>${t("c_note")}</span><b style="font-weight:600;max-width:60%;text-align:end">${t("c_extend")}</b></div>`:""}
