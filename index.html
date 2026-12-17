@@ -2102,8 +2102,21 @@ function viewMod(){
   if(!token()) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px">${t("needs_login")}</p><a class="btn btn-primary" href="${API}/auth?prompt=consent">${t("relogin")}</a></div>`;
   if(!gid) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px;margin:0 0 12px">${t("pick_from_servers")}</p><a class="btn btn-primary" href="#/servers">${t("nav_servers")}</a></div>`;
   const picker="";
+  const permCard=(()=>{
+    const a=S.perm; if(!a) return "";
+    const missG=(a.guild&&a.guild.missing)||[];
+    const rows=[];
+    if(missG.length) rows.push(`<div style="font-size:12px;color:#ffb3b3;margin-top:6px">صلاحيات السيرفر الناقصة: ${missG.map(x=>`<code>${esc(x)}</code>`).join("، ")}</div>`);
+    (a.channels||[]).forEach(c=>{
+      const m=c.missing||[]; if(!m.length) return;
+      const label=c.label||c.key;
+      rows.push(`<div style="font-size:12px;color:#ffb3b3;margin-top:6px">${esc(label)}${c.name?` (#${esc(c.name)})`:""}: ${m.map(x=>`<code>${esc(x)}</code>`).join("، ")}</div>`);
+    });
+    if(!rows.length) return `<section class="card pad" style="margin-bottom:12px"><b style="font-size:13px">صلاحيات البوت</b><div style="font-size:12px;color:var(--muted);margin-top:6px">كل الصلاحيات المطلوبة موجودة في القنوات المستخدمة.</div></section>`;
+    return `<section class="card pad" style="margin-bottom:12px;border-color:#5a2a2a"><b style="font-size:13px">⚠️ صلاحيات ناقصة</b>${rows.join("")}</section>`;
+  })();
   const M=S.mod;
-  if(!M||!M.settings) return head+picker+'<div class="list">'+'<div class="skel" style="height:200px"></div>'+'</div>';
+  if(!M||!M.settings) return head+permCard+picker+'<div class="list">'+'<div class="skel" style="height:200px"></div>'+'</div>';
   const st=M.settings;
   const am=st.automod||{}; const raid=st.raid||{}; const logs=st.logs||{};
   const chs=(S.prot&&S.prot.channels||[]).filter(c=>[0,5,15].includes(Number(c.type))).map(c=>`<option value="${c.id}" ${logs.channel===c.id?"selected":""}># ${esc(c.name)}</option>`).join("");
@@ -2121,7 +2134,7 @@ function viewMod(){
     <div class="rname">${esc(c.userName||c.userId)}<div class="rsub">${esc((c.reason||"").slice(0,80))}</div></div>
     <div class="rval" style="font-size:11px">${esc(c.type)} · ${dateStr(c.at)}</div>
   </div>`).join("");
-  return head+picker+`
+  return head+permCard+picker+`
   <section class="card pad" style="margin-bottom:12px">
     <b style="font-size:14px">عتبات التحذيرات</b>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
@@ -2176,8 +2189,9 @@ async function loadMod(){
   if(!gid) return;
   try{
     const q="?guild="+encodeURIComponent(gid)+(S.modSearch?"&user="+encodeURIComponent(S.modSearch):"");
-    const [a,b]=await Promise.all([api("/api/mod/settings"+q), api("/api/mod/cases"+q)]);
+    const [a,b,c]=await Promise.all([api("/api/mod/settings"+q), api("/api/mod/cases"+q), api("/api/perm/audit?guild="+encodeURIComponent(gid)).catch(()=>({data:null}))]);
     S.mod={settings:(a.data&&a.data.settings)||{}, cases:(b.data&&b.data.cases)||[]};
+    S.perm=(c&&c.data&&c.data.audit)||null;
   }catch(e){ S.mod={settings:{},cases:[]}; }
   try{ const {data:p}=await api("/api/protect/"+gid); if(p){ S.prot=p; } }catch(_){}
 }
