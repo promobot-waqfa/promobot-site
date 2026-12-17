@@ -3553,7 +3553,7 @@ document.addEventListener("click", async (e)=>{
 
   if(e.target.closest("#langBtn")){ setLang(LANG==="ar"?"en":"ar"); return; }
   if(e.target.closest("#topAvatar")){ toggleAvatarMenu(); return; }
-  if(e.target.closest("#menuProfile")){ closeAvatarMenu(); return; }
+  if(e.target.closest("#menuProfile")){ e.preventDefault(); closeAvatarMenu(); const uid=S.me&&S.me.id?String(S.me.id):""; if(uid){ location.hash="#/u/"+uid; } return; }
   if(e.target.closest("#menuLogout")){ closeAvatarMenu(); clearToken(); S.me=null; S.guilds=null; closeDrawer(); location.hash="#/"; render(); return; }
   if(!e.target.closest("#avatarMenu") && !e.target.closest("#topAvatar")) closeAvatarMenu();
   if(e.target.closest("#logoutBtn")){ clearAvatarMenuOnLogout(); clearToken(); S.me=null; S.guilds=null; closeDrawer(); location.hash="#/"; render(); return; }
