@@ -2854,6 +2854,25 @@ function featJobsHTML(isPrem){
   </section>`;
   }catch(e){ return ""; }
 }
+function embedCardHTML(){
+  try{
+    return `
+  <section class="card pad" id="secEmbed" style="margin-bottom:12px">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:14px">إرسال إيمبد</b><span style="font-size:10.5px;font-weight:800;color:#7dd3fc;border:1px solid rgba(125,211,252,.4);border-radius:20px;padding:2px 9px">متاح للكل</span></div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
+      <div><div class="lbl">القناة</div><select class="inp" id="emCh"><option value="">-</option>${featChs("")}</select></div>
+      <div style="flex:2;min-width:170px"><div class="lbl">العنوان</div><input class="inp" id="emTitle" maxlength="256" placeholder="عنوان الإيمبد"></div>
+      <div style="width:110px"><div class="lbl">اللون</div><input class="inp" id="emColor" value="#00ff5e" placeholder="#00ff5e"></div>
+    </div>
+    <div style="margin-top:8px"><div class="lbl">الوصف</div><textarea class="inp" id="emDesc" rows="3" maxlength="4000" placeholder="نص الإيمبد"></textarea></div>
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:flex-end">
+      <div style="flex:2;min-width:170px"><div class="lbl">صورة (رابط)</div><input class="inp" id="emImg" placeholder="https://..."></div>
+      <div style="flex:2;min-width:170px"><div class="lbl">تذييل</div><input class="inp" id="emFoot" maxlength="200" placeholder="اختياري"></div>
+      <button class="btn btn-primary sm" id="emSendBtn">إرسال</button>
+    </div>
+  </section>`;
+  }catch(e){ return ""; }
+}
 function bindJobs(){
   const sb=$("schedAddBtn");
   if(sb) sb.addEventListener("click", async ()=>{
@@ -2896,6 +2915,19 @@ function bindJobs(){
     const rl=await featJob("ar_list"); if(rl.ok&&rl.result) S.ar=rl.result;
     $("view").innerHTML=viewFeat(); bindFeat();
   }));
+  const eb=$("emSendBtn");
+  if(eb) eb.addEventListener("click", async ()=>{
+    const ch=($("emCh")||{}).value||"";
+    const title=(($("emTitle")||{}).value||"").trim();
+    const desc=(($("emDesc")||{}).value||"").trim();
+    if(!ch||(!title&&!desc)){ toast("اختر القناة واكتب عنوان أو وصف",true); return; }
+    const embed={title,description:desc,color:(($("emColor")||{}).value||"").trim(),image:(($("emImg")||{}).value||"").trim(),footer:(($("emFoot")||{}).value||"").trim()};
+    eb.disabled=true;
+    const r=await featJob("embed_send",{channelId:ch,embed});
+    eb.disabled=false;
+    if(!r.ok){ toast(jobErrMsg(r.error),true); return; }
+    toast("انرسل الإيمبد");
+  });
 }
 function viewFeat(){
   const fmAll=((S.feat&&S.feat.settings)||{}).forms||{};
@@ -2968,6 +3000,7 @@ function viewFeat(){
     </div>
   </section>
   ${featJobsHTML(isPrem)}
+  ${embedCardHTML()}
   <section class="card pad" id="secSo" style="margin-bottom:12px">
     <b style="font-size:14px">تنبيهات يوتيوب</b>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
