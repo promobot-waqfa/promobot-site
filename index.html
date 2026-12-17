@@ -4721,8 +4721,8 @@ async function render(){
     currentRoute="shop"; markNav("shop");
     $("view").innerHTML=viewShop();
     try{ await loadShop(); }catch(e){}
-    try{ await loadXpShop(); }catch(e){}
     $("view").innerHTML=viewShop(); bindProgress();
+    if(!S.xpShop) loadXpShop().then(()=>{ if(currentRoute==="shop"){ $("view").innerHTML=viewShop(); bindProgress(); } }).catch(()=>{});
     return;
   }
   if(hash==="/top"){
