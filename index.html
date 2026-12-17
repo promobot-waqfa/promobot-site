@@ -2296,6 +2296,14 @@ function viewFeat(){
     <label class="lbl" style="margin-top:10px">الأسئلة (كل سؤال في سطر، حتى 5)</label>
     <textarea class="inp" id="apQs" rows="4" style="resize:vertical">${esc((ap.questions||[]).join("\n"))}</textarea>
   </section>
+  <section class="card pad" style="margin-bottom:12px">
+    <b style="font-size:14px">تصدير البيانات (CSV)</b>
+    <div class="tk-actions" style="margin-top:10px">
+      <button class="btn btn-ghost" id="exEco">الاقتصاد</button>
+      <button class="btn btn-ghost" id="exTk">التذاكر</button>
+      <button class="btn btn-ghost" id="exCs">سجل الحالات</button>
+    </div>
+  </section>
   <div class="tk-actions"><button class="btn btn-primary" id="featSave">${t("save_btn")}</button></div>`;
 }
 async function loadFeat(){
@@ -2316,6 +2324,24 @@ function bindFeat(){
     await loadFeat();
     if(currentRoute==="feat"){ $("view").innerHTML=viewFeat(); bindFeat(); }
   });
+  const dl=async(path,name)=>{
+    try{
+      const tk=token();
+      const r=await fetch(API+path,{headers:tk?{Authorization:"Bearer "+tk}:{}});
+      if(!r.ok){ toast(t("err_generic"),true); return; }
+      const blob=await r.blob();
+      const a=document.createElement("a");
+      a.href=URL.createObjectURL(blob); a.download=name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+      toast(t("saved"));
+    }catch(e){ toast(t("err_generic"),true); }
+  };
+  const gidNow=S.protGuild||"";
+  const e1=$("exEco"), e2=$("exTk"), e3=$("exCs");
+  if(e1) e1.addEventListener("click",()=>dl("/api/export/economy","economy.csv"));
+  if(e2) e2.addEventListener("click",()=>dl("/api/export/tickets?guild="+encodeURIComponent(gidNow),"tickets.csv"));
+  if(e3) e3.addEventListener("click",()=>dl("/api/export/cases?guild="+encodeURIComponent(gidNow),"cases.csv"));
   const btn=$("featSave");
   if(btn) btn.addEventListener("click", async ()=>{
     const gid=S.protGuild||""; if(!gid) return;
