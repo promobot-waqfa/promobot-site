@@ -1456,7 +1456,7 @@ function tSummary(t) {
     claimed_by: t.claimedBy ? t.claimedBy.name : null,
     closed_at: t.closedAt || null, rating: t.rating ? t.rating.stars : null,
     unread_user: Number(t.unreadUser) || 0, unread_staff: Number(t.unreadStaff) || 0,
-    channel: !!t.channelId, deleted: !!t.deleted,
+    channel: !!t.channelId, deleted: !!t.deleted, has_transcript: !!t.transcriptText,
     last: (t.transcript && t.transcript.length) ? t.transcript[t.transcript.length - 1].body : "",
   };
 }
@@ -1650,6 +1650,35 @@ async function handleAdminTickets(request, env, headers) {
   return json({ tickets: list.map(tSummary), stats, config: cfg }, 200, headers);
 }
 
+async function handleTicketTranscript(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const id = new URL(request.url).searchParams.get("id") || "";
+  if (!/^[a-z0-9]{4,40}$/i.test(id)) return json({ error: "bad_id" }, 400, headers);
+  const row = await env.DB.prepare("SELECT body FROM tickets WHERE id = ?").bind(id).first();
+  const t = tParse(row);
+  if (!t) return json({ error: "not_found" }, 404, headers);
+  const cfg = await tConfig(env);
+  const isOwner = String(t.ownerId) === String(session.discord_id);
+  const staff = await tIsStaff(env, session, cfg, t);
+  if (!isOwner && !staff) return json({ error: "forbidden" }, 403, headers);
+  return json({
+    id: t.id, num: t.num, title: t.title, status: t.status, type_name: t.typeName,
+    owner_name: t.ownerName, created_at: t.createdAt, closed_at: t.closedAt || null,
+    text: t.transcriptText || "",
+  }, 200, headers);
+}
+
+async function handleAdminTicketPanel(request, env, headers) {
+  const gate = await requireAdmin(request, env, headers);
+  if (gate.err) return gate.err;
+  if (request.method !== "POST") return json({ error: "method" }, 405, headers);
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const job = await queueTicketJob(env, "ticket_panel", { channelId: String(body.channelId || "") }, gate.session.discord_id);
+  return json({ ok: true, job }, 200, headers);
+}
+
 async function handleAdminTicketConfig(request, env, headers) {
   const gate = await requireAdmin(request, env, headers);
   if (gate.err) return gate.err;
@@ -1693,6 +1722,8 @@ export default {
     if (p === "/api/tickets/job") return handleTicketJob(request, env, headers);
     if (p === "/api/admin/tickets") return handleAdminTickets(request, env, headers);
     if (p === "/api/admin/ticket-config") return handleAdminTicketConfig(request, env, headers);
+    if (p === "/api/admin/ticket-panel") return handleAdminTicketPanel(request, env, headers);
+    if (p === "/api/tickets/transcript") return handleTicketTranscript(request, env, headers);
     if (p === "/api/admin/job") return handleAdminJob(request, env, headers);
     if (p === "/api/admin/jobs") return handleAdminJobs(request, env, headers);
     if (p === "/api/admin/codes") return handleAdminCodes(request, env, headers);
