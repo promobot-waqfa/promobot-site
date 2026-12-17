@@ -4331,8 +4331,8 @@ async function openGiftConfirm(planId){
     <div class="kv"><span>${t("c_plan")}</span><b>${p.days} ${t("days")}</b></div>
     <div class="kv"><span>${t("c_price")}</span><b>${fmt(price)}<span class="diamond"></span></b></div>
     ${couponPct>0?`<div class="kv"><span style="color:var(--gold)">${t("c_coupon")} ${couponPct}%</span><b style="color:var(--gold)">−${fmt(Number(p.price)-price)}<span class="diamond"></span></b></div>`:""}
-    <div class="kv"><span>${t("c_after")}</span><b class="${enough?"":"bad"}">${fmt(after)}<span class="diamond"></span></b></div>
-    ${enough?"":`<div class="kv"><span style="color:var(--danger)">${t("insufficient")}</span><b></b></div>`}
+    <div class="kv"><span>${t("c_after")}</span><b id="giftAfter" class="${enough?"":"bad"}">${fmt(after)}<span class="diamond"></span></b></div>
+    <div class="kv" id="giftInsuf" style="${enough?"display:none":""}"><span style="color:var(--danger)">${t("insufficient")}</span><b></b></div>
     <div id="cpnPrice_gift"></div>
     <div id="cpnbox_gift">${cpnBlockHTML("gift")}</div>
     <div style="font-size:11px;color:var(--muted);margin-top:6px">السعر النهائي يحسبه البوت — لو الكود ينطبق يظهر لك في النتيجة.</div>
@@ -4343,8 +4343,12 @@ async function openGiftConfirm(planId){
   $("modalWrap").classList.add("on");
   mountCpn($("modal"),"gift","premium",{planId:p.id,amount:Number(p.price)},()=>{
     const el=$("cpnPrice_gift"); const st=CPN.gift;
-    if(!el) return;
-    el.innerHTML=(st&&st.code&&!st.unverified&&st.price!=null&&st.listPrice!=null)?`<div class="kv"><span>قبل الخصم</span><b>${fmt(st.listPrice)}<span class="diamond"></span></b></div><div class="kv"><span>بعد الخصم</span><b style="color:var(--gold)">${fmt(st.price)}<span class="diamond"></span></b></div>`:"";
+    if(el) el.innerHTML=(st&&st.code&&!st.unverified&&st.price!=null&&st.listPrice!=null)?`<div class="kv"><span>قبل الخصم</span><b>${fmt(st.listPrice)}<span class="diamond"></span></b></div><div class="kv"><span>بعد الخصم</span><b style="color:var(--gold)">${fmt(st.price)}<span class="diamond"></span></b></div>`:"";
+    const eff=(st&&st.code&&!st.unverified&&st.price!=null)?Number(st.price):Number(price);
+    const afterNow=Number(me.diamonds)-eff;
+    const af=$("giftAfter"); if(af){ af.className=afterNow>=0?"":"bad"; af.innerHTML=fmt(afterNow)+'<span class="diamond"></span>'; }
+    const ins=$("giftInsuf"); if(ins) ins.style.display=afterNow>=0?"none":"";
+    const gb=$("giftBuyBtn"); if(gb) gb.disabled=afterNow<0;
   });
 function giftErrMsg(e){
   if(e==="insufficient") return "رصيدك ما يكفي لهذي الباقة";
@@ -5369,10 +5373,10 @@ async function openConfirm(planId){
     <div class="kv"><span>${t("c_plan")}</span><b>${p.days} ${t("days")}</b></div>
     <div class="kv"><span>${t("c_price")}</span><b>${fmt(price)}<span class="diamond"></span></b></div>
     ${couponPct>0?`<div class="kv"><span style="color:var(--gold)">${t("c_coupon")} ${couponPct}%</span><b style="color:var(--gold)">−${fmt(Number(p.price)-price)}<span class="diamond"></span></b></div>`:""}
-    <div class="kv"><span>${t("c_after")}</span><b class="${enough?"":"bad"}">${fmt(after)}<span class="diamond"></span></b></div>
+    <div class="kv"><span>${t("c_after")}</span><b id="premAfter" class="${enough?"":"bad"}">${fmt(after)}<span class="diamond"></span></b></div>
     <div class="kv"><span>${t("c_expiry")}</span><b>${dateStr(expiry)}</b></div>
     ${active?`<div class="kv"><span>${t("c_note")}</span><b style="font-weight:600;max-width:60%;text-align:end">${t("c_extend")}</b></div>`:""}
-    ${enough?"":`<div class="kv"><span style="color:var(--danger)">${t("insufficient")}</span><b></b></div>`}
+    <div class="kv" id="premInsuf" style="${enough?"display:none":""}"><span style="color:var(--danger)">${t("insufficient")}</span><b></b></div>
     <div id="cpnPrice_prem"></div>
     <div id="cpnbox_prem">${cpnBlockHTML("prem")}</div>
     <div class="actions">
@@ -5382,8 +5386,12 @@ async function openConfirm(planId){
   $("modalWrap").classList.add("on");
   mountCpn($("modal"),"prem","premium",{planId:p.id,amount:Number(p.price)},()=>{
     const el=$("cpnPrice_prem"); const st=CPN.prem;
-    if(!el) return;
-    el.innerHTML=(st&&st.code&&!st.unverified&&st.price!=null&&st.listPrice!=null)?`<div class="kv"><span>قبل الخصم</span><b>${fmt(st.listPrice)}<span class="diamond"></span></b></div><div class="kv"><span>بعد الخصم</span><b style="color:var(--gold)">${fmt(st.price)}<span class="diamond"></span></b></div>`:"";
+    if(el) el.innerHTML=(st&&st.code&&!st.unverified&&st.price!=null&&st.listPrice!=null)?`<div class="kv"><span>قبل الخصم</span><b>${fmt(st.listPrice)}<span class="diamond"></span></b></div><div class="kv"><span>بعد الخصم</span><b style="color:var(--gold)">${fmt(st.price)}<span class="diamond"></span></b></div>`:"";
+    const eff=(st&&st.code&&!st.unverified&&st.price!=null)?Number(st.price):Number(price);
+    const afterNow=Number(me.diamonds)-eff;
+    const af=$("premAfter"); if(af){ af.className=afterNow>=0?"":"bad"; af.innerHTML=fmt(afterNow)+'<span class="diamond"></span>'; }
+    const ins=$("premInsuf"); if(ins) ins.style.display=afterNow>=0?"none":"";
+    const bb=$("buyBtn"); if(bb) bb.disabled=afterNow<0;
   });
   const buy=$("buyBtn");
   buy.addEventListener("click", async ()=>{
