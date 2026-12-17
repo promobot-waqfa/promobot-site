@@ -1976,7 +1976,9 @@ async function handleStoreSeller(request, env, headers) {
   const session = await getSession(request, env);
   if (!session) return json({ error: "no_session" }, 401, headers);
   const row = await env.DB.prepare("SELECT status, proofs, at, decided_at FROM store_sellers WHERE discord_id = ?").bind(session.discord_id).first();
-  return json({ seller: row || { status: "none", proofs: 0 } }, 200, headers);
+  const repRow = await env.DB.prepare("SELECT amount FROM reputation WHERE discord_id = ?").bind(session.discord_id).first();
+  const rep = Number((repRow && repRow.amount) || 0);
+  return json({ seller: Object.assign({ status: "none", proofs: 0 }, row || {}, { rep }), rep, needRep: 10 }, 200, headers);
 }
 
 async function handleStoreApply(request, env, headers) {
@@ -1986,6 +1988,9 @@ async function handleStoreApply(request, env, headers) {
   const id = session.discord_id;
   const cur = await env.DB.prepare("SELECT status FROM store_sellers WHERE discord_id = ?").bind(id).first();
   if (cur && (cur.status === "approved" || cur.status === "pending")) return json({ error: "already_" + cur.status }, 409, headers);
+  const repRow = await env.DB.prepare("SELECT amount FROM reputation WHERE discord_id = ?").bind(id).first();
+  const myRep = Number((repRow && repRow.amount) || 0);
+  if (myRep < 10) return json({ error: "need_rep", rep: myRep, need: 10 }, 403, headers);
   let body;
   try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
   const proofs = Array.isArray(body.proofs) ? body.proofs.filter((x) => typeof x === "string" && x.startsWith("data:image/")).slice(0, 5) : [];
