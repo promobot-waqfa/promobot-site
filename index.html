@@ -344,6 +344,7 @@
   .cmd-row{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid rgba(0,255,94,.10)}
   .cmd-main{flex:1;min-width:0}
   .cmd-main .cmd-name{font-size:13px;word-break:break-word}
+  .cmd-slash{color:var(--neon);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
   .cmd-main .cmd-desc{color:var(--muted);font-size:11.5px;margin:2px 0 0;line-height:1.6;word-break:break-word}
   .cmd-tools{display:flex;gap:10px;align-items:center;flex:none}
   .cmd-word{width:140px;margin:0;text-align:center;flex:none}
@@ -501,7 +502,8 @@ const I18N = {
     cmds_title:"تعديل الأوامر", cmds_sub:"غيّر كلمة أي أمر، وأضف له بريفكس أو اجعله بدون بريفكس.",
     cmds_prefix_title:"البريفكس الموحّد", cmds_prefix:"بريفكس كل الاختصارات", cmds_how_body:"اختر بريفكس واحد (مثل !). بعدها أي أمر تكتبه بكلمته أو اختصاره يعمل في الشات: !ban @user. تغيير «كلمة الأمر» يغيّر اسم أمر السلاش نفسه، والاختصار يشتغل تحت نفس البريفكس. «بدون بريفكس» يجعل الأمر يعمل بكلمته فقط بدون أي بريفكس. اترك البريفكس فارغاً لإيقاف النسخة النصية كلها.",
     cmds_count:"عدد الأوامر", cmds_empty:"لا توجد أوامر بعد. انتظر مزامنة البوت.",
-    cmd_word:"كلمة الأمر / الاختصار", cmd_noprefix:"بدون بريفكس", cmd_enabled:"مفعّل", cmd_disabled:"معطّل",
+    cmd_word:"كلمة النسخة النصية", cmd_noprefix:"بدون بريفكس", cmd_enabled:"مفعّل", cmd_disabled:"معطّل",
+    cmds_slash_untouched:"أوامر السلاش ما تتغيّر أبداً — تبقى /ban مثلاً. اللي تكتبه هنا يخص النسخة النصية فقط (مثال: !ban).",
     cmds_enabled_hint:"كل الأوامر مفعّلة افتراضياً. أزل العلامة عن «مفعّل» إذا بغيت تعطّل أمر.",
     cmds_no_slash:"السلاش / ما ينفع بريفكس — أوامر السلاش تشتغل بدون بريفكس أصلاً. اختر بريفكس ثاني مثل ! أو $ أو .",
     cmds_no_slash_word:"كلمة الأمر ما تحتوي / — أوامر السلاش تُكتب بدون بريفكس. اكتب الكلمة أو الاختصار فقط.",
@@ -668,7 +670,8 @@ const I18N = {
     cmds_title:"Edit commands", cmds_sub:"Change any command's word, add a prefix, or make it work with no prefix.",
     cmds_prefix_title:"One shared prefix", cmds_prefix:"Prefix for every shortcut", cmds_how_body:"Pick one prefix (like !). Any command then works in chat by its word or its shortcut: !ban @user. Changing the command word renames the slash command itself, and the shortcut works under the same prefix. \"No prefix\" makes that command work with just its word. Leave the prefix empty to turn text commands off.",
     cmds_count:"Commands", cmds_empty:"No commands yet. Wait for the bot to sync.",
-    cmd_word:"Command word / shortcut", cmd_noprefix:"No prefix", cmd_enabled:"Enabled", cmd_disabled:"Disabled",
+    cmd_word:"Text version word", cmd_noprefix:"No prefix", cmd_enabled:"Enabled", cmd_disabled:"Disabled",
+    cmds_slash_untouched:"Slash commands never change — /ban stays /ban. What you type here only affects the text version (e.g. !ban).",
     cmds_enabled_hint:"Every command is enabled by default. Untick \"Enabled\" to disable one.",
     cmds_no_slash:"\"/\" cannot be a prefix — slash commands already work without one. Pick another prefix such as ! or $ or .",
     cmds_no_slash_word:"The command word cannot contain / — slash commands are typed without a prefix. Use just the word or shortcut.",
@@ -1250,13 +1253,14 @@ function cmdCatLabel(cat){
 function cmdRow(c){
   const ov=((S.cmds&&S.cmds.overrides&&S.cmds.overrides.commands)||{})[c.original]||{};
   const on=c.enabled!==false;
-  return `<div class="cmd-row" data-row="${esc((c.name||"")+" "+(c.description||"")+" "+(c.original||""))}">
+  const word=c.alias||"";
+  return `<div class="cmd-row" data-row="${esc((c.name||"")+" "+(c.description||"")+" "+(c.original||"")+" "+word)}">
     <div class="cmd-main">
-      <b class="cmd-name">${esc(c.name)}</b>
+      <b class="cmd-name"><span class="cmd-slash">/${esc(c.name)}</span></b>
       <p class="cmd-desc">${esc(c.description||"")}</p>
     </div>
     <div class="cmd-tools">
-      <input class="inp cmd-word" data-cmd="${esc(c.original)}" data-f="name" value="${esc(c.name)}" title="${esc(t("cmd_word"))}" />
+      <input class="inp cmd-word" data-cmd="${esc(c.original)}" data-f="name" value="${esc(word)}" placeholder="${esc(c.name)}" title="${esc(t("cmd_word"))}" />
       <label class="cmd-tog"><input type="checkbox" data-cmd="${esc(c.original)}" data-f="enabled" ${on?"checked":""} /><span data-cmd="${esc(c.original)}" data-f="enabledlabel" style="color:${on?"var(--neon)":"var(--muted)"}">${on?t("cmd_enabled"):t("cmd_disabled")}</span></label>
       <label class="cmd-tog muted"><input type="checkbox" data-cmd="${esc(c.original)}" data-f="noprefix" ${c.noPrefix?"checked":""} />${t("cmd_noprefix")}</label>
     </div>
@@ -1271,9 +1275,10 @@ function viewCmds(){
   const botList=(S.cmds.list||[]);
   const list=botList.length?botList:Object.keys(ovCmds).map((orig)=>{
     const o=ovCmds[orig]||{};
-    return { name:(o.alias||orig), original:orig, description:"", noPrefix:!!o.noPrefix, enabled:o.enabled!==false };
+    return { name:orig, alias:(o.alias||""), original:orig, description:"", noPrefix:!!o.noPrefix, enabled:o.enabled!==false };
   });
-  const pre=((S.cmds.overrides&&S.cmds.overrides.prefix)||"");
+  const ovAll=(S.cmds.overrides||{});
+  const pre = ovAll.saved ? (ovAll.prefix||"") : (ovAll.prefix || "!");
   const cats={};
   list.forEach(c=>{ const k=cmdCat(c); (cats[k]=cats[k]||[]).push(c); });
   const order=["General","Currency","Modarator","Premium"];
@@ -1298,6 +1303,7 @@ function viewCmds(){
     <p id="cmdPrefixWarn" style="display:none;color:var(--gold);font-size:11.5px;margin:6px 0 0">${t("cmds_no_slash")}</p>
     <p style="color:var(--muted);font-size:11.5px;margin:8px 0 0">${t("cmds_how_body")}</p>
     <p style="color:var(--muted);font-size:11.5px;margin:4px 0 0">${t("cmds_enabled_hint")}</p>
+    <p style="color:var(--gold);font-size:11.5px;margin:4px 0 0">${t("cmds_slash_untouched")}</p>
   </section>
   <div class="cmds-search">
     <input class="inp" id="cmdSearch" placeholder="${t("cmds_search")}" />
