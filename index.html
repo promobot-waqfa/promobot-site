@@ -2359,7 +2359,8 @@ function fmGuildBar(){
   const all=(S.guilds||[]);
   const withBot=all.filter(g=>g.has_bot);
   const list=withBot.length?withBot:all;
-  const opts=list.map(g=>`<option value="${g.id}" ${S.protGuild===g.id?"selected":""}>${esc(g.name||g.id)}</option>`).join("");
+  const cur=String(S.protGuild||"");
+  const opts=list.map(g=>`<option value="${g.id}" ${cur===String(g.id)?"selected":""}>${esc(g.name||g.id)}</option>`).join("");
   return `<section class="card pad" style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
     <div style="flex:2;min-width:180px"><label class="lbl">السيرفر</label><select class="inp" id="fmGuild"><option value="">- اختر سيرفراً -</option>${opts}</select></div>
     <div style="font-size:11.5px;color:var(--muted);flex:1;min-width:150px;padding-bottom:6px">كل سيرفر له استماراته وشروطه.</div>
@@ -4295,13 +4296,13 @@ async function render(){
     const tab=(sub==="questions"||sub==="templates"||sub==="conditions"||sub==="responses"||sub==="export")?sub:"forms";
     const rmap={forms:"forms",questions:"formsQs",templates:"formsTpl",conditions:"formsCond",responses:"formsResp",export:"formsExp"};
     currentRoute="forms"; markNav(rmap[tab]);
-    if(!S.guilds) { try{ await loadGuilds(); }catch(_){} }
     $("view").innerHTML=viewForms(tab); bindForms(tab);
-    if(!S.feat || !S.feat.settings || !S.prot){
-      await fmLoadBasics();
-      if(__seq===RENDER_SEQ && currentRoute==="forms"){ $("view").innerHTML=viewForms(tab); bindForms(tab); }
+    const needBasics=(!S.feat || !S.feat.settings || !S.prot);
+    await Promise.all([(S.guilds? Promise.resolve() : loadGuilds().catch(()=>{})),(needBasics? fmLoadBasics() : Promise.resolve())]);
+    if(location.hash.startsWith("#/forms")){ $("view").innerHTML=viewForms(tab); bindForms(tab); }
+    if(needBasics){
       loadFeat().then(()=>{
-        if(__seq!==RENDER_SEQ || currentRoute!=="forms" || S.fmDirty) return;
+        if(!location.hash.startsWith("#/forms") || S.fmDirty) return;
         $("view").innerHTML=viewForms(tab); bindForms(tab);
       }).catch(()=>{});
     }
