@@ -60,6 +60,16 @@
   .brand img{width:28px;height:28px;object-fit:contain;filter:drop-shadow(0 0 10px rgba(0,255,94,.45))}
   .spacer{flex:1}
   .top-avatar{width:36px;height:36px;border-radius:50%;object-fit:cover;border:1.5px solid var(--line);cursor:pointer}
+  .avatar-menu{position:absolute;top:calc(100% - 2px);inset-inline-end:14px;min-width:176px;z-index:70;
+    background:linear-gradient(180deg,#0c140d,#070b07);border:1px solid var(--line);border-radius:14px;padding:6px;
+    box-shadow:0 18px 44px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:2px}
+  .avatar-menu.hidden{display:none}
+  .am-item{display:flex;align-items:center;gap:9px;width:100%;text-align:start;background:none;border:0;color:#e7f5ea;
+    font:inherit;font-size:13px;padding:10px 11px;border-radius:10px;cursor:pointer;text-decoration:none}
+  .am-item:hover{background:rgba(0,255,94,.09)}
+  .am-item.danger{color:#ff9b9b}
+  .am-item.danger:hover{background:rgba(255,93,93,.1)}
+  .am-item svg{width:16px;height:16px;flex:none}
   .top-btn{
     padding:9px 15px;border-radius:12px;font-size:13px;font-weight:700;cursor:pointer;text-decoration:none;
     border:1px solid var(--line); color:var(--neon); background:transparent; white-space:nowrap;
@@ -402,7 +412,11 @@
     <a class="top-btn add-bot" href="https://discord.com/oauth2/authorize?client_id=1331885689821990942&scope=bot%20applications.commands&permissions=1099914538071" target="_blank" rel="noopener" id="addBotBtn">add</a>
     <button class="top-btn hidden" id="mailBtn" aria-label="mail"></button>
     <a class="top-btn hidden" id="loginTop" href="#login"></a>
-    <img class="top-avatar hidden" id="topAvatar" alt="" />
+    <img class="top-avatar hidden" id="topAvatar" alt="" role="button" tabindex="0" aria-haspopup="menu" aria-expanded="false" />
+    <div class="avatar-menu hidden" id="avatarMenu" role="menu">
+      <button class="am-item danger" id="menuLogout" role="menuitem" type="button"></button>
+      <a class="am-item" id="menuSupport" role="menuitem" href="https://discord.gg/f79FVyQSFj" target="_blank" rel="noopener"></a>
+    </div>
   </header>
 
   <main id="view"></main>
@@ -951,6 +965,9 @@ function applyLang(){
   $("navAdmin").innerHTML=SVG.gear+'<span>'+t("nav_admin")+'</span><span class="ar">'+t("sub_admin")+'</span>';
   $("navManage").href="#/manage";
   $("navManage").innerHTML=ICONS.premium+'<span>'+t("nav_manage")+'</span><span class="ar">'+t("sub_premium")+'</span>';
+  const ml=$("menuLogout"), ms=$("menuSupport");
+  if(ml) ml.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg><span>'+t("logout")+'</span>';
+  if(ms) ms.innerHTML=SVG.chat+'<span>'+t("support")+'</span>';
   const fl={"footDocs":"docs_title","footCmp":"cmp_title","footLog":"legal_changelog","footTerms":"legal_terms","footPrivacy":"legal_privacy"};
   Object.keys(fl).forEach(id=>{const el=$(id); if(el) el.textContent=t(fl[id]);});
   paintManage();
@@ -1052,9 +1069,9 @@ function viewLanding(){
     </div>
     <div class="head"><div><h2>${t("shots_title")}</h2><p>${t("shots_sub")}</p></div></div>
     <div class="shots">
-      <figure class="card shot"><img src="assets/bot-panel.png?v=3" alt="ticket panel" loading="lazy" /><figcaption>${t("shots_panel")}</figcaption></figure>
-      <figure class="card shot"><img src="assets/bot-ticket.png?v=3" alt="ticket" loading="lazy" /><figcaption>${t("shots_ticket")}</figcaption></figure>
-      <figure class="card shot"><img src="assets/bot-top.png?v=3" alt="top" loading="lazy" /><figcaption>${t("shots_top")}</figcaption></figure>
+      <figure class="card shot"><img src="assets/bot-panel.png?v=4" alt="ticket panel" loading="lazy" /><figcaption>${t("shots_panel")}</figcaption></figure>
+      <figure class="card shot"><img src="assets/bot-ticket.png?v=4" alt="ticket" loading="lazy" /><figcaption>${t("shots_ticket")}</figcaption></figure>
+      <figure class="card shot"><img src="assets/bot-top.png?v=4" alt="top" loading="lazy" /><figcaption>${t("shots_top")}</figcaption></figure>
     </div>
     ${rows?`<div class="head"><div><h2>${t("top_servers")}</h2></div></div><div class="list">${rows}</div>`:""}
   </div>`;
@@ -1123,9 +1140,9 @@ function viewHome(){
 
   <div class="head"><div><h2>${t("shots_title")}</h2><p>${t("shots_sub")}</p></div></div>
   <div class="shots">
-    <figure class="card shot"><img src="assets/bot-panel.png?v=3" alt="ticket panel" loading="lazy" /><figcaption>${t("shots_panel")}</figcaption></figure>
-    <figure class="card shot"><img src="assets/bot-ticket.png?v=3" alt="ticket" loading="lazy" /><figcaption>${t("shots_ticket")}</figcaption></figure>
-    <figure class="card shot"><img src="assets/bot-top.png?v=3" alt="top" loading="lazy" /><figcaption>${t("shots_top")}</figcaption></figure>
+    <figure class="card shot"><img src="assets/bot-panel.png?v=4" alt="ticket panel" loading="lazy" /><figcaption>${t("shots_panel")}</figcaption></figure>
+    <figure class="card shot"><img src="assets/bot-ticket.png?v=4" alt="ticket" loading="lazy" /><figcaption>${t("shots_ticket")}</figcaption></figure>
+    <figure class="card shot"><img src="assets/bot-top.png?v=4" alt="top" loading="lazy" /><figcaption>${t("shots_top")}</figcaption></figure>
   </div>`;
 }
 
@@ -3183,6 +3200,12 @@ async function render(){
 }
 
 /* ---------------- actions ---------------- */
+function closeAvatarMenu(){ const m=$("avatarMenu"), a=$("topAvatar"); if(m) m.classList.add("hidden"); if(a) a.setAttribute("aria-expanded","false"); }
+function clearAvatarMenuOnLogout(){ closeAvatarMenu(); }
+function toggleAvatarMenu(){ const m=$("avatarMenu"), a=$("topAvatar"); if(!m) return; const open=m.classList.contains("hidden"); m.classList.toggle("hidden", !open); if(a) a.setAttribute("aria-expanded", open?"true":"false"); }
+
+document.addEventListener("keydown", (e)=>{ if(e.key==="Escape") closeAvatarMenu(); });
+
 document.addEventListener("click", async (e)=>{
   const claim=e.target.closest("#claimBtn");
   if(claim) return doClaim(claim);
@@ -3223,7 +3246,10 @@ document.addEventListener("click", async (e)=>{
   if(gp) return openGiftConfirm(gp.dataset.giftPlan);
 
   if(e.target.closest("#langBtn")){ setLang(LANG==="ar"?"en":"ar"); return; }
-  if(e.target.closest("#logoutBtn")){ clearToken(); S.me=null; S.guilds=null; closeDrawer(); location.hash="#/"; render(); return; }
+  if(e.target.closest("#topAvatar")){ toggleAvatarMenu(); return; }
+  if(e.target.closest("#menuLogout")){ closeAvatarMenu(); clearToken(); S.me=null; S.guilds=null; closeDrawer(); location.hash="#/"; render(); return; }
+  if(!e.target.closest("#avatarMenu") && !e.target.closest("#topAvatar")) closeAvatarMenu();
+  if(e.target.closest("#logoutBtn")){ clearAvatarMenuOnLogout(); clearToken(); S.me=null; S.guilds=null; closeDrawer(); location.hash="#/"; render(); return; }
   if(e.target.closest("#storeCaret")){
     const sub=$("storeSub"), c=$("storeCaret");
     const open=sub.classList.contains("hidden");
