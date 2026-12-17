@@ -583,6 +583,7 @@ const I18N = {
     top_empty_diamonds:"ما فيه أحد عنده دايموند بعد.", top_empty_rep:"ما أحد أخذ Rep بعد.", top_empty_premium:"ما فيه أحد عنده بريميوم نشط الآن.",
     top_tab_xp:"الخبرة", top_empty_xp:"ما أحد جمع خبرة بعد.",
     nav_mod:"الحماية والإشراف", sub_mod:"أوتومود وسجل حالات",
+    mod_save:"توفير",
     mod_sub:"أوتومود، حماية غزو، سجلات، وسجل حالات لكل سيرفر.",
     nav_ranks:"سلّم الرتب", sub_ranks:"Rep والمزايا", nav_shop:"متجر التحسينات", sub_shop:"اصرف خبرتك",
     pf_level:"المستوى", pf_rep:"Rep", pf_notier:"بدون رتبة", pf_nobadge:"ما فيه شارات بعد",
@@ -740,6 +741,7 @@ const I18N = {
 
     nav_tickets:"Tickets", sub_tickets:"Support",
     nav_mod:"Moderation", sub_mod:"Automod and cases",
+    mod_save:"Save",
     mod_sub:"Automod, anti-raid, server logs and a case log per server.",
     tickets_title:"My tickets", tickets_sub:"Support tickets you opened — replies arrive here and in Discord.",
     tickets_new:"Open a ticket", tickets_new_sub:"Pick a type, describe the issue, and answer the questions.",
@@ -2143,7 +2145,7 @@ function viewMod(){
     <select class="inp" id="logChannel"><option value="">— بدون —</option>${chs}</select>
     <div class="sub" style="margin-top:8px;font-size:12px">يتسجل: رسالة محذوفة/معدلة، دخول وخروج، تغيير رتب وكنية، إجراءات إدارية، تعديل قنوات.</div>
   </section>
-  <div class="tk-actions" style="margin-bottom:16px"><button class="btn btn-primary" id="modSave">${t("save_btn")}</button></div>
+  <div class="tk-actions" style="margin-bottom:16px"><button class="btn btn-primary" id="modSave">${t("mod_save")}</button></div>
   <div class="head" style="margin-bottom:8px"><div><h3 style="margin:0;font-size:15px">سجل الحالات (${(M.cases||[]).length})</h3></div></div>
   <div class="gift-row" style="margin-bottom:10px">
     <input class="inp" id="modSearch" placeholder="بحث بآيدي العضو" value="${esc(S.modSearch||"")}">
