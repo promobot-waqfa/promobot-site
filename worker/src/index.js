@@ -1373,6 +1373,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS tickets (id TEXT PRIMARY KEY, owner_id TEXT, status TEXT, guild_id TEXT, type_id TEXT, priority TEXT, created_at INTEGER, updated_at INTEGER, deleted INTEGER NOT NULL DEFAULT 0, body TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS ticket_config (id TEXT PRIMARY KEY, body TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS control_settings (guild_id TEXT PRIMARY KEY, body TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS command_settings (id TEXT PRIMARY KEY, body TEXT NOT NULL)`,
 ];
 const ALTERS = [
   `ALTER TABLE sessions ADD COLUMN access_token TEXT`,
@@ -1745,6 +1746,25 @@ async function canManageGuild(env, session, gid) {
   } catch (_) { return false; }
 }
 
+async function handleCommands(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const gid = new URL(request.url).searchParams.get("guildId") || "";
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  if (!(await canManageGuild(env, session, gid))) return json({ error: "forbidden" }, 403, headers);
+  if (request.method === "GET") {
+    const row = await env.DB.prepare("SELECT body FROM command_settings WHERE id = 'global'").first();
+    let data = { list: [], overrides: {} };
+    if (row && row.body) { try { data = JSON.parse(row.body); } catch (_) {} }
+    return json({ guildId: gid, list: data.list || [], overrides: data.overrides || {} }, 200, headers);
+  }
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const r = await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at) VALUES (?,?,?,?,?)")
+    .bind("commands_save", JSON.stringify({ overrides: body.overrides || {} }), "pending", session.discord_id, Date.now()).run();
+  return json({ ok: true, job: r.meta && r.meta.last_row_id ? r.meta.last_row_id : null }, 200, headers);
+}
+
 async function handleControl(request, env, headers) {
   const session = await getSession(request, env);
   if (!session) return json({ error: "no_session" }, 401, headers);
@@ -1812,6 +1832,7 @@ export default {
     if (p === "/api/admin/ticket-panel") return handleAdminTicketPanel(request, env, headers);
     if (p === "/api/admin/guild-assets") return handleAdminGuildAssets(request, env, headers);
     if (p === "/api/control") return handleControl(request, env, headers);
+    if (p === "/api/commands") return handleCommands(request, env, headers);
     if (p === "/api/tickets/transcript") return handleTicketTranscript(request, env, headers);
     if (p === "/api/admin/job") return handleAdminJob(request, env, headers);
     if (p === "/api/admin/jobs") return handleAdminJobs(request, env, headers);
