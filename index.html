@@ -448,7 +448,11 @@ const I18N = {
     tickets_q_options:"خيارات مفصولة بفاصلة", tickets_q_required:"إلزامي", tickets_add_question:"إضافة سؤال",
     tickets_guild_required:"حدد سيرفر التذاكر أولاً.", tickets_back:"رجوع", tickets_staff_only:"هذا الإجراء للفريق فقط.",
     tickets_pick_server:"اختر سيرفراً أولاً من صفحة السيرفرات، وقناة التذكرة تنفتح فيه.",
-    tickets_panel_channel:"قناة اللوحة (آي دي)", tickets_panel_mode:"شكل اللوحة", tickets_mode_buttons:"أزرار", tickets_mode_select:"قائمة منسدلة",
+    tickets_panel_channel:"قناة اللوحة (آي دي)", tickets_panel_mode:"طريقة الفتح", tickets_mode_buttons:"أزرار", tickets_mode_select:"قائمة منسدلة",
+    tickets_panel_style:"شكل الرسالة", tickets_style_embed:"إمبد", tickets_style_plain:"رسالة عادية",
+    tickets_panel_color:"لون الإمبد", tickets_panel_image:"صورة اللوحة (رابط)", tickets_panel_thumb:"أيقونة صغيرة (رابط)", tickets_panel_footer:"نص التذييل",
+    tickets_panel_label:"نص الزر/الخيار", tickets_panel_label_ph:"مثال: دعم فني",
+    tickets_panel_emoji:"أيقونة (إيموجي اختياري)", tickets_panel_optdesc:"وصف الخيار في القائمة", tickets_panel_optdesc_ph:"سطر قصير يوضح نوع الطلب",
     tickets_panel_title:"عنوان اللوحة", tickets_panel_desc:"وصف اللوحة", tickets_publish_panel:"نشر/تحديث اللوحة",
     tickets_panel_need_channel:"حدد قناة اللوحة أولاً.", tickets_panel_sent:"جاري نشر اللوحة…",
     tickets_transcript:"سجل التذكرة", tickets_transcript_sub:"نسخة كاملة من المحادثة محفوظة بعد الإغلاق.", tickets_view_transcript:"عرض السجل",
@@ -581,7 +585,11 @@ const I18N = {
     tickets_q_options:"Comma separated options", tickets_q_required:"Required", tickets_add_question:"Add question",
     tickets_guild_required:"Set the tickets server first.", tickets_back:"Back", tickets_staff_only:"Staff only.",
     tickets_pick_server:"Pick a server first from the Servers page; the ticket channel opens there.",
-    tickets_panel_channel:"Panel channel (ID)", tickets_panel_mode:"Panel style", tickets_mode_buttons:"Buttons", tickets_mode_select:"Dropdown",
+    tickets_panel_channel:"Panel channel (ID)", tickets_panel_mode:"Open with", tickets_mode_buttons:"Buttons", tickets_mode_select:"Dropdown",
+    tickets_panel_style:"Message style", tickets_style_embed:"Embed", tickets_style_plain:"Plain message",
+    tickets_panel_color:"Embed color", tickets_panel_image:"Panel image (URL)", tickets_panel_thumb:"Small icon (URL)", tickets_panel_footer:"Footer text",
+    tickets_panel_label:"Button / option text", tickets_panel_label_ph:"e.g. Support",
+    tickets_panel_emoji:"Icon (optional emoji)", tickets_panel_optdesc:"Option description", tickets_panel_optdesc_ph:"A short line describing the request",
     tickets_panel_title:"Panel title", tickets_panel_desc:"Panel description", tickets_publish_panel:"Publish / update panel",
     tickets_panel_need_channel:"Set the panel channel first.", tickets_panel_sent:"Publishing the panel…",
     tickets_transcript:"Ticket transcript", tickets_transcript_sub:"A full copy of the conversation, kept after closing.", tickets_view_transcript:"View transcript",
@@ -1959,6 +1967,9 @@ function viewAdminTickets(){
       <label class="lbl">${t("tickets_type_name")}</label><input class="inp" data-type-name="${ti}" value="${esc(ty.name||"")}" />
       <label class="lbl">${t("tickets_category_id")}</label><input class="inp" data-type-cat="${ti}" value="${esc(ty.categoryId||"")}" placeholder="${esc(t("tickets_optional_id"))}" />
       <label class="lbl">${t("tickets_staff_role")}</label><input class="inp" data-type-role="${ti}" value="${esc(ty.staffRoleId||"")}" placeholder="${esc(t("tickets_optional_id"))}" />
+      <label class="lbl">${t("tickets_panel_label")}</label><input class="inp" data-type-plabel="${ti}" value="${esc(ty.panelLabel||"")}" placeholder="${esc(t("tickets_panel_label_ph"))}" />
+      <label class="lbl">${t("tickets_panel_emoji")}</label><input class="inp" data-type-pemoji="${ti}" value="${esc(ty.panelEmoji||"")}" placeholder="🎫" />
+      <label class="lbl">${t("tickets_panel_optdesc")}</label><input class="inp" data-type-pdesc="${ti}" value="${esc(ty.panelDesc||"")}" placeholder="${esc(t("tickets_panel_optdesc_ph"))}" />
       <label class="lbl">${t("tickets_default_prio")}</label>
       <select class="inp" data-type-prio="${ti}">${["low","normal","high","urgent"].map(p=>`<option value="${p}" ${ty.defaultPriority===p?"selected":""}>${t("prio_"+p)}</option>`).join("")}</select>
       <label class="lbl">${t("tickets_questions")}</label>
@@ -1992,6 +2003,18 @@ function viewAdminTickets(){
     <label class="lbl">${t("tickets_welcome")}</label><textarea class="inp" id="tkCfgWelcome" rows="3">${esc(c.welcome||"")}</textarea>
     <label class="lbl">${t("tickets_quick_replies")}</label>
     <textarea class="inp" id="tkCfgQuick" rows="4" placeholder="${esc(t("tickets_quick_hint"))}">${esc((c.quickReplies||[]).map(q=>q.label+" | "+q.text).join("\n"))}</textarea>
+    <label class="lbl">${t("tickets_panel_style")}</label><select class="inp" id="tkCfgPStyle">
+      <option value="embed" ${(c.panelStyle||"embed")==="embed"?"selected":""}>${t("tickets_style_embed")}</option>
+      <option value="plain" ${c.panelStyle==="plain"?"selected":""}>${t("tickets_style_plain")}</option>
+    </select>
+    <div style="display:flex;gap:8px;align-items:flex-end">
+      <div><label class="lbl">${t("tickets_panel_color")}</label><input class="inp" id="tkCfgPColor" type="color" value="${esc(c.panelColor||"#00ff5e")}" style="width:90px;padding:4px;height:42px" /></div>
+      <div style="flex:1"><label class="lbl">${t("tickets_panel_image")}</label><input class="inp" id="tkCfgPImage" value="${esc(c.panelImage||"")}" placeholder="https://…" /></div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <div style="flex:1"><label class="lbl">${t("tickets_panel_thumb")}</label><input class="inp" id="tkCfgPThumb" value="${esc(c.panelThumb||"")}" placeholder="https://…" /></div>
+      <div style="flex:1"><label class="lbl">${t("tickets_panel_footer")}</label><input class="inp" id="tkCfgPFooter" value="${esc(c.panelFooter||"")}" /></div>
+    </div>
     <label class="lbl">${t("tickets_panel_channel")}</label><input class="inp" id="tkCfgPanel" value="${esc(c.panelChannelId||"")}" placeholder="${esc(t("tickets_optional_id"))}" />
     <label class="lbl">${t("tickets_panel_mode")}</label><select class="inp" id="tkCfgMode">
       <option value="buttons" ${(c.panelMode||"buttons")==="buttons"?"selected":""}>${t("tickets_mode_buttons")}</option>
@@ -2009,6 +2032,8 @@ function readCfgForm(){
   c.guildId=v("tkCfgGuild")||null; c.categoryId=v("tkCfgCat")||null; c.staffRoleId=v("tkCfgRole")||null; c.logChannelId=v("tkCfgLog")||null;
   c.maxOpen=Math.max(1,Number(v("tkCfgMax"))||3); c.cooldownSec=Math.max(0,Number(v("tkCfgCool"))||0); c.autoCloseHours=Math.max(0,Number(v("tkCfgAuto"))||0);
   c.panelChannelId=v("tkCfgPanel")||null; c.panelMode=v("tkCfgMode")||"buttons";
+  c.panelStyle=v("tkCfgPStyle")||"embed"; c.panelColor=v("tkCfgPColor")||"#00ff5e";
+  c.panelImage=v("tkCfgPImage")||null; c.panelThumb=v("tkCfgPThumb")||null; c.panelFooter=v("tkCfgPFooter")||"";
   c.panelTitle=v("tkCfgPTitle")||""; c.panelDesc=v("tkCfgPDesc")||"";
   c.welcome=v("tkCfgWelcome")||""; 
   c.quickReplies=v("tkCfgQuick").split("\n").map(l=>l.split("|")).filter(a=>a.length>=2&&a[0].trim()&&a.slice(1).join("|").trim()).map(a=>({label:a[0].trim().slice(0,40),text:a.slice(1).join("|").trim().slice(0,1000)}));
@@ -2017,6 +2042,9 @@ function readCfgForm(){
     const cat=document.querySelector(`[data-type-cat="${ti}"]`); if(cat) ty.categoryId=cat.value.trim()||null;
     const role=document.querySelector(`[data-type-role="${ti}"]`); if(role) ty.staffRoleId=role.value.trim()||null;
     const pr=document.querySelector(`[data-type-prio="${ti}"]`); if(pr) ty.defaultPriority=pr.value;
+    const pl=document.querySelector(`[data-type-plabel="${ti}"]`); if(pl) ty.panelLabel=pl.value.trim();
+    const pe=document.querySelector(`[data-type-pemoji="${ti}"]`); if(pe) ty.panelEmoji=pe.value.trim();
+    const pd=document.querySelector(`[data-type-pdesc="${ti}"]`); if(pd) ty.panelDesc=pd.value.trim();
     (ty.questions||[]).forEach((q,qi)=>{
       const lb=document.querySelector(`[data-q-label="${ti}-${qi}"]`); if(lb) q.q=lb.value.trim();
       const kd=document.querySelector(`[data-q-kind="${ti}-${qi}"]`); if(kd) q.kind=kd.value;
