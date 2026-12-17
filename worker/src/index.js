@@ -281,6 +281,20 @@ async function handleSync(request, env) {
       }
       for (const id of d.products.del || []) storeStatements.push(env.DB.prepare("DELETE FROM store_products WHERE id = ? AND status != 'reserved'").bind(id));
     }
+    if (d.tickets) {
+      for (const [id, v] of Object.entries(d.tickets.set || {})) {
+        if (!/^[a-z0-9]{4,40}$/i.test(id) || !v || typeof v !== "object") continue;
+        storeStatements.push(env.DB.prepare("INSERT INTO tickets (id, owner_id, status, guild_id, type_id, priority, created_at, updated_at, body) VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET owner_id=excluded.owner_id, status=excluded.status, guild_id=excluded.guild_id, type_id=excluded.type_id, priority=excluded.priority, created_at=excluded.created_at, updated_at=excluded.updated_at, body=excluded.body")
+          .bind(id, String(v.ownerId || ""), String(v.status || "open"), String(v.guildId || ""), String(v.typeId || ""), String(v.priority || "normal"), Math.trunc(Number(v.createdAt) || Date.now()), Math.trunc(Number(v.updatedAt) || Date.now()), JSON.stringify(v)));
+      }
+      for (const id of d.tickets.del || []) storeStatements.push(env.DB.prepare("DELETE FROM tickets WHERE id = ?").bind(id));
+    }
+    if (d.tconfig) {
+      for (const [id, v] of Object.entries(d.tconfig.set || {})) {
+        if (!v || typeof v !== "object") continue;
+        storeStatements.push(env.DB.prepare("INSERT INTO ticket_config (id, body) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body").bind(String(id), JSON.stringify(v)));
+      }
+    }
     // الأقسام الصغيرة (الحماية، الإحصاءات، الضريبة) تُطبّق بالمسار الكامل أدناه
     body = body.small || {};
   }
@@ -1347,6 +1361,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS store_proofs (seller_id TEXT NOT NULL, idx INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (seller_id, idx))`,
   `CREATE TABLE IF NOT EXISTS store_settings (id TEXT PRIMARY KEY, value TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS store_purchases (id INTEGER PRIMARY KEY AUTOINCREMENT, buyer_id TEXT NOT NULL, product_id TEXT NOT NULL, seller_id TEXT, name TEXT, content TEXT, price INTEGER, tax INTEGER, total INTEGER, net INTEGER, created_at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS tickets (id TEXT PRIMARY KEY, owner_id TEXT, status TEXT, guild_id TEXT, type_id TEXT, priority TEXT, created_at INTEGER, updated_at INTEGER, body TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS ticket_config (id TEXT PRIMARY KEY, body TEXT NOT NULL)`,
 ];
 const ALTERS = [
   `ALTER TABLE sessions ADD COLUMN access_token TEXT`,
@@ -1390,6 +1406,258 @@ async function handleInteraction(request, env) {
   });
 }
 
+// ---------- tickets ----------
+const TICKET_KINDS = ["ticket_create", "ticket_reply", "ticket_claim", "ticket_unclaim", "ticket_priority", "ticket_close", "ticket_reopen", "ticket_rate", "ticket_delete"];
+
+function tParse(row) {
+  if (!row) return null;
+  try { return JSON.parse(row.body || "{}"); } catch (_) { return null; }
+}
+
+async function tConfig(env) {
+  try {
+    const row = await env.DB.prepare("SELECT body FROM ticket_config WHERE id = 'config'").first();
+    if (row && row.body) return JSON.parse(row.body);
+  } catch (_) {}
+  return { types: [], maxOpen: 3, cooldownSec: 60, autoCloseHours: 0, quickReplies: [] };
+}
+
+async function tStaffRole(env, cfg, ticket) {
+  const type = (cfg.types || []).find((t) => t.id === (ticket && ticket.typeId));
+  return (type && type.staffRoleId) || cfg.staffRoleId || null;
+}
+
+async function tIsStaff(env, session, cfg, ticket) {
+  if (!session) return false;
+  if (String(session.discord_id) === ADMIN_ID) return true;
+  const gid = (ticket && ticket.guildId) || cfg.guildId;
+  if (!gid || !env.DISCORD_BOT_TOKEN) return false;
+  try {
+    const res = await fetch(`https://discord.com/api/v10/guilds/${gid}/members/${session.discord_id}`, {
+      headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
+    });
+    if (!res.ok) return false;
+    const m = await res.json();
+    const roles = Array.isArray(m.roles) ? m.roles : [];
+    const staffRole = await tStaffRole(env, cfg, ticket);
+    if (staffRole && roles.includes(staffRole)) return true;
+    const perms = BigInt(m.permissions || "0");
+    return (perms & 0x20n) !== 0n;
+  } catch (_) {
+    return false;
+  }
+}
+
+function tSummary(t) {
+  return {
+    id: t.id, num: t.num, title: t.title, type_id: t.typeId, type_name: t.typeName,
+    status: t.status, priority: t.priority, created_at: t.createdAt, updated_at: t.updatedAt,
+    owner_id: t.ownerId, owner_name: t.ownerName,
+    claimed_by: t.claimedBy ? t.claimedBy.name : null,
+    closed_at: t.closedAt || null, rating: t.rating ? t.rating.stars : null,
+    unread_user: Number(t.unreadUser) || 0, unread_staff: Number(t.unreadStaff) || 0,
+    channel: !!t.channelId, deleted: !!t.deleted,
+    last: (t.transcript && t.transcript.length) ? t.transcript[t.transcript.length - 1].body : "",
+  };
+}
+
+async function handleTicketsConfig(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const cfg = await tConfig(env);
+  const staff = await tIsStaff(env, session, cfg, null);
+  return json({
+    types: (cfg.types || []).map((t) => ({ id: t.id, name: t.name, nameEn: t.nameEn || t.name, questions: t.questions || [], defaultPriority: t.defaultPriority || "normal" })),
+    maxOpen: cfg.maxOpen || 3,
+    cooldownSec: cfg.cooldownSec || 0,
+    welcome: cfg.welcome || "",
+    is_staff: staff,
+    has_guild: !!cfg.guildId,
+  }, 200, headers);
+}
+
+async function handleTicketsMine(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const rows = await env.DB.prepare("SELECT body FROM tickets WHERE owner_id = ? ORDER BY created_at DESC LIMIT 100").bind(session.discord_id).all();
+  const tickets = (rows.results || []).map(tParse).filter((t) => t && !t.deleted).map(tSummary);
+  return json({ tickets }, 200, headers);
+}
+
+async function handleTicketOne(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const id = new URL(request.url).searchParams.get("id") || "";
+  if (!/^[a-z0-9]{4,40}$/i.test(id)) return json({ error: "bad_id" }, 400, headers);
+  const row = await env.DB.prepare("SELECT body FROM tickets WHERE id = ?").bind(id).first();
+  const t = tParse(row);
+  if (!t) return json({ error: "not_found" }, 404, headers);
+  const cfg = await tConfig(env);
+  const isOwner = String(t.ownerId) === String(session.discord_id);
+  const staff = await tIsStaff(env, session, cfg, t);
+  if (!isOwner && !staff) return json({ error: "forbidden" }, 403, headers);
+  if (t.deleted && !staff) return json({ error: "not_found" }, 404, headers);
+  return json({
+    ticket: Object.assign(tSummary(t), {
+      desc: t.desc, answers: t.answers || [], transcript: t.transcript || [],
+      events: staff ? (t.events || []) : [], close_reason: t.closeReason || null,
+      closed_by: t.closedBy ? t.closedBy.name : null, rating_full: t.rating || null,
+      channel_error: t.channelError || null,
+    }),
+    is_owner: isOwner,
+    is_staff: staff,
+    quick_replies: staff ? (cfg.quickReplies || []) : [],
+  }, 200, headers);
+}
+
+async function queueTicketJob(env, kind, payload, actorId) {
+  const r = await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at) VALUES (?,?,?,?,?)")
+    .bind(kind, JSON.stringify(payload || {}), "pending", actorId, Date.now()).run();
+  return r.meta && r.meta.last_row_id ? r.meta.last_row_id : null;
+}
+
+async function handleTicketNew(request, env, headers) {
+  if (request.method !== "POST") return json({ error: "method" }, 405, headers);
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const cfg = await tConfig(env);
+  if (!cfg.guildId) return json({ error: "no_guild" }, 400, headers);
+  const type = (cfg.types || []).find((t) => t.id === String(body.typeId || ""));
+  if (!type) return json({ error: "bad_type" }, 400, headers);
+  const title = String(body.title || "").trim();
+  const desc = String(body.desc || "").trim();
+  if (title.length < 3) return json({ error: "title_short" }, 400, headers);
+  if (desc.length < 5) return json({ error: "desc_short" }, 400, headers);
+  const answers = Array.isArray(body.answers) ? body.answers.map((a) => ({ q: String((a && a.q) || "").slice(0, 160), a: String((a && a.a) || "").slice(0, 800) })).filter((a) => a.q) : [];
+  for (const q of type.questions || []) {
+    if (q.required === false) continue;
+    const got = answers.find((a) => a.q === q.q);
+    if (!got || !got.a.trim()) return json({ error: "answer_required", question: q.q }, 400, headers);
+  }
+  const mine = await env.DB.prepare("SELECT id, status, type_id, created_at FROM tickets WHERE owner_id = ? ORDER BY created_at DESC LIMIT 50").bind(session.discord_id).all();
+  const rows = (mine.results || []).filter((r) => r.status !== "closed");
+  if (rows.length >= (cfg.maxOpen || 3)) return json({ error: "too_many_open", max: cfg.maxOpen || 3 }, 400, headers);
+  const dup = rows.find((r) => r.type_id === type.id);
+  if (dup) return json({ error: "duplicate_open", ticket: dup.id }, 400, headers);
+  const last = await env.DB.prepare("SELECT MAX(created_at) AS last FROM tickets WHERE owner_id = ?").bind(session.discord_id).first();
+  const cool = Number(cfg.cooldownSec) || 0;
+  if (cool > 0 && last && Number(last.last) && Date.now() - Number(last.last) < cool * 1000) {
+    return json({ error: "cooldown", seconds: Math.ceil((cool * 1000 - (Date.now() - Number(last.last))) / 1000) }, 429, headers);
+  }
+  const id = await queueTicketJob(env, "ticket_create", {
+    ownerId: session.discord_id,
+    ownerName: String(body.ownerName || "").slice(0, 60),
+    typeId: type.id, title: title.slice(0, 120), desc: desc.slice(0, 2000),
+    answers, priority: String(body.priority || ""),
+  }, session.discord_id);
+  return json({ ok: true, job: id }, 200, headers);
+}
+
+async function handleTicketAction(request, env, headers) {
+  if (request.method !== "POST") return json({ error: "method" }, 405, headers);
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const id = String(body.id || "");
+  if (!/^[a-z0-9]{4,40}$/i.test(id)) return json({ error: "bad_id" }, 400, headers);
+  const row = await env.DB.prepare("SELECT body FROM tickets WHERE id = ?").bind(id).first();
+  const t = tParse(row);
+  if (!t || t.deleted) return json({ error: "not_found" }, 404, headers);
+  const cfg = await tConfig(env);
+  const isOwner = String(t.ownerId) === String(session.discord_id);
+  const staff = await tIsStaff(env, session, cfg, t);
+  if (!isOwner && !staff) return json({ error: "forbidden" }, 403, headers);
+  const action = String(body.action || "");
+  const me = { id: String(session.discord_id), name: String(body.name || (isOwner ? t.ownerName : "Staff")).slice(0, 60) };
+  let kind = null, payload = { ticketId: id };
+
+  if (action === "reply") {
+    const text = String(body.body || "").trim();
+    if (!text) return json({ error: "empty_message" }, 400, headers);
+    if (t.status === "closed") return json({ error: "ticket_closed" }, 400, headers);
+    kind = "ticket_reply";
+    payload = Object.assign(payload, { authorId: me.id, authorName: me.name, side: isOwner ? "user" : "staff", body: text.slice(0, 4000) });
+  } else if (action === "close") {
+    if (t.status === "closed") return json({ error: "already_closed" }, 400, headers);
+    kind = "ticket_close";
+    payload = Object.assign(payload, { actorId: me.id, actorName: me.name, reason: String(body.reason || "").slice(0, 300) });
+  } else if (action === "reopen") {
+    if (t.status !== "closed") return json({ error: "not_closed" }, 400, headers);
+    kind = "ticket_reopen";
+    payload = Object.assign(payload, { actorId: me.id, actorName: me.name });
+  } else if (action === "rate") {
+    if (!isOwner) return json({ error: "forbidden" }, 403, headers);
+    if (t.status !== "closed") return json({ error: "not_closed" }, 400, headers);
+    const stars = Math.trunc(Number(body.stars) || 0);
+    if (stars < 1 || stars > 5) return json({ error: "bad_rating" }, 400, headers);
+    kind = "ticket_rate";
+    payload = Object.assign(payload, { ownerId: me.id, stars, comment: String(body.comment || "").slice(0, 500) });
+  } else if (action === "claim" || action === "unclaim" || action === "priority") {
+    if (!staff) return json({ error: "forbidden" }, 403, headers);
+    if (action === "claim") { kind = "ticket_claim"; payload = Object.assign(payload, { staffId: me.id, staffName: me.name }); }
+    else if (action === "unclaim") { kind = "ticket_unclaim"; payload = Object.assign(payload, { staffId: me.id, staffName: me.name }); }
+    else {
+      const pr = String(body.priority || "");
+      if (!["low", "normal", "high", "urgent"].includes(pr)) return json({ error: "bad_priority" }, 400, headers);
+      kind = "ticket_priority";
+      payload = Object.assign(payload, { priority: pr, actorName: me.name });
+    }
+  } else if (action === "delete") {
+    if (String(session.discord_id) !== ADMIN_ID) return json({ error: "forbidden" }, 403, headers);
+    kind = "ticket_delete";
+    payload = Object.assign(payload, { actorName: me.name });
+  } else {
+    return json({ error: "bad_action" }, 400, headers);
+  }
+
+  const job = await queueTicketJob(env, kind, payload, me.id);
+  return json({ ok: true, job }, 200, headers);
+}
+
+async function handleTicketJob(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const id = new URL(request.url).searchParams.get("id") || "";
+  if (!/^\d+$/.test(id)) return json({ error: "bad_id" }, 400, headers);
+  const row = await env.DB.prepare("SELECT id, kind, status, error, actor_id FROM admin_jobs WHERE id = ?").bind(Number(id)).first();
+  if (!row || String(row.actor_id) !== String(session.discord_id)) return json({ error: "not_found" }, 404, headers);
+  return json({ id: row.id, status: row.status, error: row.error || null }, 200, headers);
+}
+
+async function handleAdminTickets(request, env, headers) {
+  const gate = await requireAdmin(request, env, headers);
+  if (gate.err) return gate.err;
+  const url = new URL(request.url);
+  const status = url.searchParams.get("status") || "";
+  const q = (url.searchParams.get("q") || "").trim().toLowerCase();
+  const rows = await env.DB.prepare("SELECT body FROM tickets ORDER BY updated_at DESC LIMIT 300").all();
+  let list = (rows.results || []).map(tParse).filter(Boolean);
+  if (status) list = list.filter((t) => t.status === status);
+  if (q) list = list.filter((t) => (String(t.title || "") + " " + String(t.ownerName || "") + " " + String(t.ownerId || "") + " " + String(t.num || "")).toLowerCase().includes(q));
+  const cfg = await tConfig(env);
+  const all = (rows.results || []).map(tParse).filter(Boolean);
+  const stats = {
+    open: all.filter((t) => t.status === "open").length,
+    claimed: all.filter((t) => t.status === "claimed").length,
+    closed: all.filter((t) => t.status === "closed").length,
+    deleted: all.filter((t) => t.deleted).length,
+  };
+  return json({ tickets: list.map(tSummary), stats, config: cfg }, 200, headers);
+}
+
+async function handleAdminTicketConfig(request, env, headers) {
+  const gate = await requireAdmin(request, env, headers);
+  if (gate.err) return gate.err;
+  if (request.method === "GET") return json({ config: await tConfig(env) }, 200, headers);
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const job = await queueTicketJob(env, "ticket_config", { config: body.config || {} }, gate.session.discord_id);
+  return json({ ok: true, job }, 200, headers);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -1415,6 +1683,14 @@ export default {
     if (p === "/api/store/purchases") return handleStorePurchases(request, env, headers);
     if (p === "/api/admin/sellers") return handleAdminSellers(request, env, headers);
     if (p === "/api/admin/seller") return handleAdminSellerDecide(request, env, headers);
+    if (p === "/api/tickets/config") return handleTicketsConfig(request, env, headers);
+    if (p === "/api/tickets/mine") return handleTicketsMine(request, env, headers);
+    if (p === "/api/tickets/one") return handleTicketOne(request, env, headers);
+    if (p === "/api/tickets/new") return handleTicketNew(request, env, headers);
+    if (p === "/api/tickets/action") return handleTicketAction(request, env, headers);
+    if (p === "/api/tickets/job") return handleTicketJob(request, env, headers);
+    if (p === "/api/admin/tickets") return handleAdminTickets(request, env, headers);
+    if (p === "/api/admin/ticket-config") return handleAdminTicketConfig(request, env, headers);
     if (p === "/api/admin/job") return handleAdminJob(request, env, headers);
     if (p === "/api/admin/jobs") return handleAdminJobs(request, env, headers);
     if (p === "/api/admin/codes") return handleAdminCodes(request, env, headers);
