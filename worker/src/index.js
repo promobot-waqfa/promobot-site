@@ -1116,7 +1116,9 @@ async function refundQuote(env, id) {
     "SELECT plan, price FROM purchase_log WHERE discord_id = ? ORDER BY id DESC LIMIT 1"
   ).bind(id).first();
   const plan = PLANS[last && last.plan] || null;
-  const price = plan ? plan.price : (last ? Number(last.price) : 0);
+  // المبلغ المدفوع فعلاً (بعد خصم القسيمة) هو الأساس، مو سعر الخطة الكتالوجي
+  const logged = last ? Number(last.price) : 0;
+  const price = logged > 0 ? logged : (plan ? plan.price : 0);
   const days = plan ? plan.days : 30;
   const daysLeft = Math.max(0, Math.ceil((expiry - now) / DAY_MS));
   const rate = days > 0 ? price / days : 0;
