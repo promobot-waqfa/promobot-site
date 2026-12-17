@@ -3877,7 +3877,7 @@ function cpErrMsg(e){
   if(e==="not_found") return "الكوبون غير موجود";
   if(e==="save_failed") return "ما انحفظ الكوبون، جرّب مرة ثانية";
   if(e==="premium_required") return "هذي الميزة لأصحاب البريميوم فقط";
-  if(e==="unknown_kind") return "البوت لسا ما فعّل الكوبونات";
+  if(e==="unknown_kind"||e==="bad_kind") return "البوت لسا ما فعّل الكوبونات — جرّب بعد دقايق";
   return e?("خطأ: "+e):t("err_generic");
 }
 function viewCoupons(){
