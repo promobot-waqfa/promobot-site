@@ -461,6 +461,7 @@
   <a class="nav-item" data-nav href="#/ranks" id="navRanks"></a>
   <a class="nav-item" data-nav href="#/shop" id="navShop"></a>
   <a class="nav-item" data-nav href="#/mod" id="navMod"></a>
+  <a class="nav-item" data-nav href="#/feat" id="navFeat"></a>
   <a class="nav-item" data-nav href="#/premium" id="navPremium"></a>
   <a class="nav-item hidden" data-nav href="#/protection" id="navProtect"></a>
   <a class="nav-item hidden" data-nav href="#/protection" id="navLog"></a>
@@ -585,6 +586,8 @@ const I18N = {
     top_empty_diamonds:"ما فيه أحد عنده دايموند بعد.", top_empty_rep:"ما أحد أخذ Rep بعد.", top_empty_premium:"ما فيه أحد عنده بريميوم نشط الآن.",
     top_tab_xp:"الخبرة", top_empty_xp:"ما أحد جمع خبرة بعد.",
     nav_mod:"الحماية والإشراف", sub_mod:"أوتومود وسجل حالات",
+    nav_feat:"المميزات", sub_feat:"ستار بورد واقتراحات وتذكيرات",
+    feat_sub:"ستار بورد، اقتراحات، دعوات، عدّاد أعضاء، واستمارات — كلها من هنا.",
     mod_save:"توفير",
     mod_sub:"أوتومود، حماية غزو، سجلات، وسجل حالات لكل سيرفر.",
     nav_ranks:"سلّم الرتب", sub_ranks:"Rep والمزايا", nav_shop:"متجر التحسينات", sub_shop:"اصرف خبرتك",
@@ -743,6 +746,8 @@ const I18N = {
 
     nav_tickets:"Tickets", sub_tickets:"Support",
     nav_mod:"Moderation", sub_mod:"Automod and cases",
+    nav_feat:"Features", sub_feat:"Starboard, suggestions, reminders",
+    feat_sub:"Starboard, suggestions, invites, member counter and applications.",
     mod_save:"Save",
     mod_sub:"Automod, anti-raid, server logs and a case log per server.",
     tickets_title:"My tickets", tickets_sub:"Support tickets you opened — replies arrive here and in Discord.",
@@ -1032,6 +1037,7 @@ function applyLang(){
   if($("addBotBtn")) $("addBotBtn").textContent=t("add_bot");
   $("navEmbed").innerHTML=SVG.send+'<span>'+t("nav_embed")+'</span><span class="ar">'+t("sub_embed")+'</span>';
   $("navCmds").innerHTML=SVG.terminal+'<span>'+t("nav_cmds")+'</span><span class="ar">'+t("sub_cmds")+'</span>';
+  const nf=$("navFeat"); if(nf) nf.innerHTML=SVG.trophy+'<span>'+t("nav_feat")+'</span><span class="ar">'+t("sub_feat")+'</span>';
   const nm=$("navMod"); if(nm) nm.innerHTML=SVG.shield+'<span>'+t("nav_mod")+'</span><span class="ar">'+t("sub_mod")+'</span>';
   const nr=$("navRanks"), ns=$("navShop");
   if(nr) nr.innerHTML=SVG.trophy+'<span>'+t("nav_ranks")+'</span><span class="ar">'+t("sub_ranks")+'</span>';
@@ -1105,7 +1111,7 @@ function openDrawer(){ $("drawer").classList.add("on"); $("scrim").classList.add
 function closeDrawer(){ $("drawer").classList.remove("on"); $("scrim").classList.remove("on"); }
 
 function markNav(route){
-  const map={home:"navHome",servers:"navServers",server:"navServers",transfers:"navTransfers",top:"navTop",ranks:"navRanks",shop:"navShop",mod:"navMod",premium:"navPremium",redeem:"navRedeem",admin:"navAdmin",store:"navStore",storePurchases:"navStorePurchases",storeMy:"navStoreMy",storeApply:"navStoreApply",tickets:"navTickets",ticket:"navTicketsMine",adminTickets:"navTicketsAdmin",control:"navControl",cmds:"navCmds",embed:"navEmbed"};
+  const map={home:"navHome",servers:"navServers",server:"navServers",transfers:"navTransfers",top:"navTop",ranks:"navRanks",shop:"navShop",mod:"navMod",feat:"navFeat",premium:"navPremium",redeem:"navRedeem",admin:"navAdmin",store:"navStore",storePurchases:"navStorePurchases",storeMy:"navStoreMy",storeApply:"navStoreApply",tickets:"navTickets",ticket:"navTicketsMine",adminTickets:"navTicketsAdmin",control:"navControl",cmds:"navCmds",embed:"navEmbed"};
   Object.values(map).forEach(id=>{ const el=$(id); if(el) el.classList.remove("active"); });
   if(map[route]){ const el=$(map[route]); if(el) el.classList.add("active"); }
 }
@@ -2197,6 +2203,106 @@ function bindMod(){
   });
   const sb=$("modSearchBtn");
   if(sb) sb.addEventListener("click", async ()=>{ S.modSearch=($("modSearch").value||"").trim(); await loadMod(); $("view").innerHTML=viewMod(); bindMod(); });
+}
+
+/* ---------------- المميزات ---------------- */
+function featChs(sel){
+  const chs=((S.prot&&S.prot.channels)||[]).filter(c=>[0,5,15].includes(Number(c.type)));
+  return chs.map(c=>`<option value="${c.id}" ${sel===c.id?"selected":""}># ${esc(c.name)}</option>`).join("");
+}
+function featVc(sel){
+  const chs=((S.prot&&S.prot.channels)||[]).filter(c=>Number(c.type)===2);
+  return chs.map(c=>`<option value="${c.id}" ${sel===c.id?"selected":""}>${esc(c.name)}</option>`).join("");
+}
+function viewFeat(){
+  const gid=S.protGuild||"";
+  const head=`<div class="head"><div><h2>${t("nav_feat")}</h2><p>${t("feat_sub")}</p></div></div>`;
+  if(!token()) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px">${t("needs_login")}</p><a class="btn btn-primary" href="${API}/auth?prompt=consent">${t("relogin")}</a></div>`;
+  const gopts=((S.guilds||[]).filter(g=>g.manage||g.admin||g.owner)).map(g=>`<option value="${g.id}" ${g.id===gid?"selected":""}>${esc(g.name||g.id)}</option>`).join("");
+  const picker=`<section class="card pad" style="margin-bottom:12px"><label class="lbl">${t("pick_server")}</label><select class="inp" id="featGuild"><option value="">-</option>${gopts}</select></section>`;
+  const F=S.feat;
+  if(!F||!F.settings) return head+picker+'<div class="list">'+'<div class="skel" style="height:200px"></div>'+'</div>';
+  const st=F.settings, sb=st.starboard||{}, sg=st.suggestions||{}, iv=st.invites||{}, ct=st.counter||{}, ap=st.applications||{};
+  return head+picker+`
+  <section class="card pad" style="margin-bottom:12px">
+    <b style="font-size:14px">الستار بورد</b>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="sbOn" ${sb.on?"checked":""}> تشغيل</label>
+      <div style="flex:2;min-width:160px"><label class="lbl">القناة</label><select class="inp" id="sbCh"><option value="">-</option>${featChs(sb.channel)}</select></div>
+      <div style="flex:1;min-width:110px"><label class="lbl">أقل نجوم</label><input class="inp" id="sbMin" type="number" min="1" value="${sb.min||3}"></div>
+    </div>
+  </section>
+  <section class="card pad" style="margin-bottom:12px">
+    <b style="font-size:14px">الاقتراحات</b>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="sgOn" ${sg.on?"checked":""}> تشغيل</label>
+      <div style="flex:2;min-width:160px"><label class="lbl">قناة الاقتراحات</label><select class="inp" id="sgCh"><option value="">-</option>${featChs(sg.channel)}</select></div>
+    </div>
+  </section>
+  <section class="card pad" style="margin-bottom:12px">
+    <b style="font-size:14px">متتبع الدعوات</b>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="ivOn" ${iv.on?"checked":""}> تشغيل</label>
+      <div style="flex:2;min-width:160px"><label class="lbl">قناة إعلان الدخول</label><select class="inp" id="ivCh"><option value="">-</option>${featChs(iv.channel)}</select></div>
+    </div>
+  </section>
+  <section class="card pad" style="margin-bottom:12px">
+    <b style="font-size:14px">عدّاد الأعضاء</b>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="ctOn" ${ct.on?"checked":""}> تشغيل</label>
+      <div style="flex:2;min-width:160px"><label class="lbl">قناة صوتية</label><select class="inp" id="ctCh"><option value="">-</option>${featVc(ct.channel)}</select></div>
+      <div style="flex:2;min-width:160px"><label class="lbl">الصيغة (n = الرقم)</label><input class="inp" id="ctFmt" value="${esc(ct.format||"الأعضاء: {n}")}"></div>
+    </div>
+  </section>
+  <section class="card pad" style="margin-bottom:12px">
+    <b style="font-size:14px">الاستمارات</b>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="apOn" ${ap.on?"checked":""}> تشغيل</label>
+      <div style="flex:2;min-width:160px"><label class="lbl">قناة المراجعة</label><select class="inp" id="apCh"><option value="">-</option>${featChs(ap.review)}</select></div>
+      <div style="flex:2;min-width:160px"><label class="lbl">عنوان الاستمارة</label><input class="inp" id="apTitle" value="${esc(ap.title||"استمارة تقديم")}"></div>
+    </div>
+    <label class="lbl" style="margin-top:10px">الأسئلة (كل سؤال في سطر، حتى 5)</label>
+    <textarea class="inp" id="apQs" rows="4" style="resize:vertical">${esc((ap.questions||[]).join("\n"))}</textarea>
+  </section>
+  <div class="tk-actions"><button class="btn btn-primary" id="featSave">${t("save_btn")}</button></div>`;
+}
+async function loadFeat(){
+  const gid=S.protGuild||"";
+  if(!S.guilds){ try{ const {data}=await api("/api/guilds"); S.guilds=(data&&(data.guilds||data.list))||[]; }catch(_){} }
+  if(!gid) return;
+  try{ const {data}=await api("/api/feat/settings?guild="+encodeURIComponent(gid)); S.feat={settings:(data&&data.settings)||{}}; }
+  catch(e){ S.feat={settings:{}}; }
+  try{ const {data:p}=await api("/api/protect/"+gid); if(p) S.prot=p; }catch(_){}
+}
+function bindFeat(){
+  const gs=$("featGuild");
+  if(gs) gs.addEventListener("change", async ()=>{
+    S.protGuild=gs.value||"";
+    try{ if(S.protGuild) localStorage.setItem(GUILD_KEY,S.protGuild); else localStorage.removeItem(GUILD_KEY); }catch(_){}
+    S.feat=null; S.prot=null;
+    $("view").innerHTML=viewFeat();
+    await loadFeat();
+    if(currentRoute==="feat"){ $("view").innerHTML=viewFeat(); bindFeat(); }
+  });
+  const btn=$("featSave");
+  if(btn) btn.addEventListener("click", async ()=>{
+    const gid=S.protGuild||""; if(!gid) return;
+    const patch={
+      starboard:{on:$("sbOn").checked,channel:$("sbCh").value||"",min:Number($("sbMin").value||3)},
+      suggestions:{on:$("sgOn").checked,channel:$("sgCh").value||""},
+      invites:{on:$("ivOn").checked,channel:$("ivCh").value||""},
+      counter:{on:$("ctOn").checked,channel:$("ctCh").value||"",format:$("ctFmt").value||"الأعضاء: {n}"},
+      applications:{on:$("apOn").checked,review:$("apCh").value||"",title:$("apTitle").value||"",questions:$("apQs").value.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,5)}
+    };
+    btn.disabled=true; const old=btn.textContent; btn.textContent=t("saving");
+    try{
+      const {data}=await api("/api/feat/save",{method:"POST",body:JSON.stringify({guild:gid,patch})});
+      if(data&&data.id){ for(let i=0;i<20;i++){ await new Promise(r=>setTimeout(r,1500)); const st=await api("/api/admin/jobs"); const row=((st.data&&st.data.jobs)||[]).find(x=>x.id===data.id); if(row&&row.status!=="pending") break; } }
+      toast(t("saved"));
+      await loadFeat(); if(currentRoute==="feat"){ $("view").innerHTML=viewFeat(); bindFeat(); }
+    }catch(e){ toast(t("err_generic"),true); }
+    btn.disabled=false; btn.textContent=old;
+  });
 }
 
 function viewProtection(){
@@ -3618,6 +3724,13 @@ async function render(){
     $("view").innerHTML=viewCmds();
     await loadCmds();
     if(__seq===RENDER_SEQ && location.hash==="#/cmds"){ $("view").innerHTML=viewCmds(); bindCmds(); }
+    return;
+  }
+  if(hash==="/feat"){
+    currentRoute="feat"; markNav("feat");
+    $("view").innerHTML=viewFeat();
+    await loadFeat();
+    if(__seq===RENDER_SEQ && location.hash==="#/feat"){ $("view").innerHTML=viewFeat(); bindFeat(); }
     return;
   }
   if(hash==="/mod"){
