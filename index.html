@@ -1094,7 +1094,8 @@ function applyLang(){
   $("navCmds").innerHTML=SVG.terminal+'<span>'+t("nav_cmds")+'</span><span class="ar">'+t("sub_cmds")+'</span>';
   const nf=$("navFeat"); if(nf) nf.innerHTML=SVG.trophy+'<span>'+t("nav_feat")+'</span><span class="ar">'+t("sub_feat")+'</span>';
   const tvItem=$("navFeatTv");
-  if(tvItem){ const lk=tvItem.querySelector(".lock"); if(active && lk) lk.remove(); else if(!active && !lk) tvItem.insertAdjacentHTML("beforeend",'<span class="lock">'+SVG.lock+'</span>'); }
+  const premNow=!!(S.me&&S.me.premium&&S.me.premium.active);
+  if(tvItem){ const lk=tvItem.querySelector(".lock"); if(premNow && lk) lk.remove(); else if(!premNow && !lk) tvItem.insertAdjacentHTML("beforeend",'<span class="lock">'+SVG.lock+'</span>'); }
   if(location.hash.indexOf("#/feat")===0){ const fsub=$("featSub"); const fcar=document.querySelector("[data-caret='featSub']"); if(fsub) fsub.classList.remove("hidden"); if(fcar) fcar.classList.add("open"); }
   const nm=$("navMod"); if(nm) nm.innerHTML=SVG.shield+'<span>'+t("nav_mod")+'</span><span class="ar">'+t("sub_mod")+'</span>';
   const nr=$("navRanks"), ns=$("navShop");
