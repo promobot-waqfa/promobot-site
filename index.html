@@ -2098,7 +2098,7 @@ function viewMod(){
   if(!M||!M.settings) return head+picker+'<div class="list">'+'<div class="skel" style="height:200px"></div>'+'</div>';
   const st=M.settings;
   const am=st.automod||{}; const raid=st.raid||{}; const logs=st.logs||{};
-  const chs=(S.prot&&S.prot.channels||[]).map(c=>`<option value="${c.id}" ${logs.channel===c.id?"selected":""}># ${c.name}</option>`).join("");
+  const chs=(S.prot&&S.prot.channels||[]).filter(c=>[0,5,15].includes(Number(c.type))).map(c=>`<option value="${c.id}" ${logs.channel===c.id?"selected":""}># ${esc(c.name)}</option>`).join("");
   const rules=[
     modRuleRow("spam","سبام / سرعة",am),
     modRuleRow("links","روابط",am),
