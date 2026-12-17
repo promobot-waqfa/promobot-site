@@ -441,7 +441,7 @@ const I18N = {
     store_add_product:"إضافة منتج", store_name:"اسم المنتج", store_desc:"وصف قصير", store_price:"السعر بالدايموند",
     store_contact:"طريقة التواصل", store_content:"محتوى المنتج (يظهر للمشتري بعد الشراء)", store_tax_included:"السعر شامل الضريبة (أستلم صافي السعر)",
     store_add:"إضافة المنتج", store_remove:"إزالة", store_quantity:"الكمية", store_left:"متوفر", store_contact_seller:"تواصل مع البائع", store_available:"معروض", store_sold:"مُباع", store_removed:"مسحوب",
-    store_no_products:"ما أضفت منتجات بعد.", store_apply_sub:"عشان تصير بائع ارفع ٣ صور دلائل ثقة على الأقل، ونراجعها ونعتمدك.",
+    store_no_products:"ما أضفت منتجات بعد.", store_need_name:"اكتب اسم المنتج.", store_need_price:"حدّد سعراً أكبر من صفر.", store_need_content:"اكتب محتوى المنتج (اللي يوصله للمشتري).", store_need_qty:"حدّد كمية أكبر من صفر.", store_apply_sub:"عشان تصير بائع ارفع ٣ صور دلائل ثقة على الأقل، ونراجعها ونعتمدك.",
     store_pending:"طلبك قيد المراجعة", store_pending_sub:"بنراجع الدلائل ونرد عليك.",
     store_approved:"أنت بائع معتمد.", store_rejected:"طلبك السابق انرفض، تقدر ترفع دلائل جديدة.",
     store_proofs_sub:"ارفع من ٣ إلى ٥ صور (لقطات تعاملات، سمعة، إثباتات).", store_choose_imgs:"اختيار الصور",
@@ -539,7 +539,7 @@ const I18N = {
     store_add_product:"Add a product", store_name:"Product name", store_desc:"Short description", store_price:"Price in diamonds",
     store_contact:"Contact method", store_content:"Product content (shown to the buyer after purchase)", store_tax_included:"Price includes tax (I receive the net price)",
     store_add:"Add product", store_remove:"Remove", store_quantity:"Quantity", store_left:"In stock", store_contact_seller:"Contact the seller", store_available:"Listed", store_sold:"Sold", store_removed:"Withdrawn",
-    store_no_products:"No products yet.", store_apply_sub:"To become a seller upload at least 3 trust proofs; we review and approve.",
+    store_no_products:"No products yet.", store_need_name:"Enter a product name.", store_need_price:"Set a price above zero.", store_need_content:"Enter the product content the buyer receives.", store_need_qty:"Set a quantity above zero.", store_apply_sub:"To become a seller upload at least 3 trust proofs; we review and approve.",
     store_pending:"Your request is under review", store_pending_sub:"We will review the proofs and get back to you.",
     store_approved:"You are an approved seller.", store_rejected:"Your previous request was rejected; you can upload new proofs.",
     store_proofs_sub:"Upload 3 to 5 images (deal screenshots, reputation, proof).", store_choose_imgs:"Choose images",
@@ -1220,6 +1220,10 @@ function bindStore(){
   const add=$("spAdd");
   if(add) add.addEventListener("click", async ()=>{
     const payload={name:($("spName").value||"").trim(),desc:($("spDesc").value||"").trim(),price:Number($("spPrice").value||0),quantity:Number($("spQty").value||1),content:($("spContent").value||"").trim(),taxIncluded:$("spTaxInc").checked};
+    if(!payload.name){ toast(t("store_need_name"),true); return; }
+    if(!(payload.price>0)){ toast(t("store_need_price"),true); return; }
+    if(!payload.content){ toast(t("store_need_content"),true); return; }
+    if(!(payload.quantity>0)){ toast(t("store_need_qty"),true); return; }
     const old=add.textContent; add.disabled=true; add.textContent=t("saving");
     try{
       const {ok,data}=await api("/api/admin/job",{method:"POST",body:JSON.stringify({kind:"product_add",payload:Object.assign({sellerId:S.me.id},payload)})});
