@@ -1797,7 +1797,7 @@ async function requireAdmin(request, env, headers) {
   return { session };
 }
 
-const FEAT_JOB_KINDS = ["sched_list", "sched_add", "sched_remove", "ar_list", "ar_add", "ar_remove", "embed_send", "ticket_export", "ticket_retention", "ticket_prune", "ticket_config"];
+const FEAT_JOB_KINDS = ["sched_list", "sched_add", "sched_remove", "ar_list", "ar_add", "ar_remove", "embed_send", "ticket_export", "ticket_retention", "ticket_prune", "ticket_config", "analytics_overview", "coupon_create", "coupon_list", "coupon_delete", "coupon_redeem", "gift_premium"];
 
 const XP_JOB_KINDS = ["xp_shop", "xp_buy"];
 
