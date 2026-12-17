@@ -543,7 +543,7 @@ const I18N = {
     cmds_settings:"إعدادات الأوامر", cmds_update:"تحديث", cmds_search:"ابحث عن أمر…",
     nav_embed:"إرسال إمبد", sub_embed:"إمبدات جاهزة",
     legal_terms:"شروط الخدمة", legal_privacy:"سياسة الخصوصية", legal_changelog:"سجل التحديثات",
-    legal_updated:"آخر تحديث: ١٧ ديسمبر ٢٠٢٦", legal_todo:"خانات ناقصة يكملها صاحب البوت",
+    legal_updated:"آخر تحديث: ١٧ ديسمبر ٢٠٢٦", legal_todo:"بيانات التواصل والمشغّل",
     add_bot:"أضف البوت", shots_title:"شوف البوت وهو شغال", shots_sub:"لقطات توضّح شكل رسائل البوت داخل ديسكورد. البيانات فيها تجريبية: تذكرة وأسماء وأرقام وهمية، مو سجلات ناس حقيقيين.",
     shots_panel:"لوحة التذاكر كما تظهر في السيرفر", shots_ticket:"تذكرة تجريبية: استلام، إغلاق، وتقييم ٥ نجوم", shots_top:"أمر /top بنتائج تجريبية",
     docs_title:"توثيق الأوامر", docs_sub:"كل أوامر البوت بشرحها، مبنية من بيانات البوت نفسها.",
@@ -724,7 +724,7 @@ const I18N = {
     cmds_settings:"Command settings", cmds_update:"Update", cmds_search:"Search a command…",
     nav_embed:"Send embed", sub_embed:"Ready embeds",
     legal_terms:"Terms of Service", legal_privacy:"Privacy Policy", legal_changelog:"Changelog",
-    legal_updated:"Last updated: 17 December 2026", legal_todo:"Placeholders for the bot owner to fill",
+    legal_updated:"Last updated: 17 December 2026", legal_todo:"Operator and contact details",
     add_bot:"Add bot", shots_title:"See the bot in action", shots_sub:"Shots showing how the bot's messages look in Discord. The data is sample data: a made-up ticket, names and numbers, not real people's records.",
     shots_panel:"The ticket panel as it appears in the server", shots_ticket:"A sample ticket: claimed, closed, rated 5 stars", shots_top:"/top with sample results",
     docs_title:"Command docs", docs_sub:"Every bot command with its description, built from the bot's own data.",
@@ -2093,14 +2093,14 @@ function topUnit(type){ return type==="rep" ? "Rep" : type==="premium" ? t("top_
 
 /* ---------------- legal pages ---------------- */
 const LEGAL_TODO_AR=[
-  "بريد التواصل الرسمي (لسلوك البيانات والحذف والاستفسارات) — يُكتب هنا.",
-  "الكيان القانوني المسؤول عن الخدمة (اسم الشخص أو الشركة والبلد) — يُكتب هنا.",
-  "طريقة الدفع ومزوّد الدفع لباقات البريميوم، وسياسة الاسترجاع — تُكتب هنا بعد تحديدها."
+  "البريد الرسمي للتواصل والدعم والاسترجاع: promobotsupport@gmail.com",
+  "المشغّل: PromoBot — مطوّر مستقل.",
+  "الدفع والاسترجاع: التفاصيل الكاملة في بند «سياسة الدفع والاسترجاع»."
 ];
 const LEGAL_TODO_EN=[
-  "Official contact email (for data, deletion and questions) — to be filled here.",
-  "The legal entity responsible for the service (name and country) — to be filled here.",
-  "How premium payments are processed, the payment provider, and the refund policy — to be filled once decided."
+  "Official email for contact, support and refunds: promobotsupport@gmail.com",
+  "Operator: PromoBot, operated by an independent developer.",
+  "Payments and refunds: full details in the \"Payments and refunds\" section."
 ];
 const LEGAL={
   privacy:{
@@ -2108,34 +2108,36 @@ const LEGAL={
       title:"سياسة الخصوصية",
       intro:"هذي الصفحة تشرح بالضبط أي بيانات يحفظها PromoBot (البوت والموقع)، ووين تنحفظ، وليش، وكم تبقى، وكيف تنحذف. كتبناها من الممارسة الفعلية للكود، مو من نموذج جاهز.",
       sections:[
-        {h:"من نحن",p:"PromoBot بوت ديسكورد مع لوحة تحكم على الويب. الخدمة يشغّلها صاحب البوت، وتُستضاف على خدمات خارجية مذكورة تحت."},
+        {h:"من نحن",p:"PromoBot بوت ديسكورد مع لوحة تحكم على الويب. الخدمة يشغّلها PromoBot — مطوّر مستقل، وتُستضاف على خدمات خارجية مذكورة تحت."},
         {h:"أي بيانات نحفظها",p:"• هوية ديسكورد: معرّف المستخدم، الاسم المعروض، رابط الصورة الرمزية، ومعرّف السيرفر.\n• بيانات الاقتصاد: رصيد الدايموند، وقت استلام المكافأة اليومية، التحويلات، المشتريات، الأكواد المستردة، نقاط الريب، وتاريخ انتهاء البريميوم.\n• التذاكر: نص الرسائل والمرفقات داخل التذكرة، الترانسكربت، التقييم، وقائمة الحظر (البلاك ليست).\n• إعدادات السيرفر: إمبدات الترحيب والمغادرة، الرتب التلقائية، إعدادات التذاكر واللوحة، المنتجات والبائعين، وتعديل الأوامر لكل سيرفر.\n• بيانات تقنية: جلسة الدخول (توكن OAuth)، وأوقات الإنشاء والتحديث، وسجل أحداث الحماية."},
         {h:"وين تنحفظ",p:"• قاعدة بيانات البوت على سيرفر الاستضافة (st.db) — المصدر الأساسي.\n• نسخة مرآة في Cloudflare D1 يشغّلها الوركر (promobot.mohammed3032011q.workers.dev) عشان تعمل اللوحة.\n• الموقع نفسه ملفات ثابتة على GitHub Pages — ما فيها بيانات مستخدمين.\n• خطوط الصفحات تُحمّل من Google Fonts، وهذا الطلب يوصل جوجل بدون أي بيانات حساب."},
         {h:"ليش نحفظها",p:"كل نوع بيانات مربوط بميزة: الرصيد للاقتصاد، الإعدادات لتشغيل السيرفر، التذاكر للسجل والدعم، والجلسة لتبقى مسجّل دخول في اللوحة. ما نستخدم البيانات لإعلانات ولا نبيعها."},
         {h:"كم تبقى",p:"ما فيه حذف تلقائي حالياً: البيانات تبقى لين تنحذف. لو طلبت حذف بياناتك، ننفذها بعد التأكد من ملكية الحساب. إزالة البوت من السيرفر توقف جمع بيانات جديدة، لكن ما تحذف الموجود تلقائياً."},
         {h:"مشاركة البيانات",p:"ما نبيع البيانات ولا نشاركها لأغراض تسويقية. تشارك فقط مع مزوّدي الخدمة الضروريين: ديسكورد (واجهة البوت وتسجيل الدخول)، Cloudflare (الاستضافة وقاعدة البيانات)، GitHub Pages (ملفات الموقع)، Google Fonts (ملفات الخطوط). وقد تُطلب بيانات من السلطات إذا طلبها القانون."},
         {h:"ملفات المتصفح (localStorage)",p:"الموقع يحفظ في متصفحك: توكن الجلسة (promobot_token)، السيرفر المختار (promobot_guild)، واللغة (promobot_lang). ما فيه كوكيز إعلانية ولا أدوات تتبع. تسجيل الخروج يمسح التوكن."},
-        {h:"حقوقك",p:"تقدر تطلب: نسخة من بياناتك، تصحيحها، أو حذفها. وتقدر تسحب البوت من سيرفرك في أي وقت. الطلبات تُرسل على بريد التواصل المذكور تحت."},
+        {h:"حقوقك",p:"تقدر تطلب: نسخة من بياناتك، تصحيحها، أو حذفها. وتقدر تسحب البوت من سيرفرك في أي وقت. الطلبات تُرسل على promobotsupport@gmail.com."},
         {h:"الأمان",p:"التوكنات والأسرار تبقى على السيرفر ولا تُنشر في الكود ولا في الشات. الاتصال بديسكورد يتم عبر OAuth الرسمي. مع ذلك، ما فيه نظام بدون مخاطر — لا ترسل معلومات حساسة داخل التذاكر."},
         {h:"الأطفال",p:"الخدمة للأعمار ١٣ سنة وأكثر، حسب شروط ديسكورد نفسها."},
-        {h:"تغييرات السياسة",p:"أي تغيير مهم ينشر في هذي الصفحة مع تحديث التاريخ، ونذكرها في سجل التحديثات."}
+        {h:"تغييرات السياسة",p:"أي تغيير مهم ينشر في هذي الصفحة مع تحديث التاريخ، ونذكرها في سجل التحديثات."},
+        {h:"التواصل",p:"لأي طلب يتعلق ببياناتك أو خصوصيتك: promobotsupport@gmail.com. نرد على الطلبات، وننفذ الحذف بعد التأكد من ملكية الحساب."}
       ]
     },
     en:{
       title:"Privacy Policy",
       intro:"This page explains exactly what PromoBot (the bot and the site) stores, where, why, for how long, and how it is deleted. It is written from what the code actually does, not from a template.",
       sections:[
-        {h:"Who we are",p:"PromoBot is a Discord bot with a web dashboard. The service is run by the bot's owner and hosted on the external services listed below."},
+        {h:"Who we are",p:"PromoBot is a Discord bot with a web dashboard. The service is operated by PromoBot, an independent developer, and hosted on the external services listed below."},
         {h:"What we store",p:"• Discord identity: user ID, display name, avatar URL, and guild ID.\n• Economy data: diamond balance, daily reward timestamps, transfers, purchases, redeemed codes, reputation points, and premium expiry.\n• Tickets: message text and attachments inside a ticket, transcripts, ratings, and blacklist entries.\n• Server settings: welcome and leave embeds, auto roles, ticket and panel settings, products and sellers, and per-server command overrides.\n• Technical data: the login session (OAuth token), created/updated timestamps, and protection event logs."},
         {h:"Where it is stored",p:"• The bot's database on its hosting server (st.db) — the source of truth.\n• A mirror copy in Cloudflare D1 behind the Worker (promobot.mohammed3032011q.workers.dev) so the dashboard works.\n• The site itself is static files on GitHub Pages — no user data there.\n• Page fonts load from Google Fonts, a request that reaches Google without any account data."},
         {h:"Why we store it",p:"Each kind of data belongs to a feature: balance for the economy, settings to run your server, tickets for history and support, the session to keep you signed in. We do not use it for advertising and do not sell it."},
         {h:"How long it stays",p:"There is no automatic purge today: data stays until it is deleted. If you ask for deletion, we carry it out after confirming you own the account. Removing the bot from a server stops new data collection but does not delete what already exists."},
         {h:"Sharing",p:"We do not sell or share data for marketing. It is shared only with the providers needed to run the service: Discord (bot API and login), Cloudflare (hosting and database), GitHub Pages (site files), Google Fonts (font files). Data may also be disclosed if the law requires it."},
         {h:"Browser storage",p:"The site keeps in your browser: the session token (promobot_token), the selected server (promobot_guild), and the language (promobot_lang). No advertising cookies and no trackers. Signing out clears the token."},
-        {h:"Your rights",p:"You can ask for a copy of your data, a correction, or deletion. You can also remove the bot from your server at any time. Send requests to the contact address below."},
+        {h:"Your rights",p:"You can ask for a copy of your data, a correction, or deletion. You can also remove the bot from your server at any time. Send requests to promobotsupport@gmail.com."},
         {h:"Security",p:"Tokens and secrets stay on the server and are never committed to code or posted in chat. Discord access uses the official OAuth flow. No system is risk-free, so do not post sensitive information inside tickets."},
         {h:"Children",p:"The service is for users 13 and older, following Discord's own terms."},
-        {h:"Changes",p:"Any material change is published on this page with an updated date and noted in the changelog."}
+        {h:"Changes",p:"Any material change is published on this page with an updated date and noted in the changelog."},
+        {h:"Contact",p:"For any request about your data or privacy: promobotsupport@gmail.com. We answer requests and carry out deletion after confirming account ownership."}
       ]
     }
   },
@@ -2148,11 +2150,14 @@ const LEGAL={
         {h:"مسؤوليتك كأدمن",p:"أنت مسؤول عن السيرفر وإعداداته: الرتب التلقائية، إمبدات الترحيب، إعدادات التذاكر، والأوامر. تأكد إن عندك الصلاحية لتغيير هذي الإعدادات، وإن استخدامك ما يخالف قوانين سيرفرك أو شروط ديسكورد."},
         {h:"الاستخدام المقبول",p:"ممنوع: استخدام البوت في مضايقة أو إزعاج أو محتوى غير قانوني، محاولة اختراق الخدمة أو استغلال ثغراتها، إغراق الأوامر أو الواجهة بطلبات آلية، أو بيع الوصول للخدمة بطرق مضللة."},
         {h:"الاقتصاد والدايموند",p:"الدايموند والريب وأي نقاط داخل البوت ليس لها قيمة نقدية ولا تُصرف ولا تُنقل خارج البوت. قد نصحح أو نصفر أي رصيد وصل من استغلال ثغرة أو تلاعب."},
-        {h:"البريميوم",p:"البريميوم ميزات إضافية لمدة محددة (أيام). تفعيله ومدته يظهران في الموقع. تفاصيل الدفع والاسترجاع مذكورة في الخانة تحت — ما نحددها هنا لأنها تعتمد على مزوّد الدفع."},
+        {h:"البريميوم",p:"البريميوم ميزات إضافية لمدة محددة (أيام). تفعيله ومدته يظهران في الموقع والبوت قبل الشراء. تفاصيل الدفع والاسترجاع في بند «سياسة الدفع والاسترجاع» تحت."},
         {h:"التوفر والتغييرات",p:"نسعى إن الخدمة تشتغل باستمرار لكن ما نضمن وقت تشغيل محدد. قد نضيف أو نغيّر أو نوقف ميزة، ونذكر التغييرات المهمة في سجل التحديثات."},
         {h:"البيانات والخصوصية",p:"معالجة البيانات مشروحة في سياسة الخصوصية، وهي جزء من هذي الشروط."},
         {h:"إيقاف الوصول",p:"قد نوقف أو نحد وصول أي حساب أو سيرفر يخالف هذي الشروط أو يسيء استخدام الخدمة."},
         {h:"حدود المسؤولية",p:"الخدمة تُقدَّم كما هي. ما نتحمل مسؤولية أي خسارة ناتجة عن استخدام البوت أو توقفه، مثل فقدان رصيد أو إعدادات. احتفظ بنسخة من أي شي مهم."},
+        {h:"سياسة الدفع والاسترجاع",p:"• البريميوم ميزات رقمية تُفعّل على السيرفرات، وتُشترى عبر بوت ديسكورد أو الموقع.\n• الأسعار والمدة تظهر قبل إتمام الشراء.\n• المبالغ غير قابلة للاسترجاع بعد التفعيل، إلا في حالة خلل تقني من جانبنا لم نتمكن من إصلاحه، أو خصم مكرر بالخطأ — يُراجع خلال ٧ أيام من العملية.\n• الشراء عبر ديسكورد أو أي وسيلة دفع يخضع كذلك لشروط وسيلة الدفع نفسها.\n• إلغاء التجديد (لو كان الاشتراك متكرراً) يوقف التجديد القادم ولا يلغي المدة الحالية.\n• لطلب استرجاع: promobotsupport@gmail.com مع رقم العملية."},
+        {h:"المشغّل والتواصل",p:"PromoBot — مطوّر مستقل.\nالبريد الرسمي للدعم والاسترجاع والاستفسارات: promobotsupport@gmail.com"},
+        {h:"القانون الواجب التطبيق",p:"تُطبَّق الأنظمة المعمول بها في بلد إقامة المشغّل. أي خلاف يُحاول حله ودياً أولاً عبر promobotsupport@gmail.com قبل أي إجراء آخر."},
         {h:"تغييرات الشروط",p:"أي تعديل ينشر في هذي الصفحة مع تحديث التاريخ، والاستمرار في الاستخدام بعد التعديل يعني الموافقة."}
       ]
     },
@@ -2164,11 +2169,14 @@ const LEGAL={
         {h:"Your responsibility as an admin",p:"You are responsible for your server and its settings: auto roles, welcome embeds, ticket settings, and commands. Make sure you have permission to change those settings, and that your use does not break your server's rules or Discord's terms."},
         {h:"Acceptable use",p:"Not allowed: harassment, spam, illegal content, attempting to break or exploit the service, flooding commands or the dashboard with automated requests, or reselling access in misleading ways."},
         {h:"Economy and diamonds",p:"Diamonds, reputation and any in-bot points have no cash value and cannot be cashed out or moved outside the bot. We may correct or reset any balance obtained through an exploit or manipulation."},
-        {h:"Premium",p:"Premium is extra features for a fixed period (days). Activation and duration show on the site. Payment and refund details are in the placeholder below — they depend on the payment provider and are not set here."},
+        {h:"Premium",p:"Premium is extra features for a fixed period (days). Activation and duration are shown on the site and in the bot before purchase. Payment and refund details are in the \"Payments and refunds\" section below."},
         {h:"Availability and changes",p:"We aim to keep the service running but do not guarantee a specific uptime. Features may be added, changed or removed, and material changes are noted in the changelog."},
         {h:"Data and privacy",p:"Data handling is described in the Privacy Policy, which is part of these terms."},
         {h:"Suspension",p:"We may suspend or limit access for any account or server that breaks these terms or abuses the service."},
         {h:"Limitation of liability",p:"The service is provided as is. We are not liable for any loss caused by using or losing access to the bot, such as a lost balance or settings. Keep a copy of anything important."},
+        {h:"Payments and refunds",p:"• Premium is digital features activated on servers, bought through the Discord bot or the site.\n• Prices and duration are shown before the purchase is completed.\n• Amounts are not refundable after activation, except for a technical fault on our side that we could not fix, or an accidental duplicate charge — reviewed within 7 days of the transaction.\n• Purchases through Discord or any payment method are also subject to that payment method's own terms.\n• Cancelling renewal (where a subscription is recurring) stops the next renewal and does not end the current period.\n• To request a refund: promobotsupport@gmail.com with the transaction ID."},
+        {h:"Operator and contact",p:"PromoBot, operated by an independent developer.\nOfficial email for support, refunds and questions: promobotsupport@gmail.com"},
+        {h:"Governing law",p:"The laws applicable in the operator's country of residence apply. Any dispute is first handled amicably through promobotsupport@gmail.com before any other step."},
         {h:"Changes to these terms",p:"Updates are published on this page with a new date, and continued use after a change means you accept it."}
       ]
     }
@@ -2245,7 +2253,7 @@ function viewLegal(kind){
     <b style="font-size:13.5px;color:var(--gold)">${t("legal_todo")}</b>
     <ul style="margin:8px 0 0;padding-inline-start:18px;color:var(--muted);font-size:12px;line-height:1.95">${todo.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
   </section>`;
-  return head+intro+secs+fill+`<p class="foot" style="margin-top:16px"><a href="#/privacy">${t("legal_privacy")}</a> · <a href="#/terms">${t("legal_terms")}</a> · <a href="#/changelog">${t("legal_changelog")}</a></p>`;
+  return head+intro+secs+fill+`<div class="tk-actions"><a class="btn" style="width:auto;padding:10px 18px;text-decoration:none" href="mailto:promobotsupport@gmail.com">promobotsupport@gmail.com</a></div><p class="foot" style="margin-top:16px"><a href="#/privacy">${t("legal_privacy")}</a> · <a href="#/terms">${t("legal_terms")}</a> · <a href="#/changelog">${t("legal_changelog")}</a></p>`;
 }
 
 function viewTop(){
