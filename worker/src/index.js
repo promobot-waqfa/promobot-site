@@ -251,6 +251,10 @@ async function handleSync(request, env) {
       up("premium", "discord_id", ["expires_at"], d.premium.set, (k, v) => (/^\d{5,25}$/.test(k) && Number.isFinite(Number(v)) ? [k, Math.trunc(Number(v))] : null));
       rm("premium", "discord_id", d.premium.del);
     }
+    if (d.rep) {
+      up("reputation", "discord_id", ["amount"], d.rep.set, (k, v) => (/^\d{5,25}$/.test(k) && Number.isFinite(Number(v)) ? [k, Math.trunc(Number(v))] : null));
+      rm("reputation", "discord_id", d.rep.del);
+    }
     if (d.dailies) {
       up("dailies", "discord_id", ["last_at"], d.dailies.set, (k, v) => (/^\d{5,25}$/.test(k) && Number.isFinite(Number(v)) ? [k, Math.trunc(Number(v))] : null));
       rm("dailies", "discord_id", d.dailies.del);
@@ -665,12 +669,22 @@ async function handleGuildDetail(request, env, headers, guildId) {
 }
 
 async function handleTop(request, env, headers) {
-  const rows = await env.DB.prepare("SELECT discord_id, diamonds FROM balances WHERE diamonds > 0 ORDER BY diamonds DESC LIMIT 20").all();
-  const list = rows.results || [];
+  const type = new URL(request.url).searchParams.get("type") || "diamonds";
+  let rows = [];
+  if (type === "rep") {
+    const r = await env.DB.prepare("SELECT discord_id, amount FROM reputation WHERE amount > 0 ORDER BY amount DESC LIMIT 20").all();
+    rows = (r.results || []).map((x) => ({ id: x.discord_id, value: Number(x.amount) }));
+  } else if (type === "premium") {
+    const r = await env.DB.prepare("SELECT discord_id, expires_at FROM premium WHERE expires_at > ? ORDER BY expires_at DESC LIMIT 20").bind(Date.now()).all();
+    rows = (r.results || []).map((x) => ({ id: x.discord_id, value: Math.max(0, Math.ceil((Number(x.expires_at) - Date.now()) / 86400000)) }));
+  } else {
+    const r = await env.DB.prepare("SELECT discord_id, diamonds FROM balances WHERE diamonds > 0 ORDER BY diamonds DESC LIMIT 20").all();
+    rows = (r.results || []).map((x) => ({ id: x.discord_id, value: Number(x.diamonds) }));
+  }
   const names = await Promise.all(
-    list.slice(0, 10).map(async (r) => {
+    rows.slice(0, 10).map(async (r) => {
       try {
-        const res = await fetch(`https://discord.com/api/v10/users/${r.discord_id}`, {
+        const res = await fetch(`https://discord.com/api/v10/users/${r.id}`, {
           headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
         });
         if (!res.ok) return null;
@@ -681,14 +695,15 @@ async function handleTop(request, env, headers) {
       }
     })
   );
-  const top = list.map((r, i) => ({
+  const top = rows.map((r, i) => ({
     rank: i + 1,
-    id: r.discord_id,
-    diamonds: r.diamonds,
-    name: (names[i] && names[i].name) || `#${String(r.discord_id).slice(-4)}`,
+    id: r.id,
+    value: r.value,
+    diamonds: r.value,
+    name: (names[i] && names[i].name) || `#${String(r.id).slice(-4)}`,
     avatar: (names[i] && names[i].avatar) || null,
   }));
-  return json({ top }, 200, headers);
+  return json({ top, type }, 200, headers);
 }
 
 async function handleTransfers(request, env, headers) {
@@ -1380,6 +1395,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS ticket_config (id TEXT PRIMARY KEY, body TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS control_settings (guild_id TEXT PRIMARY KEY, body TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS command_settings (id TEXT PRIMARY KEY, body TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS reputation (discord_id TEXT PRIMARY KEY, amount INTEGER NOT NULL)`,
 ];
 const ALTERS = [
   `ALTER TABLE sessions ADD COLUMN access_token TEXT`,
