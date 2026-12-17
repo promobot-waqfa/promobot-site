@@ -303,7 +303,7 @@ async function handleSync(request, env) {
       for (const gid of d.control.del || []) storeStatements.push(env.DB.prepare("DELETE FROM control_settings WHERE guild_id = ?").bind(gid));
     }
     if (d.cmdmeta) {
-      for (const [gid, v] of Object.entries(d.cmdmeta || {})) {
+      for (const [gid, v] of Object.entries((d.cmdmeta && d.cmdmeta.set) || {})) {
         if (!/^\d{5,25}$/.test(gid) || !v || typeof v !== "object") continue;
         storeStatements.push(env.DB.prepare("INSERT INTO command_settings (id, body) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body").bind(gid, JSON.stringify(v)));
       }
