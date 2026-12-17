@@ -1940,7 +1940,7 @@ function viewTicket(bare){
   const closed=x.status==="closed";
   const canReply=!closed;
   const actions=[];
-  if(d.is_staff){
+  if(d.is_staff && !closed){
     if(!x.claimed_by) actions.push(`<button class="btn btn-primary sm" data-tk="claim">${t("tickets_claim")}</button>`);
     else actions.push(`<button class="btn btn-ghost sm" data-tk="unclaim">${t("tickets_unclaim")}</button>`);
     actions.push(`<select class="inp" id="tkPrio" style="max-width:150px;margin:0">${["low","normal","high","urgent"].map(p=>`<option value="${p}" ${x.priority===p?"selected":""}>${t("prio_"+p)}</option>`).join("")}</select>`);
