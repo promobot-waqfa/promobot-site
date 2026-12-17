@@ -2234,7 +2234,14 @@ function featChs(sel){
   const chs=((S.prot&&S.prot.channels)||[]).filter(c=>[0,5,15].includes(Number(c.type)));
   return chs.map(c=>`<option value="${c.id}" ${sel===c.id?"selected":""}># ${esc(c.name)}</option>`).join("");
 }
-function featVc(sel){
+function featRoles(sel){
+  const roles=((S.meta&&S.meta.roles)||[]).filter(r=>!r.managed);
+  const cur=String(sel||"");
+  let opts=roles.map(r=>`<option value="${r.id}" ${cur===r.id?"selected":""}>${esc(r.name)}</option>`).join("");
+  if(cur && !roles.some(r=>r.id===cur)) opts=`<option value="${cur}" selected>${cur} (غير موجود)</option>`+opts;
+  return `<option value="">- بدون -</option>`+opts;
+}
+function featChs(sel){
   const chs=((S.prot&&S.prot.channels)||[]).filter(c=>Number(c.type)===2);
   return chs.map(c=>`<option value="${c.id}" ${sel===c.id?"selected":""}>${esc(c.name)}</option>`).join("");
 }
@@ -2325,8 +2332,9 @@ function viewFeat(){
       <div style="flex:1;min-width:150px"><label class="lbl">عنوان الاستمارة</label><input class="inp" id="fmTitle" value="${esc(fm.title||"")}"></div>
     </div>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-      <div style="flex:1;min-width:150px"><label class="lbl">الرتبة عند القبول</label><input class="inp" id="fmRole" value="${esc(fm.role||"")}" placeholder="اسم أو ID"></div>
-      <div style="flex:1;min-width:150px"><label class="lbl">رتبة معلّقة (اختياري)</label><input class="inp" id="fmRolePending" value="${esc(fm.rolePending||"")}" placeholder="اسم أو ID"></div>
+      <div style="flex:1;min-width:150px"><label class="lbl">الرتبة عند القبول</label><select class="inp" id="fmRole">${featRoles(fm.role)}</select></div>
+      <div style="flex:1;min-width:150px"><label class="lbl">رتبة معلّقة (اختياري)</label><select class="inp" id="fmRolePending">${featRoles(fm.rolePending)}</select></div>
+      <div style="flex:1;min-width:150px"><label class="lbl">رتبة المراجعين</label><select class="inp" id="fmReviewers">${featRoles(fm.reviewersRole)}</select></div>
       <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="fmThreads" ${fm.threads!==false?"checked":""}> ثريد لكل استمارة</label>
       <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="fmVoting" ${fm.voting!==false?"checked":""}> تصويت المراجعين</label>
     </div>
@@ -2369,6 +2377,20 @@ async function loadFeat(){
   try{ const {data}=await api("/api/feat/settings?guild="+encodeURIComponent(gid)); S.feat={settings:(data&&data.settings)||{}}; }
   catch(e){ S.feat={settings:{}}; }
   try{ const {data:p}=await api("/api/protect/"+gid); if(p) S.prot=p; }catch(_){}
+  try{
+    const {data:a}=await api("/api/perm/audit?guild="+encodeURIComponent(gid));
+    let audit=(a&&a.audit)||null;
+    if(!audit || !Array.isArray(audit.roles) || !audit.roles.length){
+      const {data:r}=await api("/api/perm/run",{method:"POST",body:JSON.stringify({guild:gid})});
+      if(r&&r.id){
+        for(let i=0;i<12;i++){ await new Promise(z=>setTimeout(z,1500)); const st=await api("/api/job/"+r.id); if(st.data&&st.data.status&&st.data.status!=="pending") break; }
+        const {data:a2}=await api("/api/perm/audit?guild="+encodeURIComponent(gid));
+        audit=(a2&&a2.audit)||audit;
+      }
+    }
+    S.meta=audit||{};
+    if(!S.prot||!((S.prot.channels||[]).length)) S.prot=Object.assign({},S.prot||{},{channels:(audit&&audit.textChannels)||[]});
+  }catch(_){ S.meta=S.meta||{}; }
 }
 function bindFeat(){
   const gs=$("featGuild");
@@ -2419,7 +2441,7 @@ function bindFeat(){
       suggestions:{on:$("sgOn").checked,channel:$("sgCh").value||""},
       invites:{on:$("ivOn").checked,channel:$("ivCh").value||""},
       counter:{on:$("ctOn").checked,channel:$("ctCh").value||"",format:$("ctFmt").value||"الأعضاء: {n}"},
-      forms:{[S.fmType||"application"]:{on:!!($("fmOn")||{}).checked,channel:($("fmCh")||{}).value||"",review:($("fmRv")||{}).value||"",role:(($("fmRole")||{}).value||"").trim(),rolePending:(($("fmRolePending")||{}).value||"").trim(),title:(($("fmTitle")||{}).value||"").trim(),threads:!!($("fmThreads")||{}).checked,voting:!!($("fmVoting")||{}).checked,questions:((($("fmQs")||{}).value||"").split("\n").map(x=>x.trim()).filter(Boolean)),acceptMsg:(($("fmAcc")||{}).value||"").trim(),rejectMsg:(($("fmRej")||{}).value||"").trim(),cond:{minAgeDays:Number((($("fmMinAge")||{}).value||0)),minMemberDays:Number((($("fmMinMem")||{}).value||0)),cooldownHours:Number((($("fmCool")||{}).value||0)),maxOpen:Number((($("fmMaxOpen")||{}).value||0)),reqRoles:(($("fmReqRoles")||{}).value||"").split(/[,،\s]+/).map(x=>x.trim()).filter(Boolean),blockRoles:(($("fmBlockRoles")||{}).value||"").split(/[,،\s]+/).map(x=>x.trim()).filter(Boolean),openAt:(($("fmOpenAt")||{}).value||"").trim(),closeAt:(($("fmCloseAt")||{}).value||"").trim()}}},
+      forms:{[S.fmType||"application"]:{on:!!($("fmOn")||{}).checked,channel:($("fmCh")||{}).value||"",review:($("fmRv")||{}).value||"",role:(($("fmRole")||{}).value||"").trim(),rolePending:(($("fmRolePending")||{}).value||"").trim(),reviewersRole:(($("fmReviewers")||{}).value||"").trim(),title:(($("fmTitle")||{}).value||"").trim(),threads:!!($("fmThreads")||{}).checked,voting:!!($("fmVoting")||{}).checked,questions:((($("fmQs")||{}).value||"").split("\n").map(x=>x.trim()).filter(Boolean)),acceptMsg:(($("fmAcc")||{}).value||"").trim(),rejectMsg:(($("fmRej")||{}).value||"").trim(),cond:{minAgeDays:Number((($("fmMinAge")||{}).value||0)),minMemberDays:Number((($("fmMinMem")||{}).value||0)),cooldownHours:Number((($("fmCool")||{}).value||0)),maxOpen:Number((($("fmMaxOpen")||{}).value||0)),reqRoles:(($("fmReqRoles")||{}).value||"").split(/[,،\s]+/).map(x=>x.trim()).filter(Boolean),blockRoles:(($("fmBlockRoles")||{}).value||"").split(/[,،\s]+/).map(x=>x.trim()).filter(Boolean),openAt:(($("fmOpenAt")||{}).value||"").trim(),closeAt:(($("fmCloseAt")||{}).value||"").trim()}}},
       tempVoice:{on:!!($("tvOn")||{}).checked,lobby:($("tvLobby")||{}).value||"",limit:Number(($("tvLimit")||{}).value||0)},
       social:{on:!!($("soOn")||{}).checked,channel:($("soCh")||{}).value||"",sources:(($("soSrc")||{}).value||"").split("\n").map(x=>x.trim()).filter(Boolean).slice(0,5).map(u=>({type:"yt",url:u,channel:($("soCh")||{}).value||""}))}
     };
