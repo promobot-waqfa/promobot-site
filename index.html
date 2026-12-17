@@ -2139,10 +2139,11 @@ function downscale(file){
   });
 }
 function esc(x){ return String(x==null?"":x).replace(/[<>&"]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;","\"":"&quot;"}[c])); }
+function reqId(){ try{ if(self.crypto&&crypto.randomUUID) return crypto.randomUUID(); }catch(_){} return "r"+Date.now().toString(36)+Math.random().toString(16).slice(2,10); }
 async function buyProduct(id, btn){
   const old=btn.textContent; btn.disabled=true; btn.textContent=t("saving");
   try{
-    const {ok,data}=await api("/api/store/buy",{method:"POST",body:JSON.stringify({id})});
+    const {ok,data}=await api("/api/store/buy",{method:"POST",body:JSON.stringify({id,request_id:reqId()})});
     if(!ok||!data.id){ toast(t("err_generic")+" ("+(data.error||"")+")",true); }
     else{
       const started=Date.now(); let st=null;
@@ -2852,6 +2853,8 @@ function ticketsToolsHTML(isPrem){
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:14px">أدوات التذاكر</b>${isPrem?"":lockB}</div>
     ${isPrem?"":`<div style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.9">هذي الأدوات لأصحاب البريميوم فقط. تقدر تشوفها — بس الأزرار تتوقف لين تشترك.</div>`}
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end;${isPrem?"":"opacity:.55"}">
+      <div><div class="lbl">قناة الدعم المخصصة (تنبيه فوري للتذاكر)</div><select class="inp" id="tkPrioCh" ${dis}><option value="">-</option>${featChs((S.tkCfg&&S.tkCfg.priorityChannelId)||"")}</select></div>
+      <button class="btn btn-ghost sm" id="tkPrioBtn" ${dis}>حفظ القناة</button>
       <button class="btn btn-ghost sm" id="tkExportBtn" ${dis}>تصدير CSV</button>
       <div><div class="lbl">مدة الاحتفاظ (٠–٩٠ يوم)</div><input class="inp" id="tkRetDays" type="number" min="0" max="90" value="90" style="max-width:110px" ${dis}></div>
       <button class="btn btn-ghost sm" id="tkRetBtn" ${dis}>حفظ المدة</button>
@@ -2863,11 +2866,19 @@ function ticketsToolsHTML(isPrem){
   </section>`;
   }catch(e){ return ""; }
 }
+async function loadTkCfg(){
+  if(!S.protGuild) return null;
+  try{
+    const {ok,data}=await api("/api/feat/ticket-config?guild="+encodeURIComponent(S.protGuild));
+    if(ok&&data&&data.config) S.tkCfg=data.config;
+  }catch(e){}
+  return S.tkCfg||null;
+}
 async function loadJobs(){
   if(!S.protGuild) return;
   const [s,a]=await Promise.all([featJob("sched_list"),featJob("ar_list")]);
-  S.sched=(s&&s.ok&&s.result)?s.result:null;
-  S.ar=(a&&a.ok&&a.result)?a.result:null;
+  if(s&&s.ok&&s.result) S.sched=s.result;
+  if(a&&a.ok&&a.result) S.ar=a.result;
 }
 function jobErrMsg(e){
   if(e==="premium_required") return "هذي الميزة لأصحاب البريميوم فقط — شوف باقات البريميوم";
@@ -2887,7 +2898,7 @@ function featJobsHTML(isPrem){
       const wd=(it.weekday===null||it.weekday===undefined||it.weekday==="")?"كل يوم":("يوم "+it.weekday);
       return `<div class="kv"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(String(it.content||"").slice(0,70))} · ${hh}:${mm} · ${esc(String(wd))}</span><button class="btn btn-ghost sm" data-sched-del="${esc(String(it.id||""))}">حذف</button></div>`;
     }).join("")||`<div style="font-size:12px;color:var(--muted)">ما فيه رسائل مجدولة بعد.</div>`;
-    const aItems=((ar&&ar.items)||[]).map(it=>`<div class="kv"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(String(it.trigger||"").slice(0,40))} ← ${esc(String(it.reply||"").slice(0,40))}</span><button class="btn btn-ghost sm" data-ar-del="${esc(String(it.id||""))}">حذف</button></div>`).join("")||`<div style="font-size:12px;color:var(--muted)">ما فيه ردود تلقائية بعد.</div>`;
+    const aItems=((ar&&ar.items)||[]).map(it=>`<div class="kv"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(String(it.trigger||"").slice(0,40))} ← ${esc(String(it.reply||"").slice(0,40))}</span><button class="btn btn-ghost sm" data-ar-del="${esc(String(it.id||""))}">حذف</button></div>`).join("")||`<div style="font-size:12px;color:var(--muted)">ما فيه ردود أو أوامر مخصصة بعد.</div>`;
     const arNum=n=>String(n).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
     const sCount=((sched&&sched.items)||[]).length;
     const sAtLimit=!isPrem&&sCount>=1;
@@ -2912,13 +2923,14 @@ function featJobsHTML(isPrem){
     </div>
   </section>
   <section class="card pad" id="secAr" style="margin-bottom:12px">
-    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:14px">ردود تلقائية</b>${isPrem?`<span style="font-size:10.5px;font-weight:800;color:var(--neon);border:1px solid rgba(0,255,94,.45);border-radius:20px;padding:2px 9px">بلا حدود</span>`:`<span style="font-size:10.5px;font-weight:800;color:#7dd3fc;border:1px solid rgba(125,211,252,.4);border-radius:20px;padding:2px 9px">مجاني: ١ رد</span>`}</div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:14px">ردود وأوامر مخصصة</b>${isPrem?`<span style="font-size:10.5px;font-weight:800;color:var(--neon);border:1px solid rgba(0,255,94,.45);border-radius:20px;padding:2px 9px">بلا حدود</span>`:`<span style="font-size:10.5px;font-weight:800;color:#7dd3fc;border:1px solid rgba(125,211,252,.4);border-radius:20px;padding:2px 9px">مجاني: ١ رد</span>`}</div>
     <div style="font-size:11.5px;color:var(--muted);margin-top:6px">${esc(aLim)}</div>
     <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">${aItems}</div>
     ${arAtLimit?`<div style="font-size:11.5px;color:#ffd35c;margin-top:8px">احذف رد قديم أول عشان تضيف رد جديد. البريميوم يضيف بلا حدود.</div>`:""}
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end;${arAtLimit?"opacity:.55":""}">
       <div style="flex:1;min-width:150px"><div class="lbl">لو أحد كتب</div><input class="inp" id="arTrigger" maxlength="200" placeholder="مثال: السلام عليكم" ${arAtLimit?"disabled":""}></div>
       <div style="flex:2;min-width:180px"><div class="lbl">البوت يرد</div><input class="inp" id="arReply" maxlength="1500" placeholder="وعليكم السلام" ${arAtLimit?"disabled":""}></div>
+      <div><div class="lbl">طريقة المطابقة</div><select class="inp" id="arMode" ${arAtLimit?"disabled":""}><option value="exact">مطابقة تامة</option><option value="contains">رد إذا احتوت الرسالة على النص</option></select></div>
       <button class="btn btn-primary sm" id="arAddBtn" ${arAtLimit?"disabled":""}>إضافة</button>
       ${isPrem?"":`<a class="btn btn-ghost sm" href="#/premium" style="width:auto">بلا حدود مع البريميوم</a>`}
     </div>
@@ -2960,20 +2972,25 @@ function bindJobs(){
     sb.disabled=false;
     if(!r.ok){ toast(jobErrMsg(r.error),true); return; }
     if(r.result) S.sched=r.result;
+    const rl2=await featJob("sched_list"); if(rl2.ok&&rl2.result) S.sched=rl2.result;
     toast(t("saved")); $("view").innerHTML=viewFeat(); bindFeat();
   });
   const ab=$("arAddBtn");
   if(ab) ab.addEventListener("click", async ()=>{
     const trigger=(($("arTrigger")||{}).value||"").trim();
     const reply=(($("arReply")||{}).value||"").trim();
+    const mode=(($("arMode")||{}).value||"exact");
     if(!trigger||!reply){ toast("اكتب الكلمة والرد",true); return; }
     const isP=!!(S.me&&S.me.premium&&S.me.premium.active);
     if(!isP && ((S.ar&&S.ar.items)||[]).length>=1){ toast("احذف رد قديم أول عشان تضيف رد جديد",true); return; }
+    if(ab.dataset.busy==="1") return;
+    ab.dataset.busy="1";
     ab.disabled=true;
-    const r=await featJob("ar_add",{trigger,reply});
-    ab.disabled=false;
+    const r=await featJob("ar_add",{trigger,reply,exact:mode==="exact",mode});
+    ab.disabled=false; ab.dataset.busy="";
     if(!r.ok){ toast(jobErrMsg(r.error),true); return; }
-    if(r.result) S.ar=r.result;
+    if(r.result&&Array.isArray(r.result.items)) S.ar=r.result;
+    else { const rl=await featJob("ar_list"); if(rl.ok&&rl.result) S.ar=rl.result; }
     toast(t("saved")); $("view").innerHTML=viewFeat(); bindFeat();
   });
   document.querySelectorAll("[data-sched-del]").forEach(b=>b.addEventListener("click", async ()=>{
@@ -3026,6 +3043,25 @@ function bindJobs(){
     tr.disabled=true; const r=await featJob("ticket_retention",{days}); tr.disabled=false;
     if(!r.ok){ toast(jobErrMsg(r.error),true); return; }
     toast("انحفظت المدة: "+((r.result&&r.result.retentionDays)||days)+" يوم");
+  });
+  const pb=$("tkPrioBtn");
+  if(pb) pb.addEventListener("click", async ()=>{
+    const ch=($("tkPrioCh")||{}).value||"";
+    pb.disabled=true;
+    let cfg=S.tkCfg;
+    if(!cfg) cfg=await loadTkCfg();
+    if(!cfg || !Array.isArray(cfg.types) || (cfg.guildId && cfg.guildId!==S.protGuild)){
+      pb.disabled=false;
+      toast("ما قدرت أقرأ إعدادات التذاكر الحالية، فما حفظت شي",true);
+      return;
+    }
+    const next=Object.assign({},cfg,{priorityChannelId:ch||null,guildId:cfg.guildId||S.protGuild});
+    const r=await featJob("ticket_config",{config:next});
+    pb.disabled=false;
+    if(!r.ok){ toast(jobErrMsg(r.error),true); return; }
+    S.tkCfg=(r.result&&r.result.config)||next;
+    toast(ch?"انحفظت قناة الدعم المخصصة":"انشالت قناة الدعم المخصصة");
+    $("view").innerHTML=viewFeat(); bindFeat();
   });
   const tp=$("tkPruneBtn");
   if(tp) tp.addEventListener("click", async ()=>{
@@ -3948,7 +3984,7 @@ async function openGiftConfirm(planId){
   btn.addEventListener("click", async ()=>{
     btn.disabled=true; btn.textContent=t("buying");
     try{
-      const {data}=await api("/api/premium/buy",{method:"POST",body:JSON.stringify({plan:p.id,target_id:target.id})});
+      const {data}=await api("/api/premium/buy",{method:"POST",body:JSON.stringify({plan:p.id,target_id:target.id,request_id:reqId()})});
       if(data.error==="insufficient"){ toast(t("insufficient"),true); btn.disabled=false; btn.textContent=t("confirm"); return; }
       if(data.error){ toast(t("err_generic"),true); btn.disabled=false; btn.textContent=t("confirm"); return; }
       toast(t("pending"));
@@ -4680,6 +4716,9 @@ async function render(){
     if(!S.sched || !S.ar){
       loadJobs().then(()=>{ if(currentRoute==="feat" && location.hash.indexOf("#/feat")===0){ $("view").innerHTML=viewFeat(); bindFeat(); } }).catch(()=>{});
     }
+    if(!S.tkCfg){
+      loadTkCfg().then(()=>{ if(currentRoute==="feat" && location.hash.indexOf("#/feat")===0){ $("view").innerHTML=viewFeat(); bindFeat(); } }).catch(()=>{});
+    }
     if(ftab){
       const fmap={starboard:"secSb",suggestions:"secSg",invites:"secIv",counter:"secCt",tempvoice:"secTv",social:"secSo"};
       const target=$(fmap[ftab]||"");
@@ -4922,7 +4961,7 @@ async function openConfirm(planId){
   buy.addEventListener("click", async ()=>{
     buy.disabled=true; buy.textContent=t("buying");
     try{
-      const {data}=await api("/api/premium/buy",{method:"POST",body:JSON.stringify({plan:p.id})});
+      const {data}=await api("/api/premium/buy",{method:"POST",body:JSON.stringify({plan:p.id,request_id:reqId()})});
       if(data.error==="insufficient"){ toast(t("insufficient"),true); buy.disabled=false; buy.textContent=t("confirm"); return; }
       toast(t("pending"));
       const started=Date.now();
