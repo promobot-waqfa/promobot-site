@@ -2862,6 +2862,50 @@ async function handleTicketJob(request, env, headers) {
   return json({ id: row.id, status: row.status, error: row.error || null }, 200, headers);
 }
 
+async function staffTopEnsure(env) {
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS ticket_staff_points (guild_id TEXT NOT NULL, user_id TEXT NOT NULL, name TEXT, avatar TEXT, points INTEGER NOT NULL DEFAULT 0, claims INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, PRIMARY KEY (guild_id, user_id))").run();
+  } catch (_) {}
+}
+async function handleStaffPoints(request, env) {
+  const key = env.BACKEND_KEY || "";
+  if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
+  if (request.method !== "POST") return json({ error: "method" }, 405);
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400); }
+  const gid = String(body.guildId || "");
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400);
+  await staffTopEnsure(env);
+  const rows = Array.isArray(body.rows) ? body.rows.slice(0, 500) : [];
+  const now = Date.now();
+  let n = 0;
+  for (const r of rows) {
+    const uid = String((r && r.userId) || "");
+    if (!/^\d{5,25}$/.test(uid)) continue;
+    await env.DB.prepare("INSERT INTO ticket_staff_points (guild_id, user_id, name, avatar, points, claims, updated_at) VALUES (?,?,?,?,?,?,?) ON CONFLICT(guild_id, user_id) DO UPDATE SET name=excluded.name, avatar=excluded.avatar, points=excluded.points, claims=excluded.claims, updated_at=excluded.updated_at")
+      .bind(gid, uid, String(r.name || "").slice(0, 60), String(r.avatar || "").slice(0, 300), Math.max(0, Math.trunc(Number(r.points) || 0)), Math.max(0, Math.trunc(Number(r.claims) || 0)), now).run();
+    n++;
+  }
+  return json({ ok: true, saved: n });
+}
+async function handleStaffTop(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const gid = String(new URL(request.url).searchParams.get("guild") || "");
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  const gate = await guildAdminCheck(env, session, gid);
+  if (!gate.ok) return json({ error: "forbidden", reason: gate.reason }, 403, headers);
+  await staffTopEnsure(env);
+  const rows = await env.DB.prepare("SELECT user_id, name, avatar, points, claims FROM ticket_staff_points WHERE guild_id = ? ORDER BY points DESC, claims DESC LIMIT 50").bind(gid).all();
+  const list = (rows.results || []).map((r) => ({ user_id: String(r.user_id), name: r.name || "", avatar: r.avatar || "", points: Number(r.points) || 0, claims: Number(r.claims) || 0 }));
+  const meIdx = list.findIndex((x) => x.user_id === String(session.discord_id));
+  return json({
+    top: list.slice(0, 10),
+    me: meIdx >= 0 ? Object.assign({ rank: meIdx + 1 }, list[meIdx]) : null,
+    total: list.length,
+  }, 200, headers);
+}
+
 async function handleAdminTickets(request, env, headers) {
   const session = await getSession(request, env);
   if (!session) return json({ error: "no_session" }, 401, headers);
@@ -3250,6 +3294,8 @@ export default {
     if (p === "/api/admin/tickets") return handleAdminTickets(request, env, headers);
     if (p === "/api/admin/ticket-config") return handleAdminTicketConfig(request, env, headers);
     if (p === "/api/admin/ticket-panel") return handleTicketPanel(request, env, headers);
+    if (p === "/api/admin/ticket-staff-top") return handleStaffTop(request, env, headers);
+    if (p === "/api/staff-points") return handleStaffPoints(request, env);
     if (p === "/api/admin/ticket-panel") return handleAdminTicketPanel(request, env, headers);
     if (p === "/api/admin/guild-assets") return handleAdminGuildAssets(request, env, headers);
     if (p === "/api/control") return handleControl(request, env, headers);
