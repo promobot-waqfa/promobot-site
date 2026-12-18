@@ -2215,6 +2215,14 @@ function toggleHtml(id, on){
 
 /* ---------------- الحماية والإشراف ---------------- */
 const MOD_ACTIONS=[["delete","حذف"],["warn","تحذير"],["timeout","تايم أوت"],["kick","كيك"]];
+function amWordsChips(list){
+  if(!list||!list.length) return `<span style="font-size:12px;color:var(--muted)">ما فيه كلمات محظورة مضافة لهذا السيرفر بعد.</span>`;
+  return list.map(w=>`<span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:5px 9px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.03)"><span>${esc(w)}</span><button type="button" data-am-word-del="${esc(w)}" aria-label="حذف الكلمة" style="background:none;border:0;color:var(--muted);cursor:pointer;font-size:15px;line-height:1;padding:0">×</button></span>`).join("");
+}
+function amWordsRender(){
+  const wl=$("amWordsList"); if(wl) wl.innerHTML=amWordsChips(S.amWords||[]);
+  const c=$("amWordsCount"); if(c) c.textContent=(S.amWords||[]).length;
+}
 function modRuleRow(key,label,st,extra,dis){
   const r=st[key]||{};
   const opts=MOD_ACTIONS.map(([v,n])=>`<option value="${v}" ${r.action===v?"selected":""}>${n}</option>`).join("");
@@ -2259,6 +2267,17 @@ function viewMod(){
     modRuleRow("caps","كابس",am),
     modRuleRow("repeat","رسائل متكررة",am)
   ].join("");
+  S.amWords=((am.words&&Array.isArray(am.words.list))?am.words.list:[]).map(w=>String(w)).slice(0,200);
+  const wordsCard=`<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px">
+    <b style="font-size:13px">كلمات هذا السيرفر المحظورة (<span id="amWordsCount">${S.amWords.length}</span>)</b>
+    <div class="sub" style="margin:6px 0 8px;font-size:11.5px">تنطبق على هذا السيرفر فقط، والمطابقة بدون حساسية لحالة الأحرف. الإضافة والحذف يُحفظان فورًا بدون زر الحفظ.</div>
+    <div id="amWordsList" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">${amWordsChips(S.amWords)}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <input class="inp" id="amWordInput" placeholder="اكتب كلمة أو عبارة" maxlength="40" style="flex:1;min-width:170px;margin:0" autocomplete="off">
+      <button class="btn btn-ghost sm" id="amWordAdd">إضافة</button>
+      <span id="amWordOut" style="font-size:12px;color:var(--muted)"></span>
+    </div>
+  </div>`;
   const isPrem=!!(S.me&&S.me.premium&&S.me.premium.active);
   const amDis=isPrem?"":"disabled";
   const premRules=`<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
@@ -2314,6 +2333,7 @@ function viewMod(){
     <b style="font-size:14px">الأوتومود</b>
     <div class="sub" style="margin:6px 0 10px">كل قاعدة لها تشغيل/إيقاف وعقوبة. المشرفون (Manage Messages) والقنوات المستثناة ما تنطبق عليهم.</div>
     ${rules}
+    ${wordsCard}
     ${premRules}
     <div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px">
       <label class="lbl">جرّب القواعد (اختبار جاف — ما ينفّذ شي على السيرفر)</label>
@@ -2402,6 +2422,35 @@ function bindMod(){
       await loadMod(); if(currentRoute==="mod"){ $("view").innerHTML=viewMod(); bindMod(); }
     }catch(e){ toast(t("err_generic"),true); }
     btn.disabled=false; btn.textContent=old;
+  });
+  const amWordsSave=async(list)=>{
+    const gid=S.protGuild||""; if(!gid) return;
+    const out=$("amWordOut"); if(out) out.textContent="جارٍ الحفظ…";
+    try{
+      const {ok,data}=await api("/api/mod/save",{method:"POST",body:JSON.stringify({guild:gid,patch:{automod:{words:{list:list.slice()}}}})});
+      if(ok&&data&&data.id){ if(out) out.textContent="تم الحفظ ✓"; }
+      else { if(out) out.textContent=""; toast(t("err_generic"),true); }
+    }catch(e){ if(out) out.textContent=""; toast(t("err_generic"),true); }
+    setTimeout(()=>{ const o=$("amWordOut"); if(o) o.textContent=""; },4000);
+  };
+  const amWordAdd=$("amWordAdd"), amWordInput=$("amWordInput");
+  if(amWordAdd) amWordAdd.addEventListener("click", async ()=>{
+    const raw=(amWordInput.value||"").replace(/\s+/g," ").trim();
+    if(!raw){ amWordInput.focus(); return; }
+    if(raw.length>40){ toast("الحد ٤٠ حرفًا للكلمة",true); return; }
+    const list=(S.amWords||[]).slice();
+    if(list.some(w=>w.toLowerCase()===raw.toLowerCase())){ toast("الكلمة مضافة من قبل",true); return; }
+    if(list.length>=200){ toast("الحد الأقصى ٢٠٠ كلمة للسيرفر",true); return; }
+    list.push(raw); S.amWords=list; amWordInput.value=""; amWordsRender();
+    await amWordsSave(list);
+  });
+  if(amWordInput) amWordInput.addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); if(amWordAdd) amWordAdd.click(); } });
+  const amWordsBox=$("amWordsList");
+  if(amWordsBox) amWordsBox.addEventListener("click", async (e)=>{
+    const b=e.target.closest("[data-am-word-del]"); if(!b) return;
+    const w=b.getAttribute("data-am-word-del");
+    const list=(S.amWords||[]).filter(x=>x!==w); S.amWords=list; amWordsRender();
+    await amWordsSave(list);
   });
   const slowBtn=$("slowApply");
   if(slowBtn) slowBtn.addEventListener("click", async ()=>{
