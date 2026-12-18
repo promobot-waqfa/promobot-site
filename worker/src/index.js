@@ -1253,6 +1253,8 @@ async function handleMe(request, env, headers) {
       daily_ready_at: dailyReadyAt,
       purchase_pending: !!buying,
       is_admin: String(id) === ADMIN_ID,
+      is_owner: String(id) === String(env.OWNER_ID || ADMIN_ID),
+      is_staff: await tIsStaff(env, { discord_id: id }, await tConfig(env), null),
       stats,
     },
     200,
