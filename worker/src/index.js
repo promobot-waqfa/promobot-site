@@ -2399,6 +2399,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS store_settings (id TEXT PRIMARY KEY, value TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS store_purchases (id INTEGER PRIMARY KEY AUTOINCREMENT, buyer_id TEXT NOT NULL, product_id TEXT NOT NULL, seller_id TEXT, name TEXT, content TEXT, price INTEGER, tax INTEGER, total INTEGER, net INTEGER, created_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS tickets (id TEXT PRIMARY KEY, owner_id TEXT, status TEXT, guild_id TEXT, type_id TEXT, priority TEXT, created_at INTEGER, updated_at INTEGER, deleted INTEGER NOT NULL DEFAULT 0, body TEXT NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS ticket_panel (guild_id TEXT PRIMARY KEY, body TEXT NOT NULL, updated_at INTEGER NOT NULL, updated_by TEXT)`,
   `CREATE TABLE IF NOT EXISTS ticket_config (id TEXT PRIMARY KEY, body TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS control_settings (guild_id TEXT PRIMARY KEY, body TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS command_settings (id TEXT PRIMARY KEY, body TEXT NOT NULL)`,
@@ -2867,6 +2868,99 @@ async function handleControl(request, env, headers) {
   return json({ ok: true, job: r.meta && r.meta.last_row_id ? r.meta.last_row_id : null }, 200, headers);
 }
 
+// ---------- لوحة التذاكر لكل سيرفر (schema + patch آمن) ----------
+const TICKET_PANEL_DEFAULTS = {
+  mode: "buttons",
+  title: "تذاكر الدعم",
+  description: "اختر نوع التذكرة من الأسفل، وسنفتح لك تذكرة خاصة في هذا السيرفر.",
+  channelId: null,
+  welcome: {
+    on: true,
+    text: "أهلًا {user} 👋\nشكرًا لفتحك تذكرة {type} في {server}.\nفريق الدعم بيوصلك بأسرع وقت. رقم تذكرتك: #{number}",
+  },
+  pingRoles: { on: true, roleIds: [] },
+  types: [
+    { id: "support", name: "دعم عام", emoji: "🎫", description: "استفسار أو مشكلة عامة", order: 1, categoryId: null, staffRoleIds: [], enabled: true },
+  ],
+};
+
+function tpIsObj(v) { return !!v && typeof v === "object" && !Array.isArray(v); }
+function tpMerge(base, patch) {
+  if (!tpIsObj(patch)) return patch === undefined ? base : patch;
+  const out = tpIsObj(base) ? Object.assign({}, base) : {};
+  for (const k of Object.keys(patch)) {
+    const v = patch[k];
+    if (v === undefined) continue;
+    if (tpIsObj(v) && tpIsObj(out[k])) out[k] = tpMerge(out[k], v);
+    else if (Array.isArray(v)) out[k] = v.slice();
+    else out[k] = v;
+  }
+  return out;
+}
+function tpStr(v, max) { return String(v === undefined || v === null ? "" : v).slice(0, max); }
+function tpIds(v) { return Array.isArray(v) ? v.map((x) => String(x || "")).filter((x) => /^\d{5,25}$/.test(x)).slice(0, 20) : []; }
+function tpNormalize(p) {
+  const d = TICKET_PANEL_DEFAULTS;
+  const src = tpIsObj(p) ? p : {};
+  const mode = src.mode === "select" ? "select" : "buttons";
+  const w = tpIsObj(src.welcome) ? src.welcome : {};
+  const pr = tpIsObj(src.pingRoles) ? src.pingRoles : {};
+  const types = Array.isArray(src.types) ? src.types.slice(0, 25).map((t, i) => {
+    const o = tpIsObj(t) ? t : {};
+    const id = tpStr(o.id || ("type" + (i + 1)), 40).replace(/[^a-zA-Z0-9_-]/g, "") || ("type" + (i + 1));
+    return {
+      id,
+      name: tpStr(o.name || ("نوع " + (i + 1)), 80) || ("نوع " + (i + 1)),
+      emoji: tpStr(o.emoji, 24),
+      description: tpStr(o.description, 120),
+      order: Number.isFinite(Number(o.order)) ? Math.trunc(Number(o.order)) : (i + 1),
+      categoryId: /^\d{5,25}$/.test(String(o.categoryId || "")) ? String(o.categoryId) : null,
+      staffRoleIds: tpIds(o.staffRoleIds),
+      enabled: o.enabled === undefined ? true : !!o.enabled,
+    };
+  }) : [];
+  return {
+    mode,
+    title: tpStr(src.title === undefined ? d.title : src.title, 100) || d.title,
+    description: tpStr(src.description === undefined ? d.description : src.description, 500),
+    channelId: /^\d{5,25}$/.test(String(src.channelId || "")) ? String(src.channelId) : null,
+    welcome: { on: w.on === undefined ? d.welcome.on : !!w.on, text: tpStr(w.text === undefined ? d.welcome.text : w.text, 1500) },
+    pingRoles: { on: pr.on === undefined ? d.pingRoles.on : !!pr.on, roleIds: tpIds(pr.roleIds) },
+    types: types.length ? types.sort((a, b) => a.order - b.order) : d.types.map((t) => Object.assign({}, t)),
+  };
+}
+async function tpEnsure(env) {
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS ticket_panel (guild_id TEXT PRIMARY KEY, body TEXT NOT NULL, updated_at INTEGER NOT NULL, updated_by TEXT)").run();
+  } catch (_) {}
+}
+async function handleTicketPanel(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  if (request.method !== "GET" && request.method !== "POST") return json({ error: "method" }, 405, headers);
+  let body = null;
+  if (request.method === "POST") {
+    try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  }
+  const gid = String((body && body.guild) || new URL(request.url).searchParams.get("guild") || "");
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  if (!(await guildAdminOk(env, session.discord_id, gid))) return json({ error: "forbidden" }, 403, headers);
+  await tpEnsure(env);
+  const row = await env.DB.prepare("SELECT body FROM ticket_panel WHERE guild_id = ?").bind(gid).first();
+  let cur = null;
+  try { cur = row && row.body ? JSON.parse(row.body) : null; } catch (_) {}
+  if (request.method === "GET") return json({ guild: gid, panel: tpNormalize(cur || {}), custom: !!cur, defaults: TICKET_PANEL_DEFAULTS }, 200, headers);
+  const patch = (body && tpIsObj(body.patch)) ? body.patch : null;
+  if (!patch) return json({ error: "bad_patch" }, 400, headers);
+  const merged = tpNormalize(tpMerge(cur || TICKET_PANEL_DEFAULTS, patch));
+  const now = Date.now();
+  await env.DB.prepare("INSERT INTO ticket_panel (guild_id, body, updated_at, updated_by) VALUES (?,?,?,?) ON CONFLICT(guild_id) DO UPDATE SET body=excluded.body, updated_at=excluded.updated_at, updated_by=excluded.updated_by")
+    .bind(gid, JSON.stringify(merged), now, session.discord_id).run();
+  let job = null;
+  if (body && body.publish) job = await queueTicketJob(env, "ticket_panel", { guildId: gid, panel: merged }, session.discord_id);
+  return json({ ok: true, guild: gid, panel: merged, job }, 200, headers);
+}
+
 async function handleAdminTicketConfig(request, env, headers) {
   const gate = await requireAdmin(request, env, headers);
   if (gate.err) return gate.err;
@@ -2910,6 +3004,7 @@ export default {
     if (p === "/api/tickets/job") return handleTicketJob(request, env, headers);
     if (p === "/api/admin/tickets") return handleAdminTickets(request, env, headers);
     if (p === "/api/admin/ticket-config") return handleAdminTicketConfig(request, env, headers);
+    if (p === "/api/admin/ticket-panel") return handleTicketPanel(request, env, headers);
     if (p === "/api/admin/ticket-panel") return handleAdminTicketPanel(request, env, headers);
     if (p === "/api/admin/guild-assets") return handleAdminGuildAssets(request, env, headers);
     if (p === "/api/control") return handleControl(request, env, headers);
