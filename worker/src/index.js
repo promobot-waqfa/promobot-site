@@ -2243,7 +2243,8 @@ async function handleStoreApply(request, env, headers) {
   if (!session) return json({ error: "no_session" }, 401, headers);
   const id = session.discord_id;
   const cur = await env.DB.prepare("SELECT status FROM store_sellers WHERE discord_id = ?").bind(id).first();
-  if (cur && (cur.status === "approved" || cur.status === "pending")) return json({ error: "already_" + cur.status }, 409, headers);
+  // معتمد أصلًا: ردّ ناجح بدون أي كتابة (يمنع تكرار الاعتماد)
+  if (cur && cur.status === "approved") return json({ ok: true, already: true, status: "approved", auto: true }, 200, headers);
   let body;
   try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
   const proofs = Array.isArray(body.proofs) ? body.proofs.filter((x) => typeof x === "string" && x.startsWith("data:image/")).slice(0, 5) : [];
@@ -2251,7 +2252,7 @@ async function handleStoreApply(request, env, headers) {
   const myRep = Number((repRow && repRow.amount) || 0);
   const repOk = myRep >= 10;
   const proofsOk = proofs.length >= 3;
-  // بائع معتمد بطريقين: ١٠ Rep أو ثلاث دلائل — أي واحد يكفي
+  // بائع معتمد بطريقين: ١٠ Rep (اعتماد تلقائي) أو ثلاث دلائل (بمراجعة) — أي واحد يكفي
   if (!repOk && !proofsOk) return json({ error: "need_rep_or_proofs", rep: myRep, need: 10, needProofs: 3, proofs: proofs.length }, 403, headers);
   if (proofs.some((x) => x.length > 900000)) return json({ error: "proof_too_large" }, 400, headers);
 
@@ -2261,16 +2262,25 @@ async function handleStoreApply(request, env, headers) {
     if (res.ok) { const u = await res.json(); name = u.global_name || u.username || ""; }
   } catch (_) {}
 
-  await env.DB.prepare("DELETE FROM store_proofs WHERE seller_id = ?").bind(id).run();
-  for (let i = 0; i < proofs.length; i++) {
-    await env.DB.prepare("INSERT INTO store_proofs (seller_id, idx, data) VALUES (?,?,?)").bind(id, i, proofs[i]).run();
+  if (proofs.length) {
+    await env.DB.prepare("DELETE FROM store_proofs WHERE seller_id = ?").bind(id).run();
+    for (let i = 0; i < proofs.length; i++) {
+      await env.DB.prepare("INSERT INTO store_proofs (seller_id, idx, data) VALUES (?,?,?)").bind(id, i, proofs[i]).run();
+    }
   }
   const now = Date.now();
-  await env.DB.prepare("INSERT INTO store_sellers (discord_id, name, status, proofs, at) VALUES (?,?,'pending',?,?) ON CONFLICT(discord_id) DO UPDATE SET name=excluded.name, status='pending', proofs=excluded.proofs, at=excluded.at, decided_at=NULL")
-    .bind(id, name, proofs.length, now).run();
-  await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at) VALUES ('seller_set', ?, 'pending', ?, ?)")
-    .bind(JSON.stringify({ userId: id, status: "pending", proofs: proofs.length }), id, now).run();
-  return json({ ok: true, status: "pending", proofs: proofs.length }, 200, headers);
+  const status = repOk ? "approved" : "pending";
+  // كتابة ذرّية: ما تنزل حالة معتمد أبدًا، والشرط WHERE يمنع أي تعديل متكرر على صف معتمد
+  const up = await env.DB.prepare(`INSERT INTO store_sellers (discord_id, name, status, proofs, at, decided_at) VALUES (?,?,?,?,?,?)
+    ON CONFLICT(discord_id) DO UPDATE SET name=excluded.name, proofs=excluded.proofs, at=excluded.at, status=excluded.status, decided_at=excluded.decided_at
+    WHERE store_sellers.status <> 'approved'`)
+    .bind(id, name, status, proofs.length, now, repOk ? now : null).run();
+  const changed = (up && up.meta && typeof up.meta.changes === "number") ? up.meta.changes : 1;
+  if (changed) {
+    await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at) VALUES ('seller_set', ?, 'pending', ?, ?)")
+      .bind(JSON.stringify({ userId: id, status, proofs: proofs.length, auto: repOk }), id, now).run();
+  }
+  return json({ ok: true, status, auto: repOk, proofs: proofs.length }, 200, headers);
 }
 
 async function handleMyProducts(request, env, headers) {
