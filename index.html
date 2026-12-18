@@ -4968,7 +4968,7 @@ function viewTkStaffTop(){
 }
 function viewTkPanel(){
   const p=tkPanelDef();
-  const chs=((tkAssets().channels)||[]).filter(c=>[0,5,15].includes(Number(c.type)));
+  const chs=((tkAssets().channels)||[]).filter(c=>c.type==null||[0,5,15].includes(Number(c.type)));
   const roles=(tkAssets().roles)||[];
   const modeBtn=(v,label)=>`<button type="button" class="btn ${p.mode===v?"btn-primary":"btn-ghost"} sm" data-tp-mode="${v}">${label}</button>`;
   const typeRows=(p.types||[]).map((t,i)=>`<div class="card pad" style="margin-bottom:8px" data-tp-type="${i}">
@@ -5010,7 +5010,7 @@ function viewTkPanel(){
     <div class="tk-actions" style="margin-bottom:10px">${modeBtn("buttons","أزرار")}${modeBtn("select","قائمة منسدلة")}</div>
     <label class="lbl">عنوان اللوحة</label><input class="inp" id="tpTitle" value="${esc(p.title||"")}" maxlength="100" />
     <label class="lbl">وصف اللوحة</label><textarea class="inp" id="tpDesc" rows="2" maxlength="500">${esc(p.description||"")}</textarea>
-    ${(!chs.length&&!roles.length)?`<div style="font-size:11.5px;color:#ffb3b3;margin-bottom:6px">قوائم السيرفر ما وصلت (رتب/فئات/قنوات).${S.tkAssetsState==="error"?` سبب الرفض: ${esc(S.tkAssetsErr||"غير معروف")}.`:""}${S.tkDenyReason?` (${esc(S.tkDenyReason)})`:""}</div>${S.tkDiagHtml?`<div style="font-size:11.5px;background:#0b1117;border:1px solid var(--line);border-radius:10px;padding:9px;margin-bottom:6px;color:#c9d4e2">${S.tkDiagHtml}</div>`:""}`:""}
+    ${(!chs.length&&!roles.length)?`<div style="font-size:11.5px;color:#ffb3b3;margin-bottom:6px">قوائم السيرفر ما وصلت (رتب/قنوات).${S.tkAssetsState==="error"?` سبب الرفض: ${esc(S.tkAssetsErr||"غير معروف")}.`:""}${S.tkDenyReason?` (${esc(S.tkDenyReason)})`:""}</div>${S.tkDiagHtml?`<div style="font-size:11.5px;background:#0b1117;border:1px solid var(--line);border-radius:10px;padding:9px;margin-bottom:6px;color:#c9d4e2">${S.tkDiagHtml}</div>`:""}`:""}
     <label class="lbl">قناة نشر اللوحة</label><select class="inp" id="tpChannel">${tkOpts(chs,p.channelId,"— بدون —")}</select>
     <label class="lbl">قناة الأرشيف (HTML عند الإغلاق)</label><select class="inp" id="tpArchive">${tkOpts(chs,(p.settings&&p.settings.archiveChannelId)||"","— بدون — (يستخدم قناة اللوق)")}</select>
     <div style="border-top:1px solid var(--line);margin:12px 0;padding-top:12px">
@@ -5291,10 +5291,15 @@ function tkDiagHtml(d){
     if(String(g).indexOf("perm_check_failed")===0) return "تعذّر التحقق من صلاحيتك";
     return "غير معروفة";
   })();
-  const cats=(d.channels&&d.channels.categories!=null)?d.channels.categories:0;
+  const a=tkAssets();
+  const aCh=(a.channels||[]).length, aRo=(a.roles||[]).length, aCat=(a.categories||[]).length;
+  const haveAssets=aCh+aRo+aCat>0;
+  const cats=(d.channels&&d.channels.categories!=null)?d.channels.categories:aCat;
+  const chN=haveAssets?aCh:((d.channels&&d.channels.count)||0);
+  const roN=haveAssets?aRo:((d.roles&&d.roles.count)||0);
   const lines=[
     "حالة الاتصال بديسكورد: "+((d.bot_token_present&&chOk&&roOk)?"سليم":"فيه مشكلة"),
-    "القنوات: "+fmt((d.channels&&d.channels.count)||0)+" · الرتب: "+fmt((d.roles&&d.roles.count)||0)+" · الفئات: "+fmt(cats),
+    "القنوات النصية: "+fmt(chN)+" · الرتب المتاحة: "+fmt(roN)+" · الفئات: "+fmt(cats),
     "صلاحيتك في هذا السيرفر: "+roleTxt
   ];
   let verdict="", color="#7bf7a4";
