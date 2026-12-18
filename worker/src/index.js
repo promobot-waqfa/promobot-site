@@ -2484,18 +2484,43 @@ async function tStaffRole(env, cfg, ticket) {
   return (type && type.staffRoleId) || cfg.staffRoleId || null;
 }
 
-async function guildAdminOk(env, discordId, guildId) {
-  if (!guildId) return false;
-  if (String(discordId) === ADMIN_ID) return true;
-  if (!env.DISCORD_BOT_TOKEN) return false;
+const PERM_ADMIN = 0x8n;        // Administrator
+const PERM_MANAGE_GUILD = 0x20n; // Manage Server
+function permsAreAdmin(v) {
   try {
-    const res = await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${discordId}`, {
+    const p = BigInt(v || 0);
+    return (p & PERM_ADMIN) !== 0n || (p & PERM_MANAGE_GUILD) !== 0n;
+  } catch (_) { return false; }
+}
+// فحص أدمن السيرفر: نعتمد أولًا على صلاحيات جلسة OAuth (نفس مصدر /api/guilds)،
+// ثم على مسار الصلاحيات المحسوبة بالبوت. لا نستخدم permissions من كائن العضو لأنه غير مضمون.
+async function guildAdminOk(env, session, guildId) {
+  const discordId = String((session && session.discord_id) || "");
+  if (!guildId || !discordId) return false;
+  if (discordId === ADMIN_ID) return true;
+  // 1) صلاحيات المستخدم من OAuth
+  try {
+    const at = await userAccessToken(session, env);
+    if (at) {
+      const res = await fetch("https://discord.com/api/v10/users/@me/guilds?limit=200", {
+        headers: { authorization: `Bearer ${at}` },
+      });
+      if (res.ok) {
+        const list = await res.json();
+        const g = Array.isArray(list) ? list.find((x) => String(x.id) === String(guildId)) : null;
+        if (g) return permsAreAdmin(g.permissions); // عضو في السيرفر: القرار نهائي من صلاحياته
+      }
+    }
+  } catch (_) {}
+  // 2) الصلاحيات المحسوبة بالبوت
+  try {
+    if (!env.DISCORD_BOT_TOKEN) return false;
+    const res = await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${discordId}/permissions`, {
       headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
     });
     if (!res.ok) return false;
-    const m = await res.json();
-    const perms = BigInt(m.permissions || "0");
-    return (perms & 0x8n) !== 0n || (perms & 0x20n) !== 0n; // Administrator أو Manage Server
+    const d = await res.json();
+    return permsAreAdmin(d && d.permissions);
   } catch (_) {
     return false;
   }
@@ -2709,7 +2734,7 @@ async function handleAdminTickets(request, env, headers) {
   const url = new URL(request.url);
   const gid = String(url.searchParams.get("guild") || "");
   if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
-  const allowed = await guildAdminOk(env, session.discord_id, gid);
+  const allowed = await guildAdminOk(env, session, gid);
   if (!allowed) return json({ error: "forbidden" }, 403, headers);
   const status = url.searchParams.get("status") || "";
   const q = (url.searchParams.get("q") || "").trim().toLowerCase();
@@ -2944,7 +2969,7 @@ async function handleTicketPanel(request, env, headers) {
   }
   const gid = String((body && body.guild) || new URL(request.url).searchParams.get("guild") || "");
   if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
-  if (!(await guildAdminOk(env, session.discord_id, gid))) return json({ error: "forbidden" }, 403, headers);
+  if (!(await guildAdminOk(env, session, gid))) return json({ error: "forbidden" }, 403, headers);
   await tpEnsure(env);
   const row = await env.DB.prepare("SELECT body FROM ticket_panel WHERE guild_id = ?").bind(gid).first();
   let cur = null;
