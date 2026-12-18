@@ -2471,12 +2471,81 @@ function tParse(row) {
   try { return JSON.parse(row.body || "{}"); } catch (_) { return null; }
 }
 
-async function tConfig(env) {
+function tpFromLegacy(c) {
+  const l = c || {};
+  const types = Array.isArray(l.types) ? l.types.map((t, i) => ({
+    id: t.id, name: t.name, nameEn: t.nameEn, emoji: t.emoji || "", description: t.description || "",
+    order: Number(t.order) || (i + 1), categoryId: t.categoryId || null,
+    staffRoleIds: Array.isArray(t.staffRoleIds) ? t.staffRoleIds : (t.staffRoleId ? [t.staffRoleId] : []),
+    questions: Array.isArray(t.questions) ? t.questions : [], enabled: t.enabled !== false,
+    defaultPriority: t.defaultPriority || "normal",
+  })) : [];
+  return {
+    mode: l.panelMode || l.mode || "buttons",
+    title: l.panelTitle || l.title || "تذاكر الدعم",
+    description: l.panelDesc || l.description || "",
+    channelId: l.panelChannelId || l.channelId || null,
+    welcome: { on: l.welcomeOn === undefined ? true : !!l.welcomeOn, text: l.welcome || "" },
+    pingRoles: { on: !!(l.pingRoles && l.pingRoles.on), roleIds: (l.pingRoles && l.pingRoles.roleIds) || [] },
+    types,
+    settings: {
+      maxOpen: Number(l.maxOpen) || 3, cooldownSec: Number(l.cooldownSec) || 0, autoCloseHours: Number(l.autoCloseHours) || 0,
+      logChannelId: l.logChannelId || null, namePattern: l.namePattern || "ticket-{number}-{user}",
+      blacklist: Array.isArray(l.blacklist) ? l.blacklist : [], quickReplies: Array.isArray(l.quickReplies) ? l.quickReplies : [],
+    },
+  };
+}
+function tpToConfig(p, gid) {
+  const s = (p && p.settings) || {};
+  return {
+    guildId: gid || "",
+    types: (p.types || []).map((t) => ({
+      id: t.id, name: t.name, nameEn: t.nameEn || t.name, emoji: t.emoji || "", description: t.description || "",
+      order: t.order, categoryId: t.categoryId || null,
+      staffRoleId: (t.staffRoleIds || [])[0] || null, staffRoleIds: t.staffRoleIds || [],
+      questions: t.questions || [], defaultPriority: t.defaultPriority || "normal", enabled: t.enabled !== false,
+    })),
+    maxOpen: Number(s.maxOpen) || 3, cooldownSec: Number(s.cooldownSec) || 0, autoCloseHours: Number(s.autoCloseHours) || 0,
+    logChannelId: s.logChannelId || null, namePattern: s.namePattern || "ticket-{number}-{user}",
+    blacklist: s.blacklist || [], quickReplies: s.quickReplies || [],
+    welcome: (p.welcome && p.welcome.text) || "", welcomeOn: !!(p.welcome && p.welcome.on),
+    pingRoles: p.pingRoles || { on: false, roleIds: [] },
+    panelMode: p.mode || "buttons", panelTitle: p.title || "", panelDesc: p.description || "", panelChannelId: p.channelId || null,
+  };
+}
+async function tpLoad(env, guildId) {
+  const gid = String(guildId || "");
+  if (gid) {
+    try {
+      await tpEnsure(env);
+      const row = await env.DB.prepare("SELECT body FROM ticket_panel WHERE guild_id = ?").bind(gid).first();
+      if (row && row.body) return { panel: JSON.parse(row.body), gid };
+    } catch (_) {}
+  }
+  return { panel: null, gid };
+}
+async function tConfig(env, guildId) {
+  let legacy = null;
   try {
     const row = await env.DB.prepare("SELECT body FROM ticket_config WHERE id = 'config'").first();
-    if (row && row.body) return JSON.parse(row.body);
+    if (row && row.body) legacy = JSON.parse(row.body);
   } catch (_) {}
-  return { types: [], maxOpen: 3, cooldownSec: 60, autoCloseHours: 0, quickReplies: [] };
+  const wantGid = /^\d{5,25}$/.test(String(guildId || "")) ? String(guildId) : "";
+  const legacyGid = legacy && /^\d{5,25}$/.test(String(legacy.guildId || "")) ? String(legacy.guildId) : "";
+  const targetGid = wantGid || legacyGid;
+  const loaded = await tpLoad(env, targetGid);
+  let panel = loaded.panel;
+  if (!panel && legacy && targetGid && (!legacyGid || legacyGid === targetGid)) {
+    // ترحيل آمن مرة واحدة: نسخة لكل سيرفر، والصف العام يبقى كما هو
+    const migrated = tpNormalize(tpFromLegacy(legacy));
+    try {
+      await env.DB.prepare("INSERT INTO ticket_panel (guild_id, body, updated_at, updated_by) VALUES (?,?,?,?) ON CONFLICT(guild_id) DO NOTHING")
+        .bind(targetGid, JSON.stringify(migrated), Date.now(), "migrate").run();
+    } catch (_) {}
+    panel = migrated;
+  }
+  const p = tpNormalize(panel || tpFromLegacy(legacy || {}));
+  return tpToConfig(p, targetGid);
 }
 
 async function tStaffRole(env, cfg, ticket) {
@@ -2563,7 +2632,8 @@ function tSummary(t) {
 async function handleTicketsConfig(request, env, headers) {
   const session = await getSession(request, env);
   if (!session) return json({ error: "no_session" }, 401, headers);
-  const cfg = await tConfig(env);
+  const qGid = String(new URL(request.url).searchParams.get("guild") || "");
+  const cfg = await tConfig(env, /^\d{5,25}$/.test(qGid) ? qGid : "");
   const staff = await tIsStaff(env, session, cfg, null);
   return json({
     types: (cfg.types || []).map((t) => ({ id: t.id, name: t.name, nameEn: t.nameEn || t.name, questions: t.questions || [], defaultPriority: t.defaultPriority || "normal" })),
@@ -2621,10 +2691,10 @@ async function handleTicketNew(request, env, headers) {
   if (!session) return json({ error: "no_session" }, 401, headers);
   let body;
   try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
-  const cfg = await tConfig(env);
   const wantGuild = /^\d{5,25}$/.test(String(body.guildId || "")) ? String(body.guildId) : "";
+  const cfg = await tConfig(env, wantGuild);
   if (!cfg.guildId && !wantGuild) return json({ error: "no_guild" }, 400, headers);
-  const type = (cfg.types || []).find((t) => t.id === String(body.typeId || ""));
+  const type = (cfg.types || []).find((t) => t.id === String(body.typeId || "") && t.enabled !== false);
   if (!type) return json({ error: "bad_type" }, 400, headers);
   const title = String(body.title || "").trim();
   const desc = String(body.desc || "").trim();
@@ -2818,14 +2888,11 @@ async function guildAssets(env, gid) {
 }
 
 async function handleAdminGuildAssets(request, env, headers) {
-  const gate = await requireAdmin(request, env, headers);
-  if (gate.err) return gate.err;
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
   let gid = new URL(request.url).searchParams.get("guildId") || "";
-  if (!/^\d{5,25}$/.test(gid)) {
-    const cfg = await tConfig(env);
-    gid = String(cfg.guildId || "");
-  }
   if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  if (!(await guildAdminOk(env, session, gid))) return json({ error: "forbidden" }, 403, headers);
   const assets = await guildAssets(env, gid);
   if (assets.error) return json({ error: assets.error }, assets.error === "guild_not_found" ? 400 : 502, headers);
   return json(assets, 200, headers);
@@ -2933,14 +3000,21 @@ function tpNormalize(p) {
   const types = Array.isArray(src.types) ? src.types.slice(0, 25).map((t, i) => {
     const o = tpIsObj(t) ? t : {};
     const id = tpStr(o.id || ("type" + (i + 1)), 40).replace(/[^a-zA-Z0-9_-]/g, "") || ("type" + (i + 1));
+    const qs = Array.isArray(o.questions) ? o.questions.slice(0, 10).map((q) => ({
+      q: tpStr((q && q.q) || q, 160),
+      required: (q && q.required) === undefined ? true : !!(q && q.required),
+    })).filter((q) => q.q) : [];
     return {
       id,
       name: tpStr(o.name || ("نوع " + (i + 1)), 80) || ("نوع " + (i + 1)),
+      nameEn: tpStr(o.nameEn, 80),
       emoji: tpStr(o.emoji, 24),
       description: tpStr(o.description, 120),
       order: Number.isFinite(Number(o.order)) ? Math.trunc(Number(o.order)) : (i + 1),
       categoryId: /^\d{5,25}$/.test(String(o.categoryId || "")) ? String(o.categoryId) : null,
       staffRoleIds: tpIds(o.staffRoleIds),
+      questions: qs,
+      defaultPriority: ["low", "normal", "high"].includes(String(o.defaultPriority || "")) ? String(o.defaultPriority) : "normal",
       enabled: o.enabled === undefined ? true : !!o.enabled,
     };
   }) : [];
@@ -2951,7 +3025,20 @@ function tpNormalize(p) {
     channelId: /^\d{5,25}$/.test(String(src.channelId || "")) ? String(src.channelId) : null,
     welcome: { on: w.on === undefined ? d.welcome.on : !!w.on, text: tpStr(w.text === undefined ? d.welcome.text : w.text, 1500) },
     pingRoles: { on: pr.on === undefined ? d.pingRoles.on : !!pr.on, roleIds: tpIds(pr.roleIds) },
-    types: types.length ? types.sort((a, b) => a.order - b.order) : d.types.map((t) => Object.assign({}, t)),
+    types: types.length ? types.sort((a, b) => a.order - b.order) : d.types.map((t) => Object.assign({ questions: [], staffRoleIds: [] }, t)),
+    settings: (() => {
+      const st = tpIsObj(src.settings) ? src.settings : {};
+      const bl = Array.isArray(st.blacklist) ? st.blacklist.map((x) => tpStr(x, 60)).filter(Boolean).slice(0, 200) : [];
+      const qr = Array.isArray(st.quickReplies) ? st.quickReplies.slice(0, 50).map((q) => ({ label: tpStr(q && q.label, 60), text: tpStr(q && q.text, 800) })).filter((q) => q.label && q.text) : [];
+      return {
+        maxOpen: Number.isFinite(Number(st.maxOpen)) ? Math.max(1, Math.min(20, Math.trunc(Number(st.maxOpen)))) : 3,
+        cooldownSec: Number.isFinite(Number(st.cooldownSec)) ? Math.max(0, Math.min(86400, Math.trunc(Number(st.cooldownSec)))) : 0,
+        autoCloseHours: Number.isFinite(Number(st.autoCloseHours)) ? Math.max(0, Math.min(720, Math.trunc(Number(st.autoCloseHours)))) : 0,
+        logChannelId: /^\d{5,25}$/.test(String(st.logChannelId || "")) ? String(st.logChannelId) : null,
+        namePattern: tpStr(st.namePattern || "ticket-{number}-{user}", 80),
+        blacklist: bl, quickReplies: qr,
+      };
+    })(),
   };
 }
 async function tpEnsure(env) {
@@ -2987,13 +3074,29 @@ async function handleTicketPanel(request, env, headers) {
 }
 
 async function handleAdminTicketConfig(request, env, headers) {
-  const gate = await requireAdmin(request, env, headers);
-  if (gate.err) return gate.err;
-  if (request.method === "GET") return json({ config: await tConfig(env) }, 200, headers);
-  let body;
-  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
-  const job = await queueTicketJob(env, "ticket_config", { config: body.config || {} }, gate.session.discord_id);
-  return json({ ok: true, job }, 200, headers);
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  let body = null;
+  if (request.method === "POST") {
+    try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  }
+  const gid = String((body && body.guild) || new URL(request.url).searchParams.get("guild") || "");
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  if (!(await guildAdminOk(env, session, gid))) return json({ error: "forbidden" }, 403, headers);
+  if (request.method === "GET") return json({ guild: gid, config: await tConfig(env, gid) }, 200, headers);
+  const patch = (body && body.patch && typeof body.patch === "object") ? body.patch : null;
+  if (!patch) return json({ error: "bad_patch" }, 400, headers);
+  await tpEnsure(env);
+  const row = await env.DB.prepare("SELECT body FROM ticket_panel WHERE guild_id = ?").bind(gid).first();
+  let cur = null;
+  try { cur = row && row.body ? JSON.parse(row.body) : null; } catch (_) {}
+  const merged = tpNormalize(tpMerge(cur || tpFromLegacy(await tConfig(env, gid)), patch));
+  const now = Date.now();
+  await env.DB.prepare("INSERT INTO ticket_panel (guild_id, body, updated_at, updated_by) VALUES (?,?,?,?) ON CONFLICT(guild_id) DO UPDATE SET body=excluded.body, updated_at=excluded.updated_at, updated_by=excluded.updated_by")
+    .bind(gid, JSON.stringify(merged), now, session.discord_id).run();
+  const cfg = tpToConfig(merged, gid);
+  const job = await queueTicketJob(env, "ticket_config", { guildId: gid, config: cfg }, session.discord_id);
+  return json({ ok: true, guild: gid, config: cfg, job }, 200, headers);
 }
 
 export default {
