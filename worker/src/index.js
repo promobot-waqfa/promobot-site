@@ -2689,12 +2689,15 @@ async function handleTicketOne(request, env, headers) {
   const row = await env.DB.prepare("SELECT body FROM tickets WHERE id = ?").bind(id).first();
   const t = tParse(row);
   if (!t) return json({ error: "not_found" }, 404, headers);
-  const cfg = await tConfig(env, t.guildId);
+  let cfg;
+  try { cfg = await tConfig(env, t.guildId); } catch (_) { cfg = await tConfig(env); }
   const isOwner = String(t.ownerId) === String(session.discord_id);
   const staff = await tIsStaff(env, session, cfg, t);
   if (!isOwner && !staff) return json({ error: "forbidden" }, 403, headers);
   if (t.deleted && !staff) return json({ error: "not_found" }, 404, headers);
   // صلاحية الاستلام/الإسناد: رتب دعم النوع أو أدمن السيرفر/المالك
+  let canClaim = true, claimRoles = [], claimBlockedReason = null;
+  try {
   const typeObj = (cfg.types || []).find((x) => String(x.id) === String(t.typeId)) || {};
   const claimRoleIds = Array.isArray(typeObj.staffRoleIds) && typeObj.staffRoleIds.length ? typeObj.staffRoleIds : (typeObj.staffRoleId ? [typeObj.staffRoleId] : []);
   let myRoles = [];
@@ -2712,12 +2715,14 @@ async function handleTicketOne(request, env, headers) {
   } catch (_) {}
   const isGuildAdmin = (await guildAdminCheck(env, session, t.guildId)).ok;
   const hasClaimRole = claimRoleIds.length ? myRoles.some((r) => claimRoleIds.includes(r)) : true;
-  const canClaim = !!(isGuildAdmin || hasClaimRole);
-  const claimRoles = claimRoleIds.map((id) => ({ id, name: roleNames[id] || "" }));
+  canClaim = !!(isGuildAdmin || hasClaimRole);
+  claimRoles = claimRoleIds.map((id) => ({ id, name: roleNames[id] || "" }));
+  claimBlockedReason = canClaim ? null : (claimRoleIds.length ? "need_staff_role" : null);
+  } catch (_) { canClaim = true; claimRoles = []; claimBlockedReason = null; }
   return json({
     can_claim: canClaim,
     claim_roles: claimRoles,
-    claim_blocked_reason: canClaim ? null : (claimRoleIds.length ? "need_staff_role" : null),
+    claim_blocked_reason: claimBlockedReason,
     ticket: Object.assign(tSummary(t), {
       desc: t.desc, answers: t.answers || [],
       transcript: staff ? (t.transcript || []) : (t.transcript || []).filter((m) => m && m.side !== "note"),
