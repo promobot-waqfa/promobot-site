@@ -4638,6 +4638,10 @@ function tkTypeEmoji(id){
   const ty=((S.tkCfgFull&&S.tkCfgFull.types)||(S.tkCfg&&S.tkCfg.types)||[]).find(x=>String(x.id)===String(id));
   return (ty&&ty.emoji)||"";
 }
+function tkTypeTags(id){
+  const ty=((S.tkCfgFull&&S.tkCfgFull.types)||(S.tkCfg&&S.tkCfg.types)||[]).find(x=>String(x.id)===String(id));
+  return (ty&&ty.tags)||[];
+}
 function tkSortList(list){
   const s=S.tkSort||"activity";
   const pr={urgent:0,high:1,normal:2,low:3};
@@ -4672,6 +4676,7 @@ function tkFiltered(all){
     .filter(x=>!st||x.status===st)
     .filter(x=>!ty||x.type_id===ty)
     .filter(x=>!ow||String(x.claimed_by||"")===ow)
+    .filter(x=>!S.tkTag||(tkTypeTags(x.type_id)||[]).includes(S.tkTag))
     .filter(x=>!q||(String(x.title||"")+" "+String(x.num||"")+" "+String(x.local_num||"")+" "+String(x.owner_name||"")).toLowerCase().includes(q));
   return tkSortList(list);
 }
@@ -4687,6 +4692,7 @@ function tkItem(x){
           <div class="tk-t" style="font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span style="color:var(--neon)">#${esc(num)}</span> · ${esc(x.title)}</div>
           <div class="tk-m" style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center">
             <span>${emo?esc(emo)+" ":""}${esc(x.type_name||"")}</span>
+            ${(tkTypeTags(x.type_id)||[]).map(g=>`<span style="font-size:10px;padding:1px 7px;border-radius:99px;border:1px solid var(--line);color:var(--muted)">${esc(g)}</span>`).join("")}
             ${S.inboxAdmin?`<span>👤 ${esc(x.owner_name||"")}</span>`:""}
             ${x.claimed_by?`<span>🛡 ${esc(x.claimed_by)}</span>`:`<span style="color:#ffb3b3">بدون مسؤول</span>`}
             <span>💬 ${fmt(Number(x.msgs)||0)}</span>
@@ -4708,6 +4714,8 @@ function viewInbox(admin,bare){
   const typeSel=`<select class="inp" id="tkTypeFilter" style="margin:10px 0 0"><option value="">${t("tickets_all_types")}</option>${((S.tkCfg&&S.tkCfg.types)||[]).map(ty=>`<option value="${esc(ty.id)}" ${S.tkTypeFilter===ty.id?"selected":""}>${esc(ty.name)}</option>`).join("")}</select>`;
   const owners=[...new Set((all||[]).filter(x=>x&&x.claimed_by).map(x=>x.claimed_by))];
   const ownerSel=`<select class="inp" id="tkOwnerFilter" style="margin:10px 0 0"><option value="">كل المسؤولين</option>${owners.map(o=>`<option value="${esc(o)}" ${S.tkOwnerFilter===o?"selected":""}>${esc(o)}</option>`).join("")}</select>`;
+  const allTags=[...new Set(((S.tkCfgFull&&S.tkCfgFull.types)||(S.tkCfg&&S.tkCfg.types)||[]).flatMap(t=>t.tags||[]))];
+  const tagSel=allTags.length?`<select class="inp" id="tkTagFilter" style="margin:10px 0 0"><option value="">كل الوسوم</option>${allTags.map(g=>`<option value="${esc(g)}" ${S.tkTag===g?"selected":""}>${esc(g)}</option>`).join("")}</select>`:"";
   const sortSel=`<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
     <select class="inp" id="tkSort" style="margin:0;flex:1;min-width:130px">
       <option value="activity" ${(S.tkSort||"activity")==="activity"?"selected":""}>الأحدث نشاطًا</option>
@@ -4726,7 +4734,7 @@ function viewInbox(admin,bare){
       ${g.label?`<div style="display:flex;justify-content:space-between;align-items:center;margin:0 2px 6px"><b style="font-size:12.5px;color:var(--muted)">${esc(g.label)}</b><span style="font-size:11px;color:var(--muted)">${fmt(g.items.length)}</span></div>`:""}
       ${g.items.map(tkItem).join("")}
     </div>`).join(""):`<div class="card empty">${t("tickets_empty")}</div>`;
-  const left=`<div class="tk-col"><section class="card pad fade" style="margin-bottom:10px">${chips}${typeSel}${ownerSel}${sortSel}${search}</section><div class="tk-list">${groupedHTML}</div></div>`;
+  const left=`<div class="tk-col"><section class="card pad fade" style="margin-bottom:10px">${chips}${typeSel}${ownerSel}${tagSel}${sortSel}${search}</section><div class="tk-list">${groupedHTML}</div></div>`;
   const fmtDur=(ms)=>{ if(ms==null) return "—"; const m=Math.round(ms/60000); if(m<60) return m+"د"; const h=Math.floor(m/60); return h+"س "+(m%60)+"د"; };
   const st=admin?(S.tkStats||{}):{};
   const statsRow=admin?`<div class="land-stats" style="margin-bottom:10px">
@@ -4755,6 +4763,7 @@ function viewTicket(bare){
     actions.push(`<input class="inp" id="tkAssignId" placeholder="آيدي عضو الفريق للإسناد" style="max-width:190px;margin:0" inputmode="numeric" /><button class="btn btn-ghost sm" data-tk="assign">إسناد</button>`);
   }
   if(!closed){
+    if(d.is_owner&&!d.is_staff) actions.push(`<button class="btn btn-ghost sm" data-tk="close_request">طلب إغلاق التذكرة</button>`);
     if(d.is_owner||d.is_staff) actions.push(`<button class="btn btn-ghost sm" data-tk="close" style="border-color:rgba(255,93,93,.35);color:#ff9b9b">${t("tickets_close")}</button>`);
   } else {
     if(d.is_owner||d.is_staff) actions.push(`<button class="btn btn-primary sm" data-tk="reopen">${t("tickets_reopen")}</button>`);
@@ -4767,7 +4776,8 @@ function viewTicket(bare){
        <input class="inp" id="tkRateComment" placeholder="${esc(t("tickets_comment"))}" style="margin-top:10px" />
        <div class="tk-actions"><button class="btn btn-primary sm" id="tkRateSend">${t("tickets_rate_send")}</button></div>`}
     </section>` : "";
-  const quick=(d.quick_replies||[]).map((q,i)=>`<button type="button" class="mini" data-quick="${i}">${esc(q.label)}</button>`).join("");
+  const quick=(d.quick_replies||[]).map((q,i)=>`<button type="button" class="mini" data-quick="${i}" title="استُخدم ${fmt(Number(q.uses)||0)} مرة">${esc(q.label)} <span style="opacity:.6">${fmt(Number(q.uses)||0)}</span></button>`).join("");
+  const quickBar=quick?`<input class="inp" id="quickSearch" placeholder="ابحث في الردود الجاهزة" style="margin-bottom:8px" /><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px" id="quickWrap">${quick}</div>`:"";
   return head+`
   <section class="card pad fade">
     <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
@@ -4782,7 +4792,7 @@ function viewTicket(bare){
   <section class="card pad fade" style="margin-top:12px">
     <div class="tk-thread">${thread||`<div class="sub">${t("tickets_no_msgs")}</div>`}</div>
     ${canReply?`<div style="margin-top:14px">
-      ${quick?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${quick}</div>`:""}
+      ${quickBar}
       <textarea class="inp" id="tkReply" rows="3" placeholder="${esc(t("tickets_reply_ph"))}"></textarea>
       ${d.is_staff?`<label style="display:flex;gap:8px;align-items:center;font-size:12px;color:#ffd35c;margin-top:8px"><input type="checkbox" id="tkNote" /> ملاحظة داخلية للفريق فقط (ما يشوفها العضو)</label>`:""}
       <div class="tk-actions"><button class="btn btn-primary sm" id="tkReplySend">${t("tickets_reply")}</button></div>
@@ -4814,7 +4824,9 @@ function tkPanelDef(){
 function tkPanelPreview(){
   const p=tkPanelDef();
   const types=(p.types||[]).filter(x=>x.enabled!==false).sort((a,b)=>(a.order||0)-(b.order||0));
-  const head=`<div style="background:#313338;border-radius:10px;padding:14px;border:1px solid #1e1f22">
+  const idn=p.identity||{};
+  const accent=idn.color!=null?"#"+Number(idn.color).toString(16).padStart(6,"0"):"#5865f2";
+  const head=`<div style="background:#313338;border-radius:10px;padding:14px;border:1px solid #1e1f22;border-inline-start:4px solid ${accent}">
     <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><span style="width:26px;height:26px;border-radius:50%;background:#5865f2;display:inline-block"></span><b style="color:#fff;font-size:13px">PromoBot <span style="background:#5865f2;color:#fff;font-size:9px;padding:1px 4px;border-radius:3px;vertical-align:middle">APP</span></b></div>
     <div style="color:#f2f3f5;font-weight:700;font-size:15px;margin-bottom:6px">${esc(p.title||"")}</div>
     <div style="color:#dbdee1;font-size:12.5px;line-height:1.8;white-space:pre-wrap;margin-bottom:12px">${esc(p.description||"")}</div>`;
@@ -4828,7 +4840,8 @@ function tkPanelPreview(){
          ${p.pingRoles&&p.pingRoles.on?`<div style="margin-top:8px;color:#5865f2;font-size:12px">@فريق الدعم</div>`:""}
        </div>`
     : "";
-  return head+body+`</div>`+welcome;
+  const foot=(idn.footer||idn.imageUrl)?`<div style="margin-top:10px;background:#313338;border-radius:10px;padding:10px 12px;border:1px solid #1e1f22">${idn.imageUrl?`<div style="height:60px;border-radius:6px;background:#1e1f22;background-image:url('${esc(idn.imageUrl)}');background-size:cover;background-position:center;margin-bottom:8px"></div>`:""}${idn.footer?`<div style="color:#949ba4;font-size:11px">${esc(idn.footer)}</div>`:""}</div>`:"";
+  return head+body+`</div>`+welcome+foot;
 }
 function viewTkPanel(){
   const p=tkPanelDef();
@@ -4847,8 +4860,25 @@ function viewTkPanel(){
     <input class="inp" data-tp-f="description" value="${esc(t.description||"")}" maxlength="120" />
     <label class="lbl">رتب الدعم لهذا النوع (متعددة)</label>
     <select class="inp" data-tp-f="staffRoleIds" multiple size="3">${roles.map(r=>`<option value="${esc(r.id)}" ${(t.staffRoleIds||[]).includes(String(r.id))?"selected":""}>${esc(r.name)}</option>`).join("")}</select>
-    <label class="lbl">أسئلة هذا النوع (سؤال في كل سطر)</label>
-    <textarea class="inp" data-tp-f="questions" rows="3" placeholder="مثال: وصف المشكلة">${esc(((t.questions||[]).map(q=>typeof q==="string"?q:(q&&q.q)||"").filter(Boolean)).join("\n"))}</textarea>
+    <label class="lbl">وسوم النوع (افصل بفاصلة)</label>
+    <input class="inp" data-tp-f="tags" value="${esc((t.tags||[]).join(", "))}" placeholder="مثال: دفع, شكوى" maxlength="300" />
+    ${(t.tags&&t.tags.length)?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${t.tags.map(g=>`<span style="font-size:11px;padding:3px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted)">${esc(g)}</span>`).join("")}</div>`:""}
+    <label class="lbl" style="margin-top:10px">أسئلة هذا النوع</label>
+    <div data-tp-qwrap="${i}">
+      ${(t.questions||[]).map((q,qi)=>{
+        const kind=(q&&q.kind)||"text"; const opts=(q&&Array.isArray(q.options))?q.options.join(", "):"";
+        return `<div data-tp-q="${i}-${qi}" style="border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:6px">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+            <input class="inp" data-tpq-f="q" value="${esc((q&&q.q)||"")}" placeholder="نص السؤال" maxlength="160" style="flex:2;min-width:140px;margin:0" />
+            <select class="inp" data-tpq-f="kind" style="width:120px;margin:0">${[["text","نص"],["paragraph","فقرة"],["select","قائمة"],["checkbox","موافقة"]].map(([v,n])=>`<option value="${v}" ${kind===v?"selected":""}>${n}</option>`).join("")}</select>
+            <label style="display:flex;gap:6px;align-items:center;font-size:11.5px;color:var(--muted)"><input type="checkbox" data-tpq-f="required" ${(q&&q.required)===false?"":"checked"} /> مطلوب</label>
+            <button type="button" class="btn btn-ghost sm" data-tpq-del="${i}-${qi}" style="border-color:rgba(255,93,93,.35);color:#ff9b9b;padding:4px 8px">×</button>
+          </div>
+          <input class="inp" data-tpq-f="options" value="${esc(opts)}" placeholder="خيارات القائمة (افصل بفاصلة) — تظهر فقط لنوع قائمة" style="margin-top:6px;display:${kind==="select"?"block":"none"}" />
+        </div>`;
+      }).join("")}
+    </div>
+    <button type="button" class="btn btn-ghost sm" data-tpq-add="${i}">+ سؤال</button>
   </div>`).join("");
   return `<section class="card pad fade" style="margin-top:18px">
     <b style="font-size:15px">لوحة التذاكر (هذا السيرفر فقط)</b>
@@ -4867,6 +4897,21 @@ function viewTkPanel(){
     <div style="border-top:1px solid var(--line);margin:12px 0;padding-top:12px">
       <label style="display:flex;gap:8px;align-items:center;font-size:12.5px"><input type="checkbox" id="tpPingOn" ${p.pingRoles&&p.pingRoles.on?"checked":""} /> استدعاء رتبة الفريق عند فتح التذكرة</label>
       <select class="inp" id="tpPingRoles" multiple size="4" style="margin-top:8px">${roles.map(r=>`<option value="${esc(r.id)}" ${(p.pingRoles&&(p.pingRoles.roleIds||[]).includes(String(r.id)))?"selected":""}>${esc(r.name)}</option>`).join("")}</select>
+    </div>
+    <div style="border-top:1px solid var(--line);margin:12px 0;padding-top:12px">
+      <b style="font-size:13px">هوية اللوحة</b>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:flex-end">
+        <div style="width:110px"><label class="lbl">اللون</label><input class="inp" id="tpColor" type="color" value="${p.identity&&p.identity.color!=null?"#"+Number(p.identity.color).toString(16).padStart(6,"0"):"#00ff5e"}" style="height:40px;padding:4px" /></div>
+        <div style="flex:2;min-width:160px"><label class="lbl">التذييل</label><input class="inp" id="tpFooter" value="${esc((p.identity&&p.identity.footer)||"")}" maxlength="120" placeholder="مثال: PromoBot — دعم ٢٤ ساعة" /></div>
+        <div style="flex:2;min-width:180px"><label class="lbl">رابط صورة</label><input class="inp" id="tpImage" value="${esc((p.identity&&p.identity.imageUrl)||"")}" placeholder="https://..." /></div>
+      </div>
+    </div>
+    <div style="border-top:1px solid var(--line);margin:12px 0;padding-top:12px">
+      <b style="font-size:13px">طلب الإغلاق والتوزيع</b>
+      <label style="display:flex;gap:8px;align-items:center;font-size:12.5px;margin-top:8px"><input type="checkbox" id="tpCrOn" ${(p.settings&&p.settings.closeRequest&&p.settings.closeRequest.on)?"checked":""} /> السماح للعضو بطلب إغلاق التذكرة</label>
+      <div style="width:180px;margin-top:8px"><label class="lbl">مهلة الطلب (دقيقة)</label><input class="inp" id="tpCrMin" type="number" min="1" max="1440" value="${Number((p.settings&&p.settings.closeRequest&&p.settings.closeRequest.timeoutMin)||60)}" /></div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:12.5px;margin-top:10px"><input type="checkbox" id="tpRrOn" ${(p.settings&&p.settings.roundRobin&&p.settings.roundRobin.on)?"checked":""} /> توزيع دوري على رتب الفريق</label>
+      <select class="inp" id="tpRrRoles" multiple size="3" style="margin-top:8px">${roles.map(r=>`<option value="${esc(r.id)}" ${(p.settings&&p.settings.roundRobin&&(p.settings.roundRobin.roleIds||[]).includes(String(r.id)))?"selected":""}>${esc(r.name)}</option>`).join("")}</select>
     </div>
     <div style="border-top:1px solid var(--line);margin:12px 0;padding-top:12px">
       <b style="font-size:13px">تذكيرات</b>
@@ -5138,6 +5183,11 @@ function bindTicket(){
     if(ok){ await new Promise(r=>setTimeout(r,1500)); await refreshTicket(); }
     else toast(tkErr(data),true);
   }));
+  const qs=$("quickSearch");
+  if(qs) qs.addEventListener("input",()=>{
+    const v=(qs.value||"").trim().toLowerCase();
+    document.querySelectorAll("#quickWrap [data-quick]").forEach(b=>{ b.style.display=(!v||b.textContent.toLowerCase().includes(v))?"":"none"; });
+  });
   const hb=$("tkHtmlBtn");
   if(hb) hb.addEventListener("click", async ()=>{
     const id=S.ticket&&S.ticket.ticket&&S.ticket.ticket.id; if(!id) return;
@@ -5172,10 +5222,15 @@ function tpReadForm(){
   const rows=[...document.querySelectorAll("[data-tp-type]")];
   p.types=rows.map((row,i)=>{
     const g=(f)=>{ const el=row.querySelector('[data-tp-f="'+f+'"]'); if(!el) return null; if(el.multiple) return [...el.selectedOptions].map(o=>o.value); return el.value; };
-    const qRaw=g("questions")||"";
-    const questions=String(qRaw).split("\n").map(x=>x.trim()).filter(Boolean).slice(0,10).map(x=>({q:x,required:true}));
     const prev=(cur.types&&cur.types[i])||{};
-    return { id:prev.id||("type"+(i+1)), name:g("name")||"", nameEn:prev.nameEn||"", emoji:g("emoji")||"", description:g("description")||"", order:Number(g("order"))||(i+1), categoryId:g("categoryId")||null, staffRoleIds:g("staffRoleIds")||[], questions, defaultPriority:prev.defaultPriority||"normal", enabled:true };
+    const questions=[...row.querySelectorAll("[data-tp-q]")].map(qr=>{
+      const get=(f)=>{ const el=qr.querySelector('[data-tpq-f="'+f+'"]'); if(!el) return null; return el.type==="checkbox"?el.checked:el.value; };
+      const kind=get("kind")||"text";
+      const opts=kind==="select"?String(get("options")||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,25):[];
+      return { q:String(get("q")||"").trim().slice(0,160), kind, options:opts, required:!!get("required") };
+    }).filter(q=>q.q).slice(0,10);
+    const tags=String(g("tags")||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,10).map(x=>x.slice(0,32));
+    return { id:prev.id||("type"+(i+1)), name:g("name")||"", nameEn:prev.nameEn||"", emoji:g("emoji")||"", description:g("description")||"", order:Number(g("order"))||(i+1), categoryId:g("categoryId")||null, staffRoleIds:g("staffRoleIds")||[], tags, questions, defaultPriority:prev.defaultPriority||"normal", enabled:true };
   });
   return p;
 }
@@ -5183,7 +5238,10 @@ async function tpSave(publish){
   const gid=S.protGuild||""; if(!gid) return;
   const out=$("tpOut"); if(out) out.textContent=publish?"جارٍ النشر…":"جارٍ الحفظ…";
   const patch=tpReadForm();
-  patch.settings=Object.assign({},patch.settings||{},{remindersOn:!!(($("tpRemOn")||{}).checked),warnBeforeCloseMin:Number((($("tpRemWarn")||{}).value)||0),firstReplyRemindMin:Number((($("tpRemFirst")||{}).value)||0),staleRemindHours:Number((($("tpRemStale")||{}).value)||0),archiveChannelId:(($("tpArchive")||{}).value)||null});
+  const rrSel=$("tpRrRoles");
+  patch.settings=Object.assign({},patch.settings||{},{remindersOn:!!(($("tpRemOn")||{}).checked),warnBeforeCloseMin:Number((($("tpRemWarn")||{}).value)||0),firstReplyRemindMin:Number((($("tpRemFirst")||{}).value)||0),staleRemindHours:Number((($("tpRemStale")||{}).value)||0),archiveChannelId:(($("tpArchive")||{}).value)||null,closeRequest:{on:!!(($("tpCrOn")||{}).checked),timeoutMin:Number((($("tpCrMin")||{}).value)||60)},roundRobin:{on:!!(($("tpRrOn")||{}).checked),roleIds:rrSel?[...rrSel.selectedOptions].map(o=>o.value):[]}});
+  const colVal=($("tpColor")||{}).value||"";
+  patch.identity={color:colVal?parseInt(colVal.replace("#",""),16):null,footer:(($("tpFooter")||{}).value)||"",imageUrl:(($("tpImage")||{}).value)||""};
   try{
     const {ok,data}=await api("/api/admin/ticket-panel",{method:"POST",body:JSON.stringify({guild:gid,patch,publish:!!publish})});
     if(ok&&data&&data.panel){ S.tkPanel=data.panel; if(out) out.textContent=publish?"تم إرسال اللوحة للبوت ✓":"تم الحفظ ✓"; }
@@ -5207,6 +5265,23 @@ function bindTkPanel(){
     const p=tpReadForm(); p.types.splice(Number(b.dataset.tpDel),1);
     S.tkPanel=p; $("view").innerHTML=viewAdminTickets(); bindAdminTickets();
   }));
+  document.querySelectorAll("[data-tpq-add]").forEach(b=>b.addEventListener("click",()=>{
+    const ti=Number(b.dataset.tpqAdd);
+    const p=tpReadForm();
+    p.types[ti].questions=p.types[ti].questions||[];
+    p.types[ti].questions.push({q:"سؤال جديد",kind:"text",options:[],required:true});
+    S.tkPanel=p; $("view").innerHTML=viewAdminTickets(); bindAdminTickets();
+  }));
+  document.querySelectorAll("[data-tpq-del]").forEach(b=>b.addEventListener("click",()=>{
+    const [ti,qi]=b.dataset.tpqDel.split("-").map(Number);
+    const p=tpReadForm();
+    p.types[ti].questions.splice(qi,1);
+    S.tkPanel=p; $("view").innerHTML=viewAdminTickets(); bindAdminTickets();
+  }));
+  document.querySelectorAll('[data-tpq-f="kind"]').forEach(sel=>sel.addEventListener("change",()=>{
+    const row=sel.closest("[data-tp-q]"); const opts=row&&row.querySelector('[data-tpq-f="options"]');
+    if(opts) opts.style.display=sel.value==="select"?"block":"none";
+  }));
   const sv=$("tpSave"); if(sv) sv.addEventListener("click",()=>tpSave(false));
   const pb=$("tpPublish"); if(pb) pb.addEventListener("click",()=>tpSave(true));
 }
@@ -5226,6 +5301,7 @@ function bindAdminTickets(){
   const so=$("tkSort"); if(so) so.addEventListener("change",()=>{ S.tkSort=so.value||"activity"; reRenderTk(); });
   const gr=$("tkGroup"); if(gr) gr.addEventListener("change",()=>{ S.tkGroup=gr.value||"status"; reRenderTk(); });
   const ts=$("tkTypeFilter"); if(ts) ts.addEventListener("change",()=>{ S.tkTypeFilter=ts.value||""; reRenderTk(); });
+  const tg=$("tkTagFilter"); if(tg) tg.addEventListener("change",()=>{ S.tkTag=tg.value||""; reRenderTk(); });
   document.querySelectorAll("[data-addq]").forEach(b=>b.addEventListener("click",()=>{
     S.tkCfgFull=readCfgForm();
     const ti=Number(b.dataset.addq);
