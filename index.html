@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate" />
+<meta http-equiv="pragma" content="no-cache" />
 <title>PromoBot</title>
 <meta name="theme-color" content="#000000" />
 <link rel="icon" href="assets/favicon.png" />
@@ -750,7 +752,7 @@ const I18N = {
     store_add_product:"إضافة منتج", store_name:"اسم المنتج", store_desc:"وصف قصير", store_price:"السعر بالدايموند",
     store_contact:"طريقة التواصل", store_content:"محتوى كل وحدة (يظهر للمشتري بعد الشراء)", store_tax_included:"السعر شامل الضريبة (أستلم صافي السعر)",
     store_add:"إضافة المنتج", store_remove:"إزالة", store_quantity:"الكمية", store_left:"متوفر", store_contact_seller:"تواصل مع البائع", store_available:"معروض", store_sold:"مُباع", store_removed:"مسحوب",
-    store_no_products:"ما أضفت منتجات بعد.", store_need_name:"اكتب اسم المنتج.", store_need_price:"حدّد سعراً أكبر من صفر.", store_need_content:"املأ محتوى كل وحدة (كل مشتري ياخذ وحدة).", store_need_qty:"حدّد كمية أكبر من صفر.", store_unit_ph:"محتوى الوحدة {n}", store_apply_sub:"عشان تصير بائع ارفع ٣ صور دلائل ثقة على الأقل، ونراجعها ونعتمدك.",
+    store_no_products:"ما أضفت منتجات بعد.", store_need_name:"اكتب اسم المنتج.", store_need_price:"حدّد سعراً أكبر من صفر.", store_need_content:"املأ محتوى كل وحدة (كل مشتري ياخذ وحدة).", store_need_qty:"حدّد كمية أكبر من صفر.", store_unit_ph:"محتوى الوحدة {n}", store_apply_sub:"تصير بائعًا معتمدًا بأي طريق: ١٠ Rep أو ثلاث دلائل ثقة. نراجع الطلب ونعتمدك.",
     store_pending:"طلبك قيد المراجعة", store_pending_sub:"بنراجع الدلائل ونرد عليك.",
     store_approved:"أنت بائع معتمد.", store_rejected:"طلبك السابق انرفض، تقدر ترفع دلائل جديدة.",
     store_proofs_sub:"ارفع من ٣ إلى ٥ صور (لقطات تعاملات، سمعة، إثباتات).", store_choose_imgs:"اختيار الصور",
@@ -957,7 +959,7 @@ const I18N = {
     store_add_product:"Add a product", store_name:"Product name", store_desc:"Short description", store_price:"Price in diamonds",
     store_contact:"Contact method", store_content:"Content per unit (shown to the buyer after purchase)", store_tax_included:"Price includes tax (I receive the net price)",
     store_add:"Add product", store_remove:"Remove", store_quantity:"Quantity", store_left:"In stock", store_contact_seller:"Contact the seller", store_available:"Listed", store_sold:"Sold", store_removed:"Withdrawn",
-    store_no_products:"No products yet.", store_need_name:"Enter a product name.", store_need_price:"Set a price above zero.", store_need_content:"Fill the content of every unit (each buyer gets one).", store_need_qty:"Set a quantity above zero.", store_unit_ph:"Unit {n} content", store_apply_sub:"To become a seller upload at least 3 trust proofs; we review and approve.",
+    store_no_products:"No products yet.", store_need_name:"Enter a product name.", store_need_price:"Set a price above zero.", store_need_content:"Fill the content of every unit (each buyer gets one).", store_need_qty:"Set a quantity above zero.", store_unit_ph:"Unit {n} content", store_apply_sub:"Become an approved seller either way: 10 Rep or three trust proofs. We review and approve.",
     store_pending:"Your request is under review", store_pending_sub:"We will review the proofs and get back to you.",
     store_approved:"You are an approved seller.", store_rejected:"Your previous request was rejected; you can upload new proofs.",
     store_proofs_sub:"Upload 3 to 5 images (deal screenshots, reputation, proof).", store_choose_imgs:"Choose images",
@@ -1119,6 +1121,9 @@ function applyLang(){
   paintAuth();
 }
 
+function isAdminUser(){
+  return !!(S.me && (S.me.is_admin || S.me.is_owner));
+}
 function paintPremiumLocks(){
   const active=!!(S.me && S.me.premium && S.me.premium.active);
   ["navFeatTv"].forEach(id=>{
@@ -1133,8 +1138,8 @@ function paintManage(){
   const active=!!(S.me && S.me.premium && S.me.premium.active);
   const hasGuild=!!S.protGuild;
   const m=$("navManage"); if(m){ m.classList.remove("hidden"); const mlk=m.querySelector(".lock"); if(active&&mlk) mlk.remove(); else if(!active&&!mlk) m.insertAdjacentHTML("beforeend",'<span class="lock">'+SVG.lock+'</span>'); }
-  const ad=$("navAdmin"); if(ad) ad.classList.toggle("hidden", !(S.me && S.me.is_admin));
-  const isAdm=!!(S.me && (S.me.is_admin || S.me.is_owner || S.me.owner));
+  const isAdm=isAdminUser();
+  const ad=$("navAdmin"); if(ad) ad.classList.toggle("hidden", !isAdm);
   const adt=$("navTicketsAdmin"); if(adt) adt.classList.toggle("hidden", !isAdm);
   if(isAdm && !S.tkNavOpened){
     S.tkNavOpened=1;
@@ -1772,7 +1777,7 @@ async function loadAdmin(){
 }
 function viewAdmin(){
   const head=`<div class="head"><div><h2>${t("admin_title")}</h2><p>${t("admin_sub")}</p></div></div>`;
-  if(!S.me || !S.me.is_admin) return head+`<div class="card empty">${t("admin_denied")}</div>`;
+  if(!isAdminUser()) return head+`<div class="card empty">${t("admin_denied")}</div>`;
   const atab=S.adminTab||"tools";
   const tabsBar=`<div class="tk-actions" style="margin-bottom:12px"><button class="btn ${atab==="tools"?"btn-primary":"btn-ghost"} sm" data-adm-tab="tools">أدوات</button><button class="btn ${atab==="coupons"?"btn-primary":"btn-ghost"} sm" data-adm-tab="coupons">الكوبونات</button><a class="btn btn-ghost sm" href="#/admin/tickets">${t("tickets_admin")}</a></div>`;
   if(atab==="coupons") return head+tabsBar+couponsPanelHTML();
@@ -4720,7 +4725,7 @@ function tkOpts(items, cur, emptyLabel){
 function tkAssets(){ return S.tkAssets||{categories:[],channels:[],roles:[]}; }
 function viewAdminTickets(){
   const head=`<div class="head"><div><h2>${t("tickets_admin")}</h2><p>${t("tickets_admin_sub")}</p></div></div>`;
-  if(!S.me||!S.me.is_admin) return head+`<div class="card empty">${t("admin_denied")}</div>`;
+  if(!isAdminUser()) return head+`<div class="card empty">${t("admin_denied")}</div>`;
   const st=S.tkStats||{};
   const stats=`<div class="land-stats" style="margin-bottom:12px">
     <div class="card"><b>${fmt(st.open||0)}</b><span>${t("tickets_status_open")}</span></div>
@@ -5142,7 +5147,7 @@ async function render(){
   }
   if(hash==="/admin/tickets"){
     currentRoute="adminTickets"; markNav("tickets");
-    if(!S.me||!S.me.is_admin){ $("view").innerHTML=viewAdminTickets(); return; }
+    if(!isAdminUser()){ $("view").innerHTML=viewAdminTickets(); return; }
     $("view").innerHTML=viewAdminTickets();
     await loadAdminTickets(); await loadAdminTicketConfig();
     if(__seq===RENDER_SEQ && location.hash==="#/admin/tickets"){ $("view").innerHTML=viewAdminTickets(); bindAdminTickets(); bindInbox(); }
@@ -5150,7 +5155,7 @@ async function render(){
   }
   if(hash==="/admin"){
     currentRoute="admin"; markNav("admin");
-    if(!S.me || !S.me.is_admin){ $("view").innerHTML=viewAdmin(); return; }
+    if(!isAdminUser()){ $("view").innerHTML=viewAdmin(); return; }
     $("view").innerHTML=viewAdmin();
     await loadAdmin();
     if(currentRoute==="admin"){ $("view").innerHTML=viewAdmin(); bindAdmin(); }
