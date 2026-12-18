@@ -4553,6 +4553,11 @@ async function loadAdminTickets(){
     if(!S.tkDenied){
       try{ const r=await api("/api/admin/ticket-panel?guild="+encodeURIComponent(gid)); if(r.ok&&r.data&&r.data.panel) S.tkPanel=r.data.panel; else if(r.data&&r.data.reason) S.tkDenyReason=r.data.reason; }catch(_){}
       await loadTkAssets(gid);
+      if(S.tkAssetsState==="error"){
+        const dg=await tkDiagFetch(gid);
+        S.tkDiagHtml=dg?tkDiagHtml(dg):"";
+        if(dg&&dg.gate&&dg.gate.reason) S.tkDenyReason=S.tkDenyReason||dg.gate.reason;
+      } else { S.tkDiagHtml=""; }
       try{ const tp=await api("/api/admin/ticket-staff-top?guild="+encodeURIComponent(gid)); if(tp.ok&&tp.data) S.tkTopStaff=tp.data; }catch(_){}
     }
   }catch(e){ S.tkAdmin=[]; S.tkStats={}; S.tkDenied=true; }
@@ -5005,7 +5010,7 @@ function viewTkPanel(){
     <div class="tk-actions" style="margin-bottom:10px">${modeBtn("buttons","أزرار")}${modeBtn("select","قائمة منسدلة")}</div>
     <label class="lbl">عنوان اللوحة</label><input class="inp" id="tpTitle" value="${esc(p.title||"")}" maxlength="100" />
     <label class="lbl">وصف اللوحة</label><textarea class="inp" id="tpDesc" rows="2" maxlength="500">${esc(p.description||"")}</textarea>
-    ${(!chs.length&&!roles.length)?`<div style="font-size:11.5px;color:#ffb3b3;margin-bottom:6px">قوائم السيرفر ما وصلت (رتب/فئات/قنوات). تأكد أن البوت داخل السيرفر وصلاحيته سليمة${S.tkDenyReason?(" — "+esc(S.tkDenyReason)):""}.</div>`:""}
+    ${(!chs.length&&!roles.length)?`<div style="font-size:11.5px;color:#ffb3b3;margin-bottom:6px">قوائم السيرفر ما وصلت (رتب/فئات/قنوات).${S.tkAssetsState==="error"?` سبب الرفض: ${esc(S.tkAssetsErr||"غير معروف")}.`:""}${S.tkDenyReason?` (${esc(S.tkDenyReason)})`:""}</div>${S.tkDiagHtml?`<div style="font-size:11.5px;background:#0b1117;border:1px solid var(--line);border-radius:10px;padding:9px;margin-bottom:6px;color:#c9d4e2">${S.tkDiagHtml}</div>`:""}`:""}
     <label class="lbl">قناة نشر اللوحة</label><select class="inp" id="tpChannel">${tkOpts(chs,p.channelId,"— بدون —")}</select>
     <label class="lbl">قناة الأرشيف (HTML عند الإغلاق)</label><select class="inp" id="tpArchive">${tkOpts(chs,(p.settings&&p.settings.archiveChannelId)||"","— بدون — (يستخدم قناة اللوق)")}</select>
     <div style="border-top:1px solid var(--line);margin:12px 0;padding-top:12px">
@@ -5266,6 +5271,41 @@ function tkErr(data){
   if(e&&e.startsWith("answer_required")) return t("tickets_need_answer");
   return t("err_generic")+(e?" ("+e+")":"");
 }
+async function tkDiagFetch(gid){
+  try{
+    const r=await api("/api/admin/tickets-diag?guild="+encodeURIComponent(gid));
+    if(r.ok&&r.data) return r.data;
+    return null;
+  }catch(_){ return null; }
+}
+function tkDiagHtml(d){
+  const chOk=d.channels&&d.channels.status===200, roOk=d.roles&&d.roles.status===200;
+  const roleTxt=(()=>{
+    const g=(d.gate&&d.gate.reason)||"";
+    if(g==="owner") return "مالك البوت";
+    if(g==="guild_owner") return "مالك السيرفر";
+    if(g==="oauth_perms"||g==="computed_perms") return "أدمن السيرفر";
+    if(g==="no_admin_perms"||g==="computed_no_perms") return "ما عندك صلاحية إدارة";
+    if(g==="not_in_guild") return "ما أنت عضو في هذا السيرفر";
+    if(g==="no_oauth_token") return "جلسة ديسكورد منتهية — سجّل الدخول من جديد";
+    if(String(g).indexOf("perm_check_failed")===0) return "تعذّر التحقق من صلاحيتك";
+    return "غير معروفة";
+  })();
+  const cats=(d.channels&&d.channels.categories!=null)?d.channels.categories:0;
+  const lines=[
+    "حالة الاتصال بديسكورد: "+((d.bot_token_present&&chOk&&roOk)?"سليم":"فيه مشكلة"),
+    "القنوات: "+fmt((d.channels&&d.channels.count)||0)+" · الرتب: "+fmt((d.roles&&d.roles.count)||0)+" · الفئات: "+fmt(cats),
+    "صلاحيتك في هذا السيرفر: "+roleTxt
+  ];
+  let verdict="", color="#7bf7a4";
+  if(!d.bot_token_present){ verdict="توكن البوت غير مضبوط في إعدادات الموقع، فالقوائم ما توصل. الحل: ضبط DISCORD_BOT_TOKEN في إعدادات الوركر."; color="#ff9b9b"; }
+  else if(!chOk){ verdict="ديسكورد رفض طلب قنوات السيرفر (رمز "+((d.channels&&d.channels.status)||"?")+"). غالبًا البوت مو موجود في هذا السيرفر أو تم طرده. الحل: أعد إضافة البوت للسيرفر ثم أعد المحاولة."; color="#ff9b9b"; }
+  else if(!roOk){ verdict="ديسكورد رفض طلب رتب السيرفر (رمز "+((d.roles&&d.roles.status)||"?")+"). الحل: تأكد أن البوت داخل السيرفر وأن صلاحية «إدارة الرتب» مفعّلة."; color="#ff9b9b"; }
+  else if(!(d.gate&&d.gate.ok)){ verdict="ما عندك صلاحية إدارة في هذا السيرفر، فالقوائم ما تُعرض لك. الحل: أعطِ حسابك Administrator أو Manage Server، أو اختر سيرفر أنت أدمن فيه."; color="#ff9b9b"; }
+  else if(!cats&&!((d.channels&&d.channels.count)||0)){ verdict="السيرفر موجود لكن ما فيه قنوات تُقرأ. الحل: تأكد أن السيرفر فيه قنوات وأن البوت يشوفها."; color="#ff9b9b"; }
+  else verdict="كل شيء سليم.";
+  return lines.map(l=>`<div>${esc(l)}</div>`).join("")+`<div style="margin-top:6px;color:${color};font-weight:600">${esc(verdict)}</div>`;
+}
 function tkModal(opt){
   opt=opt||{};
   return new Promise((res)=>{
@@ -5453,38 +5493,10 @@ function bindTkPanel(){
   if(dgb) dgb.addEventListener("click",async ()=>{
     const gid=S.protGuild||""; if(!gid) return;
     const out=$("tkDiagOut"); if(!out) return;
-    out.style.display="block"; out.textContent="جارٍ التشخيص…";
-    try{
-      const r=await api("/api/admin/tickets-diag?guild="+encodeURIComponent(gid));
-      if(!r.ok||!r.data){ out.textContent="فشل: "+((r.data&&(r.data.error||r.data.reason))||"unknown"); return; }
-      const d=r.data;
-      const chOk=d.channels&&d.channels.status===200, roOk=d.roles&&d.roles.status===200;
-      const roleTxt=(()=>{
-        const g=(d.gate&&d.gate.reason)||"";
-        if(g==="owner") return "مالك السيرفر";
-        if(g==="oauth_perms"||g==="computed_perms") return "أدمن السيرفر";
-        if(g==="no_admin_perms"||g==="computed_no_perms") return "ما عندك صلاحية إدارة";
-        if(g==="not_in_guild") return "ما أنت عضو في هذا السيرفر";
-        if(g==="no_oauth_token") return "جلسة ديسكورد منتهية — سجّل الدخول من جديد";
-        if(String(g).indexOf("perm_check_failed")===0) return "تعذّر التحقق من صلاحيتك";
-        return "غير معروفة";
-      })();
-      const cats=(d.channels&&d.channels.categories!=null)?d.channels.categories:((tkAssets().categories||[]).length);
-      const lines=[
-        "حالة الاتصال بديسكورد: "+((d.bot_token_present&&chOk&&roOk)?"سليم":"فيه مشكلة"),
-        "القنوات: "+fmt((d.channels&&d.channels.count)||0)+" · الرتب: "+fmt((d.roles&&d.roles.count)||0)+" · الفئات: "+fmt(cats),
-        "صلاحيتك في هذا السيرفر: "+roleTxt
-      ];
-      let verdict="", color="#7bf7a4";
-      if(!d.bot_token_present){ verdict="توكن البوت غير مضبوط في إعدادات الموقع، فالقوائم ما توصل. الحل: ضبط DISCORD_BOT_TOKEN في إعدادات الوركر."; color="#ff9b9b"; }
-      else if(!chOk){ verdict="ديسكورد رفض طلب قنوات السيرفر (رمز "+((d.channels&&d.channels.status)||"?")+"). غالبًا البوت مو موجود في هذا السيرفر أو تم طرده. الحل: أعد إضافة البوت للسيرفر ثم اضغط «إعادة تحميل القوائم»."; color="#ff9b9b"; }
-      else if(!roOk){ verdict="ديسكورد رفض طلب رتب السيرفر (رمز "+((d.roles&&d.roles.status)||"?")+"). الحل: تأكد أن البوت داخل السيرفر وأن صلاحية «إدارة الرتب» مفعّلة."; color="#ff9b9b"; }
-      else if(!(d.gate&&d.gate.ok)){ verdict="ما عندك صلاحية إدارة في هذا السيرفر، فالقوائم ما تُعرض لك. الحل: أعطِ حسابك Administrator أو Manage Server، أو اختر سيرفر أنت أدمن فيه."; color="#ff9b9b"; }
-      else if(!cats&&!((d.channels&&d.channels.count)||0)){ verdict="السيرفر موجود لكن ما فيه قنوات تُقرأ. الحل: تأكد أن السيرفر فيه قنوات وأن البوت يشوفها."; color="#ff9b9b"; }
-      else verdict="كل شيء سليم.";
-      out.style.direction="rtl"; out.style.textAlign="start";
-      out.innerHTML=lines.map(l=>`<div>${esc(l)}</div>`).join("")+`<div style="margin-top:6px;color:${color};font-weight:600">${esc(verdict)}</div>`;
-    }catch(e){ out.textContent="فشل الاتصال"; }
+    out.style.display="block"; out.textContent="جارٍ الفحص…";
+    const d=await tkDiagFetch(gid);
+    if(!d){ out.textContent="تعذّر إجراء الفحص، حاول مرة ثانية."; return; }
+    out.innerHTML=tkDiagHtml(d);
   });
   const arl=$("tkAssetsReload");
   if(arl) arl.addEventListener("click",async ()=>{
