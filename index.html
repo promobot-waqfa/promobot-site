@@ -4587,7 +4587,7 @@ function viewTickets(){
   const rows=list.map(x=>`<a class="card fade" href="#/tickets/${esc(x.id)}" style="display:block;text-decoration:none;color:inherit;margin-bottom:10px">
     <div class="tk-row">
       <div style="min-width:0">
-        <div class="tk-t">#${esc(x.num)} · ${esc(x.title)}</div>
+        <div class="tk-t">#${esc(String(x.local_num!=null?x.local_num:x.num))} · ${esc(x.title)}</div>
         <div class="tk-m">${esc(x.type_name)} · ${dateStr(x.updated_at)}${x.claimed_by?` · ${t("tickets_claimed_by")}: ${esc(x.claimed_by)}`:""}${x.unread_user?` · <b style="color:var(--neon)">${fmt(x.unread_user)} ${t("tickets_new_msgs")}</b>`:""}</div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${tBadge(x)}${tPrio(x.priority)}</div>
@@ -5259,6 +5259,27 @@ function tkErr(data){
   if(e&&e.startsWith("answer_required")) return t("tickets_need_answer");
   return t("err_generic")+(e?" ("+e+")":"");
 }
+function tkModal(opt){
+  opt=opt||{};
+  return new Promise((res)=>{
+    const ov=document.createElement("div");
+    ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+    const card=document.createElement("div");
+    card.style.cssText="background:#0b1117;border:1px solid var(--line);border-radius:14px;padding:16px;width:100%;max-width:360px;box-shadow:0 24px 60px rgba(0,0,0,.6)";
+    card.innerHTML=`<div style="font-size:13.5px;margin-bottom:10px;color:#e6e9ef">${esc(opt.title||"")}</div>`+
+      (opt.input?`<input class="inp" id="tkmIn" placeholder="${esc(opt.placeholder||"")}" />`:"")+
+      `<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+        <button type="button" class="btn btn-ghost sm" id="tkmNo">إلغاء</button>
+        <button type="button" class="btn btn-primary sm" id="tkmYes">${esc(opt.ok||"تأكيد")}</button>
+      </div>`;
+    ov.appendChild(card); document.body.appendChild(ov);
+    const done=(v)=>{ try{ov.remove();}catch(_){} res(v); };
+    card.querySelector("#tkmNo").onclick=()=>done(opt.input?null:false);
+    card.querySelector("#tkmYes").onclick=()=>{ const i=card.querySelector("#tkmIn"); done(opt.input?(i?i.value:""):true); };
+    ov.onclick=(e)=>{ if(e.target===ov) done(opt.input?null:false); };
+    const i=card.querySelector("#tkmIn"); if(i) setTimeout(()=>i.focus(),60);
+  });
+}
 function bindTicket(){
   const view=$("view");
   let stars=0;
@@ -5293,7 +5314,7 @@ function bindTicket(){
     const act=b.dataset.tk;
     let payload={id:S.ticket.ticket.id,action:act,name:(S.me.display_name||S.me.username)};
     if(act==="close"){
-      const reason=prompt(t("tickets_close_reason_ph")||"");
+      const reason=await tkModal({title:"سبب إغلاق التذكرة (اختياري)", input:true, placeholder:"مثال: تم الحل"});
       if(reason===null) return;
       payload.reason=reason;
     }
@@ -5303,7 +5324,7 @@ function bindTicket(){
       if(!/^\d{5,25}$/.test(uid)){ toast("آيدي غير صالح",true); return; }
       payload.userId=uid;
     }
-    if(act==="delete"){ if(!confirm(t("tickets_delete_confirm"))) return; }
+    if(act==="delete"){ const okDel=await tkModal({title:t("tickets_delete_confirm")||"تأكيد الحذف؟", ok:"حذف"}); if(!okDel) return; }
     b.disabled=true;
     const {ok,data}=await api("/api/tickets/action",{method:"POST",body:JSON.stringify(payload)});
     b.disabled=false;
