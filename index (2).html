@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate" />
+<meta http-equiv="pragma" content="no-cache" />
 <title>PromoBot</title>
 <meta name="theme-color" content="#000000" />
 <link rel="icon" href="assets/favicon.png" />
@@ -598,7 +600,7 @@ const I18N = {
     tickets_too_many:"وصلت الحد الأقصى للتذاكر المفتوحة.", tickets_dup:"عندك تذكرة مفتوحة من نفس النوع.",
     tickets_cooldown:"انتظر قليلاً قبل فتح تذكرة جديدة.", tickets_no_guild:"التذاكر تحتاج سيرفراً محدداً من لوحة الأدمن.", tickets_no_types:"ما فيه أنواع تذاكر معرّفة بعد.",
     tickets_claimed_by:"المسؤول", tickets_no_channel:"بدون قناة ديسكورد", tickets_limits:"الحد {n} تذاكر مفتوحة، وبين كل تذكرة وأخرى {c} ثانية.",
-    tickets_admin:"التذاكر", tickets_admin_sub:"تذاكر المستخدمين مع الفلترة والإعدادات.",
+    tickets_admin:"التذاكر", tickets_admin_nav:"إدارة التذاكر", tickets_admin_sub:"تذاكر المستخدمين مع الفلترة والإعدادات.",
     tickets_open_from_discord:"التذاكر تُفتح من اللوحة في ديسكورد، وهنا تتابعها وترد عليها.",
     tickets_all_types:"كل الأنواع", tickets_pick_one:"اختر تذكرة من القائمة لعرض المحادثة.",
     tk_stat_total:"إجمالي التذاكر", tk_stat_reply:"متوسط أول رد", tk_stat_close:"متوسط الإغلاق", tk_stat_rating:"متوسط التقييم",
@@ -738,7 +740,7 @@ const I18N = {
     bots_title:"الحماية من إضافة البوتات", roles_title:"الحماية من حذف الرتب", rooms_title:"الحماية من حذف الرومات",
     log_title:"Log الحماية", log_channel:"قناة السجلات", log_none:"بدون قناة",
     nav_redeem:"استرداد كود", sub_redeem:"أكوادك", nav_admin:"أدمن", sub_admin:"لوحة التحكم",
-    nav_forms:"الاستبيانات", sub_forms:"الاستمارات والردود",
+    nav_forms:"الاستمارات", sub_forms:"الاستمارات والردود",
     forms_all:"الاستمارات", forms_qs:"الأسئلة", forms_tpl:"القوالب", forms_cond:"الشروط", forms_resp:"الردود", forms_exp:"التصدير",
     nav_store:"متجر", sub_store:"المنتجات", store_all:"المتجر", store_purchases:"مشترياتي", store_my:"منتجاتي", store_apply:"طلب بائع",
     store_title:"المتجر", store_sub:"منتجات معروضة من بائعين معتمدين. المنتج يختفي أول ما ينشرى.",
@@ -750,7 +752,7 @@ const I18N = {
     store_add_product:"إضافة منتج", store_name:"اسم المنتج", store_desc:"وصف قصير", store_price:"السعر بالدايموند",
     store_contact:"طريقة التواصل", store_content:"محتوى كل وحدة (يظهر للمشتري بعد الشراء)", store_tax_included:"السعر شامل الضريبة (أستلم صافي السعر)",
     store_add:"إضافة المنتج", store_remove:"إزالة", store_quantity:"الكمية", store_left:"متوفر", store_contact_seller:"تواصل مع البائع", store_available:"معروض", store_sold:"مُباع", store_removed:"مسحوب",
-    store_no_products:"ما أضفت منتجات بعد.", store_need_name:"اكتب اسم المنتج.", store_need_price:"حدّد سعراً أكبر من صفر.", store_need_content:"املأ محتوى كل وحدة (كل مشتري ياخذ وحدة).", store_need_qty:"حدّد كمية أكبر من صفر.", store_unit_ph:"محتوى الوحدة {n}", store_apply_sub:"عشان تصير بائع ارفع ٣ صور دلائل ثقة على الأقل، ونراجعها ونعتمدك.",
+    store_no_products:"ما أضفت منتجات بعد.", store_need_name:"اكتب اسم المنتج.", store_need_price:"حدّد سعراً أكبر من صفر.", store_need_content:"املأ محتوى كل وحدة (كل مشتري ياخذ وحدة).", store_need_qty:"حدّد كمية أكبر من صفر.", store_unit_ph:"محتوى الوحدة {n}", store_apply_sub:"تصير بائعًا معتمدًا بأي طريق: ١٠ Rep أو ثلاث دلائل ثقة. نراجع الطلب ونعتمدك.",
     store_pending:"طلبك قيد المراجعة", store_pending_sub:"بنراجع الدلائل ونرد عليك.",
     store_approved:"أنت بائع معتمد.", store_rejected:"طلبك السابق انرفض، تقدر ترفع دلائل جديدة.",
     store_proofs_sub:"ارفع من ٣ إلى ٥ صور (لقطات تعاملات، سمعة، إثباتات).", store_choose_imgs:"اختيار الصور",
@@ -810,7 +812,7 @@ const I18N = {
     tickets_too_many:"You reached the open-ticket limit.", tickets_dup:"You already have an open ticket of this type.",
     tickets_cooldown:"Wait a moment before opening another ticket.", tickets_no_guild:"Tickets need a server set in the admin panel.", tickets_no_types:"No ticket types defined yet.",
     tickets_claimed_by:"Handler", tickets_no_channel:"No Discord channel", tickets_limits:"Limit {n} open tickets, {c}s between tickets.",
-    tickets_admin:"Tickets", tickets_admin_sub:"Every user ticket with filters and settings.",
+    tickets_admin:"Tickets", tickets_admin_nav:"Manage tickets", tickets_admin_sub:"Every user ticket with filters and settings.",
     tickets_open_from_discord:"Tickets open from the panel in Discord; here you follow and reply to them.",
     tickets_all_types:"All types", tickets_pick_one:"Pick a ticket from the list to see the conversation.",
     tk_stat_total:"Total tickets", tk_stat_reply:"Avg first reply", tk_stat_close:"Avg close time", tk_stat_rating:"Avg rating",
@@ -957,7 +959,7 @@ const I18N = {
     store_add_product:"Add a product", store_name:"Product name", store_desc:"Short description", store_price:"Price in diamonds",
     store_contact:"Contact method", store_content:"Content per unit (shown to the buyer after purchase)", store_tax_included:"Price includes tax (I receive the net price)",
     store_add:"Add product", store_remove:"Remove", store_quantity:"Quantity", store_left:"In stock", store_contact_seller:"Contact the seller", store_available:"Listed", store_sold:"Sold", store_removed:"Withdrawn",
-    store_no_products:"No products yet.", store_need_name:"Enter a product name.", store_need_price:"Set a price above zero.", store_need_content:"Fill the content of every unit (each buyer gets one).", store_need_qty:"Set a quantity above zero.", store_unit_ph:"Unit {n} content", store_apply_sub:"To become a seller upload at least 3 trust proofs; we review and approve.",
+    store_no_products:"No products yet.", store_need_name:"Enter a product name.", store_need_price:"Set a price above zero.", store_need_content:"Fill the content of every unit (each buyer gets one).", store_need_qty:"Set a quantity above zero.", store_unit_ph:"Unit {n} content", store_apply_sub:"Become an approved seller either way: 10 Rep or three trust proofs. We review and approve.",
     store_pending:"Your request is under review", store_pending_sub:"We will review the proofs and get back to you.",
     store_approved:"You are an approved seller.", store_rejected:"Your previous request was rejected; you can upload new proofs.",
     store_proofs_sub:"Upload 3 to 5 images (deal screenshots, reputation, proof).", store_choose_imgs:"Choose images",
@@ -1079,7 +1081,7 @@ function applyLang(){
   $("navStoreApply").innerHTML=SVG.badge+'<span>'+t("store_apply")+'</span>';
   $("navTickets").innerHTML=SVG.ticket+'<span>'+t("nav_tickets")+'</span><span class="ar">'+t("sub_tickets")+'</span>';
   $("navTicketsMine").innerHTML=SVG.ticket+'<span>'+t("tickets_title")+'</span>';
-  $("navTicketsAdmin").innerHTML=SVG.ticket+'<span>'+t("tickets_admin")+'</span>';
+  $("navTicketsAdmin").innerHTML=SVG.ticket+'<span>'+t("tickets_admin_nav")+'</span>';
   const fsItems=[["navFeatSb","star","ستار بورد","Starboard"],["navFeatSg","chat","الاقتراحات","Suggestions"],["navFeatIv","mail","متتبع الدعوات","Invites"],["navFeatCt","gear","عدّاد الأعضاء","Member counter"],["navFeatTv","terminal","قنوات صوت مؤقتة","Temp voice"],["navFeatSo","globe","تنبيهات يوتيوب","YouTube alerts"]];
   fsItems.forEach(function(it){ const el=$(it[0]); if(el) el.innerHTML=SVG[it[1]]+"<span>"+(LANG==="en"?it[3]:it[2])+"</span>"; });
   document.querySelectorAll("#drawer .nav-sec[data-ar]").forEach(function(el){ const lab=el.getAttribute(LANG==="en"?"data-en":"data-ar"); if(lab) el.textContent=lab; });
@@ -1119,6 +1121,9 @@ function applyLang(){
   paintAuth();
 }
 
+function isAdminUser(){
+  return !!(S.me && (S.me.is_admin || S.me.is_owner));
+}
 function paintPremiumLocks(){
   const active=!!(S.me && S.me.premium && S.me.premium.active);
   ["navFeatTv"].forEach(id=>{
@@ -1133,8 +1138,15 @@ function paintManage(){
   const active=!!(S.me && S.me.premium && S.me.premium.active);
   const hasGuild=!!S.protGuild;
   const m=$("navManage"); if(m){ m.classList.remove("hidden"); const mlk=m.querySelector(".lock"); if(active&&mlk) mlk.remove(); else if(!active&&!mlk) m.insertAdjacentHTML("beforeend",'<span class="lock">'+SVG.lock+'</span>'); }
-  const ad=$("navAdmin"); if(ad) ad.classList.toggle("hidden", !(S.me && S.me.is_admin));
-  const adt=$("navTicketsAdmin"); if(adt) adt.classList.toggle("hidden", !(S.me && S.me.is_admin));
+  const isAdm=isAdminUser();
+  const ad=$("navAdmin"); if(ad) ad.classList.toggle("hidden", !isAdm);
+  const tkAdm=!!S.me;
+  const adt=$("navTicketsAdmin"); if(adt) adt.classList.toggle("hidden", !tkAdm);
+  if(tkAdm && !S.tkNavOpened){
+    S.tkNavOpened=1;
+    const tsub=$("ticketsSub"), tcar=$("ticketsCaret");
+    if(tsub && tsub.classList.contains("hidden")){ tsub.classList.remove("hidden"); if(tcar) tcar.classList.add("open"); }
+  }
   const pr=$("navProtect"); if(pr) pr.classList.toggle("hidden", !hasGuild);
   const lg=$("navLog"); if(lg) lg.classList.toggle("hidden", !hasGuild);
   if(pr) pr.href="#/protection"+(hasGuild?("/"+S.protGuild):"");
@@ -1705,7 +1717,7 @@ async function loadControl(){
     const {ok,data}=await api("/api/control?guildId="+encodeURIComponent(gid));
     if(ok&&data && S.protGuild===gid) S.ctl=data.config||{};
   }catch(e){ if(S.protGuild===gid) S.ctl=S.ctl||{}; }
-  try{ const r=await api("/api/control?assets=1&guildId="+encodeURIComponent(gid)); if(r.ok&&r.data&&r.data.assets && S.protGuild===gid) S.tkAssets=r.data.assets; }catch(e){}
+  try{ const r=await api("/api/control?assets=1&guildId="+encodeURIComponent(gid)); if(r.ok&&r.data&&r.data.assets && S.protGuild===gid) S.ctlAssets=r.data.assets; }catch(e){}
 }
 function viewRedeem(){
   const head=`<div class="head"><div><h2>${t("redeem_title")}</h2><p>${t("redeem_sub")}</p></div></div>`;
@@ -1766,7 +1778,7 @@ async function loadAdmin(){
 }
 function viewAdmin(){
   const head=`<div class="head"><div><h2>${t("admin_title")}</h2><p>${t("admin_sub")}</p></div></div>`;
-  if(!S.me || !S.me.is_admin) return head+`<div class="card empty">${t("admin_denied")}</div>`;
+  if(!isAdminUser()) return head+`<div class="card empty">${t("admin_denied")}</div>`;
   const atab=S.adminTab||"tools";
   const tabsBar=`<div class="tk-actions" style="margin-bottom:12px"><button class="btn ${atab==="tools"?"btn-primary":"btn-ghost"} sm" data-adm-tab="tools">أدوات</button><button class="btn ${atab==="coupons"?"btn-primary":"btn-ghost"} sm" data-adm-tab="coupons">الكوبونات</button><a class="btn btn-ghost sm" href="#/admin/tickets">${t("tickets_admin")}</a></div>`;
   if(atab==="coupons") return head+tabsBar+couponsPanelHTML();
@@ -2051,24 +2063,29 @@ function viewStoreApply(){
     <a class="btn btn-primary" href="#/store/my">${t("store_my")}</a></div>`;
   const rejected = st==="rejected";
   const rep=Number((S.seller&&S.seller.rep)||0), needRep=10;
-  if(rep<needRep) return head+`
-  <section class="card pad gold-card fade" style="text-align:center">
-    <div style="margin-bottom:10px;color:#ffd35c">${SVG.lock}</div>
-    <h3 style="margin:0 0 8px;color:#ffd35c">تحتاج ١٠ Rep تصير بائع معتمد</h3>
-    <p style="color:var(--muted);font-size:13px;line-height:1.9;margin:0 0 14px">عندك الآن <b style="color:var(--neon)">${fmt(rep)}</b> من ١٠. اجمع Rep من تقييمات الأعضاء لك في ديسكورد، وبعدها يفتح لك التقديم هنا مباشرة.</p>
-    <div style="height:8px;border-radius:99px;background:#0b120c;border:1px solid var(--line);overflow:hidden;margin:0 auto 16px;max-width:320px">
-      <div style="height:100%;width:${Math.max(4,Math.min(100,Math.round(rep/needRep*100)))}%;background:linear-gradient(90deg,#28ff85,#00c247)"></div>
-    </div>
-    <a class="btn btn-ghost" href="#/ranks">كيف أجمع Rep؟</a>
-  </section>`;
+  const repOk=rep>=needRep;
   return head+`
-  <section class="card pad fade">
+  <section class="card pad fade" style="margin-bottom:12px">
     ${rejected?`<p style="color:#ff9b9b;font-size:13px;margin:0 0 12px">${t("store_rejected")}</p>`:""}
-    <p style="color:var(--muted);font-size:12.5px;line-height:1.9;margin:0 0 14px">${t("store_proofs_sub")}</p>
-    <label class="file-btn" for="proofInput">${t("store_choose_imgs")}</label>
-    <input type="file" id="proofInput" accept="image/*" multiple style="display:none" />
-    <div class="proof-row" id="proofPreview"></div>
-    <div style="margin-top:14px"><button class="btn btn-primary" id="applyBtn" disabled>${t("store_send_request")}</button></div>
+    <p style="color:var(--muted);font-size:12.5px;line-height:1.9;margin:0 0 12px">تصير بائعًا معتمدًا بأي طريق من الاثنين — ما تحتاج الاثنين مع بعض.</p>
+    <div class="card pad" style="margin-bottom:10px;border-color:${repOk?"rgba(0,255,94,.45)":"var(--line)"}">
+      <b style="font-size:13px">الطريق الأول: ١٠ Rep — اعتماد تلقائي ${repOk?"✓":""}</b>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px;line-height:1.9">عندك <b style="color:var(--neon)">${fmt(rep)}</b> من ١٠. ${repOk?"جاهز — أول ما ترسل الطلب تنعتمد فورًا بدون مراجعة.":"أول ما يوصل Rep إلى ١٠ تنعتمد تلقائيًا بدون مراجعة، وبدون صور."}</div>
+      <div style="height:8px;border-radius:99px;background:#0b120c;border:1px solid var(--line);overflow:hidden;margin-top:10px;max-width:320px">
+        <div style="height:100%;width:${Math.max(4,Math.min(100,Math.round(rep/needRep*100)))}%;background:linear-gradient(90deg,#28ff85,#00c247)"></div>
+      </div>
+      <div style="margin-top:10px"><a class="btn btn-ghost sm" href="#/ranks">كيف أجمع Rep؟</a></div>
+    </div>
+    <div class="card pad" style="border-color:${repOk?"var(--line)":"rgba(255,211,92,.35)"}">
+      <b style="font-size:13px">الطريق الثاني: ثلاث دلائل — بمراجعة</b>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px;line-height:1.9">${t("store_proofs_sub")} ثلاث صور كافية بدون Rep، ونراجعها ونعتمدك يدويًا.</div>
+      <label class="file-btn" for="proofInput" style="margin-top:10px;display:inline-block">${t("store_choose_imgs")}</label>
+      <input type="file" id="proofInput" accept="image/*" multiple style="display:none" />
+      <div class="proof-row" id="proofPreview" style="margin-top:10px"></div>
+    </div>
+    <div style="margin-top:14px"><button class="btn btn-primary" id="applyBtn" ${repOk?"":"disabled"}>${t("store_send_request")}</button>
+      <div id="applyHint" style="font-size:11.5px;color:var(--muted);margin-top:8px">${repOk?"":"اختر ٣ صور على الأقل، أو اجمع ١٠ Rep."}</div>
+    </div>
   </section>`;
 }
 function bindStore(){
@@ -2131,16 +2148,26 @@ function bindStore(){
     const imgs=await Promise.all(files.map(downscale));
     PROOFS=imgs.filter(Boolean);
     $("proofPreview").innerHTML=PROOFS.map(u=>`<img src="${u}" alt="" />`).join("");
-    $("applyBtn").disabled = PROOFS.length<3;
+    const repOkSel=Number((S.seller&&S.seller.rep)||0)>=10;
+    $("applyBtn").disabled = !(repOkSel || PROOFS.length>=3);
+    const hintEl=$("applyHint"); if(hintEl) hintEl.textContent=(repOkSel||PROOFS.length>=3)?"":"اختر ٣ صور على الأقل، أو اجمع ١٠ Rep.";
   });
   const ab=$("applyBtn");
   if(ab) ab.addEventListener("click", async ()=>{
-    if(PROOFS.length<3){ toast(t("store_need_three"),true); return; }
+    const repOkClick=Number((S.seller&&S.seller.rep)||0)>=10;
+    if(!repOkClick && PROOFS.length<3){ toast("ارفع ٣ دلائل على الأقل، أو اجمع ١٠ Rep",true); return; }
     const old=ab.textContent; ab.disabled=true; ab.textContent=t("saving");
     try{
       const {ok,data}=await api("/api/store/seller/apply",{method:"POST",body:JSON.stringify({proofs:PROOFS})});
-      if(ok){ toast(t("store_request_sent")); await loadSeller(); $("view").innerHTML=viewStoreApply(); bindStore(); }
-      else toast(t("err_generic")+" ("+(data.error||"")+")",true);
+      if(ok){
+        const auto=(data&&(data.status==="approved"||data.auto));
+        toast(auto?"تم اعتمادك بائعًا معتمدًا تلقائيًا ✓":"تم إرسال طلبك للمراجعة ✓");
+        await loadSeller(); $("view").innerHTML=viewStoreApply(); bindStore();
+      }
+      else{
+        const emap={need_rep_or_proofs:"تحتاج ١٠ Rep أو ٣ دلائل على الأقل.",already_pending:"طلبك السابق قيد المراجعة.",already_approved:"أنت بائع معتمد أصلًا.",proof_too_large:"حجم الصور كبير — جرّب صورًا أصغر.",no_session:"سجّل دخول من جديد."};
+        toast(emap[data&&data.error]||(t("err_generic")+" ("+((data&&data.error)||"")+")"),true);
+      }
     }catch(e){ toast(t("err_generic"),true); }
     ab.disabled=false; ab.textContent=old;
   });
@@ -4508,20 +4535,47 @@ async function loadTicket(id){
   return S.ticket;
 }
 async function loadAdminTickets(){
+  const gid=S.protGuild||"";
+  S.tkDenied=false; S.tkDenyReason="";
+  if(S._tkPrefGid!==gid){ S._tkPrefGid=gid; tkPrefLoad(); }
+  try{ await ensureGuilds(); }catch(_){}
+  if(S.protGuild && Array.isArray(S.guilds) && S.guilds.length && !S.guilds.some(g=>String(g.id)===String(S.protGuild))){
+    S.protGuild=""; try{ localStorage.removeItem(GUILD_KEY); }catch(_){}
+    S.tkStaleGuild=true;
+  }
+  if(!gid){ S.tkAdmin=[]; S.tkStats={}; return; }
   const st=S.tkFilter||"";
   const q=S.tkQuery||"";
   try{
-    const {ok,data}=await api("/api/admin/tickets?status="+encodeURIComponent(st)+"&q="+encodeURIComponent(q));
+    const {ok,data}=await api("/api/admin/tickets?guild="+encodeURIComponent(gid)+"&status="+encodeURIComponent(st)+"&q="+encodeURIComponent(q));
     if(ok&&data){ S.tkAdmin=data.tickets||[]; S.tkStats=data.stats||{}; }
-  }catch(e){}
+    else { S.tkAdmin=[]; S.tkStats={}; S.tkDenied=true; }
+    if(!S.tkDenied){
+      try{ const r=await api("/api/admin/ticket-panel?guild="+encodeURIComponent(gid)); if(r.ok&&r.data&&r.data.panel) S.tkPanel=r.data.panel; else if(r.data&&r.data.reason) S.tkDenyReason=r.data.reason; }catch(_){}
+      await loadTkAssets(gid);
+      try{ const tp=await api("/api/admin/ticket-staff-top?guild="+encodeURIComponent(gid)); if(tp.ok&&tp.data) S.tkTopStaff=tp.data; }catch(_){}
+    }
+  }catch(e){ S.tkAdmin=[]; S.tkStats={}; S.tkDenied=true; }
+  try{ paintManage(); }catch(_){}
+}
+async function loadTkAssets(gid){
+  if(!gid){ S.tkAssets=null; return null; }
+  S.tkAssetsState="loading"; S.tkAssetsErr="";
+  try{
+    const r=await api("/api/admin/guild-assets?guildId="+encodeURIComponent(gid));
+    if(r.ok&&r.data){ S.tkAssets=r.data; S.tkAssetsState="ok"; return S.tkAssets; }
+    S.tkAssets=null; S.tkAssetsState="error"; S.tkAssetsErr=(r.data&&r.data.reason)||(r.data&&r.data.error)||"unknown";
+  }catch(e){ S.tkAssets=null; S.tkAssetsState="error"; S.tkAssetsErr="network"; }
+  return null;
 }
 async function loadAdminTicketConfig(){
   try{
-    const {ok,data}=await api("/api/admin/ticket-config");
+    const gq=S.protGuild?("?guild="+encodeURIComponent(S.protGuild)):"";
+    const {ok,data}=await api("/api/admin/ticket-config"+gq);
     if(ok&&data&&data.config){
       S.tkCfgFull=data.config;
       const gid=S.protGuild||data.config.guildId||((S.guilds||[])[0]||{}).id||"";
-      if(gid){ try{ const r=await api("/api/admin/guild-assets?guildId="+gid); if(r.ok&&r.data) S.tkAssets=r.data; }catch(e){} }
+      if(gid && !S.tkAssets){ await loadTkAssets(gid); }
       return data.config;
     }
   }catch(e){}
@@ -4530,14 +4584,14 @@ async function loadAdminTicketConfig(){
 }
 function viewTickets(){
   const head=`<div class="head"><div><h2>${t("tickets_title")}</h2><p>${t("tickets_sub")}</p></div><span class="count">${fmt((S.tickets||[]).length)}</span></div>`;
-  if(!S.me) return head+`<div class="card empty">${t("needs_login")}</div>`;
+  if(!S.me) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px;margin:0 0 12px">${t("needs_login")}</p><a class="btn btn-primary" href="${API}/auth?prompt=consent">${t("relogin")}</a></div>`;
   const list=S.tickets||[];
   const btn=`<p style="color:var(--muted);font-size:12px;margin:10px 0 0">${t("tickets_open_from_discord")}</p>`;
   if(!list.length) return head+`<div class="card empty">${t("tickets_empty")}</div>`+btn;
   const rows=list.map(x=>`<a class="card fade" href="#/tickets/${esc(x.id)}" style="display:block;text-decoration:none;color:inherit;margin-bottom:10px">
     <div class="tk-row">
       <div style="min-width:0">
-        <div class="tk-t">#${esc(x.num)} · ${esc(x.title)}</div>
+        <div class="tk-t">#${esc(String(x.local_num!=null?x.local_num:x.num))} · ${esc(x.title)}</div>
         <div class="tk-m">${esc(x.type_name)} · ${dateStr(x.updated_at)}${x.claimed_by?` · ${t("tickets_claimed_by")}: ${esc(x.claimed_by)}`:""}${x.unread_user?` · <b style="color:var(--neon)">${fmt(x.unread_user)} ${t("tickets_new_msgs")}</b>`:""}</div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${tBadge(x)}${tPrio(x.priority)}</div>
@@ -4581,9 +4635,49 @@ function viewTicketNew(){
   </section>`;
 }
 function tkMsg(x){
+  if(x.side==="note") return `<div class="tk-msg staff" style="border-color:#8a6d1f;background:rgba(255,211,92,.08)"><div class="tk-who" style="color:#ffd35c">ملاحظة داخلية · ${esc(x.authorName||"")}</div>${esc(x.body)}</div>`;
   const side=x.side==="staff"?"staff":(x.side==="discord"?"discord":(x.side==="system"?"system":"user"));
   if(side==="system") return `<div class="tk-msg system">${esc(x.body)}</div>`;
   return `<div class="tk-msg ${side}"><div class="tk-who">${esc(x.authorName||"")}${side==="discord"?' · Discord':""}</div>${esc(x.body)}</div>`;
+}
+function tkPrefKey(){ return "tkflt:"+(S.protGuild||"all"); }
+function tkPrefLoad(){
+  try{
+    const j=JSON.parse(localStorage.getItem(tkPrefKey())||"{}");
+    S.tkFilter=j.status||""; S.tkTypeFilter=j.type||""; S.tkOwnerFilter=j.owner||"";
+    S.tkQuery=j.q||""; S.tkSort=j.sort||"activity"; S.tkGroup=j.group||"status";
+  }catch(_){ S.tkSort=S.tkSort||"activity"; S.tkGroup=S.tkGroup||"status"; }
+}
+function tkPrefSave(){
+  try{ localStorage.setItem(tkPrefKey(), JSON.stringify({status:S.tkFilter||"",type:S.tkTypeFilter||"",owner:S.tkOwnerFilter||"",q:S.tkQuery||"",sort:S.tkSort||"activity",group:S.tkGroup||"status"})); }catch(_){}
+}
+function tkTypeEmoji(id){
+  const ty=((S.tkCfgFull&&S.tkCfgFull.types)||(S.tkCfg&&S.tkCfg.types)||[]).find(x=>String(x.id)===String(id));
+  return (ty&&ty.emoji)||"";
+}
+function tkTypeTags(id){
+  const ty=((S.tkCfgFull&&S.tkCfgFull.types)||(S.tkCfg&&S.tkCfg.types)||[]).find(x=>String(x.id)===String(id));
+  return (ty&&ty.tags)||[];
+}
+function tkSortList(list){
+  const s=S.tkSort||"activity";
+  const pr={urgent:0,high:1,normal:2,low:3};
+  return list.slice().sort((a,b)=>{
+    if(s==="oldest") return Number(a.created_at||0)-Number(b.created_at||0);
+    if(s==="priority") return (pr[a.priority]!=null?pr[a.priority]:9)-(pr[b.priority]!=null?pr[b.priority]:9) || Number(b.updated_at||0)-Number(a.updated_at||0);
+    return Number(b.updated_at||0)-Number(a.updated_at||0);
+  });
+}
+function tkGroups(list){
+  const g=S.tkGroup||"status";
+  if(g==="none") return [{label:"", items:list}];
+  if(g==="type"){
+    const map={};
+    list.forEach(x=>{ const k=x.type_name||"—"; (map[k]=map[k]||[]).push(x); });
+    return Object.keys(map).map(k=>({label:k, items:map[k]}));
+  }
+  const order=[["open",t("tickets_status_open")],["claimed",t("tickets_status_claimed")],["closed",t("tickets_status_closed")]];
+  return order.map(([k,lab])=>({label:lab, items:list.filter(x=>x.status===k)})).filter(g=>g.items.length);
 }
 function tkCounts(all){
   const c={all:0,open:0,claimed:0,closed:0};
@@ -4593,22 +4687,37 @@ function tkCounts(all){
 function tkFiltered(all){
   const st=S.tkFilter||"";
   const ty=S.tkTypeFilter||"";
+  const ow=S.tkOwnerFilter||"";
   const q=(S.tkQuery||"").trim().toLowerCase();
-  return (all||[]).filter(x=>x&&!x.deleted)
+  const list=(all||[]).filter(x=>x&&!x.deleted)
     .filter(x=>!st||x.status===st)
     .filter(x=>!ty||x.type_id===ty)
-    .filter(x=>!q||(String(x.title||"")+" "+String(x.num||"")+" "+String(x.owner_name||"")).toLowerCase().includes(q))
-    .sort((a,b)=>Number(b.updated_at||0)-Number(a.updated_at||0));
+    .filter(x=>!ow||String(x.claimed_by||"")===ow)
+    .filter(x=>!S.tkTag||(tkTypeTags(x.type_id)||[]).includes(S.tkTag))
+    .filter(x=>!q||(String(x.title||"")+" "+String(x.num||"")+" "+String(x.local_num||"")+" "+String(x.owner_name||"")).toLowerCase().includes(q));
+  return tkSortList(list);
 }
 function tkItem(x){
   const active=(S.ticket&&S.ticket.ticket&&S.ticket.ticket.id===x.id)?' style="border-color:var(--neon);background:rgba(0,255,94,.06)"':'';
+  const num=Number(x.local_num||x.num||0)||0;
+  const emo=tkTypeEmoji(x.type_id);
+  const lastTxt=x.updated_at?dateStr(x.updated_at):"";
   return `<a class="card fade" href="#/${S.inboxAdmin?"admin/":""}tickets/${esc(x.id)}"${active} data-tkid="${esc(x.id)}" style="display:block;text-decoration:none;color:inherit;margin-bottom:8px">
-    <div class="tk-row" style="padding:12px 14px">
-      <div style="min-width:0">
-        <div class="tk-t" style="font-size:13.5px">#${esc(x.num)} · ${esc(x.title)}</div>
-        <div class="tk-m">${esc(x.type_name)}${S.inboxAdmin?" · "+esc(x.owner_name||""):""} · ${dateStr(x.updated_at)}${x.claimed_by?` · ${esc(x.claimed_by)}`:""}${x.unread_user?` · <b style="color:var(--neon)">${fmt(x.unread_user)}</b>`:""}</div>
+    <div style="padding:11px 13px">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+        <div style="min-width:0;flex:1">
+          <div class="tk-t" style="font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span style="color:var(--neon)">#${esc(num)}</span> · ${esc(x.title)}</div>
+          <div class="tk-m" style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center">
+            <span>${emo?esc(emo)+" ":""}${esc(x.type_name||"")}</span>
+            ${(tkTypeTags(x.type_id)||[]).map(g=>`<span style="font-size:10px;padding:1px 7px;border-radius:99px;border:1px solid var(--line);color:var(--muted)">${esc(g)}</span>`).join("")}
+            ${S.inboxAdmin?`<span>👤 ${esc(x.owner_name||"")}</span>`:""}
+            ${x.claimed_by?`<span>🛡 ${esc(x.claimed_by)}</span>`:`<span style="color:#ffb3b3">بدون مسؤول</span>`}
+            <span>💬 ${fmt(Number(x.msgs)||0)}</span>
+            <span>${esc(lastTxt)}</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:45%">${tBadge(x)}${tPrio(x.priority)}${x.unread_user?`<span class="tk-badge open">${fmt(x.unread_user)}</span>`:""}</div>
       </div>
-      <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">${tBadge(x)}${tPrio(x.priority)}${x.channel?"":`<span class="tk-badge closed">${t("tickets_no_channel")}</span>`}</div>
     </div></a>`;
 }
 function viewInbox(admin,bare){
@@ -4620,8 +4729,29 @@ function viewInbox(admin,bare){
   if(!S.me) return head+`<div class="card empty">${t("needs_login")}</div>`;
   const chips=`<div class="tk-type" id="tkFilters">${["","open","claimed","closed"].map(st=>`<button type="button" data-st="${st}" class="${(S.tkFilter||"")===st?"on":""}">${st?t(T_STATUS[st]):t("tickets_all_status")} <span style="opacity:.7">${fmt(st?counts[st]:counts.all)}</span></button>`).join("")}</div>`;
   const typeSel=`<select class="inp" id="tkTypeFilter" style="margin:10px 0 0"><option value="">${t("tickets_all_types")}</option>${((S.tkCfg&&S.tkCfg.types)||[]).map(ty=>`<option value="${esc(ty.id)}" ${S.tkTypeFilter===ty.id?"selected":""}>${esc(ty.name)}</option>`).join("")}</select>`;
+  const owners=[...new Set((all||[]).filter(x=>x&&x.claimed_by).map(x=>x.claimed_by))];
+  const ownerSel=`<select class="inp" id="tkOwnerFilter" style="margin:10px 0 0"><option value="">كل المسؤولين</option>${owners.map(o=>`<option value="${esc(o)}" ${S.tkOwnerFilter===o?"selected":""}>${esc(o)}</option>`).join("")}</select>`;
+  const allTags=[...new Set(((S.tkCfgFull&&S.tkCfgFull.types)||(S.tkCfg&&S.tkCfg.types)||[]).flatMap(t=>t.tags||[]))];
+  const tagSel=allTags.length?`<select class="inp" id="tkTagFilter" style="margin:10px 0 0"><option value="">كل الوسوم</option>${allTags.map(g=>`<option value="${esc(g)}" ${S.tkTag===g?"selected":""}>${esc(g)}</option>`).join("")}</select>`:"";
+  const sortSel=`<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+    <select class="inp" id="tkSort" style="margin:0;flex:1;min-width:130px">
+      <option value="activity" ${(S.tkSort||"activity")==="activity"?"selected":""}>الأحدث نشاطًا</option>
+      <option value="oldest" ${S.tkSort==="oldest"?"selected":""}>الأقدم أولًا</option>
+      <option value="priority" ${S.tkSort==="priority"?"selected":""}>الأولوية</option>
+    </select>
+    <select class="inp" id="tkGroup" style="margin:0;flex:1;min-width:130px">
+      <option value="status" ${(S.tkGroup||"status")==="status"?"selected":""}>تجميع: الحالة</option>
+      <option value="type" ${S.tkGroup==="type"?"selected":""}>تجميع: النوع</option>
+      <option value="none" ${S.tkGroup==="none"?"selected":""}>بدون تجميع</option>
+    </select>
+  </div>`;
   const search=`<div style="display:flex;gap:8px;margin-top:10px"><input class="inp" id="tkSearch" placeholder="${esc(t("tickets_search"))}" value="${esc(S.tkQuery||"")}" style="margin:0" /><button class="btn btn-ghost sm" id="tkSearchBtn">${t("tickets_search")}</button></div>`;
-  const left=`<div class="tk-col"><section class="card pad fade" style="margin-bottom:10px">${chips}${typeSel}${search}</section><div class="tk-list">${list.length?list.map(tkItem).join(""):`<div class="card empty">${t("tickets_empty")}</div>`}</div></div>`;
+  const groups=tkGroups(list);
+  const groupedHTML=groups.length?groups.map(g=>`<div style="margin-bottom:12px">
+      ${g.label?`<div style="display:flex;justify-content:space-between;align-items:center;margin:0 2px 6px"><b style="font-size:12.5px;color:var(--muted)">${esc(g.label)}</b><span style="font-size:11px;color:var(--muted)">${fmt(g.items.length)}</span></div>`:""}
+      ${g.items.map(tkItem).join("")}
+    </div>`).join(""):`<div class="card empty">${t("tickets_empty")}</div>`;
+  const left=`<div class="tk-col"><section class="card pad fade" style="margin-bottom:10px">${chips}${typeSel}${ownerSel}${tagSel}${sortSel}${search}</section><div class="tk-list">${groupedHTML}</div></div>`;
   const fmtDur=(ms)=>{ if(ms==null) return "—"; const m=Math.round(ms/60000); if(m<60) return m+"د"; const h=Math.floor(m/60); return h+"س "+(m%60)+"د"; };
   const st=admin?(S.tkStats||{}):{};
   const statsRow=admin?`<div class="land-stats" style="margin-bottom:10px">
@@ -4642,13 +4772,20 @@ function viewTicket(bare){
   const closed=x.status==="closed";
   const canReply=!closed;
   const actions=[];
+  const canClaim=(d.can_claim!==false);
+  const claimRoleNames=(d.claim_roles||[]).map(r=>r.name).filter(Boolean);
+  const claimBlockTxt=canClaim?"":("الاستلام متاح فقط لرتب: "+(claimRoleNames.length?claimRoleNames.join("، "):"فريق الدعم"));
   if(d.is_staff && !closed){
-    if(!x.claimed_by) actions.push(`<button class="btn btn-primary sm" data-tk="claim">${t("tickets_claim")}</button>`);
+    if(!canClaim){
+      actions.push(`<button class="btn btn-ghost sm" disabled title="${esc(claimBlockTxt)}" style="opacity:.5;cursor:not-allowed">${t("tickets_claim")}</button>`);
+    } else if(!x.claimed_by) actions.push(`<button class="btn btn-primary sm" data-tk="claim">${t("tickets_claim")}</button>`);
     else actions.push(`<button class="btn btn-ghost sm" data-tk="unclaim">${t("tickets_unclaim")}</button>`);
     actions.push(`<select class="inp" id="tkPrio" style="max-width:150px;margin:0">${["low","normal","high","urgent"].map(p=>`<option value="${p}" ${x.priority===p?"selected":""}>${t("prio_"+p)}</option>`).join("")}</select>`);
     actions.push(`<button class="btn btn-ghost sm" data-tk="priority">${t("tickets_set_prio")}</button>`);
+    actions.push(`<input class="inp" id="tkAssignId" placeholder="آيدي عضو الفريق للإسناد" style="max-width:190px;margin:0" inputmode="numeric" ${canClaim?"":"disabled"} /><button class="btn btn-ghost sm" data-tk="assign" ${canClaim?"":"disabled"} title="${esc(claimBlockTxt)}" style="${canClaim?"":"opacity:.5;cursor:not-allowed"}">إسناد</button>`);
   }
   if(!closed){
+    if(d.is_owner&&!d.is_staff) actions.push(`<button class="btn btn-ghost sm" data-tk="close_request">طلب إغلاق التذكرة</button>`);
     if(d.is_owner||d.is_staff) actions.push(`<button class="btn btn-ghost sm" data-tk="close" style="border-color:rgba(255,93,93,.35);color:#ff9b9b">${t("tickets_close")}</button>`);
   } else {
     if(d.is_owner||d.is_staff) actions.push(`<button class="btn btn-primary sm" data-tk="reopen">${t("tickets_reopen")}</button>`);
@@ -4661,12 +4798,13 @@ function viewTicket(bare){
        <input class="inp" id="tkRateComment" placeholder="${esc(t("tickets_comment"))}" style="margin-top:10px" />
        <div class="tk-actions"><button class="btn btn-primary sm" id="tkRateSend">${t("tickets_rate_send")}</button></div>`}
     </section>` : "";
-  const quick=(d.quick_replies||[]).map((q,i)=>`<button type="button" class="mini" data-quick="${i}">${esc(q.label)}</button>`).join("");
+  const quick=(d.quick_replies||[]).map((q,i)=>`<button type="button" class="mini" data-quick="${i}" title="استُخدم ${fmt(Number(q.uses)||0)} مرة">${esc(q.label)} <span style="opacity:.6">${fmt(Number(q.uses)||0)}</span></button>`).join("");
+  const quickBar=quick?`<input class="inp" id="quickSearch" placeholder="ابحث في الردود الجاهزة" style="margin-bottom:8px" /><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px" id="quickWrap">${quick}</div>`:"";
   return head+`
   <section class="card pad fade">
     <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
-      <div><div style="font-weight:800;font-size:16px">#${esc(x.num)} · ${esc(x.title)}</div>
-      <div style="color:var(--muted);font-size:12px;margin-top:6px">${esc(x.type_name)} · ${dateStr(x.created_at)}${x.claimed_by?` · ${t("tickets_claimed_by")}: ${esc(x.claimed_by)}`:""}${x.channel?"":` · <span style="color:var(--gold)">${t("tickets_no_channel")}</span>`}</div></div>
+      <div><div style="font-weight:800;font-size:16px">#${esc(Number(x.local_num||x.num)||0)} · ${esc(x.title)}</div>
+      <div style="color:var(--muted);font-size:12px;margin-top:6px">${esc(x.type_name)} · ${dateStr(x.created_at)}${x.channel_name?` · القناة: #${esc(x.channel_name)}`:""}${x.claimed_by?` · استلمها: ${esc(x.claimed_by)}`:` · لم تُستلم بعد`}${claimRoleNames.length?` · رتب الاستلام: ${esc(claimRoleNames.join("، "))}`:""}${x.claimed_by?` · ${t("tickets_claimed_by")}: ${esc(x.claimed_by)}`:""}${x.channel?"":` · <span style="color:var(--gold)">${t("tickets_no_channel")}</span>`}</div></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">${tBadge(x)}${tPrio(x.priority)}</div>
     </div>
     ${x.desc?`<div style="margin-top:12px;font-size:13.5px;line-height:1.9;white-space:pre-wrap">${esc(x.desc)}</div>`:""}
@@ -4676,11 +4814,12 @@ function viewTicket(bare){
   <section class="card pad fade" style="margin-top:12px">
     <div class="tk-thread">${thread||`<div class="sub">${t("tickets_no_msgs")}</div>`}</div>
     ${canReply?`<div style="margin-top:14px">
-      ${quick?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${quick}</div>`:""}
+      ${quickBar}
       <textarea class="inp" id="tkReply" rows="3" placeholder="${esc(t("tickets_reply_ph"))}"></textarea>
+      ${d.is_staff?`<label style="display:flex;gap:8px;align-items:center;font-size:12px;color:#ffd35c;margin-top:8px"><input type="checkbox" id="tkNote" /> ملاحظة داخلية للفريق فقط (ما يشوفها العضو)</label>`:""}
       <div class="tk-actions"><button class="btn btn-primary sm" id="tkReplySend">${t("tickets_reply")}</button></div>
     </div>`:`<p style="color:var(--muted);font-size:12.5px;margin:14px 0 0">${t("tickets_closed_note")}</p>`}
-    <div class="tk-actions">${actions.join("")}${x.has_transcript?`<a class="btn btn-ghost sm" href="#/tickets/${esc(x.id)}/transcript">${t("tickets_view_transcript")}</a>`:""}</div>
+    <div class="tk-actions">${actions.join("")}${x.has_transcript?`<a class="btn btn-ghost sm" href="#/tickets/${esc(x.id)}/transcript">${t("tickets_view_transcript")}</a>`:""}<button class="btn btn-ghost sm" id="tkHtmlBtn">تنزيل الأرشيف (HTML)</button></div>
   </section>
   ${rating}`;
 }
@@ -4690,7 +4829,7 @@ function viewTranscript(){
   const d=S.transcript;
   return head+`<section class="card pad fade">
     <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
-      <div><div style="font-weight:800;font-size:15px">#${esc(d.num)} · ${esc(d.title)}</div>
+      <div><div style="font-weight:800;font-size:15px">#${esc(Number(d.local_num||d.num)||0)} · ${esc(d.title)}</div>
       <div style="color:var(--muted);font-size:12px;margin-top:5px">${esc(d.type_name||"")} · ${esc(d.owner_name||"")} · ${dateStr(d.created_at)}${d.closed_at?" · "+t("tickets_status_closed"):""}</div></div>
     </div>
     <pre class="tk-trans">${esc(d.text||"")}</pre>
@@ -4700,10 +4839,241 @@ function tkOpts(items, cur, emptyLabel){
   const none=`<option value="">${esc(emptyLabel||"—")}</option>`;
   return none+(items||[]).map(x=>`<option value="${esc(x.id)}" ${String(cur||"")===String(x.id)?"selected":""}>${esc(x.name)}</option>`).join("");
 }
+/* قائمة منسدلة مخصصة (بديل select الأصلي) */
+function ddText(sel){
+  const opts=[...sel.options];
+  if(sel.multiple){
+    const n=[...sel.selectedOptions].length;
+    return n?("محدد: "+n):"لم تحدد شيئًا";
+  }
+  const cur=opts.find(o=>o.value===sel.value);
+  return cur?cur.textContent:"اختر…";
+}
+function ddEnhance(sel){
+  if(!sel||sel.dataset.dd||sel.type==="hidden") return;
+  sel.dataset.dd="1";
+  sel.style.display="none";
+  const wrap=document.createElement("div");
+  wrap.style.position="relative";
+  const btn=document.createElement("button");
+  btn.type="button";
+  btn.className="inp";
+  btn.style.cssText="width:100%;text-align:start;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;margin:0;transition:border-color .15s,box-shadow .15s";
+  btn.onfocus=()=>{ btn.style.borderColor="var(--neon)"; btn.style.boxShadow="0 0 0 3px rgba(0,255,94,.12)"; };
+  const lbl=document.createElement("span"); lbl.style.cssText="overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+  const car=document.createElement("span"); car.textContent="▾"; car.style.cssText="color:var(--muted);font-size:11px";
+  btn.appendChild(lbl); btn.appendChild(car);
+  const panel=document.createElement("div");
+  panel.style.cssText="display:none;position:absolute;z-index:60;inset-inline-start:0;inset-inline-end:0;top:calc(100% + 6px);background:#0b1117;border:1px solid rgba(0,255,94,.35);border-radius:14px;padding:8px;box-shadow:0 18px 40px rgba(0,0,0,.65);max-height:260px;overflow:auto;font-family:inherit";
+  const search=document.createElement("input");
+  search.className="inp"; search.placeholder="بحث…";
+  search.style.cssText="margin:0 0 6px;font-size:12px;padding:8px 10px";
+  const list=document.createElement("div");
+  const paint=()=>{
+    lbl.textContent=ddText(sel);
+    const q=(search.value||"").trim().toLowerCase();
+    list.innerHTML="";
+    [...sel.options].forEach(o=>{
+      if(q&&!o.textContent.toLowerCase().includes(q)) return;
+      const row=document.createElement("button");
+      row.type="button";
+      const isOn=sel.multiple?o.selected:(o.value===sel.value);
+      row.style.cssText="display:flex;align-items:center;gap:8px;width:100%;text-align:start;border:1px solid "+(isOn?"rgba(0,255,94,.45)":"transparent")+";background:"+(isOn?"rgba(0,255,94,.10)":"none")+";color:"+(isOn?"var(--neon)":"#e6e9ef")+";font-family:inherit;font-size:12.5px;padding:9px 10px;border-radius:10px;cursor:pointer";
+      row.onmouseenter=()=>{ if(!isOn) row.style.background="rgba(255,255,255,.05)"; };
+      row.onmouseleave=()=>{ if(!isOn) row.style.background="none"; };
+      if(sel.multiple){
+        const cb=document.createElement("input"); cb.type="checkbox"; cb.checked=o.selected; cb.style.cssText="pointer-events:none";
+        row.appendChild(cb);
+      } else if(o.value===sel.value){
+        const tick=document.createElement("span"); tick.textContent="✓"; tick.style.cssText="color:var(--neon)";
+        row.appendChild(tick);
+      }
+      const tx=document.createElement("span"); tx.textContent=o.textContent||"—"; tx.style.flex="1";
+      row.appendChild(tx);
+      row.onclick=(e)=>{
+        e.preventDefault(); e.stopPropagation();
+        if(sel.multiple){ o.selected=!o.selected; paint(); sel.dispatchEvent(new Event("change",{bubbles:true})); }
+        else { sel.value=o.value; paint(); close(); sel.dispatchEvent(new Event("change",{bubbles:true})); }
+      };
+      list.appendChild(row);
+    });
+  };
+  const close=()=>{ panel.style.display="none"; btn.style.borderColor="var(--line)"; btn.style.boxShadow="none"; car.style.color="var(--muted)"; document.removeEventListener("click", onDoc, true); };
+  const onDoc=(e)=>{ if(!wrap.contains(e.target)) close(); };
+  btn.onclick=(e)=>{
+    e.preventDefault(); e.stopPropagation();
+    const open=panel.style.display==="none";
+    if(open){ panel.style.display="block"; btn.style.borderColor="var(--neon)"; btn.style.boxShadow="0 0 0 3px rgba(0,255,94,.12)"; car.style.color="var(--neon)"; paint(); setTimeout(()=>document.addEventListener("click",onDoc,true),0); search.focus(); }
+    else close();
+  };
+  search.addEventListener("input",paint);
+  if(sel.options.length>8) panel.appendChild(search);
+  panel.appendChild(list);
+  wrap.appendChild(btn); wrap.appendChild(panel);
+  sel.parentNode.insertBefore(wrap, sel.nextSibling);
+  paint();
+}
+function ddEnhanceAll(root){
+  (root||document).querySelectorAll("select").forEach(sel=>{ if(sel.closest(".dd-wrap")) return; ddEnhance(sel); });
+}
 function tkAssets(){ return S.tkAssets||{categories:[],channels:[],roles:[]}; }
+function tkPanelDef(){
+  return S.tkPanel || {mode:"buttons",title:"تذاكر الدعم",description:"اختر نوع التذكرة من الأسفل، وسنفتح لك تذكرة خاصة في هذا السيرفر.",channelId:null,welcome:{on:true,text:"أهلًا {user} 👋\nشكرًا لفتحك تذكرة {type} في {server}.\nفريق الدعم بيوصلك بأسرع وقت. رقم تذكرتك: #{number}"},pingRoles:{on:true,roleIds:[]},types:[{id:"support",name:"دعم عام",emoji:"🎫",description:"استفسار أو مشكلة عامة",order:1,categoryId:null,staffRoleIds:[],enabled:true}]};
+}
+function tkPanelPreview(){
+  const p=tkPanelDef();
+  const types=(p.types||[]).filter(x=>x.enabled!==false).sort((a,b)=>(a.order||0)-(b.order||0));
+  const idn=p.identity||{};
+  const accent=idn.color!=null?"#"+Number(idn.color).toString(16).padStart(6,"0"):"#5865f2";
+  const head=`<div style="background:#313338;border-radius:10px;padding:14px;border:1px solid #1e1f22;border-inline-start:4px solid ${accent}">
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><span style="width:26px;height:26px;border-radius:50%;background:#5865f2;display:inline-block"></span><b style="color:#fff;font-size:13px">PromoBot <span style="background:#5865f2;color:#fff;font-size:9px;padding:1px 4px;border-radius:3px;vertical-align:middle">APP</span></b></div>
+    <div style="color:#f2f3f5;font-weight:700;font-size:15px;margin-bottom:6px">${esc(p.title||"")}</div>
+    <div style="color:#dbdee1;font-size:12.5px;line-height:1.8;white-space:pre-wrap;margin-bottom:12px">${esc(p.description||"")}</div>`;
+  const body = p.mode==="select"
+    ? `<div style="background:#2b2d31;border:1px solid #1e1f22;border-radius:8px;padding:10px 12px;color:#b5bac1;font-size:12.5px">اختر نوع التذكرة… ▾</div>
+       <div style="margin-top:8px;display:grid;gap:4px">${types.map(t=>`<div style="color:#dbdee1;font-size:12px">${esc(t.emoji||"")} <b>${esc(t.name)}</b>${t.description?` <span style="color:#949ba4">— ${esc(t.description)}</span>`:""}</div>`).join("")}</div>`
+    : `<div style="display:flex;flex-wrap:wrap;gap:8px">${types.map((t,i)=>`<span style="background:${i===0?"#5865f2":"#4e5058"};color:#fff;border-radius:4px;padding:7px 12px;font-size:12.5px">${esc(t.emoji||"")} ${esc(t.name)}</span>`).join("")}</div>`;
+  const welcome = p.welcome && p.welcome.on
+    ? `<div style="margin-top:14px;background:#313338;border-radius:10px;padding:12px;border:1px solid #1e1f22">
+         <div style="color:#f2f3f5;font-size:12.5px;white-space:pre-wrap;line-height:1.9">${esc(String(p.welcome.text||"").replace("{user}","@العضو").replace("{server}","PromoBot").replace("{type}","دعم عام").replace("{number}","12"))}</div>
+         ${p.pingRoles&&p.pingRoles.on?`<div style="margin-top:8px;color:#5865f2;font-size:12px">@فريق الدعم</div>`:""}
+       </div>`
+    : "";
+  const foot=(idn.footer||idn.imageUrl)?`<div style="margin-top:10px;background:#313338;border-radius:10px;padding:10px 12px;border:1px solid #1e1f22">${idn.imageUrl?`<div style="height:60px;border-radius:6px;background:#1e1f22;background-image:url('${esc(idn.imageUrl)}');background-size:cover;background-position:center;margin-bottom:8px"></div>`:""}${idn.footer?`<div style="color:#949ba4;font-size:11px">${esc(idn.footer)}</div>`:""}</div>`:"";
+  return head+body+`</div>`+welcome+foot;
+}
+function viewTkStaffTop(){
+  const d=S.tkTopStaff||{top:[],me:null,total:0};
+  if(!S.protGuild) return "";
+  const me=d.me;
+  const rows=(d.top||[]).map((x,i)=>`<div class="card" style="display:flex;align-items:center;gap:10px;padding:9px 11px;margin-bottom:6px;${i===0?"border-color:rgba(255,211,92,.5);background:rgba(255,211,92,.06)":""}">
+    <b style="width:22px;color:${i===0?"#ffd35c":"var(--muted)"};font-size:12px">${i+1}</b>
+    ${x.avatar?`<img src="${esc(x.avatar)}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover" />`:`<span style="width:26px;height:26px;border-radius:50%;background:#1c2430;display:inline-block"></span>`}
+    <button type="button" class="mini" data-staff-filter="${esc(x.name||x.user_id)}" style="flex:1;text-align:start;background:none;border:0;color:inherit;font-size:12.5px;cursor:pointer">${esc(x.name||x.user_id)}</button>
+    <span style="font-size:11.5px;color:var(--neon)">${fmt(x.points)} نقطة</span>
+    <span style="font-size:11px;color:var(--muted)">${fmt(x.claims)} تذكرة</span>
+  </div>`).join("");
+  return `<section class="card pad fade" style="margin-top:14px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <b style="font-size:14px">توب ستاف (${fmt(d.total||0)} عضو)</b>
+      ${me?`<span style="font-size:11.5px;color:var(--muted)">نقاطك: <b style="color:var(--neon)">${fmt(me.points)}</b> · ترتيبك #${fmt(me.rank)}</span>`:""}
+    </div>
+    <div style="margin-top:10px">${rows||`<div class="sub" style="font-size:12px">ما فيه نقاط مسجّلة بعد لهذا السيرفر.</div>`}</div>
+  </section>`;
+}
+function viewTkPanel(){
+  const p=tkPanelDef();
+  const chs=((tkAssets().channels)||[]).filter(c=>[0,5,15].includes(Number(c.type)));
+  const roles=(tkAssets().roles)||[];
+  const modeBtn=(v,label)=>`<button type="button" class="btn ${p.mode===v?"btn-primary":"btn-ghost"} sm" data-tp-mode="${v}">${label}</button>`;
+  const typeRows=(p.types||[]).map((t,i)=>`<div class="card pad" style="margin-bottom:8px" data-tp-type="${i}">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+      <div style="width:70px"><label class="lbl">إيموجي</label><input class="inp" data-tp-f="emoji" value="${esc(t.emoji||"")}" maxlength="8" style="margin:0" /></div>
+      <div style="flex:2;min-width:150px"><label class="lbl">الاسم</label><input class="inp" data-tp-f="name" value="${esc(t.name||"")}" maxlength="80" style="margin:0" /></div>
+      <div style="width:90px"><label class="lbl">الترتيب</label><input class="inp" data-tp-f="order" type="number" min="1" value="${Number(t.order)||i+1}" style="margin:0" /></div>
+      <div style="flex:2;min-width:160px"><label class="lbl">الفئة (category)</label><select class="inp" data-tp-f="categoryId" style="margin:0">${tkOpts(tkAssets().categories,t.categoryId,"— بدون —")}</select></div>
+      <button type="button" class="btn btn-ghost sm" data-tp-del="${i}" style="border-color:rgba(255,93,93,.35);color:#ff9b9b">حذف</button>
+    </div>
+    <label class="lbl" style="margin-top:8px">الوصف (يظهر في القائمة المنسدلة / تحت اللوحة)</label>
+    <input class="inp" data-tp-f="description" value="${esc(t.description||"")}" maxlength="120" />
+    <label class="lbl">رتب الدعم لهذا النوع (متعددة)</label>
+    <select class="inp" data-tp-f="staffRoleIds" multiple size="3">${roles.map(r=>`<option value="${esc(r.id)}" ${(t.staffRoleIds||[]).includes(String(r.id))?"selected":""}>${esc(r.name)}</option>`).join("")}</select>
+    <label class="lbl">وسوم النوع (افصل بفاصلة)</label>
+    <input class="inp" data-tp-f="tags" value="${esc((t.tags||[]).join(", "))}" placeholder="مثال: دفع, شكوى" maxlength="300" />
+    ${(t.tags&&t.tags.length)?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${t.tags.map(g=>`<span style="font-size:11px;padding:3px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted)">${esc(g)}</span>`).join("")}</div>`:""}
+    <label class="lbl" style="margin-top:10px">أسئلة هذا النوع</label>
+    <div data-tp-qwrap="${i}">
+      ${(t.questions||[]).map((q,qi)=>{
+        const kind=(q&&q.kind)||"text"; const opts=(q&&Array.isArray(q.options))?q.options.join(", "):"";
+        return `<div data-tp-q="${i}-${qi}" style="border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:6px">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+            <input class="inp" data-tpq-f="q" value="${esc((q&&q.q)||"")}" placeholder="نص السؤال" maxlength="160" style="flex:2;min-width:140px;margin:0" />
+            <select class="inp" data-tpq-f="kind" style="width:120px;margin:0">${[["text","نص"],["paragraph","فقرة"],["select","قائمة"],["checkbox","موافقة"]].map(([v,n])=>`<option value="${v}" ${kind===v?"selected":""}>${n}</option>`).join("")}</select>
+            <label style="display:flex;gap:6px;align-items:center;font-size:11.5px;color:var(--muted)"><input type="checkbox" data-tpq-f="required" ${(q&&q.required)===false?"":"checked"} /> مطلوب</label>
+            <button type="button" class="btn btn-ghost sm" data-tpq-del="${i}-${qi}" style="border-color:rgba(255,93,93,.35);color:#ff9b9b;padding:4px 8px">×</button>
+          </div>
+          <input class="inp" data-tpq-f="options" value="${esc(opts)}" placeholder="خيارات القائمة (افصل بفاصلة) — تظهر فقط لنوع قائمة" style="margin-top:6px;display:${kind==="select"?"block":"none"}" />
+        </div>`;
+      }).join("")}
+    </div>
+    <button type="button" class="btn btn-ghost sm" data-tpq-add="${i}">+ سؤال</button>
+  </div>`).join("");
+  return `<section class="card pad fade" style="margin-top:18px">
+    <b style="font-size:15px">لوحة التذاكر (هذا السيرفر فقط)</b>
+    <div class="sub" style="margin:6px 0 12px;font-size:11.5px">شكل لوحة الفتح، ورسالة الترحيب، واستدعاء الرتب، وأنواع التذاكر. الحفظ لا يمسح أي حقل ما عدّلته.</div>
+    <label class="lbl">شكل اللوحة</label>
+    <div class="tk-actions" style="margin-bottom:10px">${modeBtn("buttons","أزرار")}${modeBtn("select","قائمة منسدلة")}</div>
+    <label class="lbl">عنوان اللوحة</label><input class="inp" id="tpTitle" value="${esc(p.title||"")}" maxlength="100" />
+    <label class="lbl">وصف اللوحة</label><textarea class="inp" id="tpDesc" rows="2" maxlength="500">${esc(p.description||"")}</textarea>
+    ${(!chs.length&&!roles.length)?`<div style="font-size:11.5px;color:#ffb3b3;margin-bottom:6px">قوائم السيرفر ما وصلت (رتب/فئات/قنوات). تأكد أن البوت داخل السيرفر وصلاحيته سليمة${S.tkDenyReason?(" — "+esc(S.tkDenyReason)):""}.</div>`:""}
+    <label class="lbl">قناة نشر اللوحة</label><select class="inp" id="tpChannel">${tkOpts(chs,p.channelId,"— بدون —")}</select>
+    <label class="lbl">قناة الأرشيف (HTML عند الإغلاق)</label><select class="inp" id="tpArchive">${tkOpts(chs,(p.settings&&p.settings.archiveChannelId)||"","— بدون — (يستخدم قناة اللوق)")}</select>
+    <div style="border-top:1px solid var(--line);margin:12px 0;padding-top:12px">
+      <label style="display:flex;gap:8px;align-items:center;font-size:12.5px"><input type="checkbox" id="tpWelcomeOn" ${p.welcome&&p.welcome.on?"checked":""} /> رسالة ترحيب داخل التذكرة</label>
+      <textarea class="inp" id="tpWelcomeText" rows="4" maxlength="1500" style="margin-top:8px">${esc((p.welcome&&p.welcome.text)||"")}</textarea>
+      <div class="sub" style="font-size:11px;margin-top:6px">متغيرات: {user} العضو · {server} السيرفر · {type} نوع التذكرة · {number} رقم التذكرة</div>
+    </div>
+    <div style="border-top:1px solid var(--line);margin:12px 0;padding-top:12px">
+      <label style="display:flex;gap:8px;align-items:center;font-size:12.5px"><input type="checkbox" id="tpPingOn" ${p.pingRoles&&p.pingRoles.on?"checked":""} /> استدعاء رتبة الفريق عند فتح التذكرة</label>
+      <select class="inp" id="tpPingRoles" multiple size="4" style="margin-top:8px">${roles.map(r=>`<option value="${esc(r.id)}" ${(p.pingRoles&&(p.pingRoles.roleIds||[]).includes(String(r.id)))?"selected":""}>${esc(r.name)}</option>`).join("")}</select>
+    </div>
+    <div style="border-top:1px solid var(--line);margin:12px 0;padding-top:12px">
+      <b style="font-size:13px">هوية اللوحة</b>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:flex-end">
+        <div style="width:110px"><label class="lbl">اللون</label><input class="inp" id="tpColor" type="color" value="${p.identity&&p.identity.color!=null?"#"+Number(p.identity.color).toString(16).padStart(6,"0"):"#00ff5e"}" style="height:40px;padding:4px" /></div>
+        <div style="flex:2;min-width:160px"><label class="lbl">التذييل</label><input class="inp" id="tpFooter" value="${esc((p.identity&&p.identity.footer)||"")}" maxlength="120" placeholder="مثال: PromoBot — دعم ٢٤ ساعة" /></div>
+        <div style="flex:2;min-width:180px"><label class="lbl">رابط صورة</label><input class="inp" id="tpImage" value="${esc((p.identity&&p.identity.imageUrl)||"")}" placeholder="https://..." /></div>
+      </div>
+    </div>
+    <div style="border-top:1px solid var(--line);margin:12px 0;padding-top:12px">
+      <b style="font-size:13px">طلب الإغلاق والتوزيع</b>
+      <label style="display:flex;gap:8px;align-items:center;font-size:12.5px;margin-top:8px"><input type="checkbox" id="tpCrOn" ${(p.settings&&p.settings.closeRequest&&p.settings.closeRequest.on)?"checked":""} /> السماح للعضو بطلب إغلاق التذكرة</label>
+      <div style="width:180px;margin-top:8px"><label class="lbl">مهلة الطلب (دقيقة)</label><input class="inp" id="tpCrMin" type="number" min="1" max="1440" value="${Number((p.settings&&p.settings.closeRequest&&p.settings.closeRequest.timeoutMin)||60)}" /></div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:12.5px;margin-top:10px"><input type="checkbox" id="tpRrOn" ${(p.settings&&p.settings.roundRobin&&p.settings.roundRobin.on)?"checked":""} /> توزيع دوري على رتب الفريق</label>
+      <select class="inp" id="tpRrRoles" multiple size="3" style="margin-top:8px">${roles.map(r=>`<option value="${esc(r.id)}" ${(p.settings&&p.settings.roundRobin&&(p.settings.roundRobin.roleIds||[]).includes(String(r.id)))?"selected":""}>${esc(r.name)}</option>`).join("")}</select>
+    </div>
+    <div style="border-top:1px solid var(--line);margin:12px 0;padding-top:12px">
+      <b style="font-size:13px">تذكيرات</b>
+      <label style="display:flex;gap:8px;align-items:center;font-size:12.5px;margin-top:8px"><input type="checkbox" id="tpRemOn" ${(p.settings&&p.settings.remindersOn)?"checked":""} /> تفعيل التذكيرات (تحتاج كرون على البوت)</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <div style="flex:1;min-width:150px"><label class="lbl">تحذير قبل الإغلاق التلقائي (دقيقة)</label><input class="inp" id="tpRemWarn" type="number" min="0" max="1440" value="${Number((p.settings&&p.settings.warnBeforeCloseMin)||0)}" /></div>
+        <div style="flex:1;min-width:150px"><label class="lbl">تذكير أول رد (دقيقة)</label><input class="inp" id="tpRemFirst" type="number" min="0" max="1440" value="${Number((p.settings&&p.settings.firstReplyRemindMin)||0)}" /></div>
+        <div style="flex:1;min-width:150px"><label class="lbl">تذكير تذكرة راكدة (ساعة)</label><input class="inp" id="tpRemStale" type="number" min="0" max="720" value="${Number((p.settings&&p.settings.staleRemindHours)||0)}" /></div>
+      </div>
+    </div>
+    <div style="border-top:1px solid var(--line);margin:12px 0;padding-top:12px">
+      <b style="font-size:13px">أنواع التذاكر</b>
+      <div style="margin-top:10px">${typeRows||`<div class="sub" style="font-size:12px">ما فيه أنواع — أضف نوعًا.</div>`}</div>
+      <button type="button" class="btn btn-ghost sm" id="tpTypeAdd">+ إضافة نوع</button>
+    </div>
+    <div style="border-top:1px solid var(--line);margin:12px 0;padding-top:12px">
+      <b style="font-size:13px">معاينة حية</b>
+      <div style="margin-top:10px">${tkPanelPreview()}</div>
+    </div>
+    <div class="tk-actions"><button class="btn btn-primary" id="tpSave">حفظ</button><button class="btn btn-ghost" id="tpPublish">نشر / تحديث اللوحة</button><span id="tpOut" style="font-size:12px;color:var(--muted)"></span></div>
+  </section>`;
+}
+function guildAdminSel(){
+  const g=(S.guilds||[]).find(x=>String(x.id)===String(S.protGuild||""));
+  return !!(g && (g.admin || g.manage));
+}
 function viewAdminTickets(){
-  const head=`<div class="head"><div><h2>${t("tickets_admin")}</h2><p>${t("tickets_admin_sub")}</p></div></div>`;
-  if(!S.me||!S.me.is_admin) return head+`<div class="card empty">${t("admin_denied")}</div>`;
+  const head=`<div class="head"><div><h2>${t("tickets_admin")}</h2><p>تذاكر السيرفر المحدد فقط — ${esc((((S.guilds||[]).find(x=>String(x.id)===String(S.protGuild)))||{}).name||"—")}</p></div></div>`;
+  if(!S.me) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px;margin:0 0 12px">${t("needs_login")}</p><a class="btn btn-primary" href="${API}/auth?prompt=consent">${t("relogin")}</a></div>`;
+  if(!S.protGuild) return head+`<section class="card pad fade">
+    <b style="font-size:14px">ما فيه سيرفر محدد الآن</b>
+    <div style="font-size:12.5px;color:var(--muted);margin-top:8px;line-height:2">تذاكر الأدمن تعرض تذاكر سيرفر واحد فقط — السيرفر المحدد في الداشبورد. حدّده بهذي الخطوات:</div>
+    <div style="margin-top:12px;display:grid;gap:8px">
+      <div class="card pad" style="display:flex;gap:10px;align-items:center"><b style="color:var(--neon)">١</b><span style="font-size:12.5px">افتح صفحة «السيرفرات».</span></div>
+      <div class="card pad" style="display:flex;gap:10px;align-items:center"><b style="color:var(--neon)">٢</b><span style="font-size:12.5px">اختر سيرفرك واضغط «إدارة».</span></div>
+      <div class="card pad" style="display:flex;gap:10px;align-items:center"><b style="color:var(--neon)">٣</b><span style="font-size:12.5px">ارجع إلى «إدارة التذاكر» من القائمة — تظهر تذاكر هذا السيرفر فقط.</span></div>
+    </div>
+    <div style="margin-top:14px"><a class="btn btn-primary" href="#/servers">اذهب إلى السيرفرات</a></div>
+  </section>`;
+  if(S.tkDenied) return head+`<div class="card empty" style="text-align:center">
+    <p style="color:#ff9b9b;font-size:13px;margin:0 0 8px">ما عندك صلاحية إدارة (Administrator أو Manage Server) في هذا السيرفر.</p>
+    ${S.tkDenyReason?`<p style="color:var(--muted);font-size:11px;margin:0 0 12px">سبب الرفض: ${esc(S.tkDenyReason)}</p>`:""}
+    <a class="btn btn-ghost" href="#/servers">تغيير السيرفر</a></div>`;
   const st=S.tkStats||{};
   const stats=`<div class="land-stats" style="margin-bottom:12px">
     <div class="card"><b>${fmt(st.open||0)}</b><span>${t("tickets_status_open")}</span></div>
@@ -4754,8 +5124,19 @@ function viewAdminTickets(){
       </div>`).join("")}
       <button class="mini" data-addq="${ti}">+ ${t("tickets_add_question")}</button>
     </div>`).join("");
+  const assetsState=(S.tkAssetsState||"");
+  const ac=(tkAssets().categories||[]).length, ar=(tkAssets().roles||[]).length, ach=(tkAssets().channels||[]).length;
+  const assetsBar=`<div class="card pad" style="margin-bottom:10px;font-size:11.5px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <span>قوائم السيرفر: الفئات ${fmt(ac)} · الرتب ${fmt(ar)} · القنوات ${fmt(ach)}</span>
+    ${assetsState==="loading"?"<span style=\"color:var(--gold)\">جاري تحميل القنوات والرتب…</span>":""}
+    ${assetsState==="error"?`<span style="color:#ffb3b3">فشل التحميل (${esc(S.tkAssetsErr||"")})</span>`:""}
+    <button type="button" class="btn btn-ghost sm" id="tkAssetsReload">إعادة تحميل القوائم</button>
+    <button type="button" class="btn btn-ghost sm" id="tkDiagBtn">فحص القوائم</button>
+  </div>
+  <pre id="tkDiagOut" style="display:none;white-space:pre-wrap;font-size:11px;line-height:1.8;background:#0b1117;border:1px solid var(--line);border-radius:10px;padding:10px;margin:0 0 10px;color:#c9d4e2;direction:ltr;text-align:left"></pre>`;
   const settings=`<section class="card pad fade" style="margin-top:14px">
     <b style="font-size:15px">${t("tickets_settings")}</b>
+    ${assetsBar}
     <p style="color:var(--muted);font-size:12px;margin:8px 0 0">${t("tickets_guild_from_dash")}: <b style="color:var(--neon)">${esc(((S.guilds||[]).find(g=>g.id===S.protGuild)||{}).name || S.protGuild || t("tickets_pick_server_short"))}</b></p>
     ${(c.guildId&&S.protGuild&&String(c.guildId)!==String(S.protGuild))?`<p style="color:var(--gold);font-size:12px;margin:6px 0 0">${t("tickets_guild_switch_warn")}: <b>${esc(((S.guilds||[]).find(g=>g.id===c.guildId)||{}).name||c.guildId)}</b> ← <b>${esc(((S.guilds||[]).find(g=>g.id===S.protGuild)||{}).name||S.protGuild)}</b></p>`:""}
     <label class="lbl">${t("tickets_category_id")}</label><select class="inp" id="tkCfgCat">${tkOpts(tkAssets().categories, c.categoryId, t("tickets_no_category"))}</select>
@@ -4766,7 +5147,8 @@ function viewAdminTickets(){
       <div style="flex:1"><label class="lbl">${t("tickets_cooldown_s")}</label><input class="inp" id="tkCfgCool" type="number" min="0" value="${Number(c.cooldownSec)||0}" /></div>
       <div style="flex:1"><label class="lbl">${t("tickets_autoclose_h")}</label><input class="inp" id="tkCfgAuto" type="number" min="0" value="${Number(c.autoCloseHours)||0}" /></div>
     </div>
-    <label class="lbl">${t("tickets_name_pattern")}</label><input class="inp" id="tkCfgName" value="${esc(c.namePattern||"ticket-{number}-{user}")}" placeholder="ticket-{number}-{user}" />
+    <label class="lbl">${t("tickets_name_pattern")}</label><input class="inp" id="tkCfgName" value="${esc(c.namePattern||"ticket-{number}-{user}-{staff}")}" placeholder="ticket-{number}-{user}-{staff}" />
+    <div class="sub" style="font-size:11px;margin-top:4px">متغيرات: {number} رقم التذكرة · {user} اسم صاحب التذكرة · {staff} اسم من استلمها (يمتلئ بعد الاستلام، ويُعاد تسمية القناة عنده). الافتراضي: ticket-{number}-{user}-{staff}</div>
     <label class="lbl">${t("tickets_welcome")}</label><textarea class="inp" id="tkCfgWelcome" rows="3">${esc(c.welcome||"")}</textarea>
     <label class="lbl">${t("tickets_blacklist")}</label><textarea class="inp" id="tkCfgBlack" rows="3" placeholder="${esc(t("tickets_blacklist_hint"))}">${esc((c.blacklist||[]).join("\n"))}</textarea>
     <label class="lbl">${t("tickets_quick_replies")}</label>
@@ -4792,7 +5174,7 @@ function viewAdminTickets(){
     <label class="lbl">${t("tickets_panel_desc")}</label><textarea class="inp" id="tkCfgPDesc" rows="3">${esc(c.panelDesc||"")}</textarea>
     <div class="tk-actions"><button class="btn btn-primary sm" id="tkCfgSave">${t("save_btn")}</button><button class="btn btn-ghost sm" id="tkPanelPublish">${t("tickets_publish_panel")}</button><button class="btn btn-ghost sm" id="tkTypeAdd">+ ${t("tickets_add_type")}</button></div>
   </section>`;
-  return head+viewInbox(true,true)+`<div class="head" style="margin-top:18px"><div><h2>${t("tickets_types")}</h2><p>${t("tickets_types_sub")}</p></div></div>`+types+settings;
+  return head+viewTkStaffTop()+viewInbox(true,true)+viewTkPanel()+`<div class="head" style="margin-top:18px"><div><h2>${t("tickets_types")}</h2><p>${t("tickets_types_sub")}</p></div></div>`+types+settings;
 }
 function readCfgForm(){
   const c=JSON.parse(JSON.stringify(S.tkCfgFull||{types:[]}));
@@ -4884,6 +5266,27 @@ function tkErr(data){
   if(e&&e.startsWith("answer_required")) return t("tickets_need_answer");
   return t("err_generic")+(e?" ("+e+")":"");
 }
+function tkModal(opt){
+  opt=opt||{};
+  return new Promise((res)=>{
+    const ov=document.createElement("div");
+    ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+    const card=document.createElement("div");
+    card.style.cssText="background:#0b1117;border:1px solid var(--line);border-radius:14px;padding:16px;width:100%;max-width:360px;box-shadow:0 24px 60px rgba(0,0,0,.6)";
+    card.innerHTML=`<div style="font-size:13.5px;margin-bottom:10px;color:#e6e9ef">${esc(opt.title||"")}</div>`+
+      (opt.input?`<input class="inp" id="tkmIn" placeholder="${esc(opt.placeholder||"")}" />`:"")+
+      `<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+        <button type="button" class="btn btn-ghost sm" id="tkmNo">إلغاء</button>
+        <button type="button" class="btn btn-primary sm" id="tkmYes">${esc(opt.ok||"تأكيد")}</button>
+      </div>`;
+    ov.appendChild(card); document.body.appendChild(ov);
+    const done=(v)=>{ try{ov.remove();}catch(_){} res(v); };
+    card.querySelector("#tkmNo").onclick=()=>done(opt.input?null:false);
+    card.querySelector("#tkmYes").onclick=()=>{ const i=card.querySelector("#tkmIn"); done(opt.input?(i?i.value:""):true); };
+    ov.onclick=(e)=>{ if(e.target===ov) done(opt.input?null:false); };
+    const i=card.querySelector("#tkmIn"); if(i) setTimeout(()=>i.focus(),60);
+  });
+}
 function bindTicket(){
   const view=$("view");
   let stars=0;
@@ -4908,7 +5311,8 @@ function bindTicket(){
     const body=($("tkReply").value||"").trim();
     if(!body){ toast(t("tickets_empty_msg"),true); return; }
     const old=send.textContent; send.disabled=true; send.textContent=t("saving");
-    const {ok,data}=await api("/api/tickets/action",{method:"POST",body:JSON.stringify({id:S.ticket.ticket.id,action:"reply",body,name:(S.me.display_name||S.me.username)})});
+    const isNote=!!($("tkNote")&&$("tkNote").checked);
+    const {ok,data}=await api("/api/tickets/action",{method:"POST",body:JSON.stringify({id:S.ticket.ticket.id,action:"reply",body,note:isNote,name:(S.me.display_name||S.me.username)})});
     send.disabled=false; send.textContent=old;
     if(ok){ $("tkReply").value=""; await new Promise(r=>setTimeout(r,1500)); await refreshTicket(); }
     else toast(tkErr(data),true);
@@ -4917,18 +5321,47 @@ function bindTicket(){
     const act=b.dataset.tk;
     let payload={id:S.ticket.ticket.id,action:act,name:(S.me.display_name||S.me.username)};
     if(act==="close"){
-      const reason=prompt(t("tickets_close_reason_ph")||"");
+      const reason=await tkModal({title:"سبب إغلاق التذكرة (اختياري)", input:true, placeholder:"مثال: تم الحل"});
       if(reason===null) return;
       payload.reason=reason;
     }
     if(act==="priority"){ payload.action="priority"; payload.priority=($("tkPrio")&&$("tkPrio").value)||"normal"; }
-    if(act==="delete"){ if(!confirm(t("tickets_delete_confirm"))) return; }
+    if(act==="assign"){
+      const uid=(($("tkAssignId")||{}).value||"").trim();
+      if(!/^\d{5,25}$/.test(uid)){ toast("آيدي غير صالح",true); return; }
+      payload.userId=uid;
+    }
+    if(act==="delete"){ const okDel=await tkModal({title:t("tickets_delete_confirm")||"تأكيد الحذف؟", ok:"حذف"}); if(!okDel) return; }
     b.disabled=true;
     const {ok,data}=await api("/api/tickets/action",{method:"POST",body:JSON.stringify(payload)});
     b.disabled=false;
-    if(ok){ await new Promise(r=>setTimeout(r,1500)); await refreshTicket(); }
+    if(ok){
+      if(act==="claim") toast("تم استلام التذكرة · +1 نقطة");
+      await new Promise(r=>setTimeout(r,1500)); await refreshTicket();
+      if(act==="claim"&&S.protGuild){ try{ const tp=await api("/api/admin/ticket-staff-top?guild="+encodeURIComponent(S.protGuild)); if(tp.ok&&tp.data) S.tkTopStaff=tp.data; }catch(_){} }
+    }
     else toast(tkErr(data),true);
   }));
+  ddEnhanceAll($("view"));
+  const qs=$("quickSearch");
+  if(qs) qs.addEventListener("input",()=>{
+    const v=(qs.value||"").trim().toLowerCase();
+    document.querySelectorAll("#quickWrap [data-quick]").forEach(b=>{ b.style.display=(!v||b.textContent.toLowerCase().includes(v))?"":"none"; });
+  });
+  const hb=$("tkHtmlBtn");
+  if(hb) hb.addEventListener("click", async ()=>{
+    const id=S.ticket&&S.ticket.ticket&&S.ticket.ticket.id; if(!id) return;
+    try{
+      const res=await fetch(API+"/api/tickets/transcript?id="+encodeURIComponent(id)+"&format=html",{headers:{authorization:"Bearer "+token()}});
+      if(!res.ok){ toast("ما قدرت أجيب الأرشيف",true); return; }
+      const html=await res.text();
+      const blob=new Blob([html],{type:"text/html;charset=utf-8"});
+      const a=document.createElement("a");
+      a.href=URL.createObjectURL(blob); a.download="ticket-"+id+".html";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    }catch(e){ toast(t("err_generic"),true); }
+  });
 }
 async function refreshTicket(){
   if(!S.ticket) return;
@@ -4937,16 +5370,154 @@ async function refreshTicket(){
   if(currentRoute==="ticket"){ $("view").innerHTML=viewTicket(); bindTicket(); }
   if(currentRoute==="adminTickets"&&S.ticket){ $("view").innerHTML=viewAdminTickets(); bindAdminTickets(); }
 }
+function tpReadForm(){
+  const cur=tkPanelDef();
+  const p=JSON.parse(JSON.stringify(cur));
+  p.title=($("tpTitle")||{}).value||"";
+  p.description=($("tpDesc")||{}).value||"";
+  p.channelId=(($("tpChannel")||{}).value)||null;
+  p.welcome={on:!!(($("tpWelcomeOn")||{}).checked), text:(($("tpWelcomeText")||{}).value)||""};
+  const pingSel=$("tpPingRoles");
+  p.pingRoles={on:!!(($("tpPingOn")||{}).checked), roleIds:pingSel?[...pingSel.selectedOptions].map(o=>o.value):[]};
+  const rows=[...document.querySelectorAll("[data-tp-type]")];
+  p.types=rows.map((row,i)=>{
+    const g=(f)=>{ const el=row.querySelector('[data-tp-f="'+f+'"]'); if(!el) return null; if(el.multiple) return [...el.selectedOptions].map(o=>o.value); return el.value; };
+    const prev=(cur.types&&cur.types[i])||{};
+    const questions=[...row.querySelectorAll("[data-tp-q]")].map(qr=>{
+      const get=(f)=>{ const el=qr.querySelector('[data-tpq-f="'+f+'"]'); if(!el) return null; return el.type==="checkbox"?el.checked:el.value; };
+      const kind=get("kind")||"text";
+      const opts=kind==="select"?String(get("options")||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,25):[];
+      return { q:String(get("q")||"").trim().slice(0,160), kind, options:opts, required:!!get("required") };
+    }).filter(q=>q.q).slice(0,10);
+    const tags=String(g("tags")||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,10).map(x=>x.slice(0,32));
+    return { id:prev.id||("type"+(i+1)), name:g("name")||"", nameEn:prev.nameEn||"", emoji:g("emoji")||"", description:g("description")||"", order:Number(g("order"))||(i+1), categoryId:g("categoryId")||null, staffRoleIds:g("staffRoleIds")||[], tags, questions, defaultPriority:prev.defaultPriority||"normal", enabled:true };
+  });
+  return p;
+}
+async function tpSave(publish){
+  const gid=S.protGuild||""; if(!gid) return;
+  const out=$("tpOut"); if(out) out.textContent=publish?"جارٍ النشر…":"جارٍ الحفظ…";
+  const patch=tpReadForm();
+  const rrSel=$("tpRrRoles");
+  patch.settings=Object.assign({},patch.settings||{},{remindersOn:!!(($("tpRemOn")||{}).checked),warnBeforeCloseMin:Number((($("tpRemWarn")||{}).value)||0),firstReplyRemindMin:Number((($("tpRemFirst")||{}).value)||0),staleRemindHours:Number((($("tpRemStale")||{}).value)||0),archiveChannelId:(($("tpArchive")||{}).value)||null,closeRequest:{on:!!(($("tpCrOn")||{}).checked),timeoutMin:Number((($("tpCrMin")||{}).value)||60)},roundRobin:{on:!!(($("tpRrOn")||{}).checked),roleIds:rrSel?[...rrSel.selectedOptions].map(o=>o.value):[]}});
+  const colVal=($("tpColor")||{}).value||"";
+  patch.identity={color:colVal?parseInt(colVal.replace("#",""),16):null,footer:(($("tpFooter")||{}).value)||"",imageUrl:(($("tpImage")||{}).value)||""};
+  try{
+    const {ok,data}=await api("/api/admin/ticket-panel",{method:"POST",body:JSON.stringify({guild:gid,patch,publish:!!publish})});
+    if(ok&&data&&data.panel){ S.tkPanel=data.panel; if(out) out.textContent=publish?"تم إرسال اللوحة للبوت ✓":"تم الحفظ ✓"; }
+    else { if(out) out.textContent=""; toast((data&&data.error==="forbidden")?"ما عندك صلاحية في هذا السيرفر":t("err_generic"),true); }
+  }catch(e){ if(out) out.textContent=""; toast(t("err_generic"),true); }
+  setTimeout(()=>{ const o=$("tpOut"); if(o) o.textContent=""; },4000);
+  if(currentRoute==="adminTickets"){ $("view").innerHTML=viewAdminTickets(); bindAdminTickets(); }
+}
+function bindTkPanel(){
+  document.querySelectorAll("[data-tp-mode]").forEach(b=>b.addEventListener("click",()=>{
+    const p=tpReadForm(); p.mode=b.dataset.tpMode; S.tkPanel=p;
+    $("view").innerHTML=viewAdminTickets(); bindAdminTickets();
+  }));
+  const add=$("tpTypeAdd");
+  if(add) add.addEventListener("click",(ev)=>{
+    ev.preventDefault(); ev.stopPropagation();
+    try{
+      const p=tpReadForm();
+      p.types=Array.isArray(p.types)?p.types:[];
+      p.types.push({id:"type"+Date.now().toString(36).slice(-4),name:"نوع جديد",emoji:"🎫",description:"",order:p.types.length+1,categoryId:null,staffRoleIds:[],tags:[],questions:[],enabled:true});
+      S.tkPanel=p;
+      $("view").innerHTML=viewAdminTickets(); bindAdminTickets();
+      const last=document.querySelectorAll("[data-tp-type]");
+      if(last.length) last[last.length-1].scrollIntoView({block:"center"});
+    }catch(e){ toast("تعذّر إضافة النوع: "+(e&&e.message||""),true); }
+  });
+  document.querySelectorAll("[data-tp-del]").forEach(b=>b.addEventListener("click",()=>{
+    const p=tpReadForm(); p.types.splice(Number(b.dataset.tpDel),1);
+    S.tkPanel=p; $("view").innerHTML=viewAdminTickets(); bindAdminTickets();
+  }));
+  document.querySelectorAll("[data-tpq-add]").forEach(b=>b.addEventListener("click",()=>{
+    const ti=Number(b.dataset.tpqAdd);
+    const p=tpReadForm();
+    p.types[ti].questions=p.types[ti].questions||[];
+    p.types[ti].questions.push({q:"سؤال جديد",kind:"text",options:[],required:true});
+    S.tkPanel=p; $("view").innerHTML=viewAdminTickets(); bindAdminTickets();
+  }));
+  document.querySelectorAll("[data-tpq-del]").forEach(b=>b.addEventListener("click",()=>{
+    const [ti,qi]=b.dataset.tpqDel.split("-").map(Number);
+    const p=tpReadForm();
+    p.types[ti].questions.splice(qi,1);
+    S.tkPanel=p; $("view").innerHTML=viewAdminTickets(); bindAdminTickets();
+  }));
+  document.querySelectorAll('[data-tpq-f="kind"]').forEach(sel=>sel.addEventListener("change",()=>{
+    const row=sel.closest("[data-tp-q]"); const opts=row&&row.querySelector('[data-tpq-f="options"]');
+    if(opts) opts.style.display=sel.value==="select"?"block":"none";
+  }));
+  const dgb=$("tkDiagBtn");
+  if(dgb) dgb.addEventListener("click",async ()=>{
+    const gid=S.protGuild||""; if(!gid) return;
+    const out=$("tkDiagOut"); if(!out) return;
+    out.style.display="block"; out.textContent="جارٍ التشخيص…";
+    try{
+      const r=await api("/api/admin/tickets-diag?guild="+encodeURIComponent(gid));
+      if(!r.ok||!r.data){ out.textContent="فشل: "+((r.data&&(r.data.error||r.data.reason))||"unknown"); return; }
+      const d=r.data;
+      const chOk=d.channels&&d.channels.status===200, roOk=d.roles&&d.roles.status===200;
+      const roleTxt=(()=>{
+        const g=(d.gate&&d.gate.reason)||"";
+        if(g==="owner") return "مالك السيرفر";
+        if(g==="oauth_perms"||g==="computed_perms") return "أدمن السيرفر";
+        if(g==="no_admin_perms"||g==="computed_no_perms") return "ما عندك صلاحية إدارة";
+        if(g==="not_in_guild") return "ما أنت عضو في هذا السيرفر";
+        if(g==="no_oauth_token") return "جلسة ديسكورد منتهية — سجّل الدخول من جديد";
+        if(String(g).indexOf("perm_check_failed")===0) return "تعذّر التحقق من صلاحيتك";
+        return "غير معروفة";
+      })();
+      const cats=(d.channels&&d.channels.categories!=null)?d.channels.categories:((tkAssets().categories||[]).length);
+      const lines=[
+        "حالة الاتصال بديسكورد: "+((d.bot_token_present&&chOk&&roOk)?"سليم":"فيه مشكلة"),
+        "القنوات: "+fmt((d.channels&&d.channels.count)||0)+" · الرتب: "+fmt((d.roles&&d.roles.count)||0)+" · الفئات: "+fmt(cats),
+        "صلاحيتك في هذا السيرفر: "+roleTxt
+      ];
+      let verdict="", color="#7bf7a4";
+      if(!d.bot_token_present){ verdict="توكن البوت غير مضبوط في إعدادات الموقع، فالقوائم ما توصل. الحل: ضبط DISCORD_BOT_TOKEN في إعدادات الوركر."; color="#ff9b9b"; }
+      else if(!chOk){ verdict="ديسكورد رفض طلب قنوات السيرفر (رمز "+((d.channels&&d.channels.status)||"?")+"). غالبًا البوت مو موجود في هذا السيرفر أو تم طرده. الحل: أعد إضافة البوت للسيرفر ثم اضغط «إعادة تحميل القوائم»."; color="#ff9b9b"; }
+      else if(!roOk){ verdict="ديسكورد رفض طلب رتب السيرفر (رمز "+((d.roles&&d.roles.status)||"?")+"). الحل: تأكد أن البوت داخل السيرفر وأن صلاحية «إدارة الرتب» مفعّلة."; color="#ff9b9b"; }
+      else if(!(d.gate&&d.gate.ok)){ verdict="ما عندك صلاحية إدارة في هذا السيرفر، فالقوائم ما تُعرض لك. الحل: أعطِ حسابك Administrator أو Manage Server، أو اختر سيرفر أنت أدمن فيه."; color="#ff9b9b"; }
+      else if(!cats&&!((d.channels&&d.channels.count)||0)){ verdict="السيرفر موجود لكن ما فيه قنوات تُقرأ. الحل: تأكد أن السيرفر فيه قنوات وأن البوت يشوفها."; color="#ff9b9b"; }
+      else verdict="كل شيء سليم.";
+      out.style.direction="rtl"; out.style.textAlign="start";
+      out.innerHTML=lines.map(l=>`<div>${esc(l)}</div>`).join("")+`<div style="margin-top:6px;color:${color};font-weight:600">${esc(verdict)}</div>`;
+    }catch(e){ out.textContent="فشل الاتصال"; }
+  });
+  const arl=$("tkAssetsReload");
+  if(arl) arl.addEventListener("click",async ()=>{
+    const gid=S.protGuild||""; if(!gid) return;
+    arl.disabled=true; const old=arl.textContent; arl.textContent="جارٍ التحميل…";
+    await loadTkAssets(gid); arl.disabled=false; arl.textContent=old;
+    $("view").innerHTML=viewAdminTickets(); bindAdminTickets();
+  });
+  ddEnhanceAll($("view"));
+  document.querySelectorAll("[data-staff-filter]").forEach(b=>b.addEventListener("click",()=>{
+    S.tkOwnerFilter=b.dataset.staffFilter||""; tkPrefSave();
+    $("view").innerHTML=viewAdminTickets(); bindAdminTickets();
+  }));
+  const sv=$("tpSave"); if(sv) sv.addEventListener("click",()=>tpSave(false));
+  const pb=$("tpPublish"); if(pb) pb.addEventListener("click",()=>tpSave(true));
+}
 function bindAdminTickets(){
   document.querySelectorAll("#tkFilters [data-st]").forEach(b=>b.addEventListener("click",async ()=>{
-    S.tkFilter=b.dataset.st; $("view").innerHTML=viewAdminTickets(); bindAdminTickets();
+    S.tkFilter=b.dataset.st; tkPrefSave(); $("view").innerHTML=viewAdminTickets(); bindAdminTickets();
     await loadAdminTickets(); if(currentRoute==="adminTickets"){ $("view").innerHTML=viewAdminTickets(); bindAdminTickets(); }
   }));
+  bindTkPanel();
   const sb=$("tkSearchBtn");
   if(sb) sb.addEventListener("click",async ()=>{
-    S.tkQuery=($("tkSearch").value||"").trim();
+    S.tkQuery=($("tkSearch").value||"").trim(); tkPrefSave();
     await loadAdminTickets(); if(currentRoute==="adminTickets"){ $("view").innerHTML=viewAdminTickets(); bindAdminTickets(); }
   });
+  const reRenderTk=()=>{ tkPrefSave(); $("view").innerHTML=viewAdminTickets(); bindAdminTickets(); };
+  const os=$("tkOwnerFilter"); if(os) os.addEventListener("change",()=>{ S.tkOwnerFilter=os.value||""; reRenderTk(); });
+  const so=$("tkSort"); if(so) so.addEventListener("change",()=>{ S.tkSort=so.value||"activity"; reRenderTk(); });
+  const gr=$("tkGroup"); if(gr) gr.addEventListener("change",()=>{ S.tkGroup=gr.value||"status"; reRenderTk(); });
+  const ts=$("tkTypeFilter"); if(ts) ts.addEventListener("change",()=>{ S.tkTypeFilter=ts.value||""; reRenderTk(); });
+  const tg=$("tkTagFilter"); if(tg) tg.addEventListener("change",()=>{ S.tkTag=tg.value||""; reRenderTk(); });
   document.querySelectorAll("[data-addq]").forEach(b=>b.addEventListener("click",()=>{
     S.tkCfgFull=readCfgForm();
     const ti=Number(b.dataset.addq);
@@ -4977,7 +5548,8 @@ function bindAdminTickets(){
     const cfg=readCfgForm();
     if(!cfg.panelChannelId){ toast(t("tickets_panel_need_channel"),true); return; }
     const old=pub.textContent; pub.disabled=true; pub.textContent=t("saving");
-    const {ok,data}=await api("/api/admin/ticket-panel",{method:"POST",body:JSON.stringify({channelId:cfg.panelChannelId,guildId:S.protGuild||cfg.guildId||""})});
+    const gidP=S.protGuild||cfg.guildId||"";
+    const {ok,data}=await api("/api/admin/ticket-panel",{method:"POST",body:JSON.stringify({guild:gidP,patch:{channelId:cfg.panelChannelId},publish:true})});
     pub.disabled=false; pub.textContent=old;
     if(ok){ toast(t("tickets_panel_sent")); await new Promise(r=>setTimeout(r,5000)); await loadAdminTicketConfig(); if(currentRoute==="adminTickets"){ $("view").innerHTML=viewAdminTickets(); bindAdminTickets(); } }
     else toast(t("err_generic"),true);
@@ -4987,7 +5559,9 @@ function bindAdminTickets(){
     const cfg=readCfgForm();
     if(!cfg.guildId){ toast(t("tickets_guild_required"),true); return; }
     const old=save.textContent; save.disabled=true; save.textContent=t("saving");
-    const {ok}=await api("/api/admin/ticket-config",{method:"POST",body:JSON.stringify({config:cfg})});
+    const gid=S.protGuild||cfg.guildId||"";
+    const patch={settings:{maxOpen:cfg.maxOpen,cooldownSec:cfg.cooldownSec,autoCloseHours:cfg.autoCloseHours,logChannelId:cfg.logChannelId||null,namePattern:cfg.namePattern,blacklist:cfg.blacklist||[],quickReplies:cfg.quickReplies||[]},welcome:{on:cfg.welcomeOn===undefined?true:!!cfg.welcomeOn,text:cfg.welcome||""},types:(cfg.types||[]).map((t,i)=>({id:t.id,name:t.name,nameEn:t.nameEn,emoji:t.emoji||"",description:t.description||"",order:i+1,categoryId:t.categoryId||null,staffRoleIds:t.staffRoleIds||(t.staffRoleId?[t.staffRoleId]:[]),questions:t.questions||[],defaultPriority:t.defaultPriority||"normal",enabled:t.enabled!==false}))};
+    const {ok}=await api("/api/admin/ticket-config",{method:"POST",body:JSON.stringify({guild:gid,patch})});
     save.disabled=false; save.textContent=old;
     if(ok){ toast(t("saved")); await new Promise(r=>setTimeout(r,3000)); await loadAdminTicketConfig(); await loadTicketsConfig(); if(currentRoute==="adminTickets"){ $("view").innerHTML=viewAdminTickets(); bindAdminTickets(); } }
     else toast(t("err_generic"),true);
@@ -5000,6 +5574,11 @@ async function render(){
   const hash=location.hash.replace(/^#/,"") || "/";
   const view=$("view");
   if(!token()){
+    if(hash.indexOf("/tickets")===0){
+      currentRoute="tickets"; markNav("tickets");
+      view.innerHTML=`<div class="head"><div><h2>${t("tickets_title")}</h2><p>${t("tickets_sub")}</p></div></div><div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px;margin:0 0 12px">${t("needs_login")}</p><a class="btn btn-primary" href="${API}/auth?prompt=consent">${t("relogin")}</a></div>`;
+      return;
+    }
     currentRoute="landing"; markNav("home");
     view.innerHTML = S.pub ? viewLanding() : '<div class="list">'+'<div class="skel" style="height:240px"></div>'+'</div>';
     if(!S.pub) loadPublic().then(()=>{ if(!token() && currentRoute==="landing") render(); });
@@ -5125,7 +5704,7 @@ async function render(){
   }
   if(hash==="/admin/tickets"){
     currentRoute="adminTickets"; markNav("tickets");
-    if(!S.me||!S.me.is_admin){ $("view").innerHTML=viewAdminTickets(); return; }
+    if(!isAdminUser()){ $("view").innerHTML=viewAdminTickets(); return; }
     $("view").innerHTML=viewAdminTickets();
     await loadAdminTickets(); await loadAdminTicketConfig();
     if(__seq===RENDER_SEQ && location.hash==="#/admin/tickets"){ $("view").innerHTML=viewAdminTickets(); bindAdminTickets(); bindInbox(); }
@@ -5133,7 +5712,7 @@ async function render(){
   }
   if(hash==="/admin"){
     currentRoute="admin"; markNav("admin");
-    if(!S.me || !S.me.is_admin){ $("view").innerHTML=viewAdmin(); return; }
+    if(!isAdminUser()){ $("view").innerHTML=viewAdmin(); return; }
     $("view").innerHTML=viewAdmin();
     await loadAdmin();
     if(currentRoute==="admin"){ $("view").innerHTML=viewAdmin(); bindAdmin(); }
