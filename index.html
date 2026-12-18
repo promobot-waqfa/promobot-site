@@ -4539,6 +4539,10 @@ async function loadAdminTickets(){
   S.tkDenied=false; S.tkDenyReason="";
   if(S._tkPrefGid!==gid){ S._tkPrefGid=gid; tkPrefLoad(); }
   try{ await ensureGuilds(); }catch(_){}
+  if(S.protGuild && Array.isArray(S.guilds) && S.guilds.length && !S.guilds.some(g=>String(g.id)===String(S.protGuild))){
+    S.protGuild=""; try{ localStorage.removeItem(GUILD_KEY); }catch(_){}
+    S.tkStaleGuild=true;
+  }
   if(!gid){ S.tkAdmin=[]; S.tkStats={}; return; }
   const st=S.tkFilter||"";
   const q=S.tkQuery||"";
@@ -4853,12 +4857,14 @@ function ddEnhance(sel){
   wrap.style.position="relative";
   const btn=document.createElement("button");
   btn.type="button";
-  btn.style.cssText="width:100%;text-align:start;background:#0e141b;border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:#e6e9ef;font-size:12.5px;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer";
+  btn.className="inp";
+  btn.style.cssText="width:100%;text-align:start;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;margin:0;transition:border-color .15s,box-shadow .15s";
+  btn.onfocus=()=>{ btn.style.borderColor="var(--neon)"; btn.style.boxShadow="0 0 0 3px rgba(0,255,94,.12)"; };
   const lbl=document.createElement("span"); lbl.style.cssText="overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
   const car=document.createElement("span"); car.textContent="▾"; car.style.cssText="color:var(--muted);font-size:11px";
   btn.appendChild(lbl); btn.appendChild(car);
   const panel=document.createElement("div");
-  panel.style.cssText="display:none;position:absolute;z-index:60;inset-inline-start:0;inset-inline-end:0;top:calc(100% + 6px);background:#0b1117;border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 18px 40px rgba(0,0,0,.55);max-height:260px;overflow:auto";
+  panel.style.cssText="display:none;position:absolute;z-index:60;inset-inline-start:0;inset-inline-end:0;top:calc(100% + 6px);background:#0b1117;border:1px solid rgba(0,255,94,.35);border-radius:14px;padding:8px;box-shadow:0 18px 40px rgba(0,0,0,.65);max-height:260px;overflow:auto;font-family:inherit";
   const search=document.createElement("input");
   search.className="inp"; search.placeholder="بحث…";
   search.style.cssText="margin:0 0 6px;font-size:12px;padding:8px 10px";
@@ -4871,9 +4877,10 @@ function ddEnhance(sel){
       if(q&&!o.textContent.toLowerCase().includes(q)) return;
       const row=document.createElement("button");
       row.type="button";
-      row.style.cssText="display:flex;align-items:center;gap:8px;width:100%;text-align:start;background:none;border:0;color:#e6e9ef;font-size:12.5px;padding:9px 8px;border-radius:8px;cursor:pointer";
-      row.onmouseenter=()=>row.style.background="rgba(255,255,255,.05)";
-      row.onmouseleave=()=>row.style.background="none";
+      const isOn=sel.multiple?o.selected:(o.value===sel.value);
+      row.style.cssText="display:flex;align-items:center;gap:8px;width:100%;text-align:start;border:1px solid "+(isOn?"rgba(0,255,94,.45)":"transparent")+";background:"+(isOn?"rgba(0,255,94,.10)":"none")+";color:"+(isOn?"var(--neon)":"#e6e9ef")+";font-family:inherit;font-size:12.5px;padding:9px 10px;border-radius:10px;cursor:pointer";
+      row.onmouseenter=()=>{ if(!isOn) row.style.background="rgba(255,255,255,.05)"; };
+      row.onmouseleave=()=>{ if(!isOn) row.style.background="none"; };
       if(sel.multiple){
         const cb=document.createElement("input"); cb.type="checkbox"; cb.checked=o.selected; cb.style.cssText="pointer-events:none";
         row.appendChild(cb);
@@ -4891,12 +4898,12 @@ function ddEnhance(sel){
       list.appendChild(row);
     });
   };
-  const close=()=>{ panel.style.display="none"; document.removeEventListener("click", onDoc, true); };
+  const close=()=>{ panel.style.display="none"; btn.style.borderColor="var(--line)"; btn.style.boxShadow="none"; car.style.color="var(--muted)"; document.removeEventListener("click", onDoc, true); };
   const onDoc=(e)=>{ if(!wrap.contains(e.target)) close(); };
   btn.onclick=(e)=>{
     e.preventDefault(); e.stopPropagation();
     const open=panel.style.display==="none";
-    if(open){ panel.style.display="block"; paint(); setTimeout(()=>document.addEventListener("click",onDoc,true),0); search.focus(); }
+    if(open){ panel.style.display="block"; btn.style.borderColor="var(--neon)"; btn.style.boxShadow="0 0 0 3px rgba(0,255,94,.12)"; car.style.color="var(--neon)"; paint(); setTimeout(()=>document.addEventListener("click",onDoc,true),0); search.focus(); }
     else close();
   };
   search.addEventListener("input",paint);
@@ -5124,7 +5131,7 @@ function viewAdminTickets(){
     ${assetsState==="loading"?"<span style=\"color:var(--gold)\">جاري تحميل القنوات والرتب…</span>":""}
     ${assetsState==="error"?`<span style="color:#ffb3b3">فشل التحميل (${esc(S.tkAssetsErr||"")})</span>`:""}
     <button type="button" class="btn btn-ghost sm" id="tkAssetsReload">إعادة تحميل القوائم</button>
-    <button type="button" class="btn btn-ghost sm" id="tkDiagBtn">تشخيص القوائم</button>
+    <button type="button" class="btn btn-ghost sm" id="tkDiagBtn">فحص القوائم</button>
   </div>
   <pre id="tkDiagOut" style="display:none;white-space:pre-wrap;font-size:11px;line-height:1.8;background:#0b1117;border:1px solid var(--line);border-radius:10px;padding:10px;margin:0 0 10px;color:#c9d4e2;direction:ltr;text-align:left"></pre>`;
   const settings=`<section class="card pad fade" style="margin-top:14px">
@@ -5451,15 +5458,32 @@ function bindTkPanel(){
       const r=await api("/api/admin/tickets-diag?guild="+encodeURIComponent(gid));
       if(!r.ok||!r.data){ out.textContent="فشل: "+((r.data&&(r.data.error||r.data.reason))||"unknown"); return; }
       const d=r.data;
-      out.textContent=[
-        "guild: "+d.guild,
-        "session discord_id: "+d.discord_id,
-        "DISCORD_BOT_TOKEN present: "+(d.bot_token_present?"true":"false"),
-        "channels: status="+(d.channels?d.channels.status:"-")+" count="+(d.channels?d.channels.count:"-"),
-        "roles: status="+(d.roles?d.roles.status:"-")+" count="+(d.roles?d.roles.count:"-"),
-        "gate: ok="+(d.gate&&d.gate.ok)+" reason="+((d.gate&&d.gate.reason)||"-"),
-        "oauth: has_token="+(d.oauth&&d.oauth.has_token)+" http="+((d.oauth&&d.oauth.status)||"-")+" guild_found="+(d.oauth&&d.oauth.guild_found)+" owner="+(d.oauth&&d.oauth.owner)+" permissions="+((d.oauth&&d.oauth.permissions)||"-")
-      ].join("\n");
+      const chOk=d.channels&&d.channels.status===200, roOk=d.roles&&d.roles.status===200;
+      const roleTxt=(()=>{
+        const g=(d.gate&&d.gate.reason)||"";
+        if(g==="owner") return "مالك السيرفر";
+        if(g==="oauth_perms"||g==="computed_perms") return "أدمن السيرفر";
+        if(g==="no_admin_perms"||g==="computed_no_perms") return "ما عندك صلاحية إدارة";
+        if(g==="not_in_guild") return "ما أنت عضو في هذا السيرفر";
+        if(g==="no_oauth_token") return "جلسة ديسكورد منتهية — سجّل الدخول من جديد";
+        if(String(g).indexOf("perm_check_failed")===0) return "تعذّر التحقق من صلاحيتك";
+        return "غير معروفة";
+      })();
+      const cats=(d.channels&&d.channels.categories!=null)?d.channels.categories:((tkAssets().categories||[]).length);
+      const lines=[
+        "حالة الاتصال بديسكورد: "+((d.bot_token_present&&chOk&&roOk)?"سليم":"فيه مشكلة"),
+        "القنوات: "+fmt((d.channels&&d.channels.count)||0)+" · الرتب: "+fmt((d.roles&&d.roles.count)||0)+" · الفئات: "+fmt(cats),
+        "صلاحيتك في هذا السيرفر: "+roleTxt
+      ];
+      let verdict="", color="#7bf7a4";
+      if(!d.bot_token_present){ verdict="توكن البوت غير مضبوط في إعدادات الموقع، فالقوائم ما توصل. الحل: ضبط DISCORD_BOT_TOKEN في إعدادات الوركر."; color="#ff9b9b"; }
+      else if(!chOk){ verdict="ديسكورد رفض طلب قنوات السيرفر (رمز "+((d.channels&&d.channels.status)||"?")+"). غالبًا البوت مو موجود في هذا السيرفر أو تم طرده. الحل: أعد إضافة البوت للسيرفر ثم اضغط «إعادة تحميل القوائم»."; color="#ff9b9b"; }
+      else if(!roOk){ verdict="ديسكورد رفض طلب رتب السيرفر (رمز "+((d.roles&&d.roles.status)||"?")+"). الحل: تأكد أن البوت داخل السيرفر وأن صلاحية «إدارة الرتب» مفعّلة."; color="#ff9b9b"; }
+      else if(!(d.gate&&d.gate.ok)){ verdict="ما عندك صلاحية إدارة في هذا السيرفر، فالقوائم ما تُعرض لك. الحل: أعطِ حسابك Administrator أو Manage Server، أو اختر سيرفر أنت أدمن فيه."; color="#ff9b9b"; }
+      else if(!cats&&!((d.channels&&d.channels.count)||0)){ verdict="السيرفر موجود لكن ما فيه قنوات تُقرأ. الحل: تأكد أن السيرفر فيه قنوات وأن البوت يشوفها."; color="#ff9b9b"; }
+      else verdict="كل شيء سليم.";
+      out.style.direction="rtl"; out.style.textAlign="start";
+      out.innerHTML=lines.map(l=>`<div>${esc(l)}</div>`).join("")+`<div style="margin-top:6px;color:${color};font-weight:600">${esc(verdict)}</div>`;
     }catch(e){ out.textContent="فشل الاتصال"; }
   });
   const arl=$("tkAssetsReload");
