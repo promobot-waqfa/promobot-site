@@ -1214,7 +1214,7 @@ function viewLanding(){
   const st=(S.pub&&S.pub.stats)||{};
   const guilds=(S.pub&&S.pub.guilds)||[];
   const premium=(S.pub&&S.pub.premium_count)||0;
-  const invite="https://discord.com/oauth2/authorize?client_id=1331885689821990942&scope=bot%20applications.commands&permissions=8";
+  const invite="https://discord.com/oauth2/authorize?client_id=1331885689821990942&scope=bot%20applications.commands&permissions=1099914538071";
   const rows=guilds.map(g=>{
     const icon=g.icon?`<img src="${g.icon}" alt="" />`:`<div class="ph">${(g.name||"?").slice(0,2).toUpperCase()}</div>`;
     return `<div class="card sg">${icon}<div style="min-width:0"><div class="gname">${g.name}</div>
@@ -5897,7 +5897,7 @@ document.addEventListener("click", async (e)=>{
   const inv=e.target.closest("[data-invite]");
   if(inv){
     const g=(S.guilds||[]).find(x=>x.id===inv.dataset.invite);
-    const base="https://discord.com/oauth2/authorize?client_id=1331885689821990942&scope=bot%20applications.commands&permissions=8";
+    const base="https://discord.com/oauth2/authorize?client_id=1331885689821990942&scope=bot%20applications.commands&permissions=1099914538071";
     window.open(base+"&guild_id="+inv.dataset.invite+"&disable_guild_select=true","_blank","noopener");
     return;
   }
