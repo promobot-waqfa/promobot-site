@@ -3015,6 +3015,45 @@ async function guildAssets(env, gid) {
   } catch (e) { return { error: "assets_failed" }; }
 }
 
+async function handleTicketsDiag(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const gid = String(new URL(request.url).searchParams.get("guild") || "");
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  const out = { guild: gid, discord_id: String(session.discord_id), bot_token_present: !!env.DISCORD_BOT_TOKEN, channels: null, roles: null, gate: null, oauth: null };
+  if (env.DISCORD_BOT_TOKEN) {
+    const auth = { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` };
+    try {
+      const ch = await fetch(`https://discord.com/api/v10/guilds/${gid}/channels`, { headers: auth });
+      let chCount = null;
+      if (ch.ok) { const j = await ch.json(); chCount = Array.isArray(j) ? j.length : null; }
+      out.channels = { status: ch.status, count: chCount };
+    } catch (e) { out.channels = { status: "fetch_error", error: String(e && e.message || e).slice(0, 120) }; }
+    try {
+      const ro = await fetch(`https://discord.com/api/v10/guilds/${gid}/roles`, { headers: auth });
+      let roCount = null;
+      if (ro.ok) { const j = await ro.json(); roCount = Array.isArray(j) ? j.length : null; }
+      out.roles = { status: ro.status, count: roCount };
+    } catch (e) { out.roles = { status: "fetch_error", error: String(e && e.message || e).slice(0, 120) }; }
+  }
+  const gate = await guildAdminCheck(env, session, gid);
+  out.gate = { ok: !!gate.ok, reason: gate.reason || null };
+  try {
+    const at = await userAccessToken(session, env);
+    out.oauth = { has_token: !!at, guild_found: false, permissions: null };
+    if (at) {
+      const res = await fetch("https://discord.com/api/v10/users/@me/guilds?limit=200", { headers: { authorization: `Bearer ${at}` } });
+      out.oauth.status = res.status;
+      if (res.ok) {
+        const list = await res.json();
+        const g = Array.isArray(list) ? list.find((x) => String(x.id) === String(gid)) : null;
+        if (g) { out.oauth.guild_found = true; out.oauth.permissions = String(g.permissions || "0"); out.oauth.owner = !!g.owner; }
+      }
+    }
+  } catch (e) { out.oauth = { error: String(e && e.message || e).slice(0, 120) }; }
+  return json(out, 200, headers);
+}
+
 async function handleAdminGuildAssets(request, env, headers) {
   const session = await getSession(request, env);
   if (!session) return json({ error: "no_session" }, 401, headers);
@@ -3295,6 +3334,7 @@ export default {
     if (p === "/api/admin/ticket-config") return handleAdminTicketConfig(request, env, headers);
     if (p === "/api/admin/ticket-panel") return handleTicketPanel(request, env, headers);
     if (p === "/api/admin/ticket-staff-top") return handleStaffTop(request, env, headers);
+    if (p === "/api/admin/tickets-diag") return handleTicketsDiag(request, env, headers);
     if (p === "/api/staff-points") return handleStaffPoints(request, env);
     if (p === "/api/admin/ticket-panel") return handleAdminTicketPanel(request, env, headers);
     if (p === "/api/admin/guild-assets") return handleAdminGuildAssets(request, env, headers);
