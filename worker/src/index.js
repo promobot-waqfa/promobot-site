@@ -2578,7 +2578,22 @@ async function guildAdminCheck(env, session, guildId) {
       if (res.ok) {
         const list = await res.json();
         const g = Array.isArray(list) ? list.find((x) => String(x.id) === String(guildId)) : null;
-        if (g) { sawGuild = true; if (permsAreAdmin(g.permissions)) return { ok: true, reason: "oauth_perms" }; }
+        if (g) {
+          sawGuild = true;
+          // مالك السيرفر يمر دائمًا (ديسكورد أحيانًا يرجّع permissions=0 للمالك في قائمة OAuth)
+          if (g.owner === true) return { ok: true, reason: "guild_owner" };
+          if (permsAreAdmin(g.permissions)) return { ok: true, reason: "oauth_perms" };
+        }
+      }
+    }
+  } catch (_) {}
+  // تحقق مباشر من ملكية السيرفر عبر توكن البوت — يفيد السيرفرات الجديدة
+  try {
+    if (env.DISCORD_BOT_TOKEN) {
+      const gres = await fetch(`https://discord.com/api/v10/guilds/${guildId}`, { headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` } });
+      if (gres.ok) {
+        const gj = await gres.json();
+        if (gj && String(gj.owner_id) === String(discordId)) return { ok: true, reason: "guild_owner" };
       }
     }
   } catch (_) {}
