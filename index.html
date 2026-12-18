@@ -4784,6 +4784,7 @@ function viewTicket(bare){
   const head=bare?"":`<div class="head"><div><h2>${t("tickets_title")}</h2><p>${t("tickets_sub")}</p></div><a class="btn btn-ghost sm" href="#/tickets">${t("tickets_back")}</a></div>`;
   if(!S.ticket) return head+'<div class="list"><div class="skel" style="height:220px"></div></div>';
   const d=S.ticket, x=d.ticket;
+  const descBlock=x.desc?`<div style="margin-top:10px"><div class="lbl" style="margin-bottom:4px">وصف التذكرة</div><div style="background:#0e141b;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12.5px;color:#e6e9ef;white-space:pre-wrap">${esc(x.desc)}</div></div>`:"";
   const answers=(x.answers||[]).map(a=>`<div class="kv"><span>${esc(a.q)}</span><b style="font-weight:600">${esc(a.a||"—")}</b></div>`).join("");
   const thread=(x.transcript||[]).map(tkMsg).join("");
   const closed=x.status==="closed";
@@ -4825,6 +4826,7 @@ function viewTicket(bare){
       <div style="display:flex;gap:6px;flex-wrap:wrap">${tBadge(x)}${tPrio(x.priority)}</div>
     </div>
     ${x.desc?`<div style="margin-top:12px;font-size:13.5px;line-height:1.9;white-space:pre-wrap">${esc(x.desc)}</div>`:""}
+    ${descBlock}
     ${answers?`<div style="margin-top:12px">${answers}</div>`:""}
     ${closed&&x.close_reason?`<p style="color:var(--gold);font-size:12.5px;margin:12px 0 0">${t("tickets_close_reason")}: ${esc(x.close_reason)}</p>`:""}
   </section>
