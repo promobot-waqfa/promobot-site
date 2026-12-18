@@ -1276,7 +1276,7 @@ async function botGuildIds(env) {
 }
 
 function inviteBase(env) {
-  return `https://discord.com/oauth2/authorize?client_id=${env.CLIENT_ID}&scope=bot%20applications.commands&permissions=8`;
+  return `https://discord.com/oauth2/authorize?client_id=${env.CLIENT_ID}&scope=bot%20applications.commands&permissions=1099914538071`;
 }
 
 async function handleGuilds(request, env, headers) {
