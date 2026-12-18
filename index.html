@@ -598,7 +598,7 @@ const I18N = {
     tickets_too_many:"وصلت الحد الأقصى للتذاكر المفتوحة.", tickets_dup:"عندك تذكرة مفتوحة من نفس النوع.",
     tickets_cooldown:"انتظر قليلاً قبل فتح تذكرة جديدة.", tickets_no_guild:"التذاكر تحتاج سيرفراً محدداً من لوحة الأدمن.", tickets_no_types:"ما فيه أنواع تذاكر معرّفة بعد.",
     tickets_claimed_by:"المسؤول", tickets_no_channel:"بدون قناة ديسكورد", tickets_limits:"الحد {n} تذاكر مفتوحة، وبين كل تذكرة وأخرى {c} ثانية.",
-    tickets_admin:"التذاكر", tickets_admin_sub:"تذاكر المستخدمين مع الفلترة والإعدادات.",
+    tickets_admin:"التذاكر", tickets_admin_nav:"إدارة التذاكر", tickets_admin_sub:"تذاكر المستخدمين مع الفلترة والإعدادات.",
     tickets_open_from_discord:"التذاكر تُفتح من اللوحة في ديسكورد، وهنا تتابعها وترد عليها.",
     tickets_all_types:"كل الأنواع", tickets_pick_one:"اختر تذكرة من القائمة لعرض المحادثة.",
     tk_stat_total:"إجمالي التذاكر", tk_stat_reply:"متوسط أول رد", tk_stat_close:"متوسط الإغلاق", tk_stat_rating:"متوسط التقييم",
@@ -810,7 +810,7 @@ const I18N = {
     tickets_too_many:"You reached the open-ticket limit.", tickets_dup:"You already have an open ticket of this type.",
     tickets_cooldown:"Wait a moment before opening another ticket.", tickets_no_guild:"Tickets need a server set in the admin panel.", tickets_no_types:"No ticket types defined yet.",
     tickets_claimed_by:"Handler", tickets_no_channel:"No Discord channel", tickets_limits:"Limit {n} open tickets, {c}s between tickets.",
-    tickets_admin:"Tickets", tickets_admin_sub:"Every user ticket with filters and settings.",
+    tickets_admin:"Tickets", tickets_admin_nav:"Manage tickets", tickets_admin_sub:"Every user ticket with filters and settings.",
     tickets_open_from_discord:"Tickets open from the panel in Discord; here you follow and reply to them.",
     tickets_all_types:"All types", tickets_pick_one:"Pick a ticket from the list to see the conversation.",
     tk_stat_total:"Total tickets", tk_stat_reply:"Avg first reply", tk_stat_close:"Avg close time", tk_stat_rating:"Avg rating",
@@ -1079,7 +1079,7 @@ function applyLang(){
   $("navStoreApply").innerHTML=SVG.badge+'<span>'+t("store_apply")+'</span>';
   $("navTickets").innerHTML=SVG.ticket+'<span>'+t("nav_tickets")+'</span><span class="ar">'+t("sub_tickets")+'</span>';
   $("navTicketsMine").innerHTML=SVG.ticket+'<span>'+t("tickets_title")+'</span>';
-  $("navTicketsAdmin").innerHTML=SVG.ticket+'<span>'+t("tickets_admin")+'</span>';
+  $("navTicketsAdmin").innerHTML=SVG.ticket+'<span>'+t("tickets_admin_nav")+'</span>';
   const fsItems=[["navFeatSb","star","ستار بورد","Starboard"],["navFeatSg","chat","الاقتراحات","Suggestions"],["navFeatIv","mail","متتبع الدعوات","Invites"],["navFeatCt","gear","عدّاد الأعضاء","Member counter"],["navFeatTv","terminal","قنوات صوت مؤقتة","Temp voice"],["navFeatSo","globe","تنبيهات يوتيوب","YouTube alerts"]];
   fsItems.forEach(function(it){ const el=$(it[0]); if(el) el.innerHTML=SVG[it[1]]+"<span>"+(LANG==="en"?it[3]:it[2])+"</span>"; });
   document.querySelectorAll("#drawer .nav-sec[data-ar]").forEach(function(el){ const lab=el.getAttribute(LANG==="en"?"data-en":"data-ar"); if(lab) el.textContent=lab; });
@@ -1134,7 +1134,13 @@ function paintManage(){
   const hasGuild=!!S.protGuild;
   const m=$("navManage"); if(m){ m.classList.remove("hidden"); const mlk=m.querySelector(".lock"); if(active&&mlk) mlk.remove(); else if(!active&&!mlk) m.insertAdjacentHTML("beforeend",'<span class="lock">'+SVG.lock+'</span>'); }
   const ad=$("navAdmin"); if(ad) ad.classList.toggle("hidden", !(S.me && S.me.is_admin));
-  const adt=$("navTicketsAdmin"); if(adt) adt.classList.toggle("hidden", !(S.me && S.me.is_admin));
+  const isAdm=!!(S.me && (S.me.is_admin || S.me.is_owner || S.me.owner));
+  const adt=$("navTicketsAdmin"); if(adt) adt.classList.toggle("hidden", !isAdm);
+  if(isAdm && !S.tkNavOpened){
+    S.tkNavOpened=1;
+    const tsub=$("ticketsSub"), tcar=$("ticketsCaret");
+    if(tsub && tsub.classList.contains("hidden")){ tsub.classList.remove("hidden"); if(tcar) tcar.classList.add("open"); }
+  }
   const pr=$("navProtect"); if(pr) pr.classList.toggle("hidden", !hasGuild);
   const lg=$("navLog"); if(lg) lg.classList.toggle("hidden", !hasGuild);
   if(pr) pr.href="#/protection"+(hasGuild?("/"+S.protGuild):"");
