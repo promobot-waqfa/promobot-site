@@ -1717,7 +1717,7 @@ async function loadControl(){
     const {ok,data}=await api("/api/control?guildId="+encodeURIComponent(gid));
     if(ok&&data && S.protGuild===gid) S.ctl=data.config||{};
   }catch(e){ if(S.protGuild===gid) S.ctl=S.ctl||{}; }
-  try{ const r=await api("/api/control?assets=1&guildId="+encodeURIComponent(gid)); if(r.ok&&r.data&&r.data.assets && S.protGuild===gid) S.tkAssets=r.data.assets; }catch(e){}
+  try{ const r=await api("/api/control?assets=1&guildId="+encodeURIComponent(gid)); if(r.ok&&r.data&&r.data.assets && S.protGuild===gid) S.ctlAssets=r.data.assets; }catch(e){}
 }
 function viewRedeem(){
   const head=`<div class="head"><div><h2>${t("redeem_title")}</h2><p>${t("redeem_sub")}</p></div></div>`;
@@ -4548,11 +4548,21 @@ async function loadAdminTickets(){
     else { S.tkAdmin=[]; S.tkStats={}; S.tkDenied=true; }
     if(!S.tkDenied){
       try{ const r=await api("/api/admin/ticket-panel?guild="+encodeURIComponent(gid)); if(r.ok&&r.data&&r.data.panel) S.tkPanel=r.data.panel; else if(r.data&&r.data.reason) S.tkDenyReason=r.data.reason; }catch(_){}
-      try{ const a=await api("/api/admin/guild-assets?guildId="+encodeURIComponent(gid)); if(a.ok&&a.data) S.tkAssets=a.data; else if(a.data&&a.data.reason) S.tkDenyReason=S.tkDenyReason||a.data.reason; }catch(_){}
+      await loadTkAssets(gid);
       try{ const tp=await api("/api/admin/ticket-staff-top?guild="+encodeURIComponent(gid)); if(tp.ok&&tp.data) S.tkTopStaff=tp.data; }catch(_){}
     }
   }catch(e){ S.tkAdmin=[]; S.tkStats={}; S.tkDenied=true; }
   try{ paintManage(); }catch(_){}
+}
+async function loadTkAssets(gid){
+  if(!gid){ S.tkAssets=null; return null; }
+  S.tkAssetsState="loading"; S.tkAssetsErr="";
+  try{
+    const r=await api("/api/admin/guild-assets?guildId="+encodeURIComponent(gid));
+    if(r.ok&&r.data){ S.tkAssets=r.data; S.tkAssetsState="ok"; return S.tkAssets; }
+    S.tkAssets=null; S.tkAssetsState="error"; S.tkAssetsErr=(r.data&&r.data.reason)||(r.data&&r.data.error)||"unknown";
+  }catch(e){ S.tkAssets=null; S.tkAssetsState="error"; S.tkAssetsErr="network"; }
+  return null;
 }
 async function loadAdminTicketConfig(){
   try{
@@ -4561,7 +4571,7 @@ async function loadAdminTicketConfig(){
     if(ok&&data&&data.config){
       S.tkCfgFull=data.config;
       const gid=S.protGuild||data.config.guildId||((S.guilds||[])[0]||{}).id||"";
-      if(gid){ try{ const r=await api("/api/admin/guild-assets?guildId="+gid); if(r.ok&&r.data) S.tkAssets=r.data; }catch(e){} }
+      if(gid && !S.tkAssets){ await loadTkAssets(gid); }
       return data.config;
     }
   }catch(e){}
@@ -5033,8 +5043,17 @@ function viewAdminTickets(){
       </div>`).join("")}
       <button class="mini" data-addq="${ti}">+ ${t("tickets_add_question")}</button>
     </div>`).join("");
+  const assetsState=(S.tkAssetsState||"");
+  const ac=(tkAssets().categories||[]).length, ar=(tkAssets().roles||[]).length, ach=(tkAssets().channels||[]).length;
+  const assetsBar=`<div class="card pad" style="margin-bottom:10px;font-size:11.5px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <span>قوائم السيرفر: الفئات ${fmt(ac)} · الرتب ${fmt(ar)} · القنوات ${fmt(ach)}</span>
+    ${assetsState==="loading"?"<span style=\"color:var(--gold)\">جاري تحميل القنوات والرتب…</span>":""}
+    ${assetsState==="error"?`<span style="color:#ffb3b3">فشل التحميل (${esc(S.tkAssetsErr||"")})</span>`:""}
+    <button type="button" class="btn btn-ghost sm" id="tkAssetsReload">إعادة تحميل القوائم</button>
+  </div>`;
   const settings=`<section class="card pad fade" style="margin-top:14px">
     <b style="font-size:15px">${t("tickets_settings")}</b>
+    ${assetsBar}
     <p style="color:var(--muted);font-size:12px;margin:8px 0 0">${t("tickets_guild_from_dash")}: <b style="color:var(--neon)">${esc(((S.guilds||[]).find(g=>g.id===S.protGuild)||{}).name || S.protGuild || t("tickets_pick_server_short"))}</b></p>
     ${(c.guildId&&S.protGuild&&String(c.guildId)!==String(S.protGuild))?`<p style="color:var(--gold);font-size:12px;margin:6px 0 0">${t("tickets_guild_switch_warn")}: <b>${esc(((S.guilds||[]).find(g=>g.id===c.guildId)||{}).name||c.guildId)}</b> ← <b>${esc(((S.guilds||[]).find(g=>g.id===S.protGuild)||{}).name||S.protGuild)}</b></p>`:""}
     <label class="lbl">${t("tickets_category_id")}</label><select class="inp" id="tkCfgCat">${tkOpts(tkAssets().categories, c.categoryId, t("tickets_no_category"))}</select>
@@ -5318,6 +5337,13 @@ function bindTkPanel(){
     const row=sel.closest("[data-tp-q]"); const opts=row&&row.querySelector('[data-tpq-f="options"]');
     if(opts) opts.style.display=sel.value==="select"?"block":"none";
   }));
+  const arl=$("tkAssetsReload");
+  if(arl) arl.addEventListener("click",async ()=>{
+    const gid=S.protGuild||""; if(!gid) return;
+    arl.disabled=true; const old=arl.textContent; arl.textContent="جارٍ التحميل…";
+    await loadTkAssets(gid); arl.disabled=false; arl.textContent=old;
+    $("view").innerHTML=viewAdminTickets(); bindAdminTickets();
+  });
   document.querySelectorAll("[data-staff-filter]").forEach(b=>b.addEventListener("click",()=>{
     S.tkOwnerFilter=b.dataset.staffFilter||""; tkPrefSave();
     $("view").innerHTML=viewAdminTickets(); bindAdminTickets();
