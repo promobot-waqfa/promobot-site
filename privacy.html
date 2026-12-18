@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>سياسة الخصوصية — PromoBot | Privacy Policy</title>
+<meta name="description" content="سياسة خصوصية PromoBot: أي بيانات يجمعها البوت والموقع، وليش، وكم تبقى، وكيف تنحذف. PromoBot privacy policy in Arabic and English." />
+<meta name="robots" content="index,follow" />
+<meta name="theme-color" content="#000000" />
+<link rel="icon" href="assets/favicon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" />
+<style>
+  :root{
+    color-scheme: dark;
+    --neon:#00ff5e; --neon-2:#00c94a; --neon-soft:rgba(0,255,94,.14);
+    --ink:#000; --panel:#060a06; --panel-2:#0a110b;
+    --line:rgba(0,255,94,.16); --line-2:rgba(255,255,255,.07);
+    --text:#eafff0; --muted:#7e9a88; --gold:#ffd35c;
+    --r:20px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;max-width:100%;overflow-x:hidden}
+  body{
+    background:var(--ink); color:var(--text); min-height:100vh;
+    font-family:"IBM Plex Sans Arabic","Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif;
+    line-height:1.9; -webkit-font-smoothing:antialiased;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background:
+      radial-gradient(720px 440px at 50% -8%, rgba(0,255,94,.17), transparent 70%),
+      radial-gradient(520px 380px at 100% 105%, rgba(0,255,94,.07), transparent 70%);
+  }
+  body::after{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.35;
+    background-image:linear-gradient(rgba(0,255,94,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,94,.045) 1px,transparent 1px);
+    background-size:44px 44px;
+    -webkit-mask-image:radial-gradient(circle at 50% 0%,#000 0%,transparent 72%);
+    mask-image:radial-gradient(circle at 50% 0%,#000 0%,transparent 72%);
+  }
+  a{color:var(--neon);text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  .topbar{
+    position:sticky; top:0; z-index:30; display:flex; align-items:center; gap:12px;
+    padding:12px 18px; background:rgba(0,0,0,.78); backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line-2);
+  }
+  .brand{display:inline-flex; align-items:center; gap:10px; text-decoration:none; color:var(--text)}
+  .brand img{width:28px; height:28px; object-fit:contain; filter:drop-shadow(0 0 10px rgba(0,255,94,.45))}
+  .brand b{font-size:17px; letter-spacing:.2px; font-weight:800}
+  .brand b i{color:var(--neon); font-style:normal}
+  .top-actions{margin-inline-start:auto; display:flex; align-items:center; gap:8px}
+  .icon-btn{
+    display:inline-flex; align-items:center; gap:7px; height:38px; padding:0 13px;
+    border-radius:12px; border:1px solid var(--line-2); background:rgba(255,255,255,.03);
+    color:var(--text); font:inherit; font-size:12.5px; font-weight:600; cursor:pointer;
+  }
+  .icon-btn:hover{border-color:var(--line); background:var(--neon-soft); text-decoration:none}
+  .icon-btn svg{width:16px;height:16px}
+  .icon-btn.accent{color:#001b09; background:linear-gradient(180deg,var(--neon),var(--neon-2)); border-color:rgba(0,255,94,.55)}
+  .icon-btn.accent:hover{filter:brightness(1.06)}
+  #langBtn{min-width:74px; justify-content:center}
+
+  .wrap{position:relative; z-index:1; max-width:1080px; margin:0 auto; padding:0 18px 60px}
+  .hero{padding:44px 0 24px; max-width:800px}
+  .kicker{
+    display:inline-flex; align-items:center; gap:7px; font-size:10.5px; font-weight:700;
+    letter-spacing:.1em; text-transform:uppercase; color:var(--neon);
+    background:var(--neon-soft); border:1px solid var(--line); border-radius:999px; padding:5px 12px;
+  }
+  .kicker .dot{width:6px;height:6px;border-radius:50%;background:var(--neon);box-shadow:0 0 10px var(--neon)}
+  h1{font-size:clamp(27px,4.2vw,42px); line-height:1.25; margin:16px 0 8px; letter-spacing:-.4px; font-weight:700}
+  .updated{font-size:12.5px; color:var(--muted); margin:0}
+  .lede{margin:14px 0 0; font-size:13.8px; color:#c9e3d3; max-width:720px}
+
+  .layout{display:grid; grid-template-columns:248px 1fr; gap:26px; align-items:start; margin-top:8px}
+  @media (max-width:900px){ .layout{grid-template-columns:1fr} .toc{display:none} }
+  .toc{
+    position:sticky; top:78px; border:1px solid var(--line-2); border-radius:var(--r);
+    background:rgba(6,10,6,.62); padding:14px;
+  }
+  .toc b{display:block; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted)}
+  .toc ol{list-style:none; margin:10px 0 0; padding:0; counter-reset:t}
+  .toc li{counter-increment:t; margin:1px 0}
+  .toc a{display:flex; gap:8px; align-items:baseline; font-size:12.3px; color:#b9d3c3; padding:6px 8px; border-radius:10px; text-decoration:none}
+  .toc a::before{content:counter(t); font-size:10px; font-weight:700; color:var(--neon); opacity:.85; min-width:13px}
+  .toc a:hover{background:var(--neon-soft); color:#fff; text-decoration:none}
+
+  .card{
+    background:linear-gradient(180deg,var(--panel-2),var(--panel));
+    border:1px solid var(--line-2); border-radius:var(--r);
+    padding:19px 20px 17px; margin:0 0 12px; scroll-margin-top:82px;
+  }
+  .card h2{font-size:15px; line-height:1.5; margin:0 0 9px; display:flex; gap:9px; align-items:baseline; font-weight:700}
+  .card h2 i{
+    font-style:normal; font-size:10.5px; font-weight:800; color:var(--neon);
+    background:var(--neon-soft); border:1px solid var(--line); border-radius:8px; padding:2px 7px; flex:0 0 auto;
+  }
+  .card p{margin:0 0 9px; font-size:12.9px; color:#d7ece0; line-height:1.95}
+  .card p:last-child{margin-bottom:0}
+  .card ul{margin:0; padding-inline-start:19px; font-size:12.9px; color:#d7ece0}
+  .card li{margin:5px 0}
+  .card li b{color:#fff}
+  .card.note{border-color:rgba(255,211,92,.3); background:linear-gradient(180deg,rgba(255,211,92,.05),var(--panel))}
+  .card.note h2 i{color:var(--gold); background:rgba(255,211,92,.12); border-color:rgba(255,211,92,.32)}
+
+  .cta{display:flex; flex-wrap:wrap; gap:10px; margin-top:18px}
+  .cta a{
+    display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:700;
+    border-radius:14px; padding:11px 18px; color:#001b09;
+    background:linear-gradient(180deg,var(--neon),var(--neon-2)); border:1px solid rgba(0,255,94,.5);
+  }
+  .cta a.ghost{color:var(--text); background:transparent; border-color:var(--line)}
+  .cta a:hover{text-decoration:none; filter:brightness(1.05)}
+
+  footer{
+    margin-top:26px; padding-top:18px; border-top:1px solid var(--line-2);
+    display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; font-size:12px; color:var(--muted);
+  }
+  footer a{color:#b9d3c3}
+  footer a:hover{color:var(--neon); text-decoration:none}
+  footer .sep{opacity:.35}
+
+  .lang-en{direction:ltr; text-align:left}
+  .js .lang-en{display:none}
+  .js.en .lang-ar{display:none}
+  .js.en .lang-en{display:block}
+  .js.en .card h2{flex-direction:row}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html" aria-label="PromoBot">
+    <img src="assets/logo.png" alt="PromoBot" />
+    <b>PromoBot</b>
+  </a>
+  <div class="top-actions">
+    <a class="icon-btn" href="index.html" aria-label="الموقع / Site">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+    </a>
+    <a class="icon-btn accent" href="https://discord.gg/f79FVyQSFj" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.5A19.8 19.8 0 0 0 15.4 3l-.3.6a14.7 14.7 0 0 1 4.3 1.5 15.4 15.4 0 0 0-12.8 0A14.7 14.7 0 0 1 10.9 3.6L10.6 3a19.8 19.8 0 0 0-4.9 1.5C2.3 9.4 1.5 14.2 1.9 18.9A19.9 19.9 0 0 0 7.9 22l.7-1.2c-.6-.2-1.2-.5-1.7-.9l.4-.3a14.2 14.2 0 0 0 11.4 0l.4.3c-.5.4-1.1.7-1.7.9l.7 1.2a19.9 19.9 0 0 0 6-3.1c.5-5.5-.7-10.2-3.8-14.4ZM8.7 16.3c-1.1 0-2-1-2-2.3s.9-2.3 2-2.3 2 1 2 2.3-.9 2.3-2 2.3Zm6.6 0c-1.1 0-2-1-2-2.3s.9-2.3 2-2.3 2 1 2 2.3-.9 2.3-2 2.3Z"/></svg>
+      Discord
+    </a>
+    <button class="icon-btn" id="langBtn" type="button">English</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ======================= العربية ======================= -->
+  <div class="lang-ar">
+    <section class="hero">
+      <span class="kicker"><span class="dot"></span>PromoBot · Legal</span>
+      <h1>سياسة الخصوصية</h1>
+      <p class="updated">آخر تحديث: ١٨ ديسمبر ٢٠٢٦</p>
+      <p class="lede">هذي الصفحة تشرح أي بيانات يجمعها PromoBot (البوت والموقع)، وليش يجمعها، ووين تنحفظ، وكم تبقى، وكيف تنحذف، وكيف تطلب حذفها.</p>
+    </section>
+
+    <div class="layout">
+      <aside class="toc">
+        <b>المحتوى</b>
+        <ol>
+          <li><a href="#ar-1">من نحن</a></li>
+          <li><a href="#ar-2">البيانات التي نجمعها</a></li>
+          <li><a href="#ar-3">ليش نجمعها</a></li>
+          <li><a href="#ar-4">وين تنحفظ</a></li>
+          <li><a href="#ar-5">مشاركة البيانات</a></li>
+          <li><a href="#ar-6">مدة الحفظ</a></li>
+          <li><a href="#ar-7">الأمان</a></li>
+          <li><a href="#ar-8">حقوقك وطلب الحذف</a></li>
+          <li><a href="#ar-9">الأطفال</a></li>
+          <li><a href="#ar-10">تغييرات السياسة</a></li>
+          <li><a href="#ar-11">التواصل</a></li>
+        </ol>
+      </aside>
+
+      <article>
+        <section class="card" id="ar-1">
+          <h2><i>١</i> من نحن</h2>
+          <p>PromoBot بوت ديسكورد لإدارة السيرفرات، مع لوحة تحكم على الويب على <a href="https://promobot.bot.cd/">promobot.bot.cd</a>. الخدمة يشغّلها فريق PromoBot (مطوّر مستقل)، وهي غير تابعة لشركة Discord Inc. ولا مرتبطة بها رسمياً.</p>
+        </section>
+
+        <section class="card" id="ar-2">
+          <h2><i>٢</i> البيانات التي نجمعها</h2>
+          <ul>
+            <li><b>معرّفات ديسكورد:</b> معرّف السيرفر، معرّف العضو، الاسم المعروض، ورابط الصورة الرمزية.</li>
+            <li><b>إعدادات السيرفر:</b> إعدادات الترحيب والمغادرة، الرتب التلقائية، إعدادات التذاكر واللوحة، إعدادات الحماية والإشراف، وتعديلات الأوامر.</li>
+            <li><b>التذاكر والأرشيف:</b> نص الرسائل والمرفقات داخل التذكرة، وأرشيف التذاكر (الترانسكربت)، والتقييمات، وقائمة الحظر.</li>
+            <li><b>المستويات والاقتصاد:</b> نقاط الخبرة (XP)، المستوى، رصيد الدايموند، الريب، التحويلات، المشتريات، الأكواد المستردة، وتاريخ انتهاء البريميوم.</li>
+            <li><b>بيانات تقنية:</b> جلسة تسجيل الدخول عبر ديسكورد (توكن OAuth)، وأوقات الإنشاء والتحديث، وسجل أحداث الحماية.</li>
+          </ul>
+        </section>
+
+        <section class="card" id="ar-3">
+          <h2><i>٣</i> ليش نجمعها</h2>
+          <p>كل نوع بيانات مربوط بميزة تشغّلها في سيرفرك: الرصيد لتشغيل الاقتصاد، والإعدادات لتشغيل ميزات السيرفر، والتذاكر للسجل والدعم، والجلسة عشان تبقى مسجّل دخول في اللوحة. ما نستخدم بياناتك في إعلانات، وما نبيعها.</p>
+        </section>
+
+        <section class="card" id="ar-4">
+          <h2><i>٤</i> وين تنحفظ</h2>
+          <p>البيانات تنحفظ في قاعدة بيانات البوت عند مزوّد الاستضافة، ونسخة مرآة في Cloudflare (قاعدة D1) عشان تشتغل اللوحة. الموقع نفسه ملفات ثابتة على GitHub Pages، وما يحفظ بيانات مستخدمين.</p>
+        </section>
+
+        <section class="card" id="ar-5">
+          <h2><i>٥</i> مشاركة البيانات</h2>
+          <p>ما نبيع بياناتك ولا نشاركها مع أطراف ثالثة لأي غرض تسويقي. تنشارك فقط مع مزوّدي الخدمة الضروريين لتشغيل الخدمة: ديسكورد (واجهة البوت وتسجيل الدخول)، Cloudflare (الاستضافة وقاعدة البيانات)، GitHub Pages (ملفات الموقع)، وGoogle Fonts (ملفات الخطوط). وقد نكشف البيانات إذا ألزمنا القانون بذلك.</p>
+        </section>
+
+        <section class="card note" id="ar-6">
+          <h2><i>٦</i> مدة الحفظ</h2>
+          <p>بيانات السيرفر تنحفظ لين يوقف استخدام الخدمة. إذا أزلت البوت من السيرفر، تتوقف عملية جمع بيانات جديدة، وتُنحذف بيانات السيرفر خلال <b>٣٠ يوم</b> من إزالة البوت. وإذا تبي الحذف أسرع، أرسل طلبك في سيرفر الدعم.</p>
+        </section>
+
+        <section class="card" id="ar-7">
+          <h2><i>٧</i> الأمان</h2>
+          <p>التوكنات والأسرار تبقى على السيرفر وما تنشر في الكود، والدخول للوحة عبر OAuth الرسمي لديسكورد. ما فيه نظام بدون مخاطر، فما ننصحك ترسل معلومات حساسة داخل التذاكر.</p>
+        </section>
+
+        <section class="card" id="ar-8">
+          <h2><i>٨</i> حقوقك وطلب الحذف</h2>
+          <p>تقدر تطلب نسخة من بياناتك، أو تصحيحها، أو حذفها، وتقدر تسحب البوت من سيرفرك في أي وقت. أرسل طلبك في سيرفر الدعم وننفذ الحذف بعد التأكد من ملكية الحساب.</p>
+          <div class="cta">
+            <a href="https://discord.gg/f79FVyQSFj" target="_blank" rel="noopener">سيرفر الدعم</a>
+            <a class="ghost" href="mailto:promobotsupport@gmail.com">promobotsupport@gmail.com</a>
+          </div>
+        </section>
+
+        <section class="card" id="ar-9">
+          <h2><i>٩</i> الأطفال</h2>
+          <p>الخدمة مخصصة لمن عمره ١٣ سنة وأكثر، حسب شروط ديسكورد.</p>
+        </section>
+
+        <section class="card" id="ar-10">
+          <h2><i>١٠</i> تغييرات السياسة</h2>
+          <p>أي تغيير مهم في هذي السياسة يُنشر في هذي الصفحة مع تحديث تاريخ آخر تحديث في الأعلى.</p>
+        </section>
+
+        <section class="card" id="ar-11">
+          <h2><i>١١</i> التواصل</h2>
+          <p>لأي سؤال أو طلب يتعلق ببياناتك أو خصوصيتك، تواصل معنا في سيرفر الدعم أو على البريد promobotsupport@gmail.com.</p>
+        </section>
+
+        <footer>
+          <a href="index.html">الموقع</a><span class="sep">·</span>
+          <a href="terms.html">شروط الاستخدام</a><span class="sep">·</span>
+          <a href="https://discord.gg/f79FVyQSFj" target="_blank" rel="noopener">سيرفر الدعم</a><span class="sep">·</span>
+          <span>© 2026 PromoBot</span>
+        </footer>
+      </article>
+    </div>
+  </div>
+
+  <!-- ======================= English ======================= -->
+  <div class="lang-en">
+    <section class="hero">
+      <span class="kicker"><span class="dot"></span>PromoBot · Legal</span>
+      <h1>Privacy Policy</h1>
+      <p class="updated">Last updated: December 18, 2026</p>
+      <p class="lede">This page explains what data PromoBot (the bot and the site) collects, why, where it is stored, how long it is kept, and how to have it deleted.</p>
+    </section>
+
+    <div class="layout">
+      <aside class="toc">
+        <b>Contents</b>
+        <ol>
+          <li><a href="#en-1">Who we are</a></li>
+          <li><a href="#en-2">Data we collect</a></li>
+          <li><a href="#en-3">Why we collect it</a></li>
+          <li><a href="#en-4">Where it is stored</a></li>
+          <li><a href="#en-5">Sharing</a></li>
+          <li><a href="#en-6">How long we keep it</a></li>
+          <li><a href="#en-7">Security</a></li>
+          <li><a href="#en-8">Your rights and deletion</a></li>
+          <li><a href="#en-9">Children</a></li>
+          <li><a href="#en-10">Changes</a></li>
+          <li><a href="#en-11">Contact</a></li>
+        </ol>
+      </aside>
+
+      <article>
+        <section class="card" id="en-1">
+          <h2><i>1</i> Who we are</h2>
+          <p>PromoBot is a Discord server-management bot with a web dashboard at <a href="https://promobot.bot.cd/">promobot.bot.cd</a>. The service is operated by the PromoBot team (an independent developer) and is not affiliated with, or endorsed by, Discord Inc.</p>
+        </section>
+
+        <section class="card" id="en-2">
+          <h2><i>2</i> Data we collect</h2>
+          <ul>
+            <li><b>Discord identifiers:</b> server ID, member ID, display name, and avatar URL.</li>
+            <li><b>Server settings:</b> welcome and leave settings, auto roles, ticket and panel settings, protection and moderation settings, and command overrides.</li>
+            <li><b>Tickets and archives:</b> message text and attachments inside a ticket, ticket transcripts, ratings, and blacklist entries.</li>
+            <li><b>Levels and economy:</b> XP, level, diamond balance, reputation, transfers, purchases, redeemed codes, and premium expiry.</li>
+            <li><b>Technical data:</b> the Discord login session (OAuth token), created and updated timestamps, and protection event logs.</li>
+          </ul>
+        </section>
+
+        <section class="card" id="en-3">
+          <h2><i>3</i> Why we collect it</h2>
+          <p>Each kind of data belongs to a feature you enable in your server: balances run the economy, settings run the server features, tickets provide history and support, and the session keeps you signed in to the dashboard. We do not use your data for advertising and we do not sell it.</p>
+        </section>
+
+        <section class="card" id="en-4">
+          <h2><i>4</i> Where it is stored</h2>
+          <p>Data is stored in the bot database on its hosting provider, with a mirror copy in Cloudflare (D1) so the dashboard works. The site itself is static files on GitHub Pages and stores no user data.</p>
+        </section>
+
+        <section class="card" id="en-5">
+          <h2><i>5</i> Sharing</h2>
+          <p>We do not sell your data or share it with third parties for marketing. It is shared only with the service providers needed to run the service: Discord (bot API and login), Cloudflare (hosting and database), GitHub Pages (site files), and Google Fonts (font files). We may also disclose data where the law requires it.</p>
+        </section>
+
+        <section class="card note" id="en-6">
+          <h2><i>6</i> How long we keep it</h2>
+          <p>Server data is kept for as long as the service is used. When you remove the bot from a server, new data collection stops and that server's data is deleted within <b>30 days</b> of the bot's removal. If you want it deleted sooner, send a request in the support server.</p>
+        </section>
+
+        <section class="card" id="en-7">
+          <h2><i>7</i> Security</h2>
+          <p>Tokens and secrets stay on the server and are never committed to the code, and dashboard access uses Discord's official OAuth flow. No system is risk-free, so we advise against posting sensitive information inside tickets.</p>
+        </section>
+
+        <section class="card" id="en-8">
+          <h2><i>8</i> Your rights and deletion</h2>
+          <p>You can ask for a copy of your data, a correction, or deletion, and you can remove the bot from your server at any time. Send requests through the support server; we carry out deletion after confirming that you own the account.</p>
+          <div class="cta">
+            <a href="https://discord.gg/f79FVyQSFj" target="_blank" rel="noopener">Support server</a>
+            <a class="ghost" href="mailto:promobotsupport@gmail.com">promobotsupport@gmail.com</a>
+          </div>
+        </section>
+
+        <section class="card" id="en-9">
+          <h2><i>9</i> Children</h2>
+          <p>The service is for users aged 13 and older, in line with Discord's terms.</p>
+        </section>
+
+        <section class="card" id="en-10">
+          <h2><i>10</i> Changes</h2>
+          <p>Any material change to this policy is published on this page with an updated date at the top.</p>
+        </section>
+
+        <section class="card" id="en-11">
+          <h2><i>11</i> Contact</h2>
+          <p>For any question or request about your data or privacy, reach us in the support server or at promobotsupport@gmail.com.</p>
+        </section>
+
+        <footer>
+          <a href="index.html">Site</a><span class="sep">·</span>
+          <a href="terms.html">Terms of Service</a><span class="sep">·</span>
+          <a href="https://discord.gg/f79FVyQSFj" target="_blank" rel="noopener">Support server</a><span class="sep">·</span>
+          <span>© 2026 PromoBot</span>
+        </footer>
+      </article>
+    </div>
+  </div>
+
+</main>
+
+<script>
+(function(){
+  var h=document.documentElement, b=document.getElementById("langBtn");
+  h.classList.add("js");
+  function apply(l){
+    var en = l === "en";
+    h.classList.toggle("en", en);
+    h.setAttribute("lang", en ? "en" : "ar");
+    h.setAttribute("dir", en ? "ltr" : "rtl");
+    b.textContent = en ? "العربية" : "English";
+    b.setAttribute("aria-label", en ? "التبديل إلى العربية" : "Switch to English");
+  }
+  var saved = "ar";
+  try { saved = localStorage.getItem("promobot_lang") || "ar"; } catch(e){}
+  apply(saved === "en" ? "en" : "ar");
+  b.addEventListener("click", function(){
+    var next = h.classList.contains("en") ? "ar" : "en";
+    apply(next);
+    try { localStorage.setItem("promobot_lang", next); } catch(e){}
+  });
+})();
+</script>
+</body>
+</html>
