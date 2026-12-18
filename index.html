@@ -2068,16 +2068,16 @@ function viewStoreApply(){
     ${rejected?`<p style="color:#ff9b9b;font-size:13px;margin:0 0 12px">${t("store_rejected")}</p>`:""}
     <p style="color:var(--muted);font-size:12.5px;line-height:1.9;margin:0 0 12px">تصير بائعًا معتمدًا بأي طريق من الاثنين — ما تحتاج الاثنين مع بعض.</p>
     <div class="card pad" style="margin-bottom:10px;border-color:${repOk?"rgba(0,255,94,.45)":"var(--line)"}">
-      <b style="font-size:13px">الطريق الأول: ١٠ Rep ${repOk?"✓":""}</b>
-      <div style="font-size:12px;color:var(--muted);margin-top:6px;line-height:1.9">عندك <b style="color:var(--neon)">${fmt(rep)}</b> من ١٠. ${repOk?"جاهز — تقدر ترسل الطلب فورًا بدون صور.":"اجمع Rep من تقييمات الأعضاء لك في ديسكورد، أو استخدم الطريق الثاني."}</div>
+      <b style="font-size:13px">الطريق الأول: ١٠ Rep — اعتماد تلقائي ${repOk?"✓":""}</b>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px;line-height:1.9">عندك <b style="color:var(--neon)">${fmt(rep)}</b> من ١٠. ${repOk?"جاهز — أول ما ترسل الطلب تنعتمد فورًا بدون مراجعة.":"أول ما يوصل Rep إلى ١٠ تنعتمد تلقائيًا بدون مراجعة، وبدون صور."}</div>
       <div style="height:8px;border-radius:99px;background:#0b120c;border:1px solid var(--line);overflow:hidden;margin-top:10px;max-width:320px">
         <div style="height:100%;width:${Math.max(4,Math.min(100,Math.round(rep/needRep*100)))}%;background:linear-gradient(90deg,#28ff85,#00c247)"></div>
       </div>
       <div style="margin-top:10px"><a class="btn btn-ghost sm" href="#/ranks">كيف أجمع Rep؟</a></div>
     </div>
     <div class="card pad" style="border-color:${repOk?"var(--line)":"rgba(255,211,92,.35)"}">
-      <b style="font-size:13px">الطريق الثاني: ثلاث دلائل</b>
-      <div style="font-size:12px;color:var(--muted);margin-top:6px;line-height:1.9">${t("store_proofs_sub")} ثلاث صور كافية، وما تحتاج Rep.</div>
+      <b style="font-size:13px">الطريق الثاني: ثلاث دلائل — بمراجعة</b>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px;line-height:1.9">${t("store_proofs_sub")} ثلاث صور كافية بدون Rep، ونراجعها ونعتمدك يدويًا.</div>
       <label class="file-btn" for="proofInput" style="margin-top:10px;display:inline-block">${t("store_choose_imgs")}</label>
       <input type="file" id="proofInput" accept="image/*" multiple style="display:none" />
       <div class="proof-row" id="proofPreview" style="margin-top:10px"></div>
@@ -2158,7 +2158,11 @@ function bindStore(){
     const old=ab.textContent; ab.disabled=true; ab.textContent=t("saving");
     try{
       const {ok,data}=await api("/api/store/seller/apply",{method:"POST",body:JSON.stringify({proofs:PROOFS})});
-      if(ok){ toast(t("store_request_sent")); await loadSeller(); $("view").innerHTML=viewStoreApply(); bindStore(); }
+      if(ok){
+        const auto=(data&&(data.status==="approved"||data.auto));
+        toast(auto?"تم اعتمادك بائعًا معتمدًا تلقائيًا ✓":"تم إرسال طلبك للمراجعة ✓");
+        await loadSeller(); $("view").innerHTML=viewStoreApply(); bindStore();
+      }
       else{
         const emap={need_rep_or_proofs:"تحتاج ١٠ Rep أو ٣ دلائل على الأقل.",already_pending:"طلبك السابق قيد المراجعة.",already_approved:"أنت بائع معتمد أصلًا.",proof_too_large:"حجم الصور كبير — جرّب صورًا أصغر.",no_session:"سجّل دخول من جديد."};
         toast(emap[data&&data.error]||(t("err_generic")+" ("+((data&&data.error)||"")+")"),true);
