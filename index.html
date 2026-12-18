@@ -4835,6 +4835,80 @@ function tkOpts(items, cur, emptyLabel){
   const none=`<option value="">${esc(emptyLabel||"—")}</option>`;
   return none+(items||[]).map(x=>`<option value="${esc(x.id)}" ${String(cur||"")===String(x.id)?"selected":""}>${esc(x.name)}</option>`).join("");
 }
+/* قائمة منسدلة مخصصة (بديل select الأصلي) */
+function ddText(sel){
+  const opts=[...sel.options];
+  if(sel.multiple){
+    const n=[...sel.selectedOptions].length;
+    return n?("محدد: "+n):"لم تحدد شيئًا";
+  }
+  const cur=opts.find(o=>o.value===sel.value);
+  return cur?cur.textContent:"اختر…";
+}
+function ddEnhance(sel){
+  if(!sel||sel.dataset.dd||sel.type==="hidden") return;
+  sel.dataset.dd="1";
+  sel.style.display="none";
+  const wrap=document.createElement("div");
+  wrap.style.position="relative";
+  const btn=document.createElement("button");
+  btn.type="button";
+  btn.style.cssText="width:100%;text-align:start;background:#0e141b;border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:#e6e9ef;font-size:12.5px;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer";
+  const lbl=document.createElement("span"); lbl.style.cssText="overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+  const car=document.createElement("span"); car.textContent="▾"; car.style.cssText="color:var(--muted);font-size:11px";
+  btn.appendChild(lbl); btn.appendChild(car);
+  const panel=document.createElement("div");
+  panel.style.cssText="display:none;position:absolute;z-index:60;inset-inline-start:0;inset-inline-end:0;top:calc(100% + 6px);background:#0b1117;border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 18px 40px rgba(0,0,0,.55);max-height:260px;overflow:auto";
+  const search=document.createElement("input");
+  search.className="inp"; search.placeholder="بحث…";
+  search.style.cssText="margin:0 0 6px;font-size:12px;padding:8px 10px";
+  const list=document.createElement("div");
+  const paint=()=>{
+    lbl.textContent=ddText(sel);
+    const q=(search.value||"").trim().toLowerCase();
+    list.innerHTML="";
+    [...sel.options].forEach(o=>{
+      if(q&&!o.textContent.toLowerCase().includes(q)) return;
+      const row=document.createElement("button");
+      row.type="button";
+      row.style.cssText="display:flex;align-items:center;gap:8px;width:100%;text-align:start;background:none;border:0;color:#e6e9ef;font-size:12.5px;padding:9px 8px;border-radius:8px;cursor:pointer";
+      row.onmouseenter=()=>row.style.background="rgba(255,255,255,.05)";
+      row.onmouseleave=()=>row.style.background="none";
+      if(sel.multiple){
+        const cb=document.createElement("input"); cb.type="checkbox"; cb.checked=o.selected; cb.style.cssText="pointer-events:none";
+        row.appendChild(cb);
+      } else if(o.value===sel.value){
+        const tick=document.createElement("span"); tick.textContent="✓"; tick.style.cssText="color:var(--neon)";
+        row.appendChild(tick);
+      }
+      const tx=document.createElement("span"); tx.textContent=o.textContent||"—"; tx.style.flex="1";
+      row.appendChild(tx);
+      row.onclick=(e)=>{
+        e.preventDefault(); e.stopPropagation();
+        if(sel.multiple){ o.selected=!o.selected; paint(); sel.dispatchEvent(new Event("change",{bubbles:true})); }
+        else { sel.value=o.value; paint(); close(); sel.dispatchEvent(new Event("change",{bubbles:true})); }
+      };
+      list.appendChild(row);
+    });
+  };
+  const close=()=>{ panel.style.display="none"; document.removeEventListener("click", onDoc, true); };
+  const onDoc=(e)=>{ if(!wrap.contains(e.target)) close(); };
+  btn.onclick=(e)=>{
+    e.preventDefault(); e.stopPropagation();
+    const open=panel.style.display==="none";
+    if(open){ panel.style.display="block"; paint(); setTimeout(()=>document.addEventListener("click",onDoc,true),0); search.focus(); }
+    else close();
+  };
+  search.addEventListener("input",paint);
+  if(sel.options.length>8) panel.appendChild(search);
+  panel.appendChild(list);
+  wrap.appendChild(btn); wrap.appendChild(panel);
+  sel.parentNode.insertBefore(wrap, sel.nextSibling);
+  paint();
+}
+function ddEnhanceAll(root){
+  (root||document).querySelectorAll("select").forEach(sel=>{ if(sel.closest(".dd-wrap")) return; ddEnhance(sel); });
+}
 function tkAssets(){ return S.tkAssets||{categories:[],channels:[],roles:[]}; }
 function tkPanelDef(){
   return S.tkPanel || {mode:"buttons",title:"تذاكر الدعم",description:"اختر نوع التذكرة من الأسفل، وسنفتح لك تذكرة خاصة في هذا السيرفر.",channelId:null,welcome:{on:true,text:"أهلًا {user} 👋\nشكرًا لفتحك تذكرة {type} في {server}.\nفريق الدعم بيوصلك بأسرع وقت. رقم تذكرتك: #{number}"},pingRoles:{on:true,roleIds:[]},types:[{id:"support",name:"دعم عام",emoji:"🎫",description:"استفسار أو مشكلة عامة",order:1,categoryId:null,staffRoleIds:[],enabled:true}]};
@@ -5050,7 +5124,9 @@ function viewAdminTickets(){
     ${assetsState==="loading"?"<span style=\"color:var(--gold)\">جاري تحميل القنوات والرتب…</span>":""}
     ${assetsState==="error"?`<span style="color:#ffb3b3">فشل التحميل (${esc(S.tkAssetsErr||"")})</span>`:""}
     <button type="button" class="btn btn-ghost sm" id="tkAssetsReload">إعادة تحميل القوائم</button>
-  </div>`;
+    <button type="button" class="btn btn-ghost sm" id="tkDiagBtn">تشخيص القوائم</button>
+  </div>
+  <pre id="tkDiagOut" style="display:none;white-space:pre-wrap;font-size:11px;line-height:1.8;background:#0b1117;border:1px solid var(--line);border-radius:10px;padding:10px;margin:0 0 10px;color:#c9d4e2;direction:ltr;text-align:left"></pre>`;
   const settings=`<section class="card pad fade" style="margin-top:14px">
     <b style="font-size:15px">${t("tickets_settings")}</b>
     ${assetsBar}
@@ -5238,6 +5314,7 @@ function bindTicket(){
     }
     else toast(tkErr(data),true);
   }));
+  ddEnhanceAll($("view"));
   const qs=$("quickSearch");
   if(qs) qs.addEventListener("input",()=>{
     const v=(qs.value||"").trim().toLowerCase();
@@ -5311,10 +5388,17 @@ function bindTkPanel(){
     $("view").innerHTML=viewAdminTickets(); bindAdminTickets();
   }));
   const add=$("tpTypeAdd");
-  if(add) add.addEventListener("click",()=>{
-    const p=tpReadForm();
-    p.types.push({id:"type"+(p.types.length+1),name:"نوع جديد",emoji:"🎫",description:"",order:p.types.length+1,categoryId:null,staffRoleIds:[],enabled:true});
-    S.tkPanel=p; $("view").innerHTML=viewAdminTickets(); bindAdminTickets();
+  if(add) add.addEventListener("click",(ev)=>{
+    ev.preventDefault(); ev.stopPropagation();
+    try{
+      const p=tpReadForm();
+      p.types=Array.isArray(p.types)?p.types:[];
+      p.types.push({id:"type"+Date.now().toString(36).slice(-4),name:"نوع جديد",emoji:"🎫",description:"",order:p.types.length+1,categoryId:null,staffRoleIds:[],tags:[],questions:[],enabled:true});
+      S.tkPanel=p;
+      $("view").innerHTML=viewAdminTickets(); bindAdminTickets();
+      const last=document.querySelectorAll("[data-tp-type]");
+      if(last.length) last[last.length-1].scrollIntoView({block:"center"});
+    }catch(e){ toast("تعذّر إضافة النوع: "+(e&&e.message||""),true); }
   });
   document.querySelectorAll("[data-tp-del]").forEach(b=>b.addEventListener("click",()=>{
     const p=tpReadForm(); p.types.splice(Number(b.dataset.tpDel),1);
@@ -5337,6 +5421,26 @@ function bindTkPanel(){
     const row=sel.closest("[data-tp-q]"); const opts=row&&row.querySelector('[data-tpq-f="options"]');
     if(opts) opts.style.display=sel.value==="select"?"block":"none";
   }));
+  const dgb=$("tkDiagBtn");
+  if(dgb) dgb.addEventListener("click",async ()=>{
+    const gid=S.protGuild||""; if(!gid) return;
+    const out=$("tkDiagOut"); if(!out) return;
+    out.style.display="block"; out.textContent="جارٍ التشخيص…";
+    try{
+      const r=await api("/api/admin/tickets-diag?guild="+encodeURIComponent(gid));
+      if(!r.ok||!r.data){ out.textContent="فشل: "+((r.data&&(r.data.error||r.data.reason))||"unknown"); return; }
+      const d=r.data;
+      out.textContent=[
+        "guild: "+d.guild,
+        "session discord_id: "+d.discord_id,
+        "DISCORD_BOT_TOKEN present: "+(d.bot_token_present?"true":"false"),
+        "channels: status="+(d.channels?d.channels.status:"-")+" count="+(d.channels?d.channels.count:"-"),
+        "roles: status="+(d.roles?d.roles.status:"-")+" count="+(d.roles?d.roles.count:"-"),
+        "gate: ok="+(d.gate&&d.gate.ok)+" reason="+((d.gate&&d.gate.reason)||"-"),
+        "oauth: has_token="+(d.oauth&&d.oauth.has_token)+" http="+((d.oauth&&d.oauth.status)||"-")+" guild_found="+(d.oauth&&d.oauth.guild_found)+" owner="+(d.oauth&&d.oauth.owner)+" permissions="+((d.oauth&&d.oauth.permissions)||"-")
+      ].join("\n");
+    }catch(e){ out.textContent="فشل الاتصال"; }
+  });
   const arl=$("tkAssetsReload");
   if(arl) arl.addEventListener("click",async ()=>{
     const gid=S.protGuild||""; if(!gid) return;
@@ -5344,6 +5448,7 @@ function bindTkPanel(){
     await loadTkAssets(gid); arl.disabled=false; arl.textContent=old;
     $("view").innerHTML=viewAdminTickets(); bindAdminTickets();
   });
+  ddEnhanceAll($("view"));
   document.querySelectorAll("[data-staff-filter]").forEach(b=>b.addEventListener("click",()=>{
     S.tkOwnerFilter=b.dataset.staffFilter||""; tkPrefSave();
     $("view").innerHTML=viewAdminTickets(); bindAdminTickets();
