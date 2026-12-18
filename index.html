@@ -4790,7 +4790,7 @@ function viewTicket(bare){
   <section class="card pad fade">
     <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
       <div><div style="font-weight:800;font-size:16px">#${esc(Number(x.local_num||x.num)||0)} · ${esc(x.title)}</div>
-      <div style="color:var(--muted);font-size:12px;margin-top:6px">${esc(x.type_name)} · ${dateStr(x.created_at)}${claimRoleNames.length?` · رتب الاستلام: ${esc(claimRoleNames.join("، "))}`:""}${x.claimed_by?` · ${t("tickets_claimed_by")}: ${esc(x.claimed_by)}`:""}${x.channel?"":` · <span style="color:var(--gold)">${t("tickets_no_channel")}</span>`}</div></div>
+      <div style="color:var(--muted);font-size:12px;margin-top:6px">${esc(x.type_name)} · ${dateStr(x.created_at)}${x.channel_name?` · القناة: #${esc(x.channel_name)}`:""}${x.claimed_by?` · استلمها: ${esc(x.claimed_by)}`:` · لم تُستلم بعد`}${claimRoleNames.length?` · رتب الاستلام: ${esc(claimRoleNames.join("، "))}`:""}${x.claimed_by?` · ${t("tickets_claimed_by")}: ${esc(x.claimed_by)}`:""}${x.channel?"":` · <span style="color:var(--gold)">${t("tickets_no_channel")}</span>`}</div></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">${tBadge(x)}${tPrio(x.priority)}</div>
     </div>
     ${x.desc?`<div style="margin-top:12px;font-size:13.5px;line-height:1.9;white-space:pre-wrap">${esc(x.desc)}</div>`:""}
@@ -5045,7 +5045,8 @@ function viewAdminTickets(){
       <div style="flex:1"><label class="lbl">${t("tickets_cooldown_s")}</label><input class="inp" id="tkCfgCool" type="number" min="0" value="${Number(c.cooldownSec)||0}" /></div>
       <div style="flex:1"><label class="lbl">${t("tickets_autoclose_h")}</label><input class="inp" id="tkCfgAuto" type="number" min="0" value="${Number(c.autoCloseHours)||0}" /></div>
     </div>
-    <label class="lbl">${t("tickets_name_pattern")}</label><input class="inp" id="tkCfgName" value="${esc(c.namePattern||"ticket-{number}-{user}")}" placeholder="ticket-{number}-{user}" />
+    <label class="lbl">${t("tickets_name_pattern")}</label><input class="inp" id="tkCfgName" value="${esc(c.namePattern||"ticket-{number}-{user}-{staff}")}" placeholder="ticket-{number}-{user}-{staff}" />
+    <div class="sub" style="font-size:11px;margin-top:4px">متغيرات: {number} رقم التذكرة · {user} اسم صاحب التذكرة · {staff} اسم من استلمها (يمتلئ بعد الاستلام، ويُعاد تسمية القناة عنده). الافتراضي: ticket-{number}-{user}-{staff}</div>
     <label class="lbl">${t("tickets_welcome")}</label><textarea class="inp" id="tkCfgWelcome" rows="3">${esc(c.welcome||"")}</textarea>
     <label class="lbl">${t("tickets_blacklist")}</label><textarea class="inp" id="tkCfgBlack" rows="3" placeholder="${esc(t("tickets_blacklist_hint"))}">${esc((c.blacklist||[]).join("\n"))}</textarea>
     <label class="lbl">${t("tickets_quick_replies")}</label>
