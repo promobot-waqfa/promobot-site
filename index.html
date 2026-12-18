@@ -4530,8 +4530,20 @@ async function loadMyTickets(){
   try{ const {ok,data}=await api("/api/tickets/mine"); if(ok) S.tickets=data.tickets||[]; }catch(e){ S.tickets=S.tickets||[]; }
 }
 async function loadTicket(id){
+  const prev=S.ticket;
   S.ticket=null;
-  try{ const {ok,data}=await api("/api/tickets/one?id="+encodeURIComponent(id)); if(ok&&data) S.ticket=data; }catch(e){}
+  let lastErr="";
+  for(let attempt=0;attempt<2;attempt++){
+    try{
+      const {ok,status,data}=await api("/api/tickets/one?id="+encodeURIComponent(id));
+      if(ok&&data){ S.ticket=data; S.ticketLoadErr=""; return S.ticket; }
+      lastErr=(data&&data.error)||("http_"+status);
+      if(status===404||status===403) break; // ما فيه فايدة من التكرار
+    }catch(e){ lastErr="network"; }
+    await new Promise(r=>setTimeout(r,600));
+  }
+  S.ticketLoadErr=lastErr;
+  S.ticket=prev&&prev.ticket&&String(prev.ticket.id)===String(id)?prev:null;
   return S.ticket;
 }
 async function loadAdminTickets(){
@@ -5381,7 +5393,8 @@ function bindTicket(){
     const {ok,data}=await api("/api/tickets/action",{method:"POST",body:JSON.stringify(payload)});
     b.disabled=false;
     if(ok){
-      if(act==="claim") toast("تم استلام التذكرة · +1 نقطة");
+      const okMsg={claim:"تم استلام التذكرة · +1 نقطة",unclaim:"تم إلغاء الاستلام",assign:"تم إسناد التذكرة",priority:"تم تغيير الأولوية",close:"تم إغلاق التذكرة",reopen:"تم إعادة فتح التذكرة",close_request:"تم إرسال طلب الإغلاق للفريق",delete:"تم حذف التذكرة"}[act]||t("saved");
+      toast(okMsg);
       await new Promise(r=>setTimeout(r,1500)); await refreshTicket();
       if(act==="claim"&&S.protGuild){ try{ const tp=await api("/api/admin/ticket-staff-top?guild="+encodeURIComponent(S.protGuild)); if(tp.ok&&tp.data) S.tkTopStaff=tp.data; }catch(_){} }
     }
@@ -5412,7 +5425,7 @@ async function refreshTicket(){
   if(!S.ticket) return;
   const id=S.ticket.ticket.id;
   await loadTicket(id);
-  if(currentRoute==="ticket"){ $("view").innerHTML=viewTicket(); bindTicket(); }
+  if(currentRoute==="ticket"&&S.ticket){ $("view").innerHTML=viewTicket(); bindTicket(); }
   if(currentRoute==="adminTickets"&&S.ticket){ $("view").innerHTML=viewAdminTickets(); bindAdminTickets(); }
 }
 function tpReadForm(){
@@ -5702,7 +5715,7 @@ async function render(){
     $("view").innerHTML='<div class="list"><div class="skel" style="height:220px"></div></div>';
     await loadTicket(id);
     if(__seq!==RENDER_SEQ || !location.hash.startsWith("#/tickets/")) return;
-    if(!S.ticket){ $("view").innerHTML=viewInbox(false); toast(t("err_generic"),true); location.hash="#/tickets"; return; }
+    if(!S.ticket){ $("view").innerHTML=viewInbox(false); toast(S.ticketLoadErr==="not_found"?"التذكرة غير موجودة.":"تعذّر تحميل التذكرة، حاول مرة ثانية.",true); location.hash="#/tickets"; return; }
     await loadMyTickets(); await loadTicketsConfig();
     if(__seq!==RENDER_SEQ) return;
     $("view").innerHTML=viewInbox(false); bindInbox();
