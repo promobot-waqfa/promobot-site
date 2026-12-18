@@ -2057,24 +2057,29 @@ function viewStoreApply(){
     <a class="btn btn-primary" href="#/store/my">${t("store_my")}</a></div>`;
   const rejected = st==="rejected";
   const rep=Number((S.seller&&S.seller.rep)||0), needRep=10;
-  if(rep<needRep) return head+`
-  <section class="card pad gold-card fade" style="text-align:center">
-    <div style="margin-bottom:10px;color:#ffd35c">${SVG.lock}</div>
-    <h3 style="margin:0 0 8px;color:#ffd35c">تحتاج ١٠ Rep تصير بائع معتمد</h3>
-    <p style="color:var(--muted);font-size:13px;line-height:1.9;margin:0 0 14px">عندك الآن <b style="color:var(--neon)">${fmt(rep)}</b> من ١٠. اجمع Rep من تقييمات الأعضاء لك في ديسكورد، وبعدها يفتح لك التقديم هنا مباشرة.</p>
-    <div style="height:8px;border-radius:99px;background:#0b120c;border:1px solid var(--line);overflow:hidden;margin:0 auto 16px;max-width:320px">
-      <div style="height:100%;width:${Math.max(4,Math.min(100,Math.round(rep/needRep*100)))}%;background:linear-gradient(90deg,#28ff85,#00c247)"></div>
-    </div>
-    <a class="btn btn-ghost" href="#/ranks">كيف أجمع Rep؟</a>
-  </section>`;
+  const repOk=rep>=needRep;
   return head+`
-  <section class="card pad fade">
+  <section class="card pad fade" style="margin-bottom:12px">
     ${rejected?`<p style="color:#ff9b9b;font-size:13px;margin:0 0 12px">${t("store_rejected")}</p>`:""}
-    <p style="color:var(--muted);font-size:12.5px;line-height:1.9;margin:0 0 14px">${t("store_proofs_sub")}</p>
-    <label class="file-btn" for="proofInput">${t("store_choose_imgs")}</label>
-    <input type="file" id="proofInput" accept="image/*" multiple style="display:none" />
-    <div class="proof-row" id="proofPreview"></div>
-    <div style="margin-top:14px"><button class="btn btn-primary" id="applyBtn" disabled>${t("store_send_request")}</button></div>
+    <p style="color:var(--muted);font-size:12.5px;line-height:1.9;margin:0 0 12px">تصير بائعًا معتمدًا بأي طريق من الاثنين — ما تحتاج الاثنين مع بعض.</p>
+    <div class="card pad" style="margin-bottom:10px;border-color:${repOk?"rgba(0,255,94,.45)":"var(--line)"}">
+      <b style="font-size:13px">الطريق الأول: ١٠ Rep ${repOk?"✓":""}</b>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px;line-height:1.9">عندك <b style="color:var(--neon)">${fmt(rep)}</b> من ١٠. ${repOk?"جاهز — تقدر ترسل الطلب فورًا بدون صور.":"اجمع Rep من تقييمات الأعضاء لك في ديسكورد، أو استخدم الطريق الثاني."}</div>
+      <div style="height:8px;border-radius:99px;background:#0b120c;border:1px solid var(--line);overflow:hidden;margin-top:10px;max-width:320px">
+        <div style="height:100%;width:${Math.max(4,Math.min(100,Math.round(rep/needRep*100)))}%;background:linear-gradient(90deg,#28ff85,#00c247)"></div>
+      </div>
+      <div style="margin-top:10px"><a class="btn btn-ghost sm" href="#/ranks">كيف أجمع Rep؟</a></div>
+    </div>
+    <div class="card pad" style="border-color:${repOk?"var(--line)":"rgba(255,211,92,.35)"}">
+      <b style="font-size:13px">الطريق الثاني: ثلاث دلائل</b>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px;line-height:1.9">${t("store_proofs_sub")} ثلاث صور كافية، وما تحتاج Rep.</div>
+      <label class="file-btn" for="proofInput" style="margin-top:10px;display:inline-block">${t("store_choose_imgs")}</label>
+      <input type="file" id="proofInput" accept="image/*" multiple style="display:none" />
+      <div class="proof-row" id="proofPreview" style="margin-top:10px"></div>
+    </div>
+    <div style="margin-top:14px"><button class="btn btn-primary" id="applyBtn" ${repOk?"":"disabled"}>${t("store_send_request")}</button>
+      <div id="applyHint" style="font-size:11.5px;color:var(--muted);margin-top:8px">${repOk?"":"اختر ٣ صور على الأقل، أو اجمع ١٠ Rep."}</div>
+    </div>
   </section>`;
 }
 function bindStore(){
@@ -2137,16 +2142,22 @@ function bindStore(){
     const imgs=await Promise.all(files.map(downscale));
     PROOFS=imgs.filter(Boolean);
     $("proofPreview").innerHTML=PROOFS.map(u=>`<img src="${u}" alt="" />`).join("");
-    $("applyBtn").disabled = PROOFS.length<3;
+    const repOkSel=Number((S.seller&&S.seller.rep)||0)>=10;
+    $("applyBtn").disabled = !(repOkSel || PROOFS.length>=3);
+    const hintEl=$("applyHint"); if(hintEl) hintEl.textContent=(repOkSel||PROOFS.length>=3)?"":"اختر ٣ صور على الأقل، أو اجمع ١٠ Rep.";
   });
   const ab=$("applyBtn");
   if(ab) ab.addEventListener("click", async ()=>{
-    if(PROOFS.length<3){ toast(t("store_need_three"),true); return; }
+    const repOkClick=Number((S.seller&&S.seller.rep)||0)>=10;
+    if(!repOkClick && PROOFS.length<3){ toast("ارفع ٣ دلائل على الأقل، أو اجمع ١٠ Rep",true); return; }
     const old=ab.textContent; ab.disabled=true; ab.textContent=t("saving");
     try{
       const {ok,data}=await api("/api/store/seller/apply",{method:"POST",body:JSON.stringify({proofs:PROOFS})});
       if(ok){ toast(t("store_request_sent")); await loadSeller(); $("view").innerHTML=viewStoreApply(); bindStore(); }
-      else toast(t("err_generic")+" ("+(data.error||"")+")",true);
+      else{
+        const emap={need_rep_or_proofs:"تحتاج ١٠ Rep أو ٣ دلائل على الأقل.",already_pending:"طلبك السابق قيد المراجعة.",already_approved:"أنت بائع معتمد أصلًا.",proof_too_large:"حجم الصور كبير — جرّب صورًا أصغر.",no_session:"سجّل دخول من جديد."};
+        toast(emap[data&&data.error]||(t("err_generic")+" ("+((data&&data.error)||"")+")"),true);
+      }
     }catch(e){ toast(t("err_generic"),true); }
     ab.disabled=false; ab.textContent=old;
   });
