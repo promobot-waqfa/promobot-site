@@ -4617,6 +4617,7 @@ function viewTicketNew(){
   </section>`;
 }
 function tkMsg(x){
+  if(x.side==="note") return `<div class="tk-msg staff" style="border-color:#8a6d1f;background:rgba(255,211,92,.08)"><div class="tk-who" style="color:#ffd35c">ملاحظة داخلية · ${esc(x.authorName||"")}</div>${esc(x.body)}</div>`;
   const side=x.side==="staff"?"staff":(x.side==="discord"?"discord":(x.side==="system"?"system":"user"));
   if(side==="system") return `<div class="tk-msg system">${esc(x.body)}</div>`;
   return `<div class="tk-msg ${side}"><div class="tk-who">${esc(x.authorName||"")}${side==="discord"?' · Discord':""}</div>${esc(x.body)}</div>`;
@@ -4683,6 +4684,7 @@ function viewTicket(bare){
     else actions.push(`<button class="btn btn-ghost sm" data-tk="unclaim">${t("tickets_unclaim")}</button>`);
     actions.push(`<select class="inp" id="tkPrio" style="max-width:150px;margin:0">${["low","normal","high","urgent"].map(p=>`<option value="${p}" ${x.priority===p?"selected":""}>${t("prio_"+p)}</option>`).join("")}</select>`);
     actions.push(`<button class="btn btn-ghost sm" data-tk="priority">${t("tickets_set_prio")}</button>`);
+    actions.push(`<input class="inp" id="tkAssignId" placeholder="آيدي عضو الفريق للإسناد" style="max-width:190px;margin:0" inputmode="numeric" /><button class="btn btn-ghost sm" data-tk="assign">إسناد</button>`);
   }
   if(!closed){
     if(d.is_owner||d.is_staff) actions.push(`<button class="btn btn-ghost sm" data-tk="close" style="border-color:rgba(255,93,93,.35);color:#ff9b9b">${t("tickets_close")}</button>`);
@@ -4714,9 +4716,10 @@ function viewTicket(bare){
     ${canReply?`<div style="margin-top:14px">
       ${quick?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${quick}</div>`:""}
       <textarea class="inp" id="tkReply" rows="3" placeholder="${esc(t("tickets_reply_ph"))}"></textarea>
+      ${d.is_staff?`<label style="display:flex;gap:8px;align-items:center;font-size:12px;color:#ffd35c;margin-top:8px"><input type="checkbox" id="tkNote" /> ملاحظة داخلية للفريق فقط (ما يشوفها العضو)</label>`:""}
       <div class="tk-actions"><button class="btn btn-primary sm" id="tkReplySend">${t("tickets_reply")}</button></div>
     </div>`:`<p style="color:var(--muted);font-size:12.5px;margin:14px 0 0">${t("tickets_closed_note")}</p>`}
-    <div class="tk-actions">${actions.join("")}${x.has_transcript?`<a class="btn btn-ghost sm" href="#/tickets/${esc(x.id)}/transcript">${t("tickets_view_transcript")}</a>`:""}</div>
+    <div class="tk-actions">${actions.join("")}${x.has_transcript?`<a class="btn btn-ghost sm" href="#/tickets/${esc(x.id)}/transcript">${t("tickets_view_transcript")}</a>`:""}<button class="btn btn-ghost sm" id="tkHtmlBtn">تنزيل الأرشيف (HTML)</button></div>
   </section>
   ${rating}`;
 }
@@ -4795,6 +4798,15 @@ function viewTkPanel(){
     <div style="border-top:1px solid var(--line);margin:12px 0;padding-top:12px">
       <label style="display:flex;gap:8px;align-items:center;font-size:12.5px"><input type="checkbox" id="tpPingOn" ${p.pingRoles&&p.pingRoles.on?"checked":""} /> استدعاء رتبة الفريق عند فتح التذكرة</label>
       <select class="inp" id="tpPingRoles" multiple size="4" style="margin-top:8px">${roles.map(r=>`<option value="${esc(r.id)}" ${(p.pingRoles&&(p.pingRoles.roleIds||[]).includes(String(r.id)))?"selected":""}>${esc(r.name)}</option>`).join("")}</select>
+    </div>
+    <div style="border-top:1px solid var(--line);margin:12px 0;padding-top:12px">
+      <b style="font-size:13px">تذكيرات</b>
+      <label style="display:flex;gap:8px;align-items:center;font-size:12.5px;margin-top:8px"><input type="checkbox" id="tpRemOn" ${(p.settings&&p.settings.remindersOn)?"checked":""} /> تفعيل التذكيرات (تحتاج كرون على البوت)</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <div style="flex:1;min-width:150px"><label class="lbl">تحذير قبل الإغلاق التلقائي (دقيقة)</label><input class="inp" id="tpRemWarn" type="number" min="0" max="1440" value="${Number((p.settings&&p.settings.warnBeforeCloseMin)||0)}" /></div>
+        <div style="flex:1;min-width:150px"><label class="lbl">تذكير أول رد (دقيقة)</label><input class="inp" id="tpRemFirst" type="number" min="0" max="1440" value="${Number((p.settings&&p.settings.firstReplyRemindMin)||0)}" /></div>
+        <div style="flex:1;min-width:150px"><label class="lbl">تذكير تذكرة راكدة (ساعة)</label><input class="inp" id="tpRemStale" type="number" min="0" max="720" value="${Number((p.settings&&p.settings.staleRemindHours)||0)}" /></div>
+      </div>
     </div>
     <div style="border-top:1px solid var(--line);margin:12px 0;padding-top:12px">
       <b style="font-size:13px">أنواع التذاكر</b>
@@ -5030,7 +5042,8 @@ function bindTicket(){
     const body=($("tkReply").value||"").trim();
     if(!body){ toast(t("tickets_empty_msg"),true); return; }
     const old=send.textContent; send.disabled=true; send.textContent=t("saving");
-    const {ok,data}=await api("/api/tickets/action",{method:"POST",body:JSON.stringify({id:S.ticket.ticket.id,action:"reply",body,name:(S.me.display_name||S.me.username)})});
+    const isNote=!!($("tkNote")&&$("tkNote").checked);
+    const {ok,data}=await api("/api/tickets/action",{method:"POST",body:JSON.stringify({id:S.ticket.ticket.id,action:"reply",body,note:isNote,name:(S.me.display_name||S.me.username)})});
     send.disabled=false; send.textContent=old;
     if(ok){ $("tkReply").value=""; await new Promise(r=>setTimeout(r,1500)); await refreshTicket(); }
     else toast(tkErr(data),true);
@@ -5044,6 +5057,11 @@ function bindTicket(){
       payload.reason=reason;
     }
     if(act==="priority"){ payload.action="priority"; payload.priority=($("tkPrio")&&$("tkPrio").value)||"normal"; }
+    if(act==="assign"){
+      const uid=(($("tkAssignId")||{}).value||"").trim();
+      if(!/^\d{5,25}$/.test(uid)){ toast("آيدي غير صالح",true); return; }
+      payload.userId=uid;
+    }
     if(act==="delete"){ if(!confirm(t("tickets_delete_confirm"))) return; }
     b.disabled=true;
     const {ok,data}=await api("/api/tickets/action",{method:"POST",body:JSON.stringify(payload)});
@@ -5051,6 +5069,20 @@ function bindTicket(){
     if(ok){ await new Promise(r=>setTimeout(r,1500)); await refreshTicket(); }
     else toast(tkErr(data),true);
   }));
+  const hb=$("tkHtmlBtn");
+  if(hb) hb.addEventListener("click", async ()=>{
+    const id=S.ticket&&S.ticket.ticket&&S.ticket.ticket.id; if(!id) return;
+    try{
+      const res=await fetch(API+"/api/tickets/transcript?id="+encodeURIComponent(id)+"&format=html",{headers:{authorization:"Bearer "+token()}});
+      if(!res.ok){ toast("ما قدرت أجيب الأرشيف",true); return; }
+      const html=await res.text();
+      const blob=new Blob([html],{type:"text/html;charset=utf-8"});
+      const a=document.createElement("a");
+      a.href=URL.createObjectURL(blob); a.download="ticket-"+id+".html";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    }catch(e){ toast(t("err_generic"),true); }
+  });
 }
 async function refreshTicket(){
   if(!S.ticket) return;
@@ -5082,6 +5114,7 @@ async function tpSave(publish){
   const gid=S.protGuild||""; if(!gid) return;
   const out=$("tpOut"); if(out) out.textContent=publish?"جارٍ النشر…":"جارٍ الحفظ…";
   const patch=tpReadForm();
+  patch.settings=Object.assign({},patch.settings||{},{remindersOn:!!(($("tpRemOn")||{}).checked),warnBeforeCloseMin:Number((($("tpRemWarn")||{}).value)||0),firstReplyRemindMin:Number((($("tpRemFirst")||{}).value)||0),staleRemindHours:Number((($("tpRemStale")||{}).value)||0)});
   try{
     const {ok,data}=await api("/api/admin/ticket-panel",{method:"POST",body:JSON.stringify({guild:gid,patch,publish:!!publish})});
     if(ok&&data&&data.panel){ S.tkPanel=data.panel; if(out) out.textContent=publish?"تم إرسال اللوحة للبوت ✓":"تم الحفظ ✓"; }
