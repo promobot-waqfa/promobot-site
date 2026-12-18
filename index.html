@@ -4552,7 +4552,7 @@ async function loadAdminTicketConfig(){
 }
 function viewTickets(){
   const head=`<div class="head"><div><h2>${t("tickets_title")}</h2><p>${t("tickets_sub")}</p></div><span class="count">${fmt((S.tickets||[]).length)}</span></div>`;
-  if(!S.me) return head+`<div class="card empty">${t("needs_login")}</div>`;
+  if(!S.me) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px;margin:0 0 12px">${t("needs_login")}</p><a class="btn btn-primary" href="${API}/auth?prompt=consent">${t("relogin")}</a></div>`;
   const list=S.tickets||[];
   const btn=`<p style="color:var(--muted);font-size:12px;margin:10px 0 0">${t("tickets_open_from_discord")}</p>`;
   if(!list.length) return head+`<div class="card empty">${t("tickets_empty")}</div>`+btn;
@@ -5022,6 +5022,11 @@ async function render(){
   const hash=location.hash.replace(/^#/,"") || "/";
   const view=$("view");
   if(!token()){
+    if(hash.indexOf("/tickets")===0){
+      currentRoute="tickets"; markNav("tickets");
+      view.innerHTML=`<div class="head"><div><h2>${t("tickets_title")}</h2><p>${t("tickets_sub")}</p></div></div><div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px;margin:0 0 12px">${t("needs_login")}</p><a class="btn btn-primary" href="${API}/auth?prompt=consent">${t("relogin")}</a></div>`;
+      return;
+    }
     currentRoute="landing"; markNav("home");
     view.innerHTML = S.pub ? viewLanding() : '<div class="list">'+'<div class="skel" style="height:240px"></div>'+'</div>';
     if(!S.pub) loadPublic().then(()=>{ if(!token() && currentRoute==="landing") render(); });
