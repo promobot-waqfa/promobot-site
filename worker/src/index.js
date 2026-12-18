@@ -2564,36 +2564,44 @@ function permsAreAdmin(v) {
 }
 // فحص أدمن السيرفر: نعتمد أولًا على صلاحيات جلسة OAuth (نفس مصدر /api/guilds)،
 // ثم على مسار الصلاحيات المحسوبة بالبوت. لا نستخدم permissions من كائن العضو لأنه غير مضمون.
-async function guildAdminOk(env, session, guildId) {
+async function guildAdminCheck(env, session, guildId) {
   const discordId = String((session && session.discord_id) || "");
-  if (!guildId || !discordId) return false;
-  if (discordId === ADMIN_ID) return true;
-  // 1) صلاحيات المستخدم من OAuth
+  if (!guildId) return { ok: false, reason: "no_guild" };
+  if (!discordId) return { ok: false, reason: "no_session" };
+  if (discordId === ADMIN_ID) return { ok: true, reason: "owner" };
+  let sawGuild = false, hadToken = false;
   try {
     const at = await userAccessToken(session, env);
     if (at) {
-      const res = await fetch("https://discord.com/api/v10/users/@me/guilds?limit=200", {
-        headers: { authorization: `Bearer ${at}` },
-      });
+      hadToken = true;
+      const res = await fetch("https://discord.com/api/v10/users/@me/guilds?limit=200", { headers: { authorization: `Bearer ${at}` } });
       if (res.ok) {
         const list = await res.json();
         const g = Array.isArray(list) ? list.find((x) => String(x.id) === String(guildId)) : null;
-        if (g) return permsAreAdmin(g.permissions); // عضو في السيرفر: القرار نهائي من صلاحياته
+        if (g) { sawGuild = true; if (permsAreAdmin(g.permissions)) return { ok: true, reason: "oauth_perms" }; }
       }
     }
   } catch (_) {}
-  // 2) الصلاحيات المحسوبة بالبوت
   try {
-    if (!env.DISCORD_BOT_TOKEN) return false;
-    const res = await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${discordId}/permissions`, {
-      headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
-    });
-    if (!res.ok) return false;
-    const d = await res.json();
-    return permsAreAdmin(d && d.permissions);
+    if (env.DISCORD_BOT_TOKEN) {
+      const res = await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${discordId}/permissions`, {
+        headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
+      });
+      if (res.ok) {
+        const d = await res.json();
+        if (permsAreAdmin(d && d.permissions)) return { ok: true, reason: "computed_perms" };
+        return { ok: false, reason: sawGuild ? "no_admin_perms" : "computed_no_perms" };
+      }
+      return { ok: false, reason: res.status === 404 ? "not_in_guild" : "perm_check_failed_" + res.status };
+    }
   } catch (_) {
-    return false;
+    return { ok: false, reason: "perm_check_error" };
   }
+  return { ok: false, reason: hadToken ? "no_admin_perms" : "no_oauth_token" };
+}
+async function guildAdminOk(env, session, guildId) {
+  const r = await guildAdminCheck(env, session, guildId);
+  return !!r.ok;
 }
 
 async function tIsStaff(env, session, cfg, ticket) {
@@ -2837,8 +2845,8 @@ async function handleAdminTickets(request, env, headers) {
   const url = new URL(request.url);
   const gid = String(url.searchParams.get("guild") || "");
   if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
-  const allowed = await guildAdminOk(env, session, gid);
-  if (!allowed) return json({ error: "forbidden" }, 403, headers);
+  const gate = await guildAdminCheck(env, session, gid);
+  if (!gate.ok) return json({ error: "forbidden", reason: gate.reason }, 403, headers);
   const status = url.searchParams.get("status") || "";
   const q = (url.searchParams.get("q") || "").trim().toLowerCase();
   const rows = await env.DB.prepare("SELECT body FROM tickets WHERE guild_id = ? ORDER BY updated_at DESC LIMIT 300").bind(gid).all();
@@ -2945,7 +2953,8 @@ async function handleAdminGuildAssets(request, env, headers) {
   if (!session) return json({ error: "no_session" }, 401, headers);
   let gid = new URL(request.url).searchParams.get("guildId") || "";
   if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
-  if (!(await guildAdminOk(env, session, gid))) return json({ error: "forbidden" }, 403, headers);
+  const gate = await guildAdminCheck(env, session, gid);
+  if (!gate.ok) return json({ error: "forbidden", reason: gate.reason }, 403, headers);
   const assets = await guildAssets(env, gid);
   if (assets.error) return json({ error: assets.error }, assets.error === "guild_not_found" ? 400 : 502, headers);
   return json(assets, 200, headers);
@@ -3139,7 +3148,8 @@ async function handleTicketPanel(request, env, headers) {
   }
   const gid = String((body && body.guild) || new URL(request.url).searchParams.get("guild") || "");
   if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
-  if (!(await guildAdminOk(env, session, gid))) return json({ error: "forbidden" }, 403, headers);
+  const gatePan = await guildAdminCheck(env, session, gid);
+  if (!gatePan.ok) return json({ error: "forbidden", reason: gatePan.reason }, 403, headers);
   await tpEnsure(env);
   const row = await env.DB.prepare("SELECT body FROM ticket_panel WHERE guild_id = ?").bind(gid).first();
   let cur = null;
@@ -3165,7 +3175,8 @@ async function handleAdminTicketConfig(request, env, headers) {
   }
   const gid = String((body && body.guild) || new URL(request.url).searchParams.get("guild") || "");
   if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
-  if (!(await guildAdminOk(env, session, gid))) return json({ error: "forbidden" }, 403, headers);
+  const gateCfg = await guildAdminCheck(env, session, gid);
+  if (!gateCfg.ok) return json({ error: "forbidden", reason: gateCfg.reason }, 403, headers);
   if (request.method === "GET") return json({ guild: gid, config: await tConfig(env, gid) }, 200, headers);
   const patch = (body && body.patch && typeof body.patch === "object") ? body.patch : null;
   if (!patch) return json({ error: "bad_patch" }, 400, headers);
