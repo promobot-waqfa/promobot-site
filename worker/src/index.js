@@ -2242,13 +2242,15 @@ async function handleStoreApply(request, env, headers) {
   const id = session.discord_id;
   const cur = await env.DB.prepare("SELECT status FROM store_sellers WHERE discord_id = ?").bind(id).first();
   if (cur && (cur.status === "approved" || cur.status === "pending")) return json({ error: "already_" + cur.status }, 409, headers);
-  const repRow = await env.DB.prepare("SELECT amount FROM reputation WHERE discord_id = ?").bind(id).first();
-  const myRep = Number((repRow && repRow.amount) || 0);
-  if (myRep < 10) return json({ error: "need_rep", rep: myRep, need: 10 }, 403, headers);
   let body;
   try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
   const proofs = Array.isArray(body.proofs) ? body.proofs.filter((x) => typeof x === "string" && x.startsWith("data:image/")).slice(0, 5) : [];
-  if (proofs.length < 3) return json({ error: "need_three_proofs" }, 400, headers);
+  const repRow = await env.DB.prepare("SELECT amount FROM reputation WHERE discord_id = ?").bind(id).first();
+  const myRep = Number((repRow && repRow.amount) || 0);
+  const repOk = myRep >= 10;
+  const proofsOk = proofs.length >= 3;
+  // بائع معتمد بطريقين: ١٠ Rep أو ثلاث دلائل — أي واحد يكفي
+  if (!repOk && !proofsOk) return json({ error: "need_rep_or_proofs", rep: myRep, need: 10, needProofs: 3, proofs: proofs.length }, 403, headers);
   if (proofs.some((x) => x.length > 900000)) return json({ error: "proof_too_large" }, 400, headers);
 
   let name = "";
