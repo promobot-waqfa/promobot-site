@@ -4537,6 +4537,7 @@ async function loadTicket(id){
 async function loadAdminTickets(){
   const gid=S.protGuild||"";
   S.tkDenied=false;
+  if(S._tkPrefGid!==gid){ S._tkPrefGid=gid; tkPrefLoad(); }
   if(!gid){ S.tkAdmin=[]; S.tkStats={}; return; }
   const st=S.tkFilter||"";
   const q=S.tkQuery||"";
@@ -4622,6 +4623,41 @@ function tkMsg(x){
   if(side==="system") return `<div class="tk-msg system">${esc(x.body)}</div>`;
   return `<div class="tk-msg ${side}"><div class="tk-who">${esc(x.authorName||"")}${side==="discord"?' · Discord':""}</div>${esc(x.body)}</div>`;
 }
+function tkPrefKey(){ return "tkflt:"+(S.protGuild||"all"); }
+function tkPrefLoad(){
+  try{
+    const j=JSON.parse(localStorage.getItem(tkPrefKey())||"{}");
+    S.tkFilter=j.status||""; S.tkTypeFilter=j.type||""; S.tkOwnerFilter=j.owner||"";
+    S.tkQuery=j.q||""; S.tkSort=j.sort||"activity"; S.tkGroup=j.group||"status";
+  }catch(_){ S.tkSort=S.tkSort||"activity"; S.tkGroup=S.tkGroup||"status"; }
+}
+function tkPrefSave(){
+  try{ localStorage.setItem(tkPrefKey(), JSON.stringify({status:S.tkFilter||"",type:S.tkTypeFilter||"",owner:S.tkOwnerFilter||"",q:S.tkQuery||"",sort:S.tkSort||"activity",group:S.tkGroup||"status"})); }catch(_){}
+}
+function tkTypeEmoji(id){
+  const ty=((S.tkCfgFull&&S.tkCfgFull.types)||(S.tkCfg&&S.tkCfg.types)||[]).find(x=>String(x.id)===String(id));
+  return (ty&&ty.emoji)||"";
+}
+function tkSortList(list){
+  const s=S.tkSort||"activity";
+  const pr={urgent:0,high:1,normal:2,low:3};
+  return list.slice().sort((a,b)=>{
+    if(s==="oldest") return Number(a.created_at||0)-Number(b.created_at||0);
+    if(s==="priority") return (pr[a.priority]!=null?pr[a.priority]:9)-(pr[b.priority]!=null?pr[b.priority]:9) || Number(b.updated_at||0)-Number(a.updated_at||0);
+    return Number(b.updated_at||0)-Number(a.updated_at||0);
+  });
+}
+function tkGroups(list){
+  const g=S.tkGroup||"status";
+  if(g==="none") return [{label:"", items:list}];
+  if(g==="type"){
+    const map={};
+    list.forEach(x=>{ const k=x.type_name||"—"; (map[k]=map[k]||[]).push(x); });
+    return Object.keys(map).map(k=>({label:k, items:map[k]}));
+  }
+  const order=[["open",t("tickets_status_open")],["claimed",t("tickets_status_claimed")],["closed",t("tickets_status_closed")]];
+  return order.map(([k,lab])=>({label:lab, items:list.filter(x=>x.status===k)})).filter(g=>g.items.length);
+}
 function tkCounts(all){
   const c={all:0,open:0,claimed:0,closed:0};
   (all||[]).forEach(x=>{ if(!x||x.deleted) return; c.all++; if(c[x.status]!=null) c[x.status]++; });
@@ -4630,22 +4666,35 @@ function tkCounts(all){
 function tkFiltered(all){
   const st=S.tkFilter||"";
   const ty=S.tkTypeFilter||"";
+  const ow=S.tkOwnerFilter||"";
   const q=(S.tkQuery||"").trim().toLowerCase();
-  return (all||[]).filter(x=>x&&!x.deleted)
+  const list=(all||[]).filter(x=>x&&!x.deleted)
     .filter(x=>!st||x.status===st)
     .filter(x=>!ty||x.type_id===ty)
-    .filter(x=>!q||(String(x.title||"")+" "+String(x.num||"")+" "+String(x.owner_name||"")).toLowerCase().includes(q))
-    .sort((a,b)=>Number(b.updated_at||0)-Number(a.updated_at||0));
+    .filter(x=>!ow||String(x.claimed_by||"")===ow)
+    .filter(x=>!q||(String(x.title||"")+" "+String(x.num||"")+" "+String(x.local_num||"")+" "+String(x.owner_name||"")).toLowerCase().includes(q));
+  return tkSortList(list);
 }
 function tkItem(x){
   const active=(S.ticket&&S.ticket.ticket&&S.ticket.ticket.id===x.id)?' style="border-color:var(--neon);background:rgba(0,255,94,.06)"':'';
+  const num=Number(x.local_num||x.num||0)||0;
+  const emo=tkTypeEmoji(x.type_id);
+  const lastTxt=x.updated_at?dateStr(x.updated_at):"";
   return `<a class="card fade" href="#/${S.inboxAdmin?"admin/":""}tickets/${esc(x.id)}"${active} data-tkid="${esc(x.id)}" style="display:block;text-decoration:none;color:inherit;margin-bottom:8px">
-    <div class="tk-row" style="padding:12px 14px">
-      <div style="min-width:0">
-        <div class="tk-t" style="font-size:13.5px">#${esc(x.num)} · ${esc(x.title)}</div>
-        <div class="tk-m">${esc(x.type_name)}${S.inboxAdmin?" · "+esc(x.owner_name||""):""} · ${dateStr(x.updated_at)}${x.claimed_by?` · ${esc(x.claimed_by)}`:""}${x.unread_user?` · <b style="color:var(--neon)">${fmt(x.unread_user)}</b>`:""}</div>
+    <div style="padding:11px 13px">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+        <div style="min-width:0;flex:1">
+          <div class="tk-t" style="font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span style="color:var(--neon)">#${esc(num)}</span> · ${esc(x.title)}</div>
+          <div class="tk-m" style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center">
+            <span>${emo?esc(emo)+" ":""}${esc(x.type_name||"")}</span>
+            ${S.inboxAdmin?`<span>👤 ${esc(x.owner_name||"")}</span>`:""}
+            ${x.claimed_by?`<span>🛡 ${esc(x.claimed_by)}</span>`:`<span style="color:#ffb3b3">بدون مسؤول</span>`}
+            <span>💬 ${fmt(Number(x.msgs)||0)}</span>
+            <span>${esc(lastTxt)}</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:45%">${tBadge(x)}${tPrio(x.priority)}${x.unread_user?`<span class="tk-badge open">${fmt(x.unread_user)}</span>`:""}</div>
       </div>
-      <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">${tBadge(x)}${tPrio(x.priority)}${x.channel?"":`<span class="tk-badge closed">${t("tickets_no_channel")}</span>`}</div>
     </div></a>`;
 }
 function viewInbox(admin,bare){
@@ -4657,8 +4706,27 @@ function viewInbox(admin,bare){
   if(!S.me) return head+`<div class="card empty">${t("needs_login")}</div>`;
   const chips=`<div class="tk-type" id="tkFilters">${["","open","claimed","closed"].map(st=>`<button type="button" data-st="${st}" class="${(S.tkFilter||"")===st?"on":""}">${st?t(T_STATUS[st]):t("tickets_all_status")} <span style="opacity:.7">${fmt(st?counts[st]:counts.all)}</span></button>`).join("")}</div>`;
   const typeSel=`<select class="inp" id="tkTypeFilter" style="margin:10px 0 0"><option value="">${t("tickets_all_types")}</option>${((S.tkCfg&&S.tkCfg.types)||[]).map(ty=>`<option value="${esc(ty.id)}" ${S.tkTypeFilter===ty.id?"selected":""}>${esc(ty.name)}</option>`).join("")}</select>`;
+  const owners=[...new Set((all||[]).filter(x=>x&&x.claimed_by).map(x=>x.claimed_by))];
+  const ownerSel=`<select class="inp" id="tkOwnerFilter" style="margin:10px 0 0"><option value="">كل المسؤولين</option>${owners.map(o=>`<option value="${esc(o)}" ${S.tkOwnerFilter===o?"selected":""}>${esc(o)}</option>`).join("")}</select>`;
+  const sortSel=`<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+    <select class="inp" id="tkSort" style="margin:0;flex:1;min-width:130px">
+      <option value="activity" ${(S.tkSort||"activity")==="activity"?"selected":""}>الأحدث نشاطًا</option>
+      <option value="oldest" ${S.tkSort==="oldest"?"selected":""}>الأقدم أولًا</option>
+      <option value="priority" ${S.tkSort==="priority"?"selected":""}>الأولوية</option>
+    </select>
+    <select class="inp" id="tkGroup" style="margin:0;flex:1;min-width:130px">
+      <option value="status" ${(S.tkGroup||"status")==="status"?"selected":""}>تجميع: الحالة</option>
+      <option value="type" ${S.tkGroup==="type"?"selected":""}>تجميع: النوع</option>
+      <option value="none" ${S.tkGroup==="none"?"selected":""}>بدون تجميع</option>
+    </select>
+  </div>`;
   const search=`<div style="display:flex;gap:8px;margin-top:10px"><input class="inp" id="tkSearch" placeholder="${esc(t("tickets_search"))}" value="${esc(S.tkQuery||"")}" style="margin:0" /><button class="btn btn-ghost sm" id="tkSearchBtn">${t("tickets_search")}</button></div>`;
-  const left=`<div class="tk-col"><section class="card pad fade" style="margin-bottom:10px">${chips}${typeSel}${search}</section><div class="tk-list">${list.length?list.map(tkItem).join(""):`<div class="card empty">${t("tickets_empty")}</div>`}</div></div>`;
+  const groups=tkGroups(list);
+  const groupedHTML=groups.length?groups.map(g=>`<div style="margin-bottom:12px">
+      ${g.label?`<div style="display:flex;justify-content:space-between;align-items:center;margin:0 2px 6px"><b style="font-size:12.5px;color:var(--muted)">${esc(g.label)}</b><span style="font-size:11px;color:var(--muted)">${fmt(g.items.length)}</span></div>`:""}
+      ${g.items.map(tkItem).join("")}
+    </div>`).join(""):`<div class="card empty">${t("tickets_empty")}</div>`;
+  const left=`<div class="tk-col"><section class="card pad fade" style="margin-bottom:10px">${chips}${typeSel}${ownerSel}${sortSel}${search}</section><div class="tk-list">${groupedHTML}</div></div>`;
   const fmtDur=(ms)=>{ if(ms==null) return "—"; const m=Math.round(ms/60000); if(m<60) return m+"د"; const h=Math.floor(m/60); return h+"س "+(m%60)+"د"; };
   const st=admin?(S.tkStats||{}):{};
   const statsRow=admin?`<div class="land-stats" style="margin-bottom:10px">
@@ -4703,7 +4771,7 @@ function viewTicket(bare){
   return head+`
   <section class="card pad fade">
     <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
-      <div><div style="font-weight:800;font-size:16px">#${esc(x.num)} · ${esc(x.title)}</div>
+      <div><div style="font-weight:800;font-size:16px">#${esc(Number(x.local_num||x.num)||0)} · ${esc(x.title)}</div>
       <div style="color:var(--muted);font-size:12px;margin-top:6px">${esc(x.type_name)} · ${dateStr(x.created_at)}${x.claimed_by?` · ${t("tickets_claimed_by")}: ${esc(x.claimed_by)}`:""}${x.channel?"":` · <span style="color:var(--gold)">${t("tickets_no_channel")}</span>`}</div></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">${tBadge(x)}${tPrio(x.priority)}</div>
     </div>
@@ -4729,7 +4797,7 @@ function viewTranscript(){
   const d=S.transcript;
   return head+`<section class="card pad fade">
     <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
-      <div><div style="font-weight:800;font-size:15px">#${esc(d.num)} · ${esc(d.title)}</div>
+      <div><div style="font-weight:800;font-size:15px">#${esc(Number(d.local_num||d.num)||0)} · ${esc(d.title)}</div>
       <div style="color:var(--muted);font-size:12px;margin-top:5px">${esc(d.type_name||"")} · ${esc(d.owner_name||"")} · ${dateStr(d.created_at)}${d.closed_at?" · "+t("tickets_status_closed"):""}</div></div>
     </div>
     <pre class="tk-trans">${esc(d.text||"")}</pre>
@@ -5144,15 +5212,20 @@ function bindTkPanel(){
 }
 function bindAdminTickets(){
   document.querySelectorAll("#tkFilters [data-st]").forEach(b=>b.addEventListener("click",async ()=>{
-    S.tkFilter=b.dataset.st; $("view").innerHTML=viewAdminTickets(); bindAdminTickets();
+    S.tkFilter=b.dataset.st; tkPrefSave(); $("view").innerHTML=viewAdminTickets(); bindAdminTickets();
     await loadAdminTickets(); if(currentRoute==="adminTickets"){ $("view").innerHTML=viewAdminTickets(); bindAdminTickets(); }
   }));
   bindTkPanel();
   const sb=$("tkSearchBtn");
   if(sb) sb.addEventListener("click",async ()=>{
-    S.tkQuery=($("tkSearch").value||"").trim();
+    S.tkQuery=($("tkSearch").value||"").trim(); tkPrefSave();
     await loadAdminTickets(); if(currentRoute==="adminTickets"){ $("view").innerHTML=viewAdminTickets(); bindAdminTickets(); }
   });
+  const reRenderTk=()=>{ tkPrefSave(); $("view").innerHTML=viewAdminTickets(); bindAdminTickets(); };
+  const os=$("tkOwnerFilter"); if(os) os.addEventListener("change",()=>{ S.tkOwnerFilter=os.value||""; reRenderTk(); });
+  const so=$("tkSort"); if(so) so.addEventListener("change",()=>{ S.tkSort=so.value||"activity"; reRenderTk(); });
+  const gr=$("tkGroup"); if(gr) gr.addEventListener("change",()=>{ S.tkGroup=gr.value||"status"; reRenderTk(); });
+  const ts=$("tkTypeFilter"); if(ts) ts.addEventListener("change",()=>{ S.tkTypeFilter=ts.value||""; reRenderTk(); });
   document.querySelectorAll("[data-addq]").forEach(b=>b.addEventListener("click",()=>{
     S.tkCfgFull=readCfgForm();
     const ti=Number(b.dataset.addq);
