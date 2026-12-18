@@ -2512,6 +2512,10 @@ function tpToConfig(p, gid) {
     pingRoles: p.pingRoles || { on: false, roleIds: [] },
     panelMode: p.mode || "buttons", panelTitle: p.title || "", panelDesc: p.description || "", panelChannelId: p.channelId || null,
     identity: p.identity || { color: null, footer: "", imageUrl: null },
+    closeRequest: s.closeRequest || { on: false, timeoutMin: 60 },
+    roundRobin: s.roundRobin || { on: false, roleIds: [] },
+    remindersOn: !!s.remindersOn, warnBeforeCloseMin: Number(s.warnBeforeCloseMin) || 0,
+    firstReplyRemindMin: Number(s.firstReplyRemindMin) || 0, staleRemindHours: Number(s.staleRemindHours) || 0,
   };
 }
 async function tpLoad(env, guildId) {
@@ -3288,6 +3292,10 @@ async function handleTicketPanel(request, env, headers) {
   await env.DB.prepare("INSERT INTO ticket_panel (guild_id, body, updated_at, updated_by) VALUES (?,?,?,?) ON CONFLICT(guild_id) DO UPDATE SET body=excluded.body, updated_at=excluded.updated_at, updated_by=excluded.updated_by")
     .bind(gid, JSON.stringify(merged), now, session.discord_id).run();
   let job = null;
+  try {
+    const cfgNow = tpToConfig(merged, gid);
+    await queueTicketJob(env, "ticket_config", { guildId: gid, config: cfgNow }, session.discord_id);
+  } catch (_) {}
   if (body && body.publish) job = await queueTicketJob(env, "ticket_panel", { guildId: gid, panel: merged }, session.discord_id);
   return json({ ok: true, guild: gid, panel: merged, job }, 200, headers);
 }
