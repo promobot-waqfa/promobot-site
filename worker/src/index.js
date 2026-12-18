@@ -2483,6 +2483,23 @@ async function tStaffRole(env, cfg, ticket) {
   return (type && type.staffRoleId) || cfg.staffRoleId || null;
 }
 
+async function guildAdminOk(env, discordId, guildId) {
+  if (!guildId) return false;
+  if (String(discordId) === ADMIN_ID) return true;
+  if (!env.DISCORD_BOT_TOKEN) return false;
+  try {
+    const res = await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${discordId}`, {
+      headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
+    });
+    if (!res.ok) return false;
+    const m = await res.json();
+    const perms = BigInt(m.permissions || "0");
+    return (perms & 0x8n) !== 0n || (perms & 0x20n) !== 0n; // Administrator أو Manage Server
+  } catch (_) {
+    return false;
+  }
+}
+
 async function tIsStaff(env, session, cfg, ticket) {
   if (!session) return false;
   if (String(session.discord_id) === ADMIN_ID) return true;
@@ -2686,13 +2703,17 @@ async function handleTicketJob(request, env, headers) {
 }
 
 async function handleAdminTickets(request, env, headers) {
-  const gate = await requireAdmin(request, env, headers);
-  if (gate.err) return gate.err;
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
   const url = new URL(request.url);
+  const gid = String(url.searchParams.get("guild") || "");
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  const allowed = await guildAdminOk(env, session.discord_id, gid);
+  if (!allowed) return json({ error: "forbidden" }, 403, headers);
   const status = url.searchParams.get("status") || "";
   const q = (url.searchParams.get("q") || "").trim().toLowerCase();
-  const rows = await env.DB.prepare("SELECT body FROM tickets ORDER BY updated_at DESC LIMIT 300").all();
-  const parsed = (rows.results || []).map(tParse).filter(Boolean);
+  const rows = await env.DB.prepare("SELECT body FROM tickets WHERE guild_id = ? ORDER BY updated_at DESC LIMIT 300").bind(gid).all();
+  const parsed = (rows.results || []).map(tParse).filter(Boolean).filter((t) => String(t.guildId || "") === gid);
   let list = status === "deleted" ? parsed.filter((t) => t.deleted) : parsed.filter((t) => !t.deleted);
   if (status && status !== "deleted") list = list.filter((t) => t.status === status);
   if (q) list = list.filter((t) => (String(t.title || "") + " " + String(t.ownerName || "") + " " + String(t.ownerId || "") + " " + String(t.num || "")).toLowerCase().includes(q));
