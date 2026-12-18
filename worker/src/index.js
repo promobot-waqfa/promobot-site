@@ -2674,12 +2674,35 @@ async function handleTicketOne(request, env, headers) {
   const row = await env.DB.prepare("SELECT body FROM tickets WHERE id = ?").bind(id).first();
   const t = tParse(row);
   if (!t) return json({ error: "not_found" }, 404, headers);
-  const cfg = await tConfig(env);
+  const cfg = await tConfig(env, t.guildId);
   const isOwner = String(t.ownerId) === String(session.discord_id);
   const staff = await tIsStaff(env, session, cfg, t);
   if (!isOwner && !staff) return json({ error: "forbidden" }, 403, headers);
   if (t.deleted && !staff) return json({ error: "not_found" }, 404, headers);
+  // صلاحية الاستلام/الإسناد: رتب دعم النوع أو أدمن السيرفر/المالك
+  const typeObj = (cfg.types || []).find((x) => String(x.id) === String(t.typeId)) || {};
+  const claimRoleIds = Array.isArray(typeObj.staffRoleIds) && typeObj.staffRoleIds.length ? typeObj.staffRoleIds : (typeObj.staffRoleId ? [typeObj.staffRoleId] : []);
+  let myRoles = [];
+  let roleNames = {};
+  try {
+    if (env.DISCORD_BOT_TOKEN && t.guildId) {
+      const auth = { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` };
+      const mres = await fetch(`https://discord.com/api/v10/guilds/${t.guildId}/members/${session.discord_id}`, { headers: auth });
+      if (mres.ok) { const m = await mres.json(); myRoles = Array.isArray(m.roles) ? m.roles.map(String) : []; }
+      if (claimRoleIds.length) {
+        const rres = await fetch(`https://discord.com/api/v10/guilds/${t.guildId}/roles`, { headers: auth });
+        if (rres.ok) { const rs = await rres.json(); (rs || []).forEach((r) => { roleNames[String(r.id)] = r.name; }); }
+      }
+    }
+  } catch (_) {}
+  const isGuildAdmin = (await guildAdminCheck(env, session, t.guildId)).ok;
+  const hasClaimRole = claimRoleIds.length ? myRoles.some((r) => claimRoleIds.includes(r)) : true;
+  const canClaim = !!(isGuildAdmin || hasClaimRole);
+  const claimRoles = claimRoleIds.map((id) => ({ id, name: roleNames[id] || "" }));
   return json({
+    can_claim: canClaim,
+    claim_roles: claimRoles,
+    claim_blocked_reason: canClaim ? null : (claimRoleIds.length ? "need_staff_role" : null),
     ticket: Object.assign(tSummary(t), {
       desc: t.desc, answers: t.answers || [],
       transcript: staff ? (t.transcript || []) : (t.transcript || []).filter((m) => m && m.side !== "note"),
