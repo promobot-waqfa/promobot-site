@@ -2617,8 +2617,12 @@ async function tIsStaff(env, session, cfg, ticket) {
 }
 
 function tSummary(t) {
+  const localNum = Number(t.localNum || t.num || 0);
+  const msgs = Array.isArray(t.transcript) ? t.transcript.filter((m) => m && m.side !== "note").length : 0;
   return {
-    id: t.id, num: t.num, title: t.title, type_id: t.typeId, type_name: t.typeName,
+    id: t.id, num: t.num, local_num: localNum, msgs,
+    claimed_by_id: t.claimedBy ? String(t.claimedBy.id || "") : null,
+    title: t.title, type_id: t.typeId, type_name: t.typeName,
     status: t.status, priority: t.priority, created_at: t.createdAt, updated_at: t.updatedAt,
     owner_id: t.ownerId, owner_name: t.ownerName,
     claimed_by: t.claimedBy ? t.claimedBy.name : null,
