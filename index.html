@@ -1140,8 +1140,9 @@ function paintManage(){
   const m=$("navManage"); if(m){ m.classList.remove("hidden"); const mlk=m.querySelector(".lock"); if(active&&mlk) mlk.remove(); else if(!active&&!mlk) m.insertAdjacentHTML("beforeend",'<span class="lock">'+SVG.lock+'</span>'); }
   const isAdm=isAdminUser();
   const ad=$("navAdmin"); if(ad) ad.classList.toggle("hidden", !isAdm);
-  const adt=$("navTicketsAdmin"); if(adt) adt.classList.toggle("hidden", !isAdm);
-  if(isAdm && !S.tkNavOpened){
+  const tkAdm=!!S.me && (isAdm || guildAdminSel());
+  const adt=$("navTicketsAdmin"); if(adt) adt.classList.toggle("hidden", !tkAdm);
+  if(tkAdm && !S.tkNavOpened){
     S.tkNavOpened=1;
     const tsub=$("ticketsSub"), tcar=$("ticketsCaret");
     if(tsub && tsub.classList.contains("hidden")){ tsub.classList.remove("hidden"); if(tcar) tcar.classList.add("open"); }
@@ -4534,12 +4535,17 @@ async function loadTicket(id){
   return S.ticket;
 }
 async function loadAdminTickets(){
+  const gid=S.protGuild||"";
+  S.tkDenied=false;
+  if(!gid){ S.tkAdmin=[]; S.tkStats={}; return; }
   const st=S.tkFilter||"";
   const q=S.tkQuery||"";
   try{
-    const {ok,data}=await api("/api/admin/tickets?status="+encodeURIComponent(st)+"&q="+encodeURIComponent(q));
+    const {ok,data}=await api("/api/admin/tickets?guild="+encodeURIComponent(gid)+"&status="+encodeURIComponent(st)+"&q="+encodeURIComponent(q));
     if(ok&&data){ S.tkAdmin=data.tickets||[]; S.tkStats=data.stats||{}; }
-  }catch(e){}
+    else { S.tkAdmin=[]; S.tkStats={}; S.tkDenied=true; }
+  }catch(e){ S.tkAdmin=[]; S.tkStats={}; S.tkDenied=true; }
+  try{ paintManage(); }catch(_){}
 }
 async function loadAdminTicketConfig(){
   try{
@@ -4727,9 +4733,15 @@ function tkOpts(items, cur, emptyLabel){
   return none+(items||[]).map(x=>`<option value="${esc(x.id)}" ${String(cur||"")===String(x.id)?"selected":""}>${esc(x.name)}</option>`).join("");
 }
 function tkAssets(){ return S.tkAssets||{categories:[],channels:[],roles:[]}; }
+function guildAdminSel(){
+  const g=(S.guilds||[]).find(x=>String(x.id)===String(S.protGuild||""));
+  return !!(g && (g.admin || g.manage));
+}
 function viewAdminTickets(){
-  const head=`<div class="head"><div><h2>${t("tickets_admin")}</h2><p>${t("tickets_admin_sub")}</p></div></div>`;
-  if(!isAdminUser()) return head+`<div class="card empty">${t("admin_denied")}</div>`;
+  const head=`<div class="head"><div><h2>${t("tickets_admin")}</h2><p>تذاكر السيرفر المحدد فقط — ${esc((((S.guilds||[]).find(x=>String(x.id)===String(S.protGuild)))||{}).name||"—")}</p></div></div>`;
+  if(!S.protGuild) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px;margin:0 0 12px">اختر سيرفر أولًا من «السيرفرات» عشان تظهر تذاكره.</p><a class="btn btn-primary" href="#/servers">${t("nav_servers")}</a></div>`;
+  if(S.tkDenied) return head+`<div class="card empty" style="text-align:center"><p style="color:#ff9b9b;font-size:13px;margin:0 0 12px">ما عندك صلاحية إدارة (Administrator أو Manage Server) في هذا السيرفر.</p><a class="btn btn-ghost" href="#/servers">تغيير السيرفر</a></div>`;
+  if(!isAdminUser() && !guildAdminSel()) return head+`<div class="card empty">${t("admin_denied")}</div>`;
   const st=S.tkStats||{};
   const stats=`<div class="land-stats" style="margin-bottom:12px">
     <div class="card"><b>${fmt(st.open||0)}</b><span>${t("tickets_status_open")}</span></div>
