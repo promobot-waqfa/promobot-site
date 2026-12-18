@@ -4552,7 +4552,8 @@ async function loadAdminTickets(){
 }
 async function loadAdminTicketConfig(){
   try{
-    const {ok,data}=await api("/api/admin/ticket-config");
+    const gq=S.protGuild?("?guild="+encodeURIComponent(S.protGuild)):"";
+    const {ok,data}=await api("/api/admin/ticket-config"+gq);
     if(ok&&data&&data.config){
       S.tkCfgFull=data.config;
       const gid=S.protGuild||data.config.guildId||((S.guilds||[])[0]||{}).id||"";
@@ -4775,6 +4776,8 @@ function viewTkPanel(){
     <input class="inp" data-tp-f="description" value="${esc(t.description||"")}" maxlength="120" />
     <label class="lbl">رتب الدعم لهذا النوع (متعددة)</label>
     <select class="inp" data-tp-f="staffRoleIds" multiple size="3">${roles.map(r=>`<option value="${esc(r.id)}" ${(t.staffRoleIds||[]).includes(String(r.id))?"selected":""}>${esc(r.name)}</option>`).join("")}</select>
+    <label class="lbl">أسئلة هذا النوع (سؤال في كل سطر)</label>
+    <textarea class="inp" data-tp-f="questions" rows="3" placeholder="مثال: وصف المشكلة">${esc(((t.questions||[]).map(q=>typeof q==="string"?q:(q&&q.q)||"").filter(Boolean)).join("\n"))}</textarea>
   </div>`).join("");
   return `<section class="card pad fade" style="margin-top:18px">
     <b style="font-size:15px">لوحة التذاكر (هذا السيرفر فقط)</b>
@@ -5068,7 +5071,10 @@ function tpReadForm(){
   const rows=[...document.querySelectorAll("[data-tp-type]")];
   p.types=rows.map((row,i)=>{
     const g=(f)=>{ const el=row.querySelector('[data-tp-f="'+f+'"]'); if(!el) return null; if(el.multiple) return [...el.selectedOptions].map(o=>o.value); return el.value; };
-    return { id:(cur.types&&cur.types[i]&&cur.types[i].id)||("type"+(i+1)), name:g("name")||"", emoji:g("emoji")||"", description:g("description")||"", order:Number(g("order"))||(i+1), categoryId:g("categoryId")||null, staffRoleIds:g("staffRoleIds")||[], enabled:true };
+    const qRaw=g("questions")||"";
+    const questions=String(qRaw).split("\n").map(x=>x.trim()).filter(Boolean).slice(0,10).map(x=>({q:x,required:true}));
+    const prev=(cur.types&&cur.types[i])||{};
+    return { id:prev.id||("type"+(i+1)), name:g("name")||"", nameEn:prev.nameEn||"", emoji:g("emoji")||"", description:g("description")||"", order:Number(g("order"))||(i+1), categoryId:g("categoryId")||null, staffRoleIds:g("staffRoleIds")||[], questions, defaultPriority:prev.defaultPriority||"normal", enabled:true };
   });
   return p;
 }
@@ -5143,7 +5149,8 @@ function bindAdminTickets(){
     const cfg=readCfgForm();
     if(!cfg.panelChannelId){ toast(t("tickets_panel_need_channel"),true); return; }
     const old=pub.textContent; pub.disabled=true; pub.textContent=t("saving");
-    const {ok,data}=await api("/api/admin/ticket-panel",{method:"POST",body:JSON.stringify({channelId:cfg.panelChannelId,guildId:S.protGuild||cfg.guildId||""})});
+    const gidP=S.protGuild||cfg.guildId||"";
+    const {ok,data}=await api("/api/admin/ticket-panel",{method:"POST",body:JSON.stringify({guild:gidP,patch:{channelId:cfg.panelChannelId},publish:true})});
     pub.disabled=false; pub.textContent=old;
     if(ok){ toast(t("tickets_panel_sent")); await new Promise(r=>setTimeout(r,5000)); await loadAdminTicketConfig(); if(currentRoute==="adminTickets"){ $("view").innerHTML=viewAdminTickets(); bindAdminTickets(); } }
     else toast(t("err_generic"),true);
@@ -5153,7 +5160,9 @@ function bindAdminTickets(){
     const cfg=readCfgForm();
     if(!cfg.guildId){ toast(t("tickets_guild_required"),true); return; }
     const old=save.textContent; save.disabled=true; save.textContent=t("saving");
-    const {ok}=await api("/api/admin/ticket-config",{method:"POST",body:JSON.stringify({config:cfg})});
+    const gid=S.protGuild||cfg.guildId||"";
+    const patch={settings:{maxOpen:cfg.maxOpen,cooldownSec:cfg.cooldownSec,autoCloseHours:cfg.autoCloseHours,logChannelId:cfg.logChannelId||null,namePattern:cfg.namePattern,blacklist:cfg.blacklist||[],quickReplies:cfg.quickReplies||[]},welcome:{on:cfg.welcomeOn===undefined?true:!!cfg.welcomeOn,text:cfg.welcome||""},types:(cfg.types||[]).map((t,i)=>({id:t.id,name:t.name,nameEn:t.nameEn,emoji:t.emoji||"",description:t.description||"",order:i+1,categoryId:t.categoryId||null,staffRoleIds:t.staffRoleIds||(t.staffRoleId?[t.staffRoleId]:[]),questions:t.questions||[],defaultPriority:t.defaultPriority||"normal",enabled:t.enabled!==false}))};
+    const {ok}=await api("/api/admin/ticket-config",{method:"POST",body:JSON.stringify({guild:gid,patch})});
     save.disabled=false; save.textContent=old;
     if(ok){ toast(t("saved")); await new Promise(r=>setTimeout(r,3000)); await loadAdminTicketConfig(); await loadTicketsConfig(); if(currentRoute==="adminTickets"){ $("view").innerHTML=viewAdminTickets(); bindAdminTickets(); } }
     else toast(t("err_generic"),true);
