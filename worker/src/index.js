@@ -2503,7 +2503,7 @@ function tpToConfig(p, gid) {
       id: t.id, name: t.name, nameEn: t.nameEn || t.name, emoji: t.emoji || "", description: t.description || "",
       order: t.order, categoryId: t.categoryId || null,
       staffRoleId: (t.staffRoleIds || [])[0] || null, staffRoleIds: t.staffRoleIds || [],
-      questions: t.questions || [], defaultPriority: t.defaultPriority || "normal", enabled: t.enabled !== false,
+      questions: t.questions || [], tags: t.tags || [], defaultPriority: t.defaultPriority || "normal", enabled: t.enabled !== false,
     })),
     maxOpen: Number(s.maxOpen) || 3, cooldownSec: Number(s.cooldownSec) || 0, autoCloseHours: Number(s.autoCloseHours) || 0,
     logChannelId: s.logChannelId || null, archiveChannelId: s.archiveChannelId || null, namePattern: s.namePattern || "ticket-{number}-{user}",
@@ -2511,6 +2511,7 @@ function tpToConfig(p, gid) {
     welcome: (p.welcome && p.welcome.text) || "", welcomeOn: !!(p.welcome && p.welcome.on),
     pingRoles: p.pingRoles || { on: false, roleIds: [] },
     panelMode: p.mode || "buttons", panelTitle: p.title || "", panelDesc: p.description || "", panelChannelId: p.channelId || null,
+    identity: p.identity || { color: null, footer: "", imageUrl: null },
   };
 }
 async function tpLoad(env, guildId) {
@@ -2758,12 +2759,31 @@ async function handleTicketAction(request, env, headers) {
     if (isNote && !staff) return json({ error: "forbidden" }, 403, headers);
     kind = isNote ? "ticket_note" : "ticket_reply";
     payload = Object.assign(payload, { authorId: me.id, authorName: me.name, side: isNote ? "note" : (isOwner ? "user" : "staff"), body: text.slice(0, 4000) });
+    // عدّاد استخدام الردود الجاهزة: نزيد uses لو النص مطابق لرد جاهز
+    if (staff && !isNote) {
+      try {
+        await tpEnsure(env);
+        const prow = await env.DB.prepare("SELECT body FROM ticket_panel WHERE guild_id = ?").bind(String(t.guildId || "")) .first();
+        if (prow && prow.body) {
+          const pan = JSON.parse(prow.body);
+          const qrs = (pan && pan.settings && Array.isArray(pan.settings.quickReplies)) ? pan.settings.quickReplies : [];
+          const hit = qrs.find((q) => String(q.text || "").trim() === text);
+          if (hit) {
+            hit.uses = Math.max(0, Math.trunc(Number(hit.uses || 0))) + 1;
+            await env.DB.prepare("UPDATE ticket_panel SET body = ? WHERE guild_id = ?").bind(JSON.stringify(pan), String(t.guildId || "")).run();
+          }
+        }
+      } catch (_) {}
+    }
   } else if (action === "assign") {
     if (!staff) return json({ error: "forbidden" }, 403, headers);
     const target = String(body.userId || "");
     if (!/^\d{5,25}$/.test(target)) return json({ error: "bad_user" }, 400, headers);
     kind = "ticket_assign";
     payload = Object.assign(payload, { staffId: target, staffName: String(body.name || "").slice(0, 60), actorId: me.id, actorName: me.name });
+  } else if (action === "close_request") {
+    kind = "ticket_close_request";
+    payload = Object.assign(payload, { actorId: me.id, actorName: me.name, side: isOwner ? "user" : "staff", timeoutMin: Number(body.timeoutMin) || 0 });
   } else if (action === "close") {
     if (t.status === "closed") return json({ error: "already_closed" }, 400, headers);
     kind = "ticket_close";
@@ -3033,10 +3053,17 @@ function tpNormalize(p) {
   const types = Array.isArray(src.types) ? src.types.slice(0, 25).map((t, i) => {
     const o = tpIsObj(t) ? t : {};
     const id = tpStr(o.id || ("type" + (i + 1)), 40).replace(/[^a-zA-Z0-9_-]/g, "") || ("type" + (i + 1));
-    const qs = Array.isArray(o.questions) ? o.questions.slice(0, 10).map((q) => ({
-      q: tpStr((q && q.q) || q, 160),
-      required: (q && q.required) === undefined ? true : !!(q && q.required),
-    })).filter((q) => q.q) : [];
+    const qs = Array.isArray(o.questions) ? o.questions.slice(0, 10).map((q) => {
+      const kind = ["text", "paragraph", "select", "checkbox"].includes(String((q && q.kind) || "")) ? String(q.kind) : "text";
+      const opts = kind === "select" && Array.isArray(q && q.options)
+        ? q.options.map((x) => tpStr(x, 80)).filter(Boolean).slice(0, 25) : [];
+      return {
+        q: tpStr((q && q.q) || q, 160),
+        kind,
+        options: opts,
+        required: (q && q.required) === undefined ? true : !!(q && q.required),
+      };
+    }).filter((q) => q.q) : [];
     return {
       id,
       name: tpStr(o.name || ("نوع " + (i + 1)), 80) || ("نوع " + (i + 1)),
@@ -3046,6 +3073,7 @@ function tpNormalize(p) {
       order: Number.isFinite(Number(o.order)) ? Math.trunc(Number(o.order)) : (i + 1),
       categoryId: /^\d{5,25}$/.test(String(o.categoryId || "")) ? String(o.categoryId) : null,
       staffRoleIds: tpIds(o.staffRoleIds),
+      tags: Array.isArray(o.tags) ? o.tags.map((x) => tpStr(x, 32)).filter(Boolean).slice(0, 10) : [],
       questions: qs,
       defaultPriority: ["low", "normal", "high"].includes(String(o.defaultPriority || "")) ? String(o.defaultPriority) : "normal",
       enabled: o.enabled === undefined ? true : !!o.enabled,
@@ -3058,11 +3086,20 @@ function tpNormalize(p) {
     channelId: /^\d{5,25}$/.test(String(src.channelId || "")) ? String(src.channelId) : null,
     welcome: { on: w.on === undefined ? d.welcome.on : !!w.on, text: tpStr(w.text === undefined ? d.welcome.text : w.text, 1500) },
     pingRoles: { on: pr.on === undefined ? d.pingRoles.on : !!pr.on, roleIds: tpIds(pr.roleIds) },
+    identity: (() => {
+      const idn = tpIsObj(src.identity) ? src.identity : {};
+      const c = Number(idn.color);
+      return {
+        color: Number.isFinite(c) && c >= 0 && c <= 16777215 ? Math.trunc(c) : null,
+        footer: tpStr(idn.footer, 120),
+        imageUrl: /^https?:\/\/[^\s]{4,290}$/i.test(String(idn.imageUrl || "")) ? String(idn.imageUrl) : null,
+      };
+    })(),
     types: types.length ? types.sort((a, b) => a.order - b.order) : d.types.map((t) => Object.assign({ questions: [], staffRoleIds: [] }, t)),
     settings: (() => {
       const st = tpIsObj(src.settings) ? src.settings : {};
       const bl = Array.isArray(st.blacklist) ? st.blacklist.map((x) => tpStr(x, 60)).filter(Boolean).slice(0, 200) : [];
-      const qr = Array.isArray(st.quickReplies) ? st.quickReplies.slice(0, 50).map((q) => ({ label: tpStr(q && q.label, 60), text: tpStr(q && q.text, 800) })).filter((q) => q.label && q.text) : [];
+      const qr = Array.isArray(st.quickReplies) ? st.quickReplies.slice(0, 50).map((q) => ({ label: tpStr(q && q.label, 60), text: tpStr(q && q.text, 800), uses: Math.max(0, Math.trunc(Number((q && q.uses) || 0))) })).filter((q) => q.label && q.text) : [];
       return {
         maxOpen: Number.isFinite(Number(st.maxOpen)) ? Math.max(1, Math.min(20, Math.trunc(Number(st.maxOpen)))) : 3,
         cooldownSec: Number.isFinite(Number(st.cooldownSec)) ? Math.max(0, Math.min(86400, Math.trunc(Number(st.cooldownSec)))) : 0,
@@ -3075,6 +3112,14 @@ function tpNormalize(p) {
         warnBeforeCloseMin: Number.isFinite(Number(st.warnBeforeCloseMin)) ? Math.max(0, Math.min(1440, Math.trunc(Number(st.warnBeforeCloseMin)))) : 0,
         firstReplyRemindMin: Number.isFinite(Number(st.firstReplyRemindMin)) ? Math.max(0, Math.min(1440, Math.trunc(Number(st.firstReplyRemindMin)))) : 0,
         staleRemindHours: Number.isFinite(Number(st.staleRemindHours)) ? Math.max(0, Math.min(720, Math.trunc(Number(st.staleRemindHours)))) : 0,
+        closeRequest: (() => {
+          const cr = tpIsObj(st.closeRequest) ? st.closeRequest : {};
+          return { on: !!cr.on, timeoutMin: Number.isFinite(Number(cr.timeoutMin)) ? Math.max(1, Math.min(1440, Math.trunc(Number(cr.timeoutMin)))) : 60 };
+        })(),
+        roundRobin: (() => {
+          const rr = tpIsObj(st.roundRobin) ? st.roundRobin : {};
+          return { on: !!rr.on, roleIds: tpIds(rr.roleIds) };
+        })(),
       };
     })(),
   };
