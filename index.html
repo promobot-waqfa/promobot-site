@@ -4790,6 +4790,7 @@ function viewTkPanel(){
     <label class="lbl">عنوان اللوحة</label><input class="inp" id="tpTitle" value="${esc(p.title||"")}" maxlength="100" />
     <label class="lbl">وصف اللوحة</label><textarea class="inp" id="tpDesc" rows="2" maxlength="500">${esc(p.description||"")}</textarea>
     <label class="lbl">قناة نشر اللوحة</label><select class="inp" id="tpChannel">${tkOpts(chs,p.channelId,"— بدون —")}</select>
+    <label class="lbl">قناة الأرشيف (HTML عند الإغلاق)</label><select class="inp" id="tpArchive">${tkOpts(chs,(p.settings&&p.settings.archiveChannelId)||"","— بدون — (يستخدم قناة اللوق)")}</select>
     <div style="border-top:1px solid var(--line);margin:12px 0;padding-top:12px">
       <label style="display:flex;gap:8px;align-items:center;font-size:12.5px"><input type="checkbox" id="tpWelcomeOn" ${p.welcome&&p.welcome.on?"checked":""} /> رسالة ترحيب داخل التذكرة</label>
       <textarea class="inp" id="tpWelcomeText" rows="4" maxlength="1500" style="margin-top:8px">${esc((p.welcome&&p.welcome.text)||"")}</textarea>
@@ -5114,7 +5115,7 @@ async function tpSave(publish){
   const gid=S.protGuild||""; if(!gid) return;
   const out=$("tpOut"); if(out) out.textContent=publish?"جارٍ النشر…":"جارٍ الحفظ…";
   const patch=tpReadForm();
-  patch.settings=Object.assign({},patch.settings||{},{remindersOn:!!(($("tpRemOn")||{}).checked),warnBeforeCloseMin:Number((($("tpRemWarn")||{}).value)||0),firstReplyRemindMin:Number((($("tpRemFirst")||{}).value)||0),staleRemindHours:Number((($("tpRemStale")||{}).value)||0)});
+  patch.settings=Object.assign({},patch.settings||{},{remindersOn:!!(($("tpRemOn")||{}).checked),warnBeforeCloseMin:Number((($("tpRemWarn")||{}).value)||0),firstReplyRemindMin:Number((($("tpRemFirst")||{}).value)||0),staleRemindHours:Number((($("tpRemStale")||{}).value)||0),archiveChannelId:(($("tpArchive")||{}).value)||null});
   try{
     const {ok,data}=await api("/api/admin/ticket-panel",{method:"POST",body:JSON.stringify({guild:gid,patch,publish:!!publish})});
     if(ok&&data&&data.panel){ S.tkPanel=data.panel; if(out) out.textContent=publish?"تم إرسال اللوحة للبوت ✓":"تم الحفظ ✓"; }
