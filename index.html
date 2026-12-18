@@ -4739,7 +4739,16 @@ function guildAdminSel(){
 }
 function viewAdminTickets(){
   const head=`<div class="head"><div><h2>${t("tickets_admin")}</h2><p>تذاكر السيرفر المحدد فقط — ${esc((((S.guilds||[]).find(x=>String(x.id)===String(S.protGuild)))||{}).name||"—")}</p></div></div>`;
-  if(!S.protGuild) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px;margin:0 0 12px">اختر سيرفر أولًا من «السيرفرات» عشان تظهر تذاكره.</p><a class="btn btn-primary" href="#/servers">${t("nav_servers")}</a></div>`;
+  if(!S.protGuild) return head+`<section class="card pad fade">
+    <b style="font-size:14px">ما فيه سيرفر محدد الآن</b>
+    <div style="font-size:12.5px;color:var(--muted);margin-top:8px;line-height:2">تذاكر الأدمن تعرض تذاكر سيرفر واحد فقط — السيرفر المحدد في الداشبورد. حدّده بهذي الخطوات:</div>
+    <div style="margin-top:12px;display:grid;gap:8px">
+      <div class="card pad" style="display:flex;gap:10px;align-items:center"><b style="color:var(--neon)">١</b><span style="font-size:12.5px">افتح صفحة «السيرفرات».</span></div>
+      <div class="card pad" style="display:flex;gap:10px;align-items:center"><b style="color:var(--neon)">٢</b><span style="font-size:12.5px">اختر سيرفرك واضغط «إدارة».</span></div>
+      <div class="card pad" style="display:flex;gap:10px;align-items:center"><b style="color:var(--neon)">٣</b><span style="font-size:12.5px">ارجع إلى «إدارة التذاكر» من القائمة — تظهر تذاكر هذا السيرفر فقط.</span></div>
+    </div>
+    <div style="margin-top:14px"><a class="btn btn-primary" href="#/servers">اذهب إلى السيرفرات</a></div>
+  </section>`;
   if(S.tkDenied) return head+`<div class="card empty" style="text-align:center"><p style="color:#ff9b9b;font-size:13px;margin:0 0 12px">ما عندك صلاحية إدارة (Administrator أو Manage Server) في هذا السيرفر.</p><a class="btn btn-ghost" href="#/servers">تغيير السيرفر</a></div>`;
   if(!isAdminUser() && !guildAdminSel()) return head+`<div class="card empty">${t("admin_denied")}</div>`;
   const st=S.tkStats||{};
