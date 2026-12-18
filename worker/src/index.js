@@ -2650,7 +2650,7 @@ function tSummary(t) {
   return {
     id: t.id, num: t.num, local_num: localNum, msgs,
     claimed_by_id: t.claimedBy ? String(t.claimedBy.id || "") : null,
-    title: t.title, type_id: t.typeId, type_name: t.typeName,
+    title: t.title, desc: t.desc || "", type_id: t.typeId, type_name: t.typeName,
     status: t.status, priority: t.priority, created_at: t.createdAt, updated_at: t.updatedAt,
     owner_id: t.ownerId, owner_name: t.ownerName,
     claimed_by: t.claimedBy ? t.claimedBy.name : null,
