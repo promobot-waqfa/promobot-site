@@ -2490,7 +2490,7 @@ function tpFromLegacy(c) {
     types,
     settings: {
       maxOpen: Number(l.maxOpen) || 3, cooldownSec: Number(l.cooldownSec) || 0, autoCloseHours: Number(l.autoCloseHours) || 0,
-      logChannelId: l.logChannelId || null, archiveChannelId: l.archiveChannelId || null, namePattern: l.namePattern || "ticket-{number}-{user}",
+      logChannelId: l.logChannelId || null, archiveChannelId: l.archiveChannelId || null, namePattern: l.namePattern || "ticket-{number}-{user}-{staff}",
       blacklist: Array.isArray(l.blacklist) ? l.blacklist : [], quickReplies: Array.isArray(l.quickReplies) ? l.quickReplies : [],
     },
   };
@@ -2506,7 +2506,7 @@ function tpToConfig(p, gid) {
       questions: t.questions || [], tags: t.tags || [], defaultPriority: t.defaultPriority || "normal", enabled: t.enabled !== false,
     })),
     maxOpen: Number(s.maxOpen) || 3, cooldownSec: Number(s.cooldownSec) || 0, autoCloseHours: Number(s.autoCloseHours) || 0,
-    logChannelId: s.logChannelId || null, archiveChannelId: s.archiveChannelId || null, namePattern: s.namePattern || "ticket-{number}-{user}",
+    logChannelId: s.logChannelId || null, archiveChannelId: s.archiveChannelId || null, namePattern: s.namePattern || "ticket-{number}-{user}-{staff}",
     blacklist: s.blacklist || [], quickReplies: s.quickReplies || [],
     welcome: (p.welcome && p.welcome.text) || "", welcomeOn: !!(p.welcome && p.welcome.on),
     pingRoles: p.pingRoles || { on: false, roleIds: [] },
@@ -2637,7 +2637,7 @@ function tSummary(t) {
     claimed_by: t.claimedBy ? t.claimedBy.name : null,
     closed_at: t.closedAt || null, rating: t.rating ? t.rating.stars : null,
     unread_user: Number(t.unreadUser) || 0, unread_staff: Number(t.unreadStaff) || 0,
-    channel: !!t.channelId, deleted: !!t.deleted, has_transcript: !!t.transcriptText,
+    channel: !!t.channelId, channel_name: t.channelName || null, deleted: !!t.deleted, has_transcript: !!t.transcriptText,
     last: (t.transcript && t.transcript.length) ? t.transcript[t.transcript.length - 1].body : "",
   };
 }
@@ -3182,7 +3182,7 @@ function tpNormalize(p) {
         autoCloseHours: Number.isFinite(Number(st.autoCloseHours)) ? Math.max(0, Math.min(720, Math.trunc(Number(st.autoCloseHours)))) : 0,
         logChannelId: /^\d{5,25}$/.test(String(st.logChannelId || "")) ? String(st.logChannelId) : null,
         archiveChannelId: /^\d{5,25}$/.test(String(st.archiveChannelId || "")) ? String(st.archiveChannelId) : null,
-        namePattern: tpStr(st.namePattern || "ticket-{number}-{user}", 80),
+        namePattern: tpStr(st.namePattern || "ticket-{number}-{user}-{staff}", 80),
         blacklist: bl, quickReplies: qr,
         remindersOn: st.remindersOn === undefined ? false : !!st.remindersOn,
         warnBeforeCloseMin: Number.isFinite(Number(st.warnBeforeCloseMin)) ? Math.max(0, Math.min(1440, Math.trunc(Number(st.warnBeforeCloseMin)))) : 0,
