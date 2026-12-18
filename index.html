@@ -4544,6 +4544,9 @@ async function loadAdminTickets(){
     const {ok,data}=await api("/api/admin/tickets?guild="+encodeURIComponent(gid)+"&status="+encodeURIComponent(st)+"&q="+encodeURIComponent(q));
     if(ok&&data){ S.tkAdmin=data.tickets||[]; S.tkStats=data.stats||{}; }
     else { S.tkAdmin=[]; S.tkStats={}; S.tkDenied=true; }
+    if(!S.tkDenied){
+      try{ const r=await api("/api/admin/ticket-panel?guild="+encodeURIComponent(gid)); if(r.ok&&r.data&&r.data.panel) S.tkPanel=r.data.panel; }catch(_){}
+    }
   }catch(e){ S.tkAdmin=[]; S.tkStats={}; S.tkDenied=true; }
   try{ paintManage(); }catch(_){}
 }
@@ -4733,6 +4736,75 @@ function tkOpts(items, cur, emptyLabel){
   return none+(items||[]).map(x=>`<option value="${esc(x.id)}" ${String(cur||"")===String(x.id)?"selected":""}>${esc(x.name)}</option>`).join("");
 }
 function tkAssets(){ return S.tkAssets||{categories:[],channels:[],roles:[]}; }
+function tkPanelDef(){
+  return S.tkPanel || {mode:"buttons",title:"تذاكر الدعم",description:"اختر نوع التذكرة من الأسفل، وسنفتح لك تذكرة خاصة في هذا السيرفر.",channelId:null,welcome:{on:true,text:"أهلًا {user} 👋\nشكرًا لفتحك تذكرة {type} في {server}.\nفريق الدعم بيوصلك بأسرع وقت. رقم تذكرتك: #{number}"},pingRoles:{on:true,roleIds:[]},types:[{id:"support",name:"دعم عام",emoji:"🎫",description:"استفسار أو مشكلة عامة",order:1,categoryId:null,staffRoleIds:[],enabled:true}]};
+}
+function tkPanelPreview(){
+  const p=tkPanelDef();
+  const types=(p.types||[]).filter(x=>x.enabled!==false).sort((a,b)=>(a.order||0)-(b.order||0));
+  const head=`<div style="background:#313338;border-radius:10px;padding:14px;border:1px solid #1e1f22">
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><span style="width:26px;height:26px;border-radius:50%;background:#5865f2;display:inline-block"></span><b style="color:#fff;font-size:13px">PromoBot <span style="background:#5865f2;color:#fff;font-size:9px;padding:1px 4px;border-radius:3px;vertical-align:middle">APP</span></b></div>
+    <div style="color:#f2f3f5;font-weight:700;font-size:15px;margin-bottom:6px">${esc(p.title||"")}</div>
+    <div style="color:#dbdee1;font-size:12.5px;line-height:1.8;white-space:pre-wrap;margin-bottom:12px">${esc(p.description||"")}</div>`;
+  const body = p.mode==="select"
+    ? `<div style="background:#2b2d31;border:1px solid #1e1f22;border-radius:8px;padding:10px 12px;color:#b5bac1;font-size:12.5px">اختر نوع التذكرة… ▾</div>
+       <div style="margin-top:8px;display:grid;gap:4px">${types.map(t=>`<div style="color:#dbdee1;font-size:12px">${esc(t.emoji||"")} <b>${esc(t.name)}</b>${t.description?` <span style="color:#949ba4">— ${esc(t.description)}</span>`:""}</div>`).join("")}</div>`
+    : `<div style="display:flex;flex-wrap:wrap;gap:8px">${types.map((t,i)=>`<span style="background:${i===0?"#5865f2":"#4e5058"};color:#fff;border-radius:4px;padding:7px 12px;font-size:12.5px">${esc(t.emoji||"")} ${esc(t.name)}</span>`).join("")}</div>`;
+  const welcome = p.welcome && p.welcome.on
+    ? `<div style="margin-top:14px;background:#313338;border-radius:10px;padding:12px;border:1px solid #1e1f22">
+         <div style="color:#f2f3f5;font-size:12.5px;white-space:pre-wrap;line-height:1.9">${esc(String(p.welcome.text||"").replace("{user}","@العضو").replace("{server}","PromoBot").replace("{type}","دعم عام").replace("{number}","12"))}</div>
+         ${p.pingRoles&&p.pingRoles.on?`<div style="margin-top:8px;color:#5865f2;font-size:12px">@فريق الدعم</div>`:""}
+       </div>`
+    : "";
+  return head+body+`</div>`+welcome;
+}
+function viewTkPanel(){
+  const p=tkPanelDef();
+  const chs=((tkAssets().channels)||[]).filter(c=>[0,5,15].includes(Number(c.type)));
+  const roles=(tkAssets().roles)||[];
+  const modeBtn=(v,label)=>`<button type="button" class="btn ${p.mode===v?"btn-primary":"btn-ghost"} sm" data-tp-mode="${v}">${label}</button>`;
+  const typeRows=(p.types||[]).map((t,i)=>`<div class="card pad" style="margin-bottom:8px" data-tp-type="${i}">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+      <div style="width:70px"><label class="lbl">إيموجي</label><input class="inp" data-tp-f="emoji" value="${esc(t.emoji||"")}" maxlength="8" style="margin:0" /></div>
+      <div style="flex:2;min-width:150px"><label class="lbl">الاسم</label><input class="inp" data-tp-f="name" value="${esc(t.name||"")}" maxlength="80" style="margin:0" /></div>
+      <div style="width:90px"><label class="lbl">الترتيب</label><input class="inp" data-tp-f="order" type="number" min="1" value="${Number(t.order)||i+1}" style="margin:0" /></div>
+      <div style="flex:2;min-width:160px"><label class="lbl">الفئة (category)</label><select class="inp" data-tp-f="categoryId" style="margin:0">${tkOpts(tkAssets().categories,t.categoryId,"— بدون —")}</select></div>
+      <button type="button" class="btn btn-ghost sm" data-tp-del="${i}" style="border-color:rgba(255,93,93,.35);color:#ff9b9b">حذف</button>
+    </div>
+    <label class="lbl" style="margin-top:8px">الوصف (يظهر في القائمة المنسدلة / تحت اللوحة)</label>
+    <input class="inp" data-tp-f="description" value="${esc(t.description||"")}" maxlength="120" />
+    <label class="lbl">رتب الدعم لهذا النوع (متعددة)</label>
+    <select class="inp" data-tp-f="staffRoleIds" multiple size="3">${roles.map(r=>`<option value="${esc(r.id)}" ${(t.staffRoleIds||[]).includes(String(r.id))?"selected":""}>${esc(r.name)}</option>`).join("")}</select>
+  </div>`).join("");
+  return `<section class="card pad fade" style="margin-top:18px">
+    <b style="font-size:15px">لوحة التذاكر (هذا السيرفر فقط)</b>
+    <div class="sub" style="margin:6px 0 12px;font-size:11.5px">شكل لوحة الفتح، ورسالة الترحيب، واستدعاء الرتب، وأنواع التذاكر. الحفظ لا يمسح أي حقل ما عدّلته.</div>
+    <label class="lbl">شكل اللوحة</label>
+    <div class="tk-actions" style="margin-bottom:10px">${modeBtn("buttons","أزرار")}${modeBtn("select","قائمة منسدلة")}</div>
+    <label class="lbl">عنوان اللوحة</label><input class="inp" id="tpTitle" value="${esc(p.title||"")}" maxlength="100" />
+    <label class="lbl">وصف اللوحة</label><textarea class="inp" id="tpDesc" rows="2" maxlength="500">${esc(p.description||"")}</textarea>
+    <label class="lbl">قناة نشر اللوحة</label><select class="inp" id="tpChannel">${tkOpts(chs,p.channelId,"— بدون —")}</select>
+    <div style="border-top:1px solid var(--line);margin:12px 0;padding-top:12px">
+      <label style="display:flex;gap:8px;align-items:center;font-size:12.5px"><input type="checkbox" id="tpWelcomeOn" ${p.welcome&&p.welcome.on?"checked":""} /> رسالة ترحيب داخل التذكرة</label>
+      <textarea class="inp" id="tpWelcomeText" rows="4" maxlength="1500" style="margin-top:8px">${esc((p.welcome&&p.welcome.text)||"")}</textarea>
+      <div class="sub" style="font-size:11px;margin-top:6px">متغيرات: {user} العضو · {server} السيرفر · {type} نوع التذكرة · {number} رقم التذكرة</div>
+    </div>
+    <div style="border-top:1px solid var(--line);margin:12px 0;padding-top:12px">
+      <label style="display:flex;gap:8px;align-items:center;font-size:12.5px"><input type="checkbox" id="tpPingOn" ${p.pingRoles&&p.pingRoles.on?"checked":""} /> استدعاء رتبة الفريق عند فتح التذكرة</label>
+      <select class="inp" id="tpPingRoles" multiple size="4" style="margin-top:8px">${roles.map(r=>`<option value="${esc(r.id)}" ${(p.pingRoles&&(p.pingRoles.roleIds||[]).includes(String(r.id)))?"selected":""}>${esc(r.name)}</option>`).join("")}</select>
+    </div>
+    <div style="border-top:1px solid var(--line);margin:12px 0;padding-top:12px">
+      <b style="font-size:13px">أنواع التذاكر</b>
+      <div style="margin-top:10px">${typeRows||`<div class="sub" style="font-size:12px">ما فيه أنواع — أضف نوعًا.</div>`}</div>
+      <button type="button" class="btn btn-ghost sm" id="tpTypeAdd">+ إضافة نوع</button>
+    </div>
+    <div style="border-top:1px solid var(--line);margin:12px 0;padding-top:12px">
+      <b style="font-size:13px">معاينة حية</b>
+      <div style="margin-top:10px">${tkPanelPreview()}</div>
+    </div>
+    <div class="tk-actions"><button class="btn btn-primary" id="tpSave">حفظ</button><button class="btn btn-ghost" id="tpPublish">نشر / تحديث اللوحة</button><span id="tpOut" style="font-size:12px;color:var(--muted)"></span></div>
+  </section>`;
+}
 function guildAdminSel(){
   const g=(S.guilds||[]).find(x=>String(x.id)===String(S.protGuild||""));
   return !!(g && (g.admin || g.manage));
@@ -4839,7 +4911,7 @@ function viewAdminTickets(){
     <label class="lbl">${t("tickets_panel_desc")}</label><textarea class="inp" id="tkCfgPDesc" rows="3">${esc(c.panelDesc||"")}</textarea>
     <div class="tk-actions"><button class="btn btn-primary sm" id="tkCfgSave">${t("save_btn")}</button><button class="btn btn-ghost sm" id="tkPanelPublish">${t("tickets_publish_panel")}</button><button class="btn btn-ghost sm" id="tkTypeAdd">+ ${t("tickets_add_type")}</button></div>
   </section>`;
-  return head+viewInbox(true,true)+`<div class="head" style="margin-top:18px"><div><h2>${t("tickets_types")}</h2><p>${t("tickets_types_sub")}</p></div></div>`+types+settings;
+  return head+viewInbox(true,true)+viewTkPanel()+`<div class="head" style="margin-top:18px"><div><h2>${t("tickets_types")}</h2><p>${t("tickets_types_sub")}</p></div></div>`+types+settings;
 }
 function readCfgForm(){
   const c=JSON.parse(JSON.stringify(S.tkCfgFull||{types:[]}));
@@ -4984,11 +5056,58 @@ async function refreshTicket(){
   if(currentRoute==="ticket"){ $("view").innerHTML=viewTicket(); bindTicket(); }
   if(currentRoute==="adminTickets"&&S.ticket){ $("view").innerHTML=viewAdminTickets(); bindAdminTickets(); }
 }
+function tpReadForm(){
+  const cur=tkPanelDef();
+  const p=JSON.parse(JSON.stringify(cur));
+  p.title=($("tpTitle")||{}).value||"";
+  p.description=($("tpDesc")||{}).value||"";
+  p.channelId=(($("tpChannel")||{}).value)||null;
+  p.welcome={on:!!(($("tpWelcomeOn")||{}).checked), text:(($("tpWelcomeText")||{}).value)||""};
+  const pingSel=$("tpPingRoles");
+  p.pingRoles={on:!!(($("tpPingOn")||{}).checked), roleIds:pingSel?[...pingSel.selectedOptions].map(o=>o.value):[]};
+  const rows=[...document.querySelectorAll("[data-tp-type]")];
+  p.types=rows.map((row,i)=>{
+    const g=(f)=>{ const el=row.querySelector('[data-tp-f="'+f+'"]'); if(!el) return null; if(el.multiple) return [...el.selectedOptions].map(o=>o.value); return el.value; };
+    return { id:(cur.types&&cur.types[i]&&cur.types[i].id)||("type"+(i+1)), name:g("name")||"", emoji:g("emoji")||"", description:g("description")||"", order:Number(g("order"))||(i+1), categoryId:g("categoryId")||null, staffRoleIds:g("staffRoleIds")||[], enabled:true };
+  });
+  return p;
+}
+async function tpSave(publish){
+  const gid=S.protGuild||""; if(!gid) return;
+  const out=$("tpOut"); if(out) out.textContent=publish?"جارٍ النشر…":"جارٍ الحفظ…";
+  const patch=tpReadForm();
+  try{
+    const {ok,data}=await api("/api/admin/ticket-panel",{method:"POST",body:JSON.stringify({guild:gid,patch,publish:!!publish})});
+    if(ok&&data&&data.panel){ S.tkPanel=data.panel; if(out) out.textContent=publish?"تم إرسال اللوحة للبوت ✓":"تم الحفظ ✓"; }
+    else { if(out) out.textContent=""; toast((data&&data.error==="forbidden")?"ما عندك صلاحية في هذا السيرفر":t("err_generic"),true); }
+  }catch(e){ if(out) out.textContent=""; toast(t("err_generic"),true); }
+  setTimeout(()=>{ const o=$("tpOut"); if(o) o.textContent=""; },4000);
+  if(currentRoute==="adminTickets"){ $("view").innerHTML=viewAdminTickets(); bindAdminTickets(); }
+}
+function bindTkPanel(){
+  document.querySelectorAll("[data-tp-mode]").forEach(b=>b.addEventListener("click",()=>{
+    const p=tpReadForm(); p.mode=b.dataset.tpMode; S.tkPanel=p;
+    $("view").innerHTML=viewAdminTickets(); bindAdminTickets();
+  }));
+  const add=$("tpTypeAdd");
+  if(add) add.addEventListener("click",()=>{
+    const p=tpReadForm();
+    p.types.push({id:"type"+(p.types.length+1),name:"نوع جديد",emoji:"🎫",description:"",order:p.types.length+1,categoryId:null,staffRoleIds:[],enabled:true});
+    S.tkPanel=p; $("view").innerHTML=viewAdminTickets(); bindAdminTickets();
+  });
+  document.querySelectorAll("[data-tp-del]").forEach(b=>b.addEventListener("click",()=>{
+    const p=tpReadForm(); p.types.splice(Number(b.dataset.tpDel),1);
+    S.tkPanel=p; $("view").innerHTML=viewAdminTickets(); bindAdminTickets();
+  }));
+  const sv=$("tpSave"); if(sv) sv.addEventListener("click",()=>tpSave(false));
+  const pb=$("tpPublish"); if(pb) pb.addEventListener("click",()=>tpSave(true));
+}
 function bindAdminTickets(){
   document.querySelectorAll("#tkFilters [data-st]").forEach(b=>b.addEventListener("click",async ()=>{
     S.tkFilter=b.dataset.st; $("view").innerHTML=viewAdminTickets(); bindAdminTickets();
     await loadAdminTickets(); if(currentRoute==="adminTickets"){ $("view").innerHTML=viewAdminTickets(); bindAdminTickets(); }
   }));
+  bindTkPanel();
   const sb=$("tkSearchBtn");
   if(sb) sb.addEventListener("click",async ()=>{
     S.tkQuery=($("tkSearch").value||"").trim();
