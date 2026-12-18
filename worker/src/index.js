@@ -3021,7 +3021,7 @@ async function guildAssets(env, gid) {
     const channels = await chRes.json();
     const roles = roRes.ok ? await roRes.json() : [];
     const cats = (channels || []).filter((c) => c.type === 4).map((c) => ({ id: c.id, name: c.name }));
-    const texts = (channels || []).filter((c) => c.type === 0).map((c) => ({ id: c.id, name: c.name, parent: c.parent_id || null }));
+    const texts = (channels || []).filter((c) => c.type === 0 || c.type === 5 || c.type === 15).map((c) => ({ id: c.id, name: c.name, type: c.type, parent: c.parent_id || null }));
     const roleList = (roles || [])
       .filter((r) => !r.managed && r.name !== "@everyone")
       .map((r) => ({ id: r.id, name: r.name, color: r.color || 0 }))
