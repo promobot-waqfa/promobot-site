@@ -2668,7 +2668,8 @@ async function handleTicketOne(request, env, headers) {
   if (t.deleted && !staff) return json({ error: "not_found" }, 404, headers);
   return json({
     ticket: Object.assign(tSummary(t), {
-      desc: t.desc, answers: t.answers || [], transcript: t.transcript || [],
+      desc: t.desc, answers: t.answers || [],
+      transcript: staff ? (t.transcript || []) : (t.transcript || []).filter((m) => m && m.side !== "note"),
       events: staff ? (t.events || []) : [], close_reason: t.closeReason || null,
       closed_by: t.closedBy ? t.closedBy.name : null, rating_full: t.rating || null,
       channel_error: t.channelError || null,
@@ -2749,8 +2750,16 @@ async function handleTicketAction(request, env, headers) {
     const text = String(body.body || "").trim();
     if (!text) return json({ error: "empty_message" }, 400, headers);
     if (t.status === "closed") return json({ error: "ticket_closed" }, 400, headers);
-    kind = "ticket_reply";
-    payload = Object.assign(payload, { authorId: me.id, authorName: me.name, side: isOwner ? "user" : "staff", body: text.slice(0, 4000) });
+    const isNote = !!body.note;
+    if (isNote && !staff) return json({ error: "forbidden" }, 403, headers);
+    kind = isNote ? "ticket_note" : "ticket_reply";
+    payload = Object.assign(payload, { authorId: me.id, authorName: me.name, side: isNote ? "note" : (isOwner ? "user" : "staff"), body: text.slice(0, 4000) });
+  } else if (action === "assign") {
+    if (!staff) return json({ error: "forbidden" }, 403, headers);
+    const target = String(body.userId || "");
+    if (!/^\d{5,25}$/.test(target)) return json({ error: "bad_user" }, 400, headers);
+    kind = "ticket_assign";
+    payload = Object.assign(payload, { staffId: target, staffName: String(body.name || "").slice(0, 60), actorId: me.id, actorName: me.name });
   } else if (action === "close") {
     if (t.status === "closed") return json({ error: "already_closed" }, 400, headers);
     kind = "ticket_close";
@@ -2849,6 +2858,26 @@ async function handleTicketTranscript(request, env, headers) {
   const isOwner = String(t.ownerId) === String(session.discord_id);
   const staff = await tIsStaff(env, session, cfg, t);
   if (!isOwner && !staff) return json({ error: "forbidden" }, 403, headers);
+  const wantHtml = String(new URL(request.url).searchParams.get("format") || "").toLowerCase() === "html";
+  if (wantHtml) {
+    const escH = (v) => String(v === undefined || v === null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const msgs = (t.transcript || []).filter((m) => m && (staff || m.side !== "note")).map((m) => {
+      const who = m.side === "note" ? "ملاحظة داخلية" : m.side === "staff" ? (m.authorName || "الدعم") : (m.authorName || t.ownerName || "العضو");
+      const when = m.at ? new Date(Number(m.at)).toISOString().replace("T", " ").slice(0, 16) : "";
+      return `<div class="m ${escH(m.side || "user")}"><div class="h"><b>${escH(who)}</b><span>${escH(when)}</span></div><div class="b">${escH(m.body || "").replace(/\n/g, "<br>")}</div></div>`;
+    }).join("");
+    const html = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تذكرة #${escH(t.num)} — ${escH(t.title)}</title>
+<style>body{background:#0e1116;color:#e6e9ef;font-family:system-ui,Segoe UI,Tahoma,sans-serif;margin:0;padding:24px}
+h1{font-size:18px;margin:0 0 6px}.meta{color:#9aa4b2;font-size:12px;margin-bottom:18px}
+.m{background:#161b22;border:1px solid #232b36;border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.m.staff{border-color:#1f6f43}.m.note{border-color:#8a6d1f;background:#1d1a10}
+.h{display:flex;justify-content:space-between;color:#9aa4b2;font-size:11px;margin-bottom:6px}
+.b{font-size:13px;line-height:1.9;white-space:pre-wrap}</style></head>
+<body><h1>تذكرة #${escH(t.num)} — ${escH(t.title)}</h1>
+<div class="meta">النوع: ${escH(t.typeName || "")} · الحالة: ${escH(t.status || "")} · صاحب التذكرة: ${escH(t.ownerName || "")} · أُنشئت: ${escH(t.createdAt ? new Date(Number(t.createdAt)).toISOString().replace("T", " ").slice(0, 16) : "")}${t.closedAt ? " · أُغلقت: " + escH(new Date(Number(t.closedAt)).toISOString().replace("T", " ").slice(0, 16)) : ""}</div>
+${msgs || '<div class="m"><div class="b">لا رسائل في هذه التذكرة.</div></div>'}</body></html>`;
+    return new Response(html, { status: 200, headers: Object.assign({ "content-type": "text/html; charset=utf-8" }, headers) });
+  }
   return json({
     id: t.id, num: t.num, title: t.title, status: t.status, type_name: t.typeName,
     owner_name: t.ownerName, created_at: t.createdAt, closed_at: t.closedAt || null,
@@ -3037,6 +3066,10 @@ function tpNormalize(p) {
         logChannelId: /^\d{5,25}$/.test(String(st.logChannelId || "")) ? String(st.logChannelId) : null,
         namePattern: tpStr(st.namePattern || "ticket-{number}-{user}", 80),
         blacklist: bl, quickReplies: qr,
+        remindersOn: st.remindersOn === undefined ? false : !!st.remindersOn,
+        warnBeforeCloseMin: Number.isFinite(Number(st.warnBeforeCloseMin)) ? Math.max(0, Math.min(1440, Math.trunc(Number(st.warnBeforeCloseMin)))) : 0,
+        firstReplyRemindMin: Number.isFinite(Number(st.firstReplyRemindMin)) ? Math.max(0, Math.min(1440, Math.trunc(Number(st.firstReplyRemindMin)))) : 0,
+        staleRemindHours: Number.isFinite(Number(st.staleRemindHours)) ? Math.max(0, Math.min(720, Math.trunc(Number(st.staleRemindHours)))) : 0,
       };
     })(),
   };
