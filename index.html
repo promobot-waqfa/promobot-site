@@ -439,6 +439,12 @@
     .cmd-word{flex:1 1 100%;width:100%}
   }
 .prob{display:inline-block;font-size:9px;font-weight:900;letter-spacing:.5px;color:#0b0f0d;background:linear-gradient(180deg,#ffd97a,#e0a92b);padding:1px 5px;border-radius:5px;margin-inline-start:6px;vertical-align:middle}
+
+#unsavedBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));display:none;gap:8px;align-items:center;padding:8px 10px;border-radius:14px;background:rgba(16,20,18,.97);border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(0,0,0,.5);z-index:950;max-width:calc(100vw - 24px);flex-wrap:wrap;justify-content:center}
+#unsavedBar.on{display:flex}
+#unsavedBar .ub-txt{font-size:12px;color:#cfd8d3;padding-inline:4px}
+body.ub-open{padding-bottom:86px}
+@media (max-width:420px){#unsavedBar{bottom:calc(8px + env(safe-area-inset-bottom,0px));width:calc(100vw - 16px);justify-content:space-between}}
 </style>
 </head>
 <body>
@@ -6291,6 +6297,72 @@ window.addEventListener("hashchange",()=>{ closeDrawer(); render(); });
 takeToken();
 applyLang();
 render();
+
+/* ---- شريط التغييرات غير المحفوظة ---- */
+(function(){
+  if(window.__ubBar) return; window.__ubBar=1;
+  var bar=null, snap=new Map();
+  function q(id){ return document.getElementById(id); }
+  function fields(){
+    var v=q("view"); if(!v) return [];
+    return Array.prototype.slice.call(v.querySelectorAll("input,select,textarea")).filter(function(f){
+      return f.type!=="hidden" && !f.disabled && f.offsetParent!==null;
+    });
+  }
+  function valOf(f){ return f.type==="checkbox" ? (f.checked?"1":"0") : String(f.value); }
+  function capture(){ snap=new Map(); fields().forEach(function(f){ snap.set(f, valOf(f)); }); }
+  function changed(){
+    var out=[];
+    snap.forEach(function(v,f){ if(!f.isConnected) return; if(valOf(f)!==v) out.push(f); });
+    return out;
+  }
+  function build(){
+    if(bar) return bar;
+    bar=document.createElement("div");
+    bar.id="unsavedBar";
+    bar.innerHTML='<span class="ub-txt">تغييرات غير محفوظة</span><button class="btn btn-ghost sm" id="ubReset" type="button">إعادة التعديلات</button><button class="btn btn-primary sm" id="ubSave" type="button">حفظ التعديلات</button>';
+    document.body.appendChild(bar);
+    bar.addEventListener("click", function(ev){
+      var t=ev.target;
+      if(t.id==="ubReset"){ doReset(); }
+      else if(t.id==="ubSave"){ doSave(); }
+    });
+    return bar;
+  }
+  function sync(){
+    var b=build(), n=changed().length;
+    b.classList.toggle("on", n>0);
+    document.body.classList.toggle("ub-open", n>0);
+  }
+  function doReset(){
+    var ch=changed();
+    if(!ch.length) return;
+    if(ch.length>3 && !confirm("إعادة "+ch.length+" حقول إلى آخر نسخة محفوظة؟")) return;
+    ch.forEach(function(f){
+      var v=snap.get(f);
+      if(v===undefined) return;
+      if(f.type==="checkbox") f.checked=(v==="1"); else f.value=v;
+    });
+    sync();
+  }
+  function doSave(){
+    var v=q("view"); if(!v) return;
+    var btns=Array.prototype.slice.call(v.querySelectorAll("button")).filter(function(b){
+      return !b.disabled && /حفظ/.test(b.textContent||"") && b.offsetParent!==null;
+    });
+    if(!btns.length){ alert("ما فيه زر حفظ في هذه الصفحة."); return; }
+    var target=btns.filter(function(b){ return b.classList.contains("btn-primary"); })[0]||btns[0];
+    target.click();
+    setTimeout(function(){ capture(); sync(); }, 1400);
+  }
+  document.addEventListener("input", sync, true);
+  document.addEventListener("change", sync, true);
+  document.addEventListener("click", function(){ setTimeout(sync, 60); }, true);
+  var v=q("view");
+  if(v){ new MutationObserver(function(){ setTimeout(function(){ capture(); sync(); }, 60); }).observe(v,{childList:true,subtree:false}); }
+  window.addEventListener("hashchange", function(){ setTimeout(function(){ capture(); sync(); }, 400); });
+  setTimeout(function(){ capture(); sync(); }, 800);
+})();
 </script>
 </body>
 </html>
