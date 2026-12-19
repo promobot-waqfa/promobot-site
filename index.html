@@ -3548,11 +3548,9 @@ function bindJobs(){
     pb.disabled=true;
     let cfg=S.tkCfg;
     if(!cfg) cfg=await loadTkCfg();
-    if(!cfg || !Array.isArray(cfg.types) || (cfg.guildId && cfg.guildId!==S.protGuild)){
-      pb.disabled=false;
-      toast("ما قدرت أقرأ إعدادات التذاكر الحالية، فما حفظت شي",true);
-      return;
-    }
+    if(!cfg) cfg={};
+    if(!Array.isArray(cfg.types)) cfg.types=[];
+    if(!cfg.guildId) cfg.guildId=S.protGuild;
     const next=Object.assign({},cfg,{priorityChannelId:ch||null,guildId:cfg.guildId||S.protGuild});
     const r=await featJob("ticket_config",{config:next});
     pb.disabled=false;
