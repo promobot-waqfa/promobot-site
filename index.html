@@ -6316,6 +6316,17 @@ render();
     b.classList.toggle("on", !!dirty);
     document.body.classList.toggle("ub-open", !!dirty);
   }
+  function isCfgField(f){
+    if(!f || f.disabled) return false;
+    var t=(f.type||"").toLowerCase();
+    if(t==="search"||t==="button"||t==="submit"||t==="hidden"||t==="file"||t==="reset") return false;
+    var ph=(f.placeholder||"");
+    if(/بحث|search/i.test(ph)) return false;
+    var id=(f.id||"");
+    if(/filter|sort|group|query|search|tab/i.test(id)) return false;
+    try{ if(f.closest && f.closest("[data-nocfg],#tkFilters,.tk-actions,.filters,.toolbar,.tk-tools,.tabs")) return false; }catch(e){}
+    return true;
+  }
   function mark(){ dirty=true; sync(); }
   function clear(){ dirty=false; sync(); }
   function rerender(){ try{ window.dispatchEvent(new HashChangeEvent("hashchange")); }catch(e){ location.hash=location.hash; } }
@@ -6334,8 +6345,8 @@ render();
     target.click();
     setTimeout(function(){ clear(); }, 1800);
   }
-  document.addEventListener("input", function(ev){ if(ev && ev.isTrusted) mark(); }, true);
-  document.addEventListener("change", function(ev){ if(ev && ev.isTrusted) mark(); }, true);
+  document.addEventListener("input", function(ev){ if(ev && ev.isTrusted && isCfgField(ev.target)) mark(); }, true);
+  document.addEventListener("change", function(ev){ if(ev && ev.isTrusted && isCfgField(ev.target)) mark(); }, true);
   document.addEventListener("click", function(ev){
     var t=ev.target;
     if(t && t.id==="ubReset"){ doReset(); ev.preventDefault(); }
