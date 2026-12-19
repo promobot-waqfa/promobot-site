@@ -4580,7 +4580,7 @@ async function loadTkAssets(gid){
   S.tkAssetsState="loading"; S.tkAssetsErr="";
   try{
     const r=await api("/api/admin/guild-assets?guildId="+encodeURIComponent(gid));
-    if(r.ok&&r.data){ S.tkAssets=r.data; S.tkAssetsState="ok"; return S.tkAssets; }
+    if(r.ok&&r.data){ S.tkAssets=r.data; S.tkAssetsFor=String(gid); S.tkAssetsState="ok"; try{ if(String(location.hash||"").indexOf("#/admin/tickets")===0 && typeof viewAdminTickets==="function"){ const _v=document.getElementById("view"); if(_v){ _v.innerHTML=viewAdminTickets(); if(typeof bindAdminTickets==="function") bindAdminTickets(); } } }catch(_){} return S.tkAssets; }
     S.tkAssets=null; S.tkAssetsState="error"; S.tkAssetsErr=(r.data&&r.data.reason)||(r.data&&r.data.error)||"unknown";
   }catch(e){ S.tkAssets=null; S.tkAssetsState="error"; S.tkAssetsErr="network"; }
   return null;
@@ -4591,7 +4591,7 @@ async function loadAdminTicketConfig(){
     const {ok,data}=await api("/api/admin/ticket-config"+gq);
     if(ok&&data&&data.config){
       S.tkCfgFull=data.config;
-      const gid=S.protGuild||data.config.guildId||((S.guilds||[])[0]||{}).id||"";
+      const gid=S.protGuild||((S.guilds||[])[0]||{}).id||"";
       if(gid && !S.tkAssets){ await loadTkAssets(gid); }
       return data.config;
     }
