@@ -6301,21 +6301,8 @@ render();
 /* ---- شريط التغييرات غير المحفوظة ---- */
 (function(){
   if(window.__ubBar) return; window.__ubBar=1;
-  var bar=null, snap=[];
+  var bar=null, dirty=false;
   function q(id){ return document.getElementById(id); }
-  function fields(){
-    var v=q("view"); if(!v) return [];
-    return Array.prototype.slice.call(v.querySelectorAll("input,select,textarea")).filter(function(f){
-      return f.type!=="hidden" && !f.disabled && f.offsetParent!==null;
-    });
-  }
-  function valOf(f){ return f.type==="checkbox" ? (f.checked?"1":"0") : String(f.value); }
-  function capture(){ snap=fields().map(valOf); }
-  function changed(){
-    var f=fields(), out=[];
-    for(var i=0;i<f.length;i++){ if(i<snap.length && valOf(f[i])!==snap[i]) out.push(i); }
-    return out;
-  }
   function build(){
     if(bar) return bar;
     bar=document.createElement("div");
@@ -6325,38 +6312,37 @@ render();
     return bar;
   }
   function sync(){
-    var b=build(), n=changed().length;
-    b.classList.toggle("on", n>0);
-    document.body.classList.toggle("ub-open", n>0);
+    var b=build();
+    b.classList.toggle("on", !!dirty);
+    document.body.classList.toggle("ub-open", !!dirty);
   }
+  function mark(){ dirty=true; sync(); }
+  function clear(){ dirty=false; sync(); }
+  function rerender(){ try{ window.dispatchEvent(new HashChangeEvent("hashchange")); }catch(e){ location.hash=location.hash; } }
   function doReset(){
-    var idx=changed();
-    if(!idx.length) return;
-    if(idx.length>3 && !confirm("إعادة "+idx.length+" حقول إلى آخر نسخة محفوظة؟")) return;
-    var f=fields();
-    idx.forEach(function(i){ var el=f[i]; if(!el) return; if(el.type==="checkbox") el.checked=(snap[i]==="1"); else el.value=snap[i]; });
-    sync();
+    if(!dirty) return;
+    clear();
+    rerender();
   }
   function doSave(){
     var v=q("view"); if(!v) return;
     var btns=Array.prototype.slice.call(v.querySelectorAll("button")).filter(function(b){
       return !b.disabled && /حفظ/.test(b.textContent||"") && b.offsetParent!==null;
     });
-    if(!btns.length){ alert("ما فيه زر حفظ في هذه الصفحة."); return; }
+    if(!btns.length){ alert("ما فيه زر حفظ في هذه الصفحة — التغييرات تُحفظ تلقائياً."); return; }
     var target=btns.filter(function(b){ return b.classList.contains("btn-primary"); })[0]||btns[0];
     target.click();
-    setTimeout(function(){ capture(); sync(); }, 1600);
+    setTimeout(function(){ clear(); }, 1800);
   }
-  document.addEventListener("input", function(){ sync(); }, true);
-  document.addEventListener("change", function(){ sync(); }, true);
+  document.addEventListener("input", function(ev){ if(ev && ev.isTrusted) mark(); }, true);
+  document.addEventListener("change", function(ev){ if(ev && ev.isTrusted) mark(); }, true);
   document.addEventListener("click", function(ev){
     var t=ev.target;
-    if(t && t.id==="ubReset"){ doReset(); }
-    else if(t && t.id==="ubSave"){ doSave(); }
-    else setTimeout(sync, 80);
+    if(t && t.id==="ubReset"){ doReset(); ev.preventDefault(); }
+    else if(t && t.id==="ubSave"){ doSave(); ev.preventDefault(); }
   }, true);
-  window.addEventListener("hashchange", function(){ setTimeout(function(){ capture(); sync(); }, 500); });
-  setTimeout(function(){ capture(); sync(); }, 900);
+  window.addEventListener("hashchange", function(){ setTimeout(clear, 50); });
+  sync();
 })();
 </script>
 </body>
