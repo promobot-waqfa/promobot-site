@@ -6301,7 +6301,7 @@ render();
 /* ---- شريط التغييرات غير المحفوظة ---- */
 (function(){
   if(window.__ubBar) return; window.__ubBar=1;
-  var bar=null, snap=new Map();
+  var bar=null, snap=[];
   function q(id){ return document.getElementById(id); }
   function fields(){
     var v=q("view"); if(!v) return [];
@@ -6310,10 +6310,10 @@ render();
     });
   }
   function valOf(f){ return f.type==="checkbox" ? (f.checked?"1":"0") : String(f.value); }
-  function capture(){ snap=new Map(); fields().forEach(function(f){ snap.set(f, valOf(f)); }); }
+  function capture(){ snap=fields().map(valOf); }
   function changed(){
-    var out=[];
-    snap.forEach(function(v,f){ if(!f.isConnected) return; if(valOf(f)!==v) out.push(f); });
+    var f=fields(), out=[];
+    for(var i=0;i<f.length;i++){ if(i<snap.length && valOf(f[i])!==snap[i]) out.push(i); }
     return out;
   }
   function build(){
@@ -6322,11 +6322,6 @@ render();
     bar.id="unsavedBar";
     bar.innerHTML='<span class="ub-txt">تغييرات غير محفوظة</span><button class="btn btn-ghost sm" id="ubReset" type="button">إعادة التعديلات</button><button class="btn btn-primary sm" id="ubSave" type="button">حفظ التعديلات</button>';
     document.body.appendChild(bar);
-    bar.addEventListener("click", function(ev){
-      var t=ev.target;
-      if(t.id==="ubReset"){ doReset(); }
-      else if(t.id==="ubSave"){ doSave(); }
-    });
     return bar;
   }
   function sync(){
@@ -6335,14 +6330,11 @@ render();
     document.body.classList.toggle("ub-open", n>0);
   }
   function doReset(){
-    var ch=changed();
-    if(!ch.length) return;
-    if(ch.length>3 && !confirm("إعادة "+ch.length+" حقول إلى آخر نسخة محفوظة؟")) return;
-    ch.forEach(function(f){
-      var v=snap.get(f);
-      if(v===undefined) return;
-      if(f.type==="checkbox") f.checked=(v==="1"); else f.value=v;
-    });
+    var idx=changed();
+    if(!idx.length) return;
+    if(idx.length>3 && !confirm("إعادة "+idx.length+" حقول إلى آخر نسخة محفوظة؟")) return;
+    var f=fields();
+    idx.forEach(function(i){ var el=f[i]; if(!el) return; if(el.type==="checkbox") el.checked=(snap[i]==="1"); else el.value=snap[i]; });
     sync();
   }
   function doSave(){
@@ -6353,15 +6345,18 @@ render();
     if(!btns.length){ alert("ما فيه زر حفظ في هذه الصفحة."); return; }
     var target=btns.filter(function(b){ return b.classList.contains("btn-primary"); })[0]||btns[0];
     target.click();
-    setTimeout(function(){ capture(); sync(); }, 1400);
+    setTimeout(function(){ capture(); sync(); }, 1600);
   }
-  document.addEventListener("input", sync, true);
-  document.addEventListener("change", sync, true);
-  document.addEventListener("click", function(){ setTimeout(sync, 60); }, true);
-  var v=q("view");
-  if(v){ new MutationObserver(function(){ setTimeout(function(){ capture(); sync(); }, 60); }).observe(v,{childList:true,subtree:false}); }
-  window.addEventListener("hashchange", function(){ setTimeout(function(){ capture(); sync(); }, 400); });
-  setTimeout(function(){ capture(); sync(); }, 800);
+  document.addEventListener("input", function(){ sync(); }, true);
+  document.addEventListener("change", function(){ sync(); }, true);
+  document.addEventListener("click", function(ev){
+    var t=ev.target;
+    if(t && t.id==="ubReset"){ doReset(); }
+    else if(t && t.id==="ubSave"){ doSave(); }
+    else setTimeout(sync, 80);
+  }, true);
+  window.addEventListener("hashchange", function(){ setTimeout(function(){ capture(); sync(); }, 500); });
+  setTimeout(function(){ capture(); sync(); }, 900);
 })();
 </script>
 </body>
