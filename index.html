@@ -445,6 +445,11 @@
 #unsavedBar .ub-txt{font-size:12px;color:#cfd8d3;padding-inline:4px}
 body.ub-open{padding-bottom:86px}
 @media (max-width:420px){#unsavedBar{bottom:calc(8px + env(safe-area-inset-bottom,0px));width:calc(100vw - 16px);justify-content:space-between}}
+
+#unsavedBar .ub-busy{opacity:.7;pointer-events:none}
+.ub-toast{position:fixed;left:50%;transform:translateX(-50%) translateY(-8px);top:16px;background:rgba(20,26,23,.97);color:#e8f5ee;border:1px solid rgba(90,220,150,.5);padding:9px 14px;border-radius:12px;font-size:13px;z-index:960;opacity:0;transition:opacity .18s,transform .18s;box-shadow:0 8px 24px rgba(0,0,0,.45);max-width:calc(100vw - 24px)}
+.ub-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.ub-toast.err{border-color:rgba(255,120,120,.6);color:#ffdede}
 </style>
 </head>
 <body>
@@ -6335,15 +6340,44 @@ render();
     clear();
     rerender();
   }
+  function toast(msg, kind){
+    var t=document.createElement("div");
+    t.className="ub-toast"+(kind==="err"?" err":"");
+    t.textContent=msg;
+    document.body.appendChild(t);
+    requestAnimationFrame(function(){ t.classList.add("show"); });
+    setTimeout(function(){ t.classList.remove("show"); setTimeout(function(){ if(t.parentNode) t.parentNode.removeChild(t); },250); }, 2600);
+  }
+  function waitSave(seq0, ms){
+    return new Promise(function(res){
+      var t0=Date.now();
+      (function poll(){
+        var last=window.__ubLast;
+        if(last && last.seq>seq0) return res(last);
+        if(Date.now()-t0>ms) return res(null);
+        setTimeout(poll,150);
+      })();
+    });
+  }
   function doSave(){
     var v=q("view"); if(!v) return;
     var btns=Array.prototype.slice.call(v.querySelectorAll("button")).filter(function(b){
       return !b.disabled && /حفظ/.test(b.textContent||"") && b.offsetParent!==null;
     });
-    if(!btns.length){ alert("ما فيه زر حفظ في هذه الصفحة — التغييرات تُحفظ تلقائياً."); return; }
+    if(!btns.length){ toast("ما فيه زر حفظ في هذه الصفحة — التغييرات تُحفظ تلقائياً.","err"); return; }
     var target=btns.filter(function(b){ return b.classList.contains("btn-primary"); })[0]||btns[0];
-    target.click();
-    setTimeout(function(){ clear(); }, 1800);
+    if(target.getAttribute("data-ubbusy")==="1") return;
+    target.setAttribute("data-ubbusy","1");
+    var old=target.textContent;
+    target.disabled=true; target.classList.add("ub-busy"); target.textContent="جارٍ الحفظ…";
+    var seq0=window.__ubSaveSeq||0;
+    try{ target.click(); }catch(e){}
+    waitSave(seq0, 9000).then(function(r){
+      target.disabled=false; target.classList.remove("ub-busy"); target.textContent=old; target.removeAttribute("data-ubbusy");
+      if(r && r.ok){ toast("تم الحفظ"); clear(); }
+      else if(r && !r.ok){ toast("فشل الحفظ: "+(r.msg||"خطأ من السيرفر"), "err"); }
+      else { toast("ما وصل رد من السيرفر — تحقق من الاتصال ثم أعد المحاولة", "err"); }
+    });
   }
   document.addEventListener("input", function(ev){ if(ev && ev.isTrusted && isCfgField(ev.target)) mark(); }, true);
   document.addEventListener("change", function(ev){ if(ev && ev.isTrusted && isCfgField(ev.target)) mark(); }, true);
@@ -6353,6 +6387,25 @@ render();
     else if(t && t.id==="ubSave"){ doSave(); ev.preventDefault(); }
   }, true);
   window.addEventListener("hashchange", function(){ setTimeout(sync, 50); });
+(function(){
+  if(window.__ubFetchHooked) return;
+  window.__ubFetchHooked=1; window.__ubSaveSeq=0;
+  var of=window.fetch;
+  window.fetch=function(u,o){
+    var url=String((u&&u.url)||u||"");
+    var method=String((o&&o.method)||"GET").toUpperCase();
+    var isSave=method!=="GET" && /\/api\//.test(url) && /(save|settings|panel|config|control|mod|feat|ticket)/i.test(url);
+    var p=of.apply(this,arguments);
+    if(isSave){
+      p.then(function(res){
+        var bump=function(msg){ window.__ubSaveSeq++; window.__ubLast={seq:window.__ubSaveSeq, ok:res.ok, msg:msg||("HTTP "+res.status)}; };
+        try{ res.clone().json().then(function(j){ bump(j&&(j.error||j.reason||j.message)); }).catch(function(){ bump(); }); }
+        catch(e){ bump(); }
+      }).catch(function(){ window.__ubSaveSeq++; window.__ubLast={seq:window.__ubSaveSeq, ok:false, msg:"network"}; });
+    }
+    return p;
+  };
+})();
   sync();
 })();
 </script>
