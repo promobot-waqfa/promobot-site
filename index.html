@@ -6423,6 +6423,25 @@ render();
     lastHash=location.hash;
     setTimeout(sync, 50);
   });
+(function(){
+  if(window.__ubFetchHooked) return;
+  window.__ubFetchHooked=1; window.__ubSaveSeq=0;
+  var of=window.fetch;
+  window.fetch=function(u,o){
+    var url=String((u&&u.url)||u||"");
+    var method=String((o&&o.method)||"GET").toUpperCase();
+    var isSave=method!=="GET" && /\/api\//.test(url) && /(save|settings|panel|config|control|mod|feat|ticket)/i.test(url);
+    var p=of.apply(this,arguments);
+    if(isSave){
+      p.then(function(res){
+        var bump=function(msg){ window.__ubSaveSeq++; window.__ubLast={seq:window.__ubSaveSeq, ok:res.ok, msg:msg||("HTTP "+res.status)}; };
+        try{ res.clone().json().then(function(j){ bump(j&&(j.error||j.reason||j.message)); }).catch(function(){ bump(); }); }
+        catch(e){ bump(); }
+      }).catch(function(){ window.__ubSaveSeq++; window.__ubLast={seq:window.__ubSaveSeq, ok:false, msg:"network"}; });
+    }
+    return p;
+  };
+})();
   sync();
 })();
 </script>
