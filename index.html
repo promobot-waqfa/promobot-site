@@ -4587,7 +4587,7 @@ async function loadAdminTickets(){
   try{
     const {ok,data}=await api("/api/admin/tickets?guild="+encodeURIComponent(gid)+"&status="+encodeURIComponent(st)+"&q="+encodeURIComponent(q));
     if(ok&&data){ S.tkAdmin=data.tickets||[]; S.tkStats=data.stats||{}; }
-    else { S.tkAdmin=[]; S.tkStats={}; S.tkDenied=true; }
+    else { S.tkAdmin=[]; S.tkStats={}; S.tkDenied=true; S.tkDenyReason=(data&&data.reason)||("http_"+(data&&data.status||"")); }
     if(!S.tkDenied){
       try{ const r=await api("/api/admin/ticket-panel?guild="+encodeURIComponent(gid)); if(r.ok&&r.data&&r.data.panel) S.tkPanel=r.data.panel; else if(r.data&&r.data.reason) S.tkDenyReason=r.data.reason; }catch(_){}
       await loadTkAssets(gid);
@@ -5117,7 +5117,7 @@ function viewAdminTickets(){
   </section>`;
   if(S.tkDenied) return head+`<div class="card empty" style="text-align:center">
     <p style="color:#ff9b9b;font-size:13px;margin:0 0 8px">ما عندك صلاحية إدارة (Administrator أو Manage Server) في هذا السيرفر.</p>
-    ${S.tkDenyReason?`<p style="color:var(--muted);font-size:11px;margin:0 0 12px">سبب الرفض: ${esc(S.tkDenyReason)}</p>`:""}
+    ${(()=>{const r=String(S.tkDenyReason||"");const map={owner:"مالك البوت",guild_owner:"مالك السيرفر",oauth_perms:"صلاحية إدارية من ديسكورد (Administrator/Manage Server)",computed_perms:"صلاحية إدارية محسوبة من البوت",no_admin_perms:"حسابك ما عنده Administrator ولا Manage Server في هذا السيرفر",computed_no_perms:"حسابك ما عنده Administrator ولا Manage Server (فحص البوت)",not_in_guild:"حسابك مو عضو في هذا السيرفر",no_oauth_token:"جلسة ديسكورد قديمة — سجّل دخول من جديد"};const txt=map[r]||(r.indexOf("perm_check_failed")===0?"تعذّر فحص الصلاحيات عبر البوت ("+r+")":r?("سبب الرفض: "+r):"تعذّر تحديد سبب الرفض");return `<p style="color:var(--muted);font-size:11px;margin:0 0 12px">${esc(txt)} · الرمز: ${esc(r||"—")}</p>`;})()}
     <a class="btn btn-ghost" href="#/servers">تغيير السيرفر</a></div>`;
   const st=S.tkStats||{};
   const stats=`<div class="land-stats" style="margin-bottom:12px">
