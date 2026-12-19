@@ -2601,17 +2601,26 @@ async function guildAdminCheck(env, session, guildId) {
       }
     }
   } catch (_) {}
+  // مسار البوت: احسب بتات رتب العضو (roles + member) — endpoint الصلاحيات المحسوبة يرجع 404 دائمًا
   try {
     if (env.DISCORD_BOT_TOKEN) {
-      const res = await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${discordId}/permissions`, {
-        headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
-      });
-      if (res.ok) {
-        const d = await res.json();
-        if (permsAreAdmin(d && d.permissions)) return { ok: true, reason: "computed_perms" };
-        return { ok: false, reason: sawGuild ? "no_admin_perms" : "computed_no_perms" };
+      const bh = { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` };
+      const rres = await fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, { headers: bh });
+      const mres = await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${discordId}`, { headers: bh });
+      if (!rres.ok || !mres.ok) {
+        return { ok: false, reason: "perm_check_failed_roles_" + rres.status + "_member_" + mres.status };
       }
-      return { ok: false, reason: res.status === 404 ? "not_in_guild" : "perm_check_failed_" + res.status };
+      const rolesList = await rres.json();
+      const memberObj = await mres.json();
+      const held = new Set((memberObj && Array.isArray(memberObj.roles) ? memberObj.roles : []).map(String));
+      held.add(String(guildId));
+      let bits = 0n;
+      for (const rr of (Array.isArray(rolesList) ? rolesList : [])) {
+        if (!rr || !held.has(String(rr.id))) continue;
+        try { bits |= BigInt(rr.permissions || "0"); } catch (e2) {}
+      }
+      if (permsAreAdmin(bits)) return { ok: true, reason: "role_bits" };
+      return { ok: false, reason: sawGuild ? "no_admin_perms" : "role_bits_no_admin" };
     }
   } catch (_) {
     return { ok: false, reason: "perm_check_error" };
