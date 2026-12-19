@@ -894,6 +894,7 @@ const I18N = {
     land_sub:"بوت إدارة وحماية لسيرفرك: حماية تلقائية، دايموند يومي، تحويلات، وبريميوم بمزايا إضافية.",
     land_servers:"سيرفر", land_premium:"مشترك بريميوم", land_protect:"سيرفر محمي",    land_badge:"بوت عربي متكامل لإدارة وحماية السيرفرات",
     land_cmds:"أمر سلاش", land_premium_short:"سيرفر بريميوم",
+    land_members:"عضو",
     land_top_sub:"أكبر السيرفرات اللي تستخدم PromoBot الآن.",
     land_feat_title:"كل اللي يحتاجه سيرفرك", land_feat_sub:"تذاكر، حماية، اقتصاد، قيف أواي واقتراحات، مع لوحة تحكم كاملة من الموقع.",    f_more:"التفاصيل", f_example:"مثال", f_close:"إغلاق",
     f_tickets_long:"الأعضاء يفتحون تذكرة من زر، يختارون نوعها ويجاوبون على أسئلتها، وتنفتح قناة خاصة بينهم وبين الفريق. تستلمها، تغيّر أولويتها، ترد من الموقع أو ديسكورد، وتنغلق مع تقييم.",
@@ -1136,6 +1137,7 @@ const I18N = {
     land_sub:"A management and protection bot for your server: automatic protection, daily diamonds, transfers, and premium perks.",
     land_servers:"servers", land_premium:"premium members", land_protect:"protected servers",    land_badge:"An all-in-one Arabic bot for your server",
     land_cmds:"slash commands", land_premium_short:"premium servers",
+    land_members:"members",
     land_top_sub:"The largest servers running PromoBot right now.",
     land_feat_title:"Everything your server needs", land_feat_sub:"Tickets, protection, economy, giveaways and suggestions, plus a full web dashboard.",    f_more:"Details", f_example:"Example", f_close:"Close",
     f_tickets_long:"Members open a ticket from a button, pick a type and answer its questions, and a private channel opens between them and your staff. Claim it, set priority, reply from the site or Discord, and close it with a rating.",
@@ -1453,6 +1455,7 @@ function viewLanding(){
   const st=(S.pub&&S.pub.stats)||{};
   const guilds=(S.pub&&S.pub.guilds)||[];
   const premium=(S.pub&&S.pub.premium_count)||0;
+  const sg=Number(st.guilds||0), tm=Number((S.pub&&S.pub.total_members)||0);
   const invite=PROMO_INVITE;
   const cmds=61;
   const card=g=>{
@@ -1479,9 +1482,9 @@ function viewLanding(){
         <a class="btn btn-ghost" href="${API}/auth">${t("login")}</a>
       </div>
       <div class="hero-stats">
-        <div><b>${st.guilds!=null?fmt(st.guilds):"—"}</b><span>${t("land_servers")}</span></div>
+        <div><b>${sg>0?fmt(sg):"—"}</b><span>${t("land_servers")}</span></div>
         <div><b>${cmds}</b><span>${t("land_cmds")}</span></div>
-        <div><b>${premium?fmt(premium):"—"}</b><span>${t("land_premium_short")}</span></div>
+        <div><b>${tm>0?fmt(tm):(premium>0?fmt(premium):"—")}</b><span>${tm>0?t("land_members"):t("land_premium_short")}</span></div>
       </div>
     </section>
     ${mq}
