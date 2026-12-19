@@ -6573,7 +6573,7 @@ render();
     if(tag==="SELECT") return true;
     if(t==="search") return false;
     if(/بحث|search/i.test(f.placeholder||"")) return false;
-    if(/filter|sort|group|query|search|tab/i.test(f.id||"")) return false;
+    if(/^(q|search|filter|sort|query)$/i.test(f.id||"")) return false;
     return true;
   }
   function build(){
@@ -6653,6 +6653,13 @@ render();
       else { toast("ما وصل رد من السيرفر — تحقق من الاتصال ثم أعد المحاولة", "err"); }
     });
   }
+  document.addEventListener("click", function(ev){
+    if(!ev || !ev.isTrusted) return;
+    var t=ev.target;
+    if(!t || !t.closest) return;
+    if(t.closest("[data-nocfg],#tkFilters,.tk-actions,.filters,.nav,.sidebar,header,nav")) return;
+    if(t.closest("[data-val],[data-on],.chip,[role=option],[role=switch],[data-pick],.seg,.pill,.swatch")) mark();
+  }, true);
   document.addEventListener("input", function(ev){ if(ev && ev.isTrusted && isCfgField(ev.target)) mark(); }, true);
   document.addEventListener("change", function(ev){ if(ev && ev.isTrusted && isCfgField(ev.target)) mark(); }, true);
   document.addEventListener("click", function(ev){
