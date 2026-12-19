@@ -354,6 +354,70 @@
   .mq-card .ph{display:grid;place-items:center;color:var(--neon);font-weight:800;font-size:12px}
   .mq-name{font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:146px}
   .mq-meta{font-size:10.5px;color:var(--muted);margin-top:2px}
+  /* ===== interactive feature cards ===== */
+  .fcard{display:block;width:100%;text-align:start;font:inherit;color:inherit;cursor:pointer;position:relative;padding:15px 14px;border:1px solid var(--line-2);border-radius:var(--r);background:var(--panel);transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+  .fcard:hover,.fcard:focus-visible{transform:translateY(-3px);border-color:rgba(0,255,94,.45);box-shadow:0 12px 28px -16px rgba(0,255,94,.65)}
+  .fcard:focus-visible{outline:2px solid rgba(0,255,94,.45);outline-offset:2px}
+  .fcard:active{transform:translateY(-1px) scale(.995)}
+  .fcard .ico{transition:transform .26s cubic-bezier(.2,.8,.2,1)}
+  .fcard:hover .ico{transform:translateY(-3px) scale(1.08)}
+  .fcard.on{border-color:var(--neon);box-shadow:0 0 0 1px rgba(0,255,94,.35),0 14px 30px -16px rgba(0,255,94,.7)}
+  .fcard.on .ico{transform:translateY(-3px) scale(1.08)}
+  .fmore{display:inline-flex;align-items:center;gap:4px;margin-top:10px;font-size:10.5px;font-weight:800;color:var(--neon);opacity:.7;transition:opacity .2s}
+  .fcard:hover .fmore,.fcard.on .fmore{opacity:1}
+  .fmore svg{width:12px;height:12px;transition:transform .22s}
+  .fcard.on .fmore svg{transform:rotate(180deg)}
+  .fpanel{margin-top:12px;border:1px solid var(--line);border-radius:var(--r);background:linear-gradient(180deg,rgba(0,255,94,.055),transparent 62%),var(--panel-2);overflow:hidden;opacity:0;transform:translateY(10px);transition:opacity .24s ease,transform .24s cubic-bezier(.2,.8,.2,1)}
+  .fpanel.in{opacity:1;transform:none}
+  .fp-head{display:flex;gap:12px;align-items:flex-start;padding:16px 16px 4px}
+  .fp-ico{color:var(--neon);flex:0 0 auto;line-height:0}
+  .fp-ico svg{width:26px;height:26px}
+  .fp-head h3{margin:0 0 5px;font-size:15px}
+  .fp-head p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.9}
+  .fp-x{margin-inline-start:auto;flex:0 0 auto;width:30px;height:30px;border-radius:10px;border:1px solid var(--line-2);background:transparent;color:var(--muted);cursor:pointer;font-size:16px;line-height:1;transition:border-color .2s,color .2s}
+  .fp-x:hover{border-color:var(--line);color:var(--text)}
+  .fp-body{display:grid;grid-template-columns:1fr;gap:12px;padding:12px 16px 16px}
+  @media (min-width:620px){.fp-body{grid-template-columns:1.05fr .95fr;align-items:start}}
+  .mk{border:1px solid var(--line-2);border-radius:14px;padding:12px;background:#050a06;display:grid;gap:8px;align-content:center;min-height:132px}
+  .mk>*{opacity:0;transform:translateY(7px)}
+  .fpanel.in .mk>*{animation:mkin .42s cubic-bezier(.2,.8,.2,1) both}
+  .fpanel.in .mk>*:nth-child(2){animation-delay:.1s}
+  .fpanel.in .mk>*:nth-child(3){animation-delay:.2s}
+  .fpanel.in .mk>*:nth-child(4){animation-delay:.3s}
+  @keyframes mkin{to{opacity:1;transform:none}}
+  .mk-embed{border:1px solid rgba(0,255,94,.22);border-radius:10px;padding:10px;background:rgba(0,255,94,.045)}
+  .mk-eh{font-size:11px;font-weight:800;color:var(--neon);margin-bottom:8px}
+  .mk-btn{display:inline-block;font-size:10.5px;font-weight:800;background:#1f8f4a;color:#eafff0;padding:5px 11px;border-radius:7px}
+  .mk-line{font-size:11px;color:var(--muted);display:flex;gap:7px;align-items:center;border-inline-start:2px solid rgba(0,255,94,.4);padding-inline-start:9px;line-height:1.7}
+  .mk-line b{color:var(--text);font-weight:800;font-size:11px;white-space:nowrap}
+  .mk-bal{display:flex;align-items:baseline;gap:8px}
+  .mk-lbl{font-size:11px;color:var(--muted)}
+  .tick{display:inline-block;height:22px;overflow:hidden;vertical-align:-4px}
+  .tick i{display:block;animation:tick 2.8s steps(4) .35s both}
+  .tick b{display:block;height:22px;line-height:22px;font-style:normal;font-weight:800;font-size:16px;color:var(--neon)}
+  @keyframes tick{to{transform:translateY(-88px)}}
+  .mk-cd .tick b{font-size:17px;letter-spacing:.5px}
+  .mk-row{display:flex;gap:8px;margin-top:9px}
+  .mk-btn.dn{background:#7a2a2a}
+  .mk-bars{display:flex;align-items:flex-end;gap:6px;height:62px}
+  .mk-bars i{flex:1;height:var(--h);border-radius:4px;background:linear-gradient(180deg,var(--neon),rgba(0,255,94,.12));transform-origin:bottom;animation:barin .7s cubic-bezier(.2,.8,.2,1) both}
+  .mk-bars i:nth-child(2){animation-delay:.08s}.mk-bars i:nth-child(3){animation-delay:.16s}.mk-bars i:nth-child(4){animation-delay:.24s}.mk-bars i:nth-child(5){animation-delay:.32s}
+  @keyframes barin{from{transform:scaleY(.08);opacity:.25}to{transform:scaleY(1);opacity:1}}
+  .fp-side{display:grid;gap:10px}
+  .fp-ex{border:1px solid var(--line-2);border-radius:12px;padding:11px 12px;background:rgba(255,255,255,.02)}
+  .fp-ex b{display:block;font-size:10.5px;color:var(--neon);margin-bottom:5px}
+  .fp-ex span{font-size:11.5px;color:var(--muted);line-height:1.85}
+  .fp-cta{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .fp-cmd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--neon);background:rgba(0,255,94,.08);border:1px solid var(--line);padding:6px 10px;border-radius:9px;direction:ltr}
+  .fp-cta .btn{width:auto;padding:9px 16px;text-decoration:none;font-size:12px}
+  @media (prefers-reduced-motion: reduce){
+    .fcard,.fcard .ico,.fpanel,.fmore svg{transition:none}
+    .fcard:hover,.fcard:focus-visible,.fcard:active{transform:none}
+    .fpanel.in .mk>*{animation:none;opacity:1;transform:none}
+    .mk-bars i{animation:none}
+    .tick i{animation:none}
+  }
+
   .feat-grid{grid-template-columns:1fr 1fr}
   .feat-grid .ico svg{width:26px;height:26px}
   .feat-grid .card{transition:border-color .18s ease,transform .18s ease}
@@ -831,7 +895,32 @@ const I18N = {
     land_servers:"سيرفر", land_premium:"مشترك بريميوم", land_protect:"سيرفر محمي",    land_badge:"بوت عربي متكامل لإدارة وحماية السيرفرات",
     land_cmds:"أمر سلاش", land_premium_short:"سيرفر بريميوم",
     land_top_sub:"أكبر السيرفرات اللي تستخدم PromoBot الآن.",
-    land_feat_title:"كل اللي يحتاجه سيرفرك", land_feat_sub:"تذاكر، حماية، اقتصاد، قيف أواي واقتراحات، مع لوحة تحكم كاملة من الموقع.",
+    land_feat_title:"كل اللي يحتاجه سيرفرك", land_feat_sub:"تذاكر، حماية، اقتصاد، قيف أواي واقتراحات، مع لوحة تحكم كاملة من الموقع.",    f_more:"التفاصيل", f_example:"مثال", f_close:"إغلاق",
+    f_tickets_long:"الأعضاء يفتحون تذكرة من زر، يختارون نوعها ويجاوبون على أسئلتها، وتنفتح قناة خاصة بينهم وبين الفريق. تستلمها، تغيّر أولويتها، ترد من الموقع أو ديسكورد، وتنغلق مع تقييم.",
+    f_tickets_ex:"عضو يفتح تذكرة «شراء»، الفريق يستلمها ويقفلها، والتقييم يوصل للوحة.",
+    f_prot_long:"قناة فخ ترصد أول من يخرّب، وحماية من الغزو الجماعي: أي حساب جديد أو سبام يتعاقب تلقائياً قبل ما يوصل للسيرفر.",
+    f_prot_ex:"حساب جديد يرسل ٥ روابط في ١٠ ثواني، ينطرد تلقائياً وتتسجل الحالة.",
+    f_mod_long:"أوامر إشراف كاملة: تحذير، تايم أوت، طرد، حظر، مع سجل حالات لكل عضو وسجل تدقيق يوضح من فعل ماذا ومتى.",
+    f_mod_ex:"أمر التحذير يسجّل حالة برقم وسبب ووقت، وتقدر ترجع لها من لوحة الحالات.",
+    f_econ_long:"دايموند يومي تجمعه من الموقع أو ديسكورد، تحويلات بين الأعضاء، خبرة ومستويات، ومتجر تحسينات تصرف فيه خبرتك.",
+    f_econ_ex:"عضو يجمع ٩٠ دايموند، يحوّل ٣٠ لصديقه، ويشتري تحسيناً من المتجر.",
+    f_give_long:"تنشئ صندوق جائزة بمدة تحددها وعدد فائزين تحدده، الأعضاء يدخلون بزر، وأول من يضغط يفوز، والزر ينقفل بعد الإعلان.",
+    f_give_ex:"صندوق بجائزة واحدة و٦٠ ثانية: الإعلان عن الفائز تلقائياً بعد دقيقة.",
+    f_sugg_long:"العضو يرسل اقتراحاً، فينزل بتصويت موافق وغير موافق، والنتيجة تتحدث مباشرة، والفريق يقرر من لوحة الاقتراحات.",
+    f_sugg_ex:"اقتراح «قناة تصميم» يجمع ١٢ موافق و٣ غير موافق.",
+    f_prem_long:"مزايا فوق المجاني: رتب مؤقتة، أولوية في التذاكر، خبرة مضاعفة، وقوائم رتب، تُدار من الموقع بالدايموند.",
+    f_prem_ex:"سيرفر يفعّل بريميوم ٣٠ يوماً، فتنفتح له مزايا إضافية في كل الأوامر.",
+    f_dash_long:"كل شي تقدر تديره من الموقع: الرتب التلقائية، إمبدات الترحيب، الأوامر وبريفكساتها، التذاكر، والتحليلات، بلوحة عربية كاملة.",
+    f_dash_ex:"تفتح التحليلات وتشوف نمو الأعضاء والرسائل خلال الأسبوع.",
+    f_go_tickets:"لوحة التذاكر", f_go_mod:"سجل الحالات", f_go_prot:"صفحة الحماية", f_go_econ:"متجر التحسينات",
+    f_go_invite:"أضف البوت", f_go_prem:"باقات البريميوم", f_go_dash:"لوحة التحكم",
+    mock_support:"الدعم الفني", mock_open_ticket:"فتح تذكرة", mock_ticket_new:"تذكرة جديدة", mock_claimed:"استلمها الفريق",
+    mock_trap:"رصد مخرب في قناة الفخ", mock_kick:"طرد تلقائي", mock_ban:"حظر تلقائي",
+    mock_warn:"تحذير: روابط", mock_timeout:"تايم أوت: سبام",
+    mock_diamonds:"دايموند", mock_daily:"مكافأة اليومية",
+    mock_winner:"الفائز", mock_active:"نشط", mock_prem_until:"ينتهي ٣٠ يناير",
+    mock_perk1:"رتب مؤقتة", mock_perk2:"تذاكر بأولوية", mock_dash:"أرقام السيرفر لحظياً",
+
     f_tickets_t:"تذاكر الدعم", f_tickets_s:"لوحة تذاكر بأزرار وأسئلة وأولوية، وتتابعها من الموقع وديسكورد.",
     f_mod_t:"إشراف وأوتومود", f_mod_s:"عقوبات تلقائية، سجلات حالات، وسجل تدقيق لكل إجراء.",
     f_econ_t:"اقتصاد ودايموند", f_econ_s:"دايموند يومي، تحويلات بين الأعضاء، خبرة ومستويات ومتجر تحسينات.",
@@ -1048,7 +1137,32 @@ const I18N = {
     land_servers:"servers", land_premium:"premium members", land_protect:"protected servers",    land_badge:"An all-in-one Arabic bot for your server",
     land_cmds:"slash commands", land_premium_short:"premium servers",
     land_top_sub:"The largest servers running PromoBot right now.",
-    land_feat_title:"Everything your server needs", land_feat_sub:"Tickets, protection, economy, giveaways and suggestions, plus a full web dashboard.",
+    land_feat_title:"Everything your server needs", land_feat_sub:"Tickets, protection, economy, giveaways and suggestions, plus a full web dashboard.",    f_more:"Details", f_example:"Example", f_close:"Close",
+    f_tickets_long:"Members open a ticket from a button, pick a type and answer its questions, and a private channel opens between them and your staff. Claim it, set priority, reply from the site or Discord, and close it with a rating.",
+    f_tickets_ex:"A member opens a purchase ticket, staff claim and close it, and the rating lands in the dashboard.",
+    f_prot_long:"A trap channel catches the first raider, plus anti-raid cover: new accounts and spam get actioned automatically before they reach the server.",
+    f_prot_ex:"A new account posts five links in ten seconds, gets kicked automatically and the case is logged.",
+    f_mod_long:"Full moderation: warn, timeout, kick and ban, with a case log per member and an audit trail of who did what and when.",
+    f_mod_ex:"The warn command records a numbered case with a reason and a timestamp you can reopen from the case log.",
+    f_econ_long:"Daily diamonds you can claim from the site or Discord, transfers between members, XP and levels, and a perk shop you spend XP in.",
+    f_econ_ex:"A member collects 90 diamonds, sends 30 to a friend, and buys a perk from the shop.",
+    f_give_long:"Create a prize box with a duration and a winner count you choose. Members enter with a button, the first to click win, and the button locks after the announcement.",
+    f_give_ex:"One prize, 60 seconds: the winner is announced automatically when the timer ends.",
+    f_sugg_long:"A member submits a suggestion, it posts with upvote and downvote, the count updates live, and staff decide from the suggestions dashboard.",
+    f_sugg_ex:"A design-channel suggestion collects 12 upvotes and 3 downvotes.",
+    f_prem_long:"Perks above the free tier: temporary ranks, ticket priority, double XP and rank lists, all managed from the site with diamonds.",
+    f_prem_ex:"A server activates premium for 30 days and unlocks the extra perks across every command.",
+    f_dash_long:"Run everything from the site: auto roles, welcome embeds, commands and prefixes, tickets and analytics, in one Arabic dashboard.",
+    f_dash_ex:"Open analytics and see member and message growth across the week.",
+    f_go_tickets:"Ticket dashboard", f_go_mod:"Case log", f_go_prot:"Protection page", f_go_econ:"Perk shop",
+    f_go_invite:"Add the bot", f_go_prem:"Premium plans", f_go_dash:"Open dashboard",
+    mock_support:"Support", mock_open_ticket:"Open a ticket", mock_ticket_new:"new ticket", mock_claimed:"claimed by staff",
+    mock_trap:"raider caught in the trap channel", mock_kick:"auto kick", mock_ban:"auto ban",
+    mock_warn:"warn: links", mock_timeout:"timeout: spam",
+    mock_diamonds:"diamonds", mock_daily:"daily reward",
+    mock_winner:"winner", mock_active:"active", mock_prem_until:"ends 30 January",
+    mock_perk1:"temporary ranks", mock_perk2:"priority tickets", mock_dash:"live server numbers",
+
     f_tickets_t:"Support tickets", f_tickets_s:"A ticket panel with buttons, questions and priority, tracked on the site and in Discord.",
     f_mod_t:"Moderation and automod", f_mod_s:"Automatic punishments, case logs, and an audit trail for every action.",
     f_econ_t:"Economy and diamonds", f_econ_s:"Daily diamonds, member transfers, XP, levels and a perk shop.",
@@ -1279,11 +1393,67 @@ function markNav(route){
 }
 
 /* ---------------- views ---------------- */
+const PROMO_INVITE="https://discord.com/oauth2/authorize?client_id=1331885689821990942&scope=bot%20applications.commands&permissions=1099914538071";
+function featDefs(){
+  return {
+    tickets:{ico:"ticket",t:"f_tickets_t",s:"f_tickets_s",long:"f_tickets_long",ex:"f_tickets_ex",href:"#/tickets",hl:"f_go_tickets",
+      mock:`<div class="mk-embed"><div class="mk-eh">${t("mock_support")}</div><span class="mk-btn">${t("mock_open_ticket")}</span></div><div class="mk-line"><b>#ticket-0042</b> ${t("mock_ticket_new")}</div><div class="mk-line"><b>@Fister</b> ${t("mock_claimed")}</div>`},
+    prot:{ico:"shield",t:"feat_prot_title",s:"feat_prot_sub",long:"f_prot_long",ex:"f_prot_ex",href:"#/mod",hl:"f_go_prot",
+      mock:`<div class="mk-line"><b>trap</b> ${t("mock_trap")}</div><div class="mk-line"><b>kick</b> ${t("mock_kick")}</div><div class="mk-line"><b>ban</b> ${t("mock_ban")}</div>`},
+    mod:{ico:"gear",t:"f_mod_t",s:"f_mod_s",long:"f_mod_long",ex:"f_mod_ex",href:"#/mod",hl:"f_go_mod",
+      mock:`<div class="mk-line"><b>#128</b> ${t("mock_warn")}</div><div class="mk-line"><b>#129</b> ${t("mock_timeout")}</div>`},
+    econ:{ico:"diamond",t:"f_econ_t",s:"f_econ_s",long:"f_econ_long",ex:"f_econ_ex",href:"#/shop",hl:"f_go_econ",
+      mock:`<div class="mk-bal"><span class="tick"><i><b>90</b><b>98</b><b>105</b><b>112</b><b>120</b></i></span><span class="mk-lbl">${t("mock_diamonds")}</span></div><div class="mk-line"><b>+30</b> ${t("mock_daily")}</div>`},
+    give:{ico:"gift",t:"f_give_t",s:"f_give_s",long:"f_give_long",ex:"f_give_ex",cmd:"/givewaybox",href:"INVITE",hl:"f_go_invite",
+      mock:`<div class="mk-cd"><span class="tick"><i><b>0:59</b><b>0:41</b><b>0:18</b><b>0:00</b></i></span></div><div class="mk-line"><b>@member</b> ${t("mock_winner")}</div>`},
+    sugg:{ico:"thumb",t:"f_sugg_t",s:"f_sugg_s",long:"f_sugg_long",ex:"f_sugg_ex",cmd:"/suggest",href:"INVITE",hl:"f_go_invite",
+      mock:`<div class="mk-embed"><div class="mk-eh">#suggestion-12</div><div class="mk-row"><span class="mk-btn">▲ 12</span><span class="mk-btn dn">▼ 3</span></div></div>`},
+    prem:{ico:"crown",t:"feat_prem_title",s:"feat_prem_sub",long:"f_prem_long",ex:"f_prem_ex",href:"#/premium",hl:"f_go_prem",
+      mock:`<div class="mk-line"><b>${t("mock_active")}</b> ${t("mock_prem_until")}</div><div class="mk-line"><b>+</b> ${t("mock_perk1")}</div><div class="mk-line"><b>+</b> ${t("mock_perk2")}</div>`},
+    dash:{ico:"dash",t:"f_dash_t",s:"f_dash_s",long:"f_dash_long",ex:"f_dash_ex",href:"#/",hl:"f_go_dash",
+      mock:`<div class="mk-bars"><i style="--h:38%"></i><i style="--h:66%"></i><i style="--h:52%"></i><i style="--h:88%"></i><i style="--h:61%"></i></div><div class="mk-line">${t("mock_dash")}</div>`}
+  };
+}
+function featOpen(k){
+  const P=document.getElementById("featPanel"); if(!P) return;
+  const d=featDefs()[k]; if(!d) return;
+  if(P.dataset.k===k && P.classList.contains("in")){ featClose(); return; }
+  P.dataset.k=k; P.hidden=false;
+  const href=d.href==="INVITE"?PROMO_INVITE:d.href;
+  P.innerHTML=`<div class="fp-head"><span class="fp-ico">${SVG[d.ico]||""}</span><div><h3>${t(d.t)}</h3><p>${t(d.long)}</p></div><button class="fp-x" type="button" data-feat-close aria-label="${t("f_close")}">×</button></div>
+    <div class="fp-body"><div class="mk">${d.mock}</div><div class="fp-side"><div class="fp-ex"><b>${t("f_example")}</b><span>${t(d.ex)}</span></div><div class="fp-cta">${d.cmd?`<span class="fp-cmd">${d.cmd}</span>`:""}<a class="btn btn-primary" href="${href}">${t(d.hl)}</a></div></div></div>`;
+  document.querySelectorAll("[data-feat]").forEach(function(el){const on=el.getAttribute("data-feat")===k; el.classList.toggle("on",on); el.setAttribute("aria-expanded",on?"true":"false");});
+  P.classList.remove("in"); void P.offsetWidth; P.classList.add("in");
+  const rm=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  try{ P.scrollIntoView({block:"nearest",behavior:rm?"auto":"smooth"}); }catch(e){}
+}
+function featClose(){
+  const P=document.getElementById("featPanel"); if(!P) return;
+  P.classList.remove("in"); P.dataset.k="";
+  document.querySelectorAll("[data-feat]").forEach(function(el){el.classList.remove("on"); el.setAttribute("aria-expanded","false");});
+  const rm=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  setTimeout(function(){ if(!P.classList.contains("in")){ P.hidden=true; P.innerHTML=""; } }, rm?0:240);
+}
+if(!window.__featWire){
+  window.__featWire=1;
+  document.addEventListener("click",function(e){
+    const el=e.target&&e.target.closest?e.target:null; if(!el) return;
+    if(el.closest("[data-feat-close]")){ e.preventDefault(); featClose(); return; }
+    const c=el.closest("[data-feat]");
+    if(c){ e.preventDefault(); featOpen(c.getAttribute("data-feat")); }
+  });
+  document.addEventListener("keydown",function(e){
+    if(e.key!=="Enter"&&e.key!==" ") return;
+    const el=e.target&&e.target.closest?e.target:null; if(!el) return;
+    const c=el.closest("[data-feat]");
+    if(c){ e.preventDefault(); featOpen(c.getAttribute("data-feat")); }
+  });
+}
 function viewLanding(){
   const st=(S.pub&&S.pub.stats)||{};
   const guilds=(S.pub&&S.pub.guilds)||[];
   const premium=(S.pub&&S.pub.premium_count)||0;
-  const invite="https://discord.com/oauth2/authorize?client_id=1331885689821990942&scope=bot%20applications.commands&permissions=1099914538071";
+  const invite=PROMO_INVITE;
   const cmds=61;
   const card=g=>{
     const icon=g.icon?`<img src="${g.icon}" alt="" loading="lazy" />`:`<div class="ph">${esc((g.name||"?").slice(0,2))}</div>`;
@@ -1292,8 +1462,11 @@ function viewLanding(){
   const mq=guilds.length?`
     <div class="head"><div><h2>${t("top_servers")}</h2><p>${t("land_top_sub")}</p></div></div>
     <div class="mq" dir="ltr"><div class="mq-track">${guilds.map(card).join("")}<span aria-hidden="true" style="display:contents">${guilds.map(card).join("")}</span></div></div>`:"";
-  const feats=[["ticket","f_tickets_t","f_tickets_s"],["shield","feat_prot_title","feat_prot_sub"],["gear","f_mod_t","f_mod_s"],["diamond","f_econ_t","f_econ_s"],["gift","f_give_t","f_give_s"],["thumb","f_sugg_t","f_sugg_s"],["crown","feat_prem_title","feat_prem_sub"],["dash","f_dash_t","f_dash_s"]]
-    .map(a=>`<div class="card"><span class="ico">${SVG[a[0]]||""}</span><h4>${t(a[1])}</h4><p>${t(a[2])}</p></div>`).join("");
+  const defs=featDefs();
+  const feats=Object.keys(defs).map(function(k){
+    const d=defs[k];
+    return `<div class="fcard" role="button" tabindex="0" data-feat="${k}" aria-expanded="false" aria-controls="featPanel"><span class="ico">${SVG[d.ico]||""}</span><h4>${t(d.t)}</h4><p>${t(d.s)}</p><span class="fmore">${t("f_more")}${SVG.chevron}</span></div>`;
+  }).join("");
   return `
   <div class="land fade">
     <section class="card land-hero">
@@ -1314,6 +1487,7 @@ function viewLanding(){
     ${mq}
     <div class="head"><div><h2>${t("land_feat_title")}</h2><p>${t("land_feat_sub")}</p></div></div>
     <div class="feat-grid">${feats}</div>
+    <div id="featPanel" class="fpanel" hidden></div>
     <div class="head"><div><h2>${t("shots_title")}</h2><p>${t("shots_sub")}</p></div></div>
     <div class="shots">
       <figure class="card shot"><img src="assets/bot-panel.png?v=4" alt="ticket panel" loading="lazy" /><figcaption>${t("shots_panel")}</figcaption></figure>
