@@ -6321,11 +6321,14 @@ render();
   }
   function isCfgField(f){
     if(!f || f.disabled) return false;
+    var tag=(f.tagName||"").toUpperCase();
     var t=(f.type||"").toLowerCase();
-    if(t==="search"||t==="button"||t==="submit"||t==="hidden"||t==="file"||t==="reset") return false;
+    if(t==="button"||t==="submit"||t==="hidden"||t==="file"||t==="reset") return false;
+    try{ if(f.closest && f.closest("[data-nocfg],#tkFilters,.tk-actions,.filters,.toolbar,.tk-tools,.tabs")) return false; }catch(e){}
+    if(tag==="SELECT") return true;
+    if(t==="search") return false;
     if(/بحث|search/i.test(f.placeholder||"")) return false;
     if(/filter|sort|group|query|search|tab/i.test(f.id||"")) return false;
-    try{ if(f.closest && f.closest("[data-nocfg],#tkFilters,.tk-actions,.filters,.toolbar,.tk-tools,.tabs")) return false; }catch(e){}
     return true;
   }
   function build(){
@@ -6366,8 +6369,10 @@ render();
     }, 1500);
   }
   function mark(){
-    if(!findSaveBtn()){ markAuto(); return; }
-    dirty=true; sync();
+    if(findSaveBtn()){ dirty=true; sync(); return; }
+    setTimeout(function(){
+      if(findSaveBtn()){ dirty=true; sync(); } else { markAuto(); }
+    }, 80);
   }
   function rerender(){ try{ window.dispatchEvent(new HashChangeEvent("hashchange")); }catch(e){ location.hash=location.hash; } }
   function doReset(){
