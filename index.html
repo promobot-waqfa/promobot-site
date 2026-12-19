@@ -4591,7 +4591,7 @@ async function loadAdminTicketConfig(){
     const {ok,data}=await api("/api/admin/ticket-config"+gq);
     if(ok&&data&&data.config){
       S.tkCfgFull=data.config;
-      const gid=S.protGuild||((S.guilds||[])[0]||{}).id||"";
+      const gid=S.protGuild||"";
       if(gid && !S.tkAssets){ await loadTkAssets(gid); }
       return data.config;
     }
