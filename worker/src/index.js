@@ -3103,12 +3103,22 @@ async function canManageGuild(env, session, gid) {
   if (String(session.discord_id) === ADMIN_ID) return true;
   if (!env.DISCORD_BOT_TOKEN || !/^\d{5,25}$/.test(String(gid))) return false;
   try {
-    const res = await fetch(`https://discord.com/api/v10/guilds/${gid}/members/${session.discord_id}`, {
-      headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
-    });
-    if (!res.ok) return false;
-    const m = await res.json();
-    return (BigInt(m.permissions || "0") & 0x20n) !== 0n;
+    const bh = { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` };
+    const [rres, mres] = await Promise.all([
+      fetch(`https://discord.com/api/v10/guilds/${gid}/roles`, { headers: bh }),
+      fetch(`https://discord.com/api/v10/guilds/${gid}/members/${session.discord_id}`, { headers: bh }),
+    ]);
+    if (!rres.ok || !mres.ok) return false;
+    const rolesList = await rres.json();
+    const m = await mres.json();
+    const held = new Set((m && Array.isArray(m.roles) ? m.roles : []).map(String));
+    held.add(String(gid));
+    let bits = 0n;
+    for (const r of (Array.isArray(rolesList) ? rolesList : [])) {
+      if (!r || !held.has(String(r.id))) continue;
+      try { bits |= BigInt(r.permissions || "0"); } catch (e) {}
+    }
+    return (bits & 0x8n) !== 0n || (bits & 0x20n) !== 0n;
   } catch (_) { return false; }
 }
 
