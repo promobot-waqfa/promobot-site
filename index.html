@@ -2884,6 +2884,12 @@ async function fmLoadBasics(){
     try{ const {data:a}=await api("/api/perm/audit?guild="+encodeURIComponent(gid)); S.meta=(a&&a.audit)||{}; }catch(_){}
   }
 }
+function applyFeatPatchLocal(patch){
+  try{
+    S.feat = S.feat || {};
+    S.feat.settings = Object.assign({}, (S.feat.settings||{}), patch||{});
+  }catch(_){}
+}
 async function fmSave(patchFn, okMsg){
   const gid=S.protGuild||""; if(!gid){ toast(t("pick_from_servers"),true); return false; }
   const all=(S.feat&&S.feat.settings)||{};
@@ -2894,13 +2900,15 @@ async function fmSave(patchFn, okMsg){
   try{
     const {ok,data}=await api("/api/feat/save",{method:"POST",body:JSON.stringify({guild:gid,patch})});
     if(!ok || (data&&data.error)){ toast(t("err_generic"),true); return false; }
+    applyFeatPatchLocal({forms});
+    let confirmed=false;
     if(data&&data.id){
       for(let i=0;i<8;i++){
         await new Promise(r=>setTimeout(r,1200));
-        try{ const st=await api("/api/job/"+data.id); const row=st.data||{}; if(row.status&&row.status!=="pending"&&row.status!=="running") break; }catch(_){}
+        try{ const st=await api("/api/job/"+data.id); const row=st.data||{}; if(row.status&&row.status!=="pending"&&row.status!=="running"){ confirmed=true; break; } }catch(_){}
       }
     }
-    await fmReload();
+    if(confirmed) await fmReload();
     toast(okMsg||t("saved"));
     return true;
   }catch(e){ toast(t("err_generic"),true); return false; }
@@ -3749,9 +3757,11 @@ function bindFeat(){
         btn.disabled=false; btn.textContent=old; return;
       }
       if(data&&data.error){ toast(t("err_generic"),true); btn.disabled=false; btn.textContent=old; return; }
-      if(data&&data.id){ for(let i=0;i<20;i++){ await new Promise(r=>setTimeout(r,1500)); const st=await api("/api/admin/jobs"); const row=((st.data&&st.data.jobs)||[]).find(x=>x.id===data.id); if(row&&row.status!=="pending") break; } }
+      let featConfirmed=false;
+      if(data&&data.id){ for(let i=0;i<20;i++){ await new Promise(r=>setTimeout(r,1500)); const st=await api("/api/admin/jobs"); const row=((st.data&&st.data.jobs)||[]).find(x=>x.id===data.id); if(row&&row.status!=="pending"){ featConfirmed=true; break; } } }
+      applyFeatPatchLocal(patch);
       toast(t("saved"));
-      await loadFeat(); if(currentRoute==="feat"){ $("view").innerHTML=viewFeat(); bindFeat(); }
+      if(featConfirmed){ await loadFeat(); if(currentRoute==="feat"){ $("view").innerHTML=viewFeat(); bindFeat(); } }
     }catch(e){ toast(t("err_generic"),true); }
     btn.disabled=false; btn.textContent=old;
   });
@@ -6557,7 +6567,7 @@ render();
     var tag=(f.tagName||"").toUpperCase();
     var t=(f.type||"").toLowerCase();
     if(t==="button"||t==="submit"||t==="hidden"||t==="file"||t==="reset") return false;
-    try{ if(f.closest && f.closest("[data-nocfg],#tkFilters,.tk-actions,.filters,.toolbar,.tk-tools,.tabs")) return false; }catch(e){}
+    try{ if(f.closest && f.closest("[data-nocfg],#tkFilters,.tk-actions,.filters")) return false; }catch(e){}
     if(tag==="SELECT") return true;
     if(t==="search") return false;
     if(/بحث|search/i.test(f.placeholder||"")) return false;
