@@ -5762,7 +5762,7 @@ async function render(){
   }
   if(hash==="/admin/tickets"){
     currentRoute="adminTickets"; markNav("tickets");
-    if(!isAdminUser()){ $("view").innerHTML=viewAdminTickets(); return; }
+
     $("view").innerHTML=viewAdminTickets();
     await loadAdminTickets(); await loadAdminTicketConfig();
     if(__seq===RENDER_SEQ && location.hash==="#/admin/tickets"){ $("view").innerHTML=viewAdminTickets(); bindAdminTickets(); bindInbox(); }
