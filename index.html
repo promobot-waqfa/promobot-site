@@ -2816,6 +2816,12 @@ function viewForms(tab){
   const bar=fmGuildBar()+fmTabsBar(tab);
   if(!gid) return head+bar+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px;margin:0 0 12px">${t("pick_from_servers")}</p><a class="btn btn-primary" href="#/servers">${t("nav_servers")}</a></div>`;
   if(!S.feat||!S.feat.settings) return head+bar+'<div class="list"><div class="skel" style="height:220px"></div></div>';
+  if(S.featErr) return head+bar+`<div class="card empty" style="text-align:center;padding:22px">
+    <p style="color:#ff9b9b;font-size:13px;margin:0 0 8px">ما عندك صلاحية تعديل الاستمارات في هذا السيرفر (تحتاج Administrator أو Manage Server).</p>
+    <p style="color:var(--muted);font-size:12px;margin:0 0 14px">تقدر تعبّي الاستمارات المتاحة من رابط الاستمارة اللي ينشره البوت أو من أمر الاستمارة في ديسكورد.</p>
+    <a class="btn btn-primary" href="#/tickets">تذاكري</a>
+    <a class="btn btn-ghost" href="#/servers">تغيير السيرفر</a>
+  </div>`;
   const type=S.fmType||"application";
   const fm=fmCfg(type);
   const all=((S.feat&&S.feat.settings)||{}).forms||{};
@@ -3393,8 +3399,8 @@ async function loadFeat(){
   await ensureGuilds();
   const gid=S.protGuild||"";
   if(!gid) return;
-  try{ const {data}=await api("/api/feat/settings?guild="+encodeURIComponent(gid)); S.feat={settings:(data&&data.settings)||{}}; }
-  catch(e){ S.feat={settings:{}}; }
+  try{ const r=await api("/api/feat/settings?guild="+encodeURIComponent(gid)); S.feat={settings:(r.data&&r.data.settings)||{}}; S.featErr=r.ok?null:((r.data&&r.data.error)||"forbidden"); }
+  catch(e){ S.feat={settings:{}}; S.featErr="network"; }
   try{ const {data:p}=await api("/api/protect/"+gid); if(p) S.prot=p; }catch(_){}
   try{
     const {data:a}=await api("/api/perm/audit?guild="+encodeURIComponent(gid));
