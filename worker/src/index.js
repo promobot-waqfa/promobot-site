@@ -1854,9 +1854,14 @@ async function handlePublic(env, headers) {
   } catch (_) {}
   let totalMembers = 0;
   try {
-    const row = await env.DB.prepare("SELECT SUM(members) AS m FROM public_guilds").first();
-    totalMembers = row ? (Number(row.m) || 0) : 0;
+    if (stats && Number(stats.members) > 0) totalMembers = Number(stats.members);
   } catch (_) {}
+  if (!totalMembers) {
+    try {
+      const row = await env.DB.prepare("SELECT SUM(members) AS m FROM public_guilds").first();
+      totalMembers = row ? (Number(row.m) || 0) : 0;
+    } catch (_) {}
+  }
   return json({ stats, guilds, premium_count: premiumCount, total_members: totalMembers, plans: planList() }, 200, headers);
 }
 
