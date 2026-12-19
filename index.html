@@ -6359,11 +6359,11 @@ render();
   }
   function clear(){ dirty=false; sync(); }
   function markAuto(){
-    var now=Date.now();
-    if(now-lastAuto<1200) return;
-    lastAuto=now;
+    var seq0=window.__ubSaveSeq||0;
     clearTimeout(autoTimer);
-    autoTimer=setTimeout(function(){ toast("تم الحفظ تلقائياً"); }, 600);
+    autoTimer=setTimeout(function(){
+      if((window.__ubSaveSeq||0)>seq0){ toast("تم الحفظ تلقائياً"); }
+    }, 1500);
   }
   function mark(){
     if(!findSaveBtn()){ markAuto(); return; }
