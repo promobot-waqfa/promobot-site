@@ -1465,6 +1465,12 @@ function viewEmbed(){
   const head=`<div class="head"><div><h2>${t("emb_title")}</h2><p>${t("emb_sub")}</p></div></div>`;
   if(!S.me) return head+`<div class="card empty">${t("needs_login")}</div>`;
   if(!S.protGuild) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px;margin:0 0 12px">${t("tickets_pick_server")}</p><a class="btn btn-primary" href="#/servers">${t("nav_servers")}</a></div>`;
+  if(S.ctlErr) return head+`<div class="card empty" style="text-align:center;padding:22px">
+    <p style="color:#ff9b9b;font-size:13px;margin:0 0 8px">ما عندك صلاحية إدارة في هذا السيرفر (تحتاج Administrator أو Manage Server).</p>
+    <p style="color:var(--muted);font-size:12px;margin:0 0 14px">تقدر تستخدم «تذاكري» وتفتح تذاكرك، وتعبّي الاستمارات من روابطها أو من ديسكورد.</p>
+    <a class="btn btn-primary" href="#/tickets">تذاكري</a>
+    <a class="btn btn-ghost" href="#/servers">تغيير السيرفر</a>
+  </div>`;
   if(!S.ctl) return head+'<div class="list"><div class="skel" style="height:240px"></div></div>';
   const saved=(S.ctl.embeds||[]);
   return head+`
@@ -1715,8 +1721,9 @@ async function loadControl(){
   if(!gid) return;
   try{
     const {ok,data}=await api("/api/control?guildId="+encodeURIComponent(gid));
-    if(ok&&data && S.protGuild===gid) S.ctl=data.config||{};
-  }catch(e){ if(S.protGuild===gid) S.ctl=S.ctl||{}; }
+    if(ok&&data && S.protGuild===gid){ S.ctl=data.config||{}; S.ctlErr=null; }
+    else if(!ok && S.protGuild===gid) S.ctlErr=(data&&data.error)||"forbidden";
+  }catch(e){ if(S.protGuild===gid){ S.ctl=S.ctl||{}; S.ctlErr="network"; } }
   try{ const r=await api("/api/control?assets=1&guildId="+encodeURIComponent(gid)); if(r.ok&&r.data&&r.data.assets && S.protGuild===gid) S.ctlAssets=r.data.assets; }catch(e){}
 }
 function viewRedeem(){
@@ -2266,6 +2273,12 @@ function viewMod(){
   if(!token()) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px">${t("needs_login")}</p><a class="btn btn-primary" href="${API}/auth?prompt=consent">${t("relogin")}</a></div>`;
   if(!gid) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px;margin:0 0 12px">${t("pick_from_servers")}</p><a class="btn btn-primary" href="#/servers">${t("nav_servers")}</a></div>`;
   const picker="";
+  if(S.modErr) return head+`<div class="card empty" style="text-align:center;padding:22px">
+    <p style="color:#ff9b9b;font-size:13px;margin:0 0 8px">ما عندك صلاحية إدارة في هذا السيرفر (تحتاج Administrator أو Manage Server).</p>
+    <p style="color:var(--muted);font-size:12px;margin:0 0 14px">تقدر تستخدم «تذاكري» وتفتح تذاكرك، وتعبّي الاستمارات من روابطها أو من ديسكورد.</p>
+    <a class="btn btn-primary" href="#/tickets">تذاكري</a>
+    <a class="btn btn-ghost" href="#/servers">تغيير السيرفر</a>
+  </div>`;
   const permCard=(()=>{
     const a=S.perm; if(!a) return "";
     const missG=(a.guild&&a.guild.missing)||[];
@@ -2414,6 +2427,7 @@ async function loadMod(){
   try{
     const q="?guild="+encodeURIComponent(gid)+(S.modSearch?"&user="+encodeURIComponent(S.modSearch):"");
     const [a,b,c,d]=await Promise.all([api("/api/mod/settings"+q), api("/api/mod/cases"+q), api("/api/perm/audit?guild="+encodeURIComponent(gid)).catch(()=>({data:null})), api("/api/mod/slowmode?guild="+encodeURIComponent(gid)).catch(()=>({data:null}))]);
+    S.modErr=a.ok?null:((a.data&&a.data.error)||"forbidden");
     S.mod={settings:(a.data&&a.data.settings)||{}, cases:(b.data&&b.data.cases)||[]};
     S.perm=(c&&c.data&&c.data.audit)||null;
     S.slow=(d&&d.data)||null;
@@ -3310,6 +3324,12 @@ function viewFeat(){
   if(!token()) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px">${t("needs_login")}</p><a class="btn btn-primary" href="${API}/auth?prompt=consent">${t("relogin")}</a></div>`;
   if(!gid) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px;margin:0 0 12px">${t("pick_from_servers")}</p><a class="btn btn-primary" href="#/servers">${t("nav_servers")}</a></div>`;
   const picker="";
+  if(S.featErr) return head+picker+`<div class="card empty" style="text-align:center;padding:22px">
+    <p style="color:#ff9b9b;font-size:13px;margin:0 0 8px">ما عندك صلاحية إدارة في هذا السيرفر (تحتاج Administrator أو Manage Server).</p>
+    <p style="color:var(--muted);font-size:12px;margin:0 0 14px">تقدر تستخدم «تذاكري» وتفتح تذاكرك، وتعبّي الاستمارات من روابطها أو من ديسكورد.</p>
+    <a class="btn btn-primary" href="#/tickets">تذاكري</a>
+    <a class="btn btn-ghost" href="#/servers">تغيير السيرفر</a>
+  </div>`;
   const F=S.feat;
   if(!F||!F.settings) return head+picker+'<div class="list">'+'<div class="skel" style="height:200px"></div>'+'</div>';
   const isPrem=!!(S.me&&S.me.premium&&S.me.premium.active);
