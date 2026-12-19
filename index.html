@@ -6684,6 +6684,7 @@ render();
     if(isSave){
       p.then(function(res){
         var bump=function(msg){ window.__ubSaveSeq++; window.__ubLast={seq:window.__ubSaveSeq, ok:res.ok, msg:msg||("HTTP "+res.status)}; };
+        if(res.ok){ try{ clear(); }catch(_){} }
         try{ res.clone().json().then(function(j){ bump(j&&(j.error||j.reason||j.message)); }).catch(function(){ bump(); }); }
         catch(e){ bump(); }
       }).catch(function(){ window.__ubSaveSeq++; window.__ubLast={seq:window.__ubSaveSeq, ok:false, msg:"network"}; });
