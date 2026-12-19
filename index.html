@@ -1221,7 +1221,7 @@ async function api(path, opts={}){
   const headers=Object.assign({"content-type":"application/json"},opts.headers||{});
   if(tk) headers.Authorization="Bearer "+tk;
   const res=await fetch(API+path, Object.assign({},opts,{headers}));
-  if(res.status===401){ clearToken(); S.me=null; throw new Error("unauthorized"); }
+  if(res.status===401){ try{ toast("انتهت صلاحية الجلسة — سجّل الدخول من جديد. تعديلاتك باقية على الشاشة.",true); }catch(_){} throw new Error("unauthorized"); }
   const data=await res.json().catch(()=>({}));
   return { ok:res.ok, status:res.status, data };
 }
@@ -3761,7 +3761,7 @@ function bindFeat(){
       if(data&&data.id){ for(let i=0;i<20;i++){ await new Promise(r=>setTimeout(r,1500)); const st=await api("/api/admin/jobs"); const row=((st.data&&st.data.jobs)||[]).find(x=>x.id===data.id); if(row&&row.status!=="pending"){ featConfirmed=true; break; } } }
       applyFeatPatchLocal(patch);
       toast(t("saved"));
-      if(featConfirmed){ await loadFeat(); if(currentRoute==="feat"){ $("view").innerHTML=viewFeat(); bindFeat(); } }
+      if(featConfirmed){ await loadFeat(); }
     }catch(e){ toast(t("err_generic"),true); }
     btn.disabled=false; btn.textContent=old;
   });
@@ -6475,7 +6475,7 @@ async function saveProtect(kind, btn){
   const old=btn.textContent; btn.disabled=true; btn.textContent="…";
   try{
     const {data}=await api("/api/protect/"+gid+"/save",{method:"POST",body:JSON.stringify({settings})});
-    if(data.error){ toast(t("err_generic")+" ("+data.error+")",true); }
+    if((data&&data.error) || (data&&data.ok===false)){ toast(t("err_generic")+" ("+((data&&data.error)||"failed")+")",true); }
     else{
       toast(t("saved"));
       const started=Date.now();
@@ -6485,7 +6485,6 @@ async function saveProtect(kind, btn){
           if(p && !p.pending){
             S.prot=p;
             clearInterval(timer);
-            if(currentRoute==="protection"){ $("view").innerHTML=viewProtection(); }
             return;
           }
           if(Date.now()-started>20000) clearInterval(timer);
