@@ -1852,7 +1852,12 @@ async function handlePublic(env, headers) {
     const row = await env.DB.prepare("SELECT COUNT(*) AS c FROM premium WHERE expires_at > ?").bind(Date.now()).first();
     premiumCount = row ? Number(row.c) : 0;
   } catch (_) {}
-  return json({ stats, guilds, premium_count: premiumCount, plans: planList() }, 200, headers);
+  let totalMembers = 0;
+  try {
+    const row = await env.DB.prepare("SELECT SUM(members) AS m FROM public_guilds").first();
+    totalMembers = row ? (Number(row.m) || 0) : 0;
+  } catch (_) {}
+  return json({ stats, guilds, premium_count: premiumCount, total_members: totalMembers, plans: planList() }, 200, headers);
 }
 
 // ===== لوحة الحماية =====
