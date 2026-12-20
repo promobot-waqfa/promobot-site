@@ -1318,7 +1318,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.59";
+const BUILD="2026-12-20.60";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -4872,7 +4872,7 @@ function viewProfile(){
   const ti=tierOfRep(p.rep, S.tiers);
   const xp=p.xp||{};
   const nameStyle=p.cosmetics&&p.cosmetics.gradient?'background:linear-gradient(90deg,#00ff5e,#7dd3fc);-webkit-background-clip:text;background-clip:text;color:transparent':'';
-  const badges=(p.badges||[]).map(b=>`<span class="tag" style="border-color:${b.color}55;color:${b.color}">${esc(b.ar)}</span>`).join(" ");
+  const badges=pfBadgeStrip((p.badges||[]).map(function(b){return {id:b.id,name:(b.name||b.ar||""),tier:(b.tier||"")};}));
   const ranks=p.ranks||{};
   const rankRow=(label,obj,unit)=>{
     if(!obj) return "";
