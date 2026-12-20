@@ -1318,7 +1318,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.88";
+const BUILD="2026-12-20.89";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 // لو النسخة اللي على السيرفر أحدث من اللي بالذاكرة، نعيد التحميل مرة وحدة بالنسخة الجديدة
 (function buildFreshness(){
@@ -2416,7 +2416,7 @@ function viewShopD(){
           <div style="text-align:center;min-width:60px"><div style="font-size:12.5px;font-weight:800;color:var(--gold);white-space:nowrap">${pfDia()}${fmt(x.price)} دايموند</div></div>
         </div>
         <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-          ${own?`<button class="btn ${on?"btn-primary":"btn-ghost"} sm" type="button" data-eq="${x.id}" style="width:auto">${on?"معروض":"اعرضه"}</button>`:`<button class="btn btn-primary sm" type="button" data-buy="${x.id}" style="width:auto">شراء</button>`}
+          ${own?(on?`<button class="btn btn-ghost sm" type="button" data-uneq="${x.cat}" style="width:auto">إلغاء العرض</button>`:`<button class="btn btn-primary sm" type="button" data-eq="${x.id}" style="width:auto">اعرض</button>`):`<button class="btn btn-primary sm" type="button" data-buy="${x.id}" style="width:auto">شراء</button>`}
           <span style="font-size:11px;color:var(--muted)" data-msg="${x.id}"></span>
         </div>
       </div>`;
@@ -2449,6 +2449,16 @@ function bindShopStore(){
     b.disabled=true; if(m) m.textContent="جارٍ العرض…";
     const r=await api("/api/pshop/equip",{method:"POST",body:JSON.stringify({itemId:id})});
     if(!r.ok){ b.disabled=false; if(m) m.textContent="فشل ("+r.status+")"; return; }
+    await loadShopState();
+    $("view").innerHTML=viewShopD(); bindShopStore();
+  }));
+  // إلغاء العرض: يخفي القطعة من البروفايل العام بدون ما تتباع
+  document.querySelectorAll("[data-uneq]").forEach(b=>b.addEventListener("click",async()=>{
+    const slot=b.getAttribute("data-uneq");
+    b.disabled=true;
+    const r=await api("/api/pshop/equip",{method:"POST",body:JSON.stringify({slot})});
+    if(!r.ok){ b.disabled=false; toast("ما قدرنا نلغي العرض ("+r.status+")",true); return; }
+    toast("انلغى العرض — القطعة باقية عندك");
     await loadShopState();
     $("view").innerHTML=viewShopD(); bindShopStore();
   }));
@@ -4977,16 +4987,18 @@ function pfShowcase(data){
       </div>
       <div style="text-align:center;padding:6px 0 8px"><b style="font-size:14px">${esc(car.name)}</b></div>
     </div>`:`<a href="#/shopd" class="pfcase" style="min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-decoration:none;color:inherit;border-style:dashed;border-color:rgba(255,255,255,.14)"><span style="font-size:24px;color:var(--muted)">+</span><span style="font-size:12.5px;color:var(--muted);margin-top:6px">اختر سيارتك</span>${min.car?`<span style="font-size:11px;color:var(--gold);margin-top:4px">من ${fmt(min.car)} دايموند</span>`:""}</a>`;
+  const slotCards=[(fx?pfCase("fx",fx,"تأثير",min.fx):""),(frame?pfCase("frame",frame,"إطار",min.frame):"")].filter(Boolean).join("");
+  const badgesHtml=pfBadgeStrip((data&&data.badges&&data.badges.length)?data.badges:(badge?[badge]:[]));
+  // ما نعرض صناديق فاضية: القطع المخفية ما تترك أثر
+  if(!hero && !slotCards && !badgesHtml) return "";
   return `<section class="card pad fade" id="pfShow" style="margin-bottom:12px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <b style="font-size:13px">المعروضات</b>
       <span style="font-size:11px;color:var(--muted)">${fmt((data&&data.collection)||0)} قطعة في المجموعة</span>
-      ${pfBadgeStrip((data&&data.badges&&data.badges.length)?data.badges:(badge?[badge]:[]))}
+      ${badgesHtml}
     </div>
-    ${hero}
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
-      ${pfCase("fx",fx,"تأثير",min.fx)}${pfCase("frame",frame,"إطار",min.frame)}
-    </div>
+    ${hero||""}
+    ${slotCards?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">${slotCards}</div>`:""}
   </section>`;
 }
 async function loadShowcase(id){
