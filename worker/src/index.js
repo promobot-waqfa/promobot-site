@@ -5216,6 +5216,12 @@ export default {
     if (p === "/api/sync-transfers") return request.method === "POST" ? handleSyncTransfers(request, env) : json({ error: "method" }, 405);
     if (p === "/setup-schema") return handleSetupSchema(request, env);
     if (p === "/health") return json({ ok: true });
+    if (p === "/api/diag") {
+      const out = { ok: false };
+      try { const r = await env.DB.prepare("SELECT 1 AS x").first(); out.select = r ? "ok" : "empty"; out.ok = true; } catch (e) { out.err = String(e && e.message ? e.message : e).slice(0, 300); }
+      try { const t = await env.DB.prepare("SELECT COUNT(*) AS n FROM stats").first(); out.stats_rows = t ? Number(t.n) : null; } catch (e) { out.err2 = String(e && e.message ? e.message : e).slice(0, 200); }
+      return json(out, 200);
+    }
     return new Response("PromoBot API is running. The site is at " + (siteUrl(env) || "/") + "\n", {
       status: 200,
       headers: { "content-type": "text/plain; charset=utf-8" },
