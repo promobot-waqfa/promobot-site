@@ -1942,6 +1942,7 @@ async function partnerWeekly(env, uid) {
     await partnersReady(env);
     const row = await env.DB.prepare("SELECT active, last_grant FROM partners WHERE discord_id = ?").bind(uid).first();
     if (!row || !Number(row.active)) return 0;
+    try { await partnerCouponIssue(env, uid); } catch (_) {}
     const now = Date.now();
     const last = Number(row.last_grant) || 0;
     if (!last) { await env.DB.prepare("UPDATE partners SET last_grant = ? WHERE discord_id = ?").bind(now, uid).run(); return 0; }
