@@ -1318,7 +1318,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.86";
+const BUILD="2026-12-20.87";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 // لو النسخة اللي على السيرفر أحدث من اللي بالذاكرة، نعيد التحميل مرة وحدة بالنسخة الجديدة
 (function buildFreshness(){
@@ -4917,15 +4917,10 @@ function pfApplyFx(fx){
 }
 function pfHeaderBadges(list){
   try{
-    var av=document.querySelector("#view .ava");
-    var head=av&&av.closest?av.closest(".card"):null;
-    if(!head||!list||!list.length) return;
-    var box=head.querySelector(".tag.muted");
-    if(!box) return;
-    var host=box.parentElement||head;
-    var wrap=document.createElement("div"); wrap.className="pfhb";
-    wrap.innerHTML=pfBadgeStrip(list.map(function(b){return {id:b.id,name:(b.name||b.ar||""),tier:(b.tier||"")};}));
-    box.remove(); host.appendChild(wrap);
+    var host=document.getElementById("pfNameBadges");
+    if(!host) return;
+    var arr=(list||[]).map(function(b){return {id:b.id,name:(b.name||b.ar||""),tier:(b.tier||"")};});
+    host.innerHTML = arr.length ? pfBadgeStrip(arr) : '<span class="tag muted">لا شارات بعد</span>';
   }catch(_){}
 }
 function pfOrganize(){
@@ -5035,7 +5030,7 @@ function viewProfile(){
       ${p.avatar?`<img class="ava" style="width:64px;height:64px" src="${esc(p.avatar)}" alt="" />`:`<div class="ava" style="width:64px;height:64px"></div>`}
       <div style="min-width:0;flex:1">
         <div style="font-weight:800;font-size:19px;${nameStyle}">${esc(p.name)}</div>
-        <div id="pfNameBadges" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${badges||`<span class="tag muted">${t("pf_nobadge")}</span>`}</div>
+        <div id="pfNameBadges" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${badges||""}</div>
         <div style="color:var(--muted);font-size:12.5px;direction:ltr;text-align:start;margin-top:6px">ID ${esc(p.id)}</div>
       </div>
     </div>
