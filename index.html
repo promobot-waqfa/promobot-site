@@ -1318,7 +1318,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.75";
+const BUILD="2026-12-20.76";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -7681,9 +7681,9 @@ function bindInvest(){
       if(msg) msg.textContent=m; b.disabled=false; return;
     }
     const d=r.data||{};
-    if(msg) msg.textContent = side==="buy"
-      ? ("شريت "+fmt(d.units)+" بـ "+fmt(d.gross)+" دايموند")
-      : ("بعت "+fmt(d.units)+" بـ "+fmt(d.gross)+" — العمولة "+fmt(d.fee)+"، وصلتك "+fmt(d.net));
+    toast(side==="buy"
+      ? ("شريت "+fmt(d.units)+" وحدة بـ "+fmt(d.gross)+" دايموند")
+      : ("بعت "+fmt(d.units)+" وحدة بـ "+fmt(d.gross)+" — العمولة "+fmt(d.fee)+"، وصلتك "+fmt(d.net)));
     await loadInvest(); await loadMe(true).catch(()=>{});
     if(currentRoute==="invest"){ $("view").innerHTML=viewInvest(); bindInvest(); }
   }));
