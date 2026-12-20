@@ -3491,20 +3491,21 @@ async function handlePublic(env, headers) {
   const nowP = Date.now();
   if (_pubCache.body && nowP - _pubCache.at < 30000) return json(_pubCache.body, 200, headers);
   let stats = null;
+  let dbFail = false;
   try {
     const st = await env.DB.prepare("SELECT body FROM stats WHERE id = 'bot'").first();
     if (st && st.body) stats = JSON.parse(st.body);
-  } catch (_) {}
+  } catch (_) { dbFail = true; }
   let guilds = [];
   try {
     const rows = await env.DB.prepare("SELECT guild_id, name, icon, members FROM public_guilds ORDER BY members DESC LIMIT 8").all();
     guilds = rows.results || [];
-  } catch (_) {}
+  } catch (_) { dbFail = true; }
   let premiumCount = 0;
   try {
     const row = await env.DB.prepare("SELECT COUNT(*) AS c FROM premium WHERE expires_at > ?").bind(Date.now()).first();
     premiumCount = row ? Number(row.c) : 0;
-  } catch (_) {}
+  } catch (_) { dbFail = true; }
   let totalMembers = 0;
   try {
     if (stats && Number(stats.members) > 0) totalMembers = Number(stats.members);
@@ -3513,10 +3514,10 @@ async function handlePublic(env, headers) {
     try {
       const row = await env.DB.prepare("SELECT SUM(members) AS m FROM public_guilds").first();
       totalMembers = row ? (Number(row.m) || 0) : 0;
-    } catch (_) {}
+    } catch (_) { dbFail = true; }
   }
-  const outP = { stats, guilds, premium_count: premiumCount, total_members: totalMembers, plans: planList() };
-  if (stats) _pubCache = { at: nowP, body: outP };
+  const outP = { stats, guilds, premium_count: premiumCount, total_members: totalMembers, unavailable: dbFail, plans: planList() };
+  if (stats && !dbFail) _pubCache = { at: nowP, body: outP };
   return json(outP, 200, headers);
 }
 
