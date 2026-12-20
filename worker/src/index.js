@@ -796,7 +796,9 @@ async function handleProfilePublic(request, env, headers) {
   const cnt = await env.DB.prepare("SELECT COUNT(*) AS n FROM profile_items WHERE discord_id = ?").bind(uid).first();
   const equipped = {};
   for (const r of (eq.results || [])) { const it = PROFILE_ITEMS.find((x) => x.id === r.item_id); if (it) equipped[r.slot] = { id: it.id, name: it.name, tier: it.tier, anim: it.anim }; }
-  return json({ id: uid, equipped, collection: cnt ? Number(cnt.n) : 0 }, 200, headers);
+  const min = {};
+  for (const it of PROFILE_ITEMS) { if (min[it.cat] === undefined || it.price < min[it.cat]) min[it.cat] = it.price; }
+  return json({ id: uid, equipped, collection: cnt ? Number(cnt.n) : 0, min }, 200, headers);
 }
 async function handleBoxState(request, env, headers) {
   const gate = await requireSession(request, env, headers);
