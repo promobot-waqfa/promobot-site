@@ -798,7 +798,7 @@ const SVG = {
 const I18N = {
   ar: {
 
-    nav_tickets:"التذاكر", nav_more:"المزيد", nav_more_sub:"كل شي ثاني", nav_projects:"المشاريع", nav_projects_sub:"دخل يومي بالدايموند", nav_myprofile:"بروفايلي", nav_myprofile_sub:"معروضاتك وثروتك", sub_tickets:"الدعم الفني",
+    nav_tickets:"التذاكر", nav_more:"المزيد", nav_more_sub:"كل شي ثاني", nav_projects:"المشاريع", nav_projects_sub:"دخل يومي بالدايموند", nav_invest:"الاستثمارات", nav_invest_sub:"حصص في مشاريع اللاعبين", nav_myprofile:"بروفايلي", nav_myprofile_sub:"معروضاتك وثروتك", sub_tickets:"الدعم الفني",
     tickets_title:"تذاكري", tickets_sub:"تذاكر الدعم اللي فتحتها — الرد يوصلك هنا وفي ديسكورد.",
     tickets_new:"فتح تذكرة", tickets_new_sub:"اختر النوع، اكتب موضوعك بوضوح، وأجب عن الأسئلة.",
     tickets_open_btn:"فتح تذكرة جديدة", tickets_empty:"ما عندك تذاكر بعد.", tickets_new_msgs:"رد جديد",
@@ -1041,7 +1041,7 @@ const I18N = {
   },
   en: {
 
-    nav_tickets:"Tickets", nav_more:"More", nav_more_sub:"Everything else", nav_projects:"Projects", nav_projects_sub:"Daily diamond income", nav_myprofile:"My profile", nav_myprofile_sub:"Your items and wealth", sub_tickets:"Support",
+    nav_tickets:"Tickets", nav_more:"More", nav_more_sub:"Everything else", nav_projects:"Projects", nav_projects_sub:"Daily diamond income", nav_invest:"Investments", nav_invest_sub:"Shares in players\u2019 projects", nav_myprofile:"My profile", nav_myprofile_sub:"Your items and wealth", sub_tickets:"Support",
     nav_mod:"Moderation", sub_mod:"Automod and cases",
     nav_feat:"Features", sub_feat:"6 features",
     feat_sub:"Starboard, suggestions, invites, member counter and applications.",
@@ -1318,7 +1318,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.72";
+const BUILD="2026-12-20.73";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -6786,6 +6786,13 @@ async function render(){
     $("view").innerHTML=viewShopD(); bindShopStore();
     return;
   }
+  if(hash==="/invest"){
+    currentRoute="invest"; markNav("store");
+    $("view").innerHTML=viewInvest();
+    await loadInvest();
+    if(currentRoute==="invest"){ $("view").innerHTML=viewInvest(); bindInvest(); }
+    return;
+  }
   if(hash==="/projects"){
     currentRoute="projects"; markNav("store");
     $("view").innerHTML=viewProjects();
@@ -7486,6 +7493,20 @@ function viewProjects(){
         </div>
       </div>
       ${healthRow}
+      <div style="margin-top:8px">
+        <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-bottom:4px"><span>الشهرة${x.fame>=60?' · مشهور':''}</span><span style="color:#ffd35c;font-weight:800">${fmt(x.fame)}٪</span></div>
+        <div style="height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden"><div style="height:100%;width:${Math.max(2,Math.min(100,Number(x.fame)||0))}%;background:linear-gradient(90deg,#ffd35c,#ff9f1a);border-radius:99px"></div></div>
+        ${x.fameMult>1?`<div style="font-size:10.5px;color:#ffd35c;margin-top:4px">الشهرة ترفع الدخل ×${x.fameMult}</div>`:""}
+      </div>
+      ${x.challenge?`<div style="margin-top:10px;padding:10px;border-radius:12px;background:rgba(255,159,26,.08);border:1px solid rgba(255,159,26,.4)">
+        <div style="font-size:12.5px;font-weight:800;color:#ffb020">⚠ ${esc(x.challenge.kind)}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px">أمامك ${fmt(x.challenge.hoursLeft)} ساعة. تجاهلها ينزل الصحة والشهرة والدخل.</div>
+        <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+          <button class="btn btn-primary sm" type="button" data-pdec="${x.id}:ch_fix" style="width:auto">ادفع ${pfDia()}${fmt(x.challenge.cost)} وحلّها</button>
+          <button class="btn btn-ghost sm" type="button" data-pdec="${x.id}:ch_work" style="width:auto">اشتغل عليها</button>
+          <button class="btn btn-ghost sm" type="button" data-pdec="${x.id}:ch_ignore" style="width:auto;color:#ff8b96">تجاهل</button>
+        </div>
+      </div>`:""}
       ${bottom}
     </div>`;
   }).join("");
@@ -7569,6 +7590,88 @@ async function projDecide(id, action, btn){
     : "تم.";
   toast(msg);
   if (routeName()==="projects") { $("view").innerHTML = viewProjects(); bindProjects(); }
+}
+function viewInvest(){
+  const d = S.invest || {};
+  const list = d.listings || [], shares = d.shares || [], offers = d.offers || [];
+  const me = S.me || {};
+  const head = `<div class="head"><div><h2>الاستثمارات</h2><p>حصص في مشاريع لاعبين آخرين — تشتري سهمًا بنسبة من المشروع، وتاخذ نفس النسبة من دخله اليومي. المشروع الشهير سعره أعلى ودخله أكثر.</p></div></div>`;
+  const rows = list.length ? list.map(l=>`
+    <div class="card pad" style="margin-bottom:10px;border-right:3px solid rgba(255,211,92,.6)">
+      <div style="display:flex;gap:10px;align-items:center">
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:14px">${esc(l.projectName)}</b><span class="tag" style="font-size:10px">${fmt(l.pct)}٪ سهم</span>${l.fame>=60?'<span class="tag" style="color:#ffd35c;border-color:rgba(255,211,92,.5);font-size:10px">مشهور</span>':""}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:3px">صاحب المشروع: ${esc(l.ownerName||l.owner)} · شهرة ${fmt(l.fame)}٪ · صحة ${fmt(l.health)}٪</div>
+        </div>
+        <div style="text-align:end;min-width:74px"><div style="font-size:13px;font-weight:900;color:var(--gold);white-space:nowrap">${pfDia()}${fmt(l.price)}</div><div style="font-size:10px;color:var(--muted)">${pfDia()}${fmt(l.perDay)} يوميًا</div></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap">
+        <span style="font-size:11px;color:var(--muted)">عائد ${fmt(l.yield)}٪ شهريًا تقديري</span>
+        <button class="btn btn-primary sm" type="button" data-inv-buy="${l.owner}:${l.type}" style="width:auto;margin-right:auto">اشترِ السهم</button>
+      </div>
+    </div>`).join("") : `<div class="card empty" style="margin-bottom:12px">ما فيه عروض استثمار الآن — أول ما يعرض لاعب حصة في مشروعه تطلع هنا.</div>`;
+  const myShares = shares.length ? `<div style="font-size:12.5px;font-weight:800;margin:12px 0 8px">أسهمي</div>` + shares.map(sh=>`
+    <div class="card pad" style="margin-bottom:8px"><div style="display:flex;align-items:center;gap:10px">
+      <div style="flex:1"><b style="font-size:13px">${esc(sh.projectName)}</b><div style="font-size:11px;color:var(--muted);margin-top:3px">${fmt(sh.pct)}٪ من مشروع ${sh.owner}</div></div>
+      <div style="text-align:end"><div style="font-size:12.5px;font-weight:800;color:var(--gold)">${pfDia()}${fmt(sh.cost)}</div><div style="font-size:10px;color:var(--muted)">تكلفتك</div></div>
+    </div></div>`).join("") : "";
+  const owned = ((S.projects&&S.projects.items)||[]).filter(x=>x.owned);
+  const mine = owned.length ? `<section class="card pad" style="margin-top:12px">
+      <b style="font-size:13px">اعرض حصة من مشروعك</b>
+      <div style="font-size:11px;color:var(--muted);margin:6px 0 8px">تبيع بين ٥٪ و٤٠٪ من دخل مشروع، بحد أقصى ٦٠٪ إجمالًا. السعر يرتفع مع شهرتك.</div>
+      <select class="inp" id="invProj">${owned.map(o=>`<option value="${o.id}">${esc(o.name)} — ${fmt(o.effPerDay)} يوميًا</option>`).join("")}</select>
+      <input class="inp" id="invPct" type="number" min="5" max="40" value="10" style="margin-top:8px" />
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn btn-primary sm" id="invListBtn" type="button" style="width:auto">انشر العرض</button><span id="invMsg" style="font-size:11px;color:var(--muted)"></span></div>
+    </section>` : "";
+  const offs = offers.length ? `<div style="font-size:12.5px;font-weight:800;margin:14px 0 8px">عروض شراء</div>` + offers.map(o=>`
+    <div class="card pad" style="margin-bottom:8px"><div style="display:flex;align-items:center;gap:10px">
+      <div style="flex:1"><b style="font-size:13px">${o.owner===me.id?"عرض على مشروعك":"عرضك"}</b><div style="font-size:11px;color:var(--muted);margin-top:3px">${esc(o.type)} · ${pfDia()}${fmt(o.amount)}</div></div>
+      ${o.owner===me.id?`<div style="display:flex;gap:6px"><button class="btn btn-primary sm" type="button" data-off-yes="${o.id}" style="width:auto">اقبل</button><button class="btn btn-ghost sm" type="button" data-off-no="${o.id}" style="width:auto">ارفض</button></div>`:""}
+    </div></div>`).join("") : "";
+  return head + `<div style="font-size:12.5px;font-weight:800;margin:4px 0 8px">عروض استثمار</div>` + rows + myShares + mine + offs;
+}
+async function loadInvest(){
+  try{ const r=await api("/api/invest"); if(r.ok&&r.data) S.invest=r.data; }catch(_){}
+}
+function bindInvest(){
+  document.querySelectorAll("[data-inv-buy]").forEach(b=>b.addEventListener("click",async()=>{
+    const [owner,type]=String(b.getAttribute("data-inv-buy")).split(":");
+    b.disabled=true; b.textContent="جارٍ الشراء…";
+    const r=await api("/api/invest/buy",{method:"POST",body:JSON.stringify({owner,type})});
+    const e=String((r.data&&r.data.error)||"");
+    if(!r.ok||e){
+      const m=e==="insufficient"?"ما عندك دايموند كافي."
+        :e==="own_project"?"هذا مشروعك — ما تستثمر في نفسك."
+        :e==="linked_accounts"?"ما ينفع تستثمر في حساب تعاملت معه آخر ٣٠ يوم."
+        :e==="no_history"?"لازم تستلم دخل مشروع مرة قبل ما تستثمر."
+        :e==="share_cap"?"وصلت حد ٣ أسهم."
+        :e==="already_share"?"عندك سهم في هذا المشروع."
+        :("فشل ("+(r.status||"")+")");
+      toast(m,true); b.disabled=false; b.textContent="اشترِ السهم"; return;
+    }
+    toast("تم — صار عندك "+fmt((r.data&&r.data.pct)||0)+"٪ من المشروع.");
+    await loadInvest(); if(currentRoute==="invest"){ $("view").innerHTML=viewInvest(); bindInvest(); }
+  }));
+  document.querySelectorAll("[data-off-yes],[data-off-no]").forEach(b=>b.addEventListener("click",async()=>{
+    const yes=b.hasAttribute("data-off-yes");
+    const id=b.getAttribute(yes?"data-off-yes":"data-off-no");
+    b.disabled=true;
+    const r=await api("/api/invest/respond",{method:"POST",body:JSON.stringify({id:Number(id),accept:yes})});
+    if(!r.ok||(r.data&&r.data.error)){ toast("فشل ("+(r.status||"")+")",true); b.disabled=false; return; }
+    toast(yes?"انباع المشروع — وصلتك الدايموند.":"رفضت العرض.");
+    await loadInvest(); await loadProjects(); if(currentRoute==="invest"){ $("view").innerHTML=viewInvest(); bindInvest(); }
+  }));
+  const lb=$("invListBtn");
+  if(lb) lb.addEventListener("click",async()=>{
+    const sel=$("invProj"), pct=$("invPct"), msg=$("invMsg");
+    if(!sel) return;
+    lb.disabled=true; if(msg) msg.textContent="جارٍ النشر…";
+    const r=await api("/api/invest/list",{method:"POST",body:JSON.stringify({type:sel.value,pct:Number((pct&&pct.value)||0)})});
+    const e=String((r.data&&r.data.error)||"");
+    if(!r.ok||e){ if(msg) msg.textContent=(e==="too_much"?"تجاوزت ٦٠٪ من المشروع.":(e==="bad_pct"?"النسبة بين ٥ و٤٠.":("فشل ("+(r.status||"")+")"))); lb.disabled=false; return; }
+    if(msg) msg.textContent="تم النشر — العرض ظاهر للمستثمرين.";
+    await loadInvest(); if(currentRoute==="invest"){ $("view").innerHTML=viewInvest(); bindInvest(); }
+  });
 }
 async function loadProjects(){
   try { const r = await api("/api/projects"); if (r.ok && r.data) S.projects = r.data; } catch(_){}
@@ -7654,6 +7757,10 @@ function installEconNav(){
   pr.className = "nav-item"; pr.href = "#/projects"; pr.id = "navProjects";
   pr.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V8l5-3 5 3v13"/><path d="M15 21V11l4-2v12"/></svg><span>'+t("nav_projects")+'</span><small>'+t("nav_projects_sub")+'</small>';
   subw.appendChild(pr);
+  const inv = document.createElement("a");
+  inv.className = "nav-item"; inv.href = "#/invest"; inv.id = "navInvest";
+  inv.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-5 4 3 6-7"/><path d="M14 8h5v5"/><path d="M3 21h18"/></svg><span>'+t("nav_invest")+'</span><small>'+t("nav_invest_sub")+'</small>';
+  subw.appendChild(inv);
   const uid = (S.me && (S.me.id || S.me.discord_id)) || "1583046401917583542";
   const mine = document.createElement("a");
   mine.className = "nav-item"; mine.id = "navMyProfile"; mine.href = "#/u/" + uid;
