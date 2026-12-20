@@ -1247,7 +1247,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.36";
+const BUILD="2026-12-20.37";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -4701,7 +4701,7 @@ async function loadShowcase(id){
 }
 function viewProfile(){
   const p=S.profile;
-  if(!p) return `<div class="list">${'<div class="skel" style="height:150px"></div>'.repeat(3)}</div>`;
+  if(!p) return `<div class="list">${'<div class="skel" style="height:150px"></div>'.repeat(2)}<button class="btn btn-ghost" id="pfRetryBtn" type="button" onclick="location.reload()">تعذّر التحميل — أعد المحاولة</button></div>`;
   const ti=tierOfRep(p.rep, S.tiers);
   const xp=p.xp||{};
   const nameStyle=p.cosmetics&&p.cosmetics.gradient?'background:linear-gradient(90deg,#00ff5e,#7dd3fc);-webkit-background-clip:text;background-clip:text;color:transparent':'';
@@ -6712,7 +6712,8 @@ async function render(){
     currentRoute="profile"; markNav(null);
     if(!S.profile || S.profile.id!==pid) S.profile=null;
     $("view").innerHTML=viewProfile();
-    try{ await loadProfile(pid); if(!S.tiers) await loadShop(); }catch(e){}
+    for(let i=0;i<3;i++){ try{ await loadProfile(pid); if(S.profile) break; }catch(e){} await new Promise(r=>setTimeout(r,600)); }
+    try{ if(!S.tiers) await loadShop(); }catch(e){}
     loadShowcase(pid);
     $("view").innerHTML=viewProfile(); bindProgress();
     return;
