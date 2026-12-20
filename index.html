@@ -1318,7 +1318,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.71";
+const BUILD="2026-12-20.72";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -7423,7 +7423,7 @@ setInterval(paintBuildFoot, 2500);
 
 
 /* ---------------- المشاريع (اقتصاد المشاريع) ---------------- */
-const PROJ_ICON = { stall:"<path d=\"M4 10h16l-2 10H6z\"/><path d=\"M8 10V7a4 4 0 0 1 8 0v3\"/>", kiosk:"<path d=\"M3 10h18v9H3z\"/><path d=\"M7 10V6h10v4\"/><path d=\"M9 19v-4h6v4\"/>", cafe:"<path d=\"M4 8h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z\"/><path d=\"M16 9h2a2 2 0 0 1 0 4h-2\"/><path d=\"M3 21h14\"/>", store:"<path d=\"M4 4h16l1 5H3z\"/><path d=\"M5 9v11h14V9\"/><path d=\"M9 20v-6h6v6\"/>", company:"<path d=\"M3 21h18\"/><path d=\"M5 21V7l7-4 7 4v14\"/><path d=\"M9 21v-6h6v6\"/>", factory:"<path d=\"M3 21V10l5 3V10l5 3V8l5 3v10z\"/><path d=\"M7 21v-4M12 21v-4M17 21v-4\"/>" };
+const PROJ_ICON = { kiosk_small:"<path d=\"M3 10h18v9H3z\"/><path d=\"M7 10V6h10v4\"/><path d=\"M9 19v-4h6v4\"/>", stall:"<path d=\"M4 10h16l-2 10H6z\"/><path d=\"M8 10V7a4 4 0 0 1 8 0v3\"/>", kiosk:"<path d=\"M3 10h18v9H3z\"/><path d=\"M7 10V6h10v4\"/><path d=\"M9 19v-4h6v4\"/>", cafe:"<path d=\"M4 8h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z\"/><path d=\"M16 9h2a2 2 0 0 1 0 4h-2\"/><path d=\"M3 21h14\"/>", store:"<path d=\"M4 4h16l1 5H3z\"/><path d=\"M5 9v11h14V9\"/><path d=\"M9 20v-6h6v6\"/>", company:"<path d=\"M3 21h18\"/><path d=\"M5 21V7l7-4 7 4v14\"/><path d=\"M9 21v-6h6v6\"/>", factory:"<path d=\"M3 21V10l5 3V10l5 3V8l5 3v10z\"/><path d=\"M7 21v-4M12 21v-4M17 21v-4\"/>" };
 function projIcon(id, size, col){
   var p = PROJ_ICON[id] || PROJ_ICON.stall;
   return '<svg viewBox="0 0 24 24" width="'+size+'" height="'+size+'" fill="none" stroke="'+col+'" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
