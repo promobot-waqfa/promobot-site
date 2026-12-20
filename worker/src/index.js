@@ -604,12 +604,14 @@ async function resolveYouTubeChannel(input) {
 
 async function handleFeatSave(request, env, headers) {
   if (request.method !== "POST") return json({ error: "method" }, 405, headers);
-  const gate = await requireAdmin(request, env, headers);
+  const gate = await requireSession(request, env, headers);
   if (gate.err) return gate.err;
   let body;
   try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
   const gid = String(body.guild || "");
   if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  const __gFeat = await canManageGuildDiag(env, gate.session, gid);
+  if (!__gFeat.ok) return json({ error: "forbidden", why: __gFeat.diag }, 403, headers);
   const patch = body.patch && typeof body.patch === "object" ? body.patch : null;
   if (!patch) return json({ error: "bad_patch" }, 400, headers);
   // تنبيهات يوتيوب: نقبل روابط ونحوّلها لمعرّف القناة قبل الحفظ
@@ -711,6 +713,49 @@ async function handleDevRole(request, env, headers) {
   return json({ ok: true, id: r.meta ? r.meta.last_row_id : null }, 200, headers);
 }
 
+async function kvSet(env, id, value) {
+  await env.DB.prepare("INSERT INTO progress_kv (id, body) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body").bind(id, JSON.stringify(value)).run();
+}
+async function handleTagsSync(request, env) {
+  const key = env.BACKEND_KEY || "";
+  if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400); }
+  const gid = String(body.guildId || "");
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400);
+  const items = Array.isArray(body.items) ? body.items.slice(0, 500).map((x) => ({ name: String((x && x.name) || "").slice(0, 32), content: String((x && x.content) || "").slice(0, 1800), uses: Number((x && x.uses) || 0), by: String((x && x.by) || ""), at: Number((x && x.at) || 0) })).filter((x) => x.name) : [];
+  await kvSet(env, "tags_" + gid, items);
+  return json({ ok: true, count: items.length });
+}
+async function handleTagsGet(request, env, headers) {
+  const gate = await requireSession(request, env, headers);
+  if (gate.err) return gate.err;
+  const gid = String(new URL(request.url).searchParams.get("guild") || "");
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  const __g = await canManageGuildDiag(env, gate.session, gid);
+  if (!__g.ok) return json({ error: "forbidden", why: __g.diag }, 403, headers);
+  const items = await kvGet(env, "tags_" + gid, []);
+  return json({ guild: gid, tags: Array.isArray(items) ? items : [] }, 200, headers);
+}
+async function handleTagsSave(request, env, headers) {
+  const gate = await requireSession(request, env, headers);
+  if (gate.err) return gate.err;
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const gid = String(body.guild || "");
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  const __g = await canManageGuildDiag(env, gate.session, gid);
+  if (!__g.ok) return json({ error: "forbidden", why: __g.diag }, 403, headers);
+  const action = String(body.action || "add");
+  const name = String(body.name || "").trim().slice(0, 32);
+  const content = String(body.content || "").trim().slice(0, 1800);
+  if (!name) return json({ error: "bad_name" }, 400, headers);
+  if (action !== "add" && action !== "del") return json({ error: "bad_action" }, 400, headers);
+  if (action === "add" && !content) return json({ error: "bad_content" }, 400, headers);
+  const kind = action === "add" ? "tag_add" : "tag_del";
+  const rr = await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at) VALUES (?, ?, 'pending', ?, ?)").bind(kind, JSON.stringify({ guildId: gid, name, content }), gate.session.discord_id, Date.now()).run();
+  return json({ ok: true, id: rr.meta ? rr.meta.last_row_id : null }, 200, headers);
+}
 async function handleModSync(request, env) {
   const key = env.BACKEND_KEY || "";
   if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
@@ -838,12 +883,14 @@ async function handleModCases(request, env, headers) {
 
 async function handleModSave(request, env, headers) {
   if (request.method !== "POST") return json({ error: "method" }, 405, headers);
-  const gate = await requireAdmin(request, env, headers);
+  const gate = await requireSession(request, env, headers);
   if (gate.err) return gate.err;
   let body;
   try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
   const gid = String(body.guild || "");
   if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  const __gMod = await canManageGuildDiag(env, gate.session, gid);
+  if (!__gMod.ok) return json({ error: "forbidden", why: __gMod.diag }, 403, headers);
   const patch = body.patch && typeof body.patch === "object" ? body.patch : null;
   if (!patch) return json({ error: "bad_patch" }, 400, headers);
   const r = await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at) VALUES ('mod_save', ?, 'pending', ?, ?)")
@@ -1981,6 +2028,12 @@ async function requireAdmin(request, env, headers) {
   return { session };
 }
 
+async function requireSession(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return { err: json({ error: "no_session" }, 401, headers) };
+  return { session };
+}
+
 const FEAT_JOB_KINDS = ["sched_list", "sched_add", "sched_remove", "ar_list", "ar_add", "ar_remove", "embed_send", "ticket_export", "ticket_retention", "ticket_prune", "ticket_config", "analytics_overview", "coupon_create", "coupon_list", "coupon_delete", "coupon_redeem", "gift_premium"];
 
 const XP_JOB_KINDS = ["xp_shop", "xp_buy", "gift_premium"];
@@ -2070,9 +2123,12 @@ async function handleAdminJob(request, env, headers) {
 }
 
 async function handleAdminJobs(request, env, headers) {
-  const gate = await requireAdmin(request, env, headers);
+  const gate = await requireSession(request, env, headers);
   if (gate.err) return gate.err;
-  const rows = await env.DB.prepare("SELECT id, kind, status, error, result, created_at FROM admin_jobs ORDER BY id DESC LIMIT 20").all();
+  const __own = String(gate.session.discord_id) === ADMIN_ID;
+  const rows = __own
+    ? await env.DB.prepare("SELECT id, kind, status, error, result, created_at FROM admin_jobs ORDER BY id DESC LIMIT 20").all()
+    : await env.DB.prepare("SELECT id, kind, status, error, result, created_at FROM admin_jobs WHERE actor_id = ? ORDER BY id DESC LIMIT 20").bind(gate.session.discord_id).all();
   const jobs = (rows.results || []).map((j) => {
     let result = null;
     try { result = j.result ? JSON.parse(j.result) : null; } catch (_) {}
@@ -3109,27 +3165,56 @@ async function handleAdminGuildAssets(request, env, headers) {
   return json(assets, 200, headers);
 }
 
-async function canManageGuild(env, session, gid) {
-  if (String(session.discord_id) === ADMIN_ID) return true;
-  if (!env.DISCORD_BOT_TOKEN || !/^\d{5,25}$/.test(String(gid))) return false;
+async function canManageGuildDiag(env, session, gid) {
+  const diag = { owner: false, gidOk: false, token: false, guilds: 0, inGuild: false, perms: null, roles: 0, member: 0 };
+  try { diag.owner = String(session.discord_id) === ADMIN_ID; } catch (_) {}
+  if (diag.owner) return { ok: true, diag };
+  diag.gidOk = /^\d{5,25}$/.test(String(gid));
+  if (!diag.gidOk) return { ok: false, diag };
   try {
-    const bh = { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` };
-    const [rres, mres] = await Promise.all([
-      fetch(`https://discord.com/api/v10/guilds/${gid}/roles`, { headers: bh }),
-      fetch(`https://discord.com/api/v10/guilds/${gid}/members/${session.discord_id}`, { headers: bh }),
+    const ut = await userAccessToken(session, env);
+    diag.token = !!ut;
+    if (ut) {
+      const rr = await fetch("https://discord.com/api/v10/users/@me/guilds", { headers: { authorization: "Bearer " + ut } });
+      diag.guilds = rr.status;
+      if (rr.ok) {
+        const list = await rr.json();
+        const g = (Array.isArray(list) ? list : []).find((x) => String(x.id) === String(gid));
+        diag.inGuild = !!g;
+        if (g) {
+          diag.perms = String(g.permissions || "0");
+          if (g.owner === true) return { ok: true, diag };
+          let bits = 0n;
+          try { bits = BigInt(g.permissions || "0"); } catch (_) {}
+          if ((bits & 0x8n) !== 0n || (bits & 0x20n) !== 0n) return { ok: true, diag };
+        }
+      }
+    }
+  } catch (_) {}
+  try {
+    if (!env.DISCORD_BOT_TOKEN) return { ok: false, diag };
+    const bh = { authorization: "Bot " + env.DISCORD_BOT_TOKEN };
+    const pair = await Promise.all([
+      fetch("https://discord.com/api/v10/guilds/" + gid + "/roles", { headers: bh }),
+      fetch("https://discord.com/api/v10/guilds/" + gid + "/members/" + session.discord_id, { headers: bh }),
     ]);
-    if (!rres.ok || !mres.ok) return false;
+    const rres = pair[0]; const mres = pair[1];
+    diag.roles = rres.status; diag.member = mres.status;
+    if (!rres.ok || !mres.ok) return { ok: false, diag };
     const rolesList = await rres.json();
     const m = await mres.json();
     const held = new Set((m && Array.isArray(m.roles) ? m.roles : []).map(String));
     held.add(String(gid));
     let bits = 0n;
-    for (const r of (Array.isArray(rolesList) ? rolesList : [])) {
-      if (!r || !held.has(String(r.id))) continue;
-      try { bits |= BigInt(r.permissions || "0"); } catch (e) {}
+    for (const rr2 of (Array.isArray(rolesList) ? rolesList : [])) {
+      if (!rr2 || !held.has(String(rr2.id))) continue;
+      try { bits |= BigInt(rr2.permissions || "0"); } catch (_) {}
     }
-    return (bits & 0x8n) !== 0n || (bits & 0x20n) !== 0n;
-  } catch (_) { return false; }
+    return { ok: (bits & 0x8n) !== 0n || (bits & 0x20n) !== 0n, diag };
+  } catch (_) { return { ok: false, diag }; }
+}
+async function canManageGuild(env, session, gid) {
+  try { return (await canManageGuildDiag(env, session, gid)).ok; } catch (_) { return false; }
 }
 
 async function handleCommands(request, env, headers) {
@@ -3416,6 +3501,8 @@ export default {
     if (p === "/api/shop") return handleShop(request, env, headers);
     if (p === "/api/shop/buy") return handleShopBuy(request, env, headers);
     if (p === "/api/mod/sync") return request.method === "POST" ? handleModSync(request, env) : json({ error: "method" }, 405);
+    if (p === "/api/tags/sync") return request.method === "POST" ? handleTagsSync(request, env) : json({ error: "method" }, 405);
+    if (p === "/api/tags") return request.method === "POST" ? handleTagsSave(request, env, headers) : handleTagsGet(request, env, headers);
     if (p === "/api/mod/settings") return handleModSettings(request, env, headers);
     if (p === "/api/mod/cases") return handleModCases(request, env, headers);
     if (p === "/api/mod/save") return handleModSave(request, env, headers);
