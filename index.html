@@ -1322,7 +1322,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.93";
+const BUILD="2026-12-20.94";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 // لو النسخة اللي على السيرفر أحدث من اللي بالذاكرة، نعيد التحميل مرة وحدة بالنسخة الجديدة
 (function buildFreshness(){
@@ -1504,8 +1504,10 @@ function paintAuth(){
   const mb=$("mailBtn");
   if(mb){
     mb.classList.toggle("hidden", !(logged && S.me));
-    mb.innerHTML=SVG.mail;
+    mb.innerHTML=SVG.mail+'<span id="mailDot" style="position:absolute;top:-3px;inset-inline-end:-4px;min-width:15px;height:15px;border-radius:9px;background:#ff4d5e;color:#fff;font-size:9.5px;font-weight:900;display:none;align-items:center;justify-content:center;padding:0 3px;box-shadow:0 0 0 2px #0b0f0d">0</span>';
+    mb.style.position="relative";
     if(!mb.dataset.wired){ mb.dataset.wired="1"; mb.addEventListener("click", ()=>openMail()); }
+    if(logged && S.me) refreshMailBadge();
   }
   if(logged && S.me){ $("topAvatar").src=S.me.avatar_url; $("topAvatar").alt=S.me.display_name; }
 }
@@ -1787,6 +1789,17 @@ function viewServer(d){
 }
 
 /* ---------------- البريد ---------------- */
+async function refreshMailBadge(){
+  try{
+    const dot=document.getElementById("mailDot");
+    if(!dot||!token()) return;
+    const {data}=await api("/api/mail");
+    const n=Number((data&&data.unread)||0);
+    dot.textContent=n>99?"99+":String(n);
+    dot.style.display=n>0?"flex":"none";
+  }catch(_){}
+}
+setInterval(function(){ try{ if(token()) refreshMailBadge(); }catch(_){} }, 60000);
 async function openMail(){
   const wrap=$("modalWrap"), modal=$("modal");
   wrap.classList.add("on");
@@ -1799,6 +1812,8 @@ async function openMail(){
     </div>`).join("") : `<div class="card empty" style="margin-top:12px">${t("mail_none")}</div>`;
   modal.innerHTML=`<h3>${t("mail_title")}</h3><div class="sub">${t("mail_sub")}</div>${rows}
     <div class="actions" style="margin-top:14px"><button class="btn btn-ghost" data-close>${t("close")}</button></div>`;
+  try{ await api("/api/mail/read",{method:"POST",body:"{}"}); }catch(_){}
+  const dot=document.getElementById("mailDot"); if(dot) dot.style.display="none";
 }
 
 /* ---------------- استرداد الكود ---------------- */
