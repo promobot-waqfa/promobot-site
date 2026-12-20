@@ -719,6 +719,7 @@ async function kvSet(env, id, value) {
 const DISC_BOOST_COST = 50;
 async function discReady(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS discovery (guild_id TEXT PRIMARY KEY, name TEXT, icon TEXT, tagline TEXT, invite TEXT, score INTEGER DEFAULT 0, verified INTEGER DEFAULT 0, updated_at INTEGER)").run();
+  try { await env.DB.prepare("ALTER TABLE discovery ADD COLUMN members INTEGER DEFAULT 0").run(); } catch (_) {}
 }
 const BOX_COST = 50;
 const BOX_COOLDOWN = 24 * 60 * 60 * 1000;
@@ -828,8 +829,21 @@ async function handleBoxBuy(request, env, headers) {
 }
 async function handleDiscoveryList(request, env) {
   try { await discReady(env); } catch (_) {}
-  const rows = await env.DB.prepare("SELECT guild_id, name, icon, tagline, invite, score, verified FROM discovery ORDER BY score DESC, updated_at DESC LIMIT 50").all();
-  return json({ servers: (rows.results || []).map((x) => ({ id: x.guild_id, name: x.name || "", icon: x.icon || "", tagline: x.tagline || "", invite: x.invite || "", score: Number(x.score) || 0, verified: !!x.verified })) });
+  const rows = await env.DB.prepare("SELECT guild_id, name, icon, tagline, invite, score, verified, members FROM discovery ORDER BY score DESC, updated_at DESC LIMIT 50").all();
+  const servers = (rows.results || []).map((x) => ({ id: x.guild_id, name: x.name || "", icon: x.icon || "", tagline: x.tagline || "", invite: x.invite || "", score: Number(x.score) || 0, verified: !!x.verified, members: Number(x.members) || 0 }));
+  if (env.DISCORD_BOT_TOKEN) {
+    await Promise.all(servers.slice(0, 12).map(async (sv) => {
+      try {
+        const g = await fetch("https://discord.com/api/v10/guilds/" + sv.id + "?with_counts=true", { headers: { authorization: "Bot " + env.DISCORD_BOT_TOKEN } });
+        if (!g.ok) return;
+        const d = await g.json();
+        sv.members = Number(d.approximate_member_count) || sv.members || 0;
+        if (!sv.name && d.name) sv.name = d.name;
+        if (!sv.icon && d.icon) sv.icon = "https://cdn.discordapp.com/icons/" + sv.id + "/" + d.icon + ".png";
+      } catch (_) {}
+    }));
+  }
+  return json({ servers });
 }
 async function handleDiscoveryUpsert(request, env, headers) {
   const gate = await requireSession(request, env, headers);
