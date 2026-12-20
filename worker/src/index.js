@@ -721,6 +721,7 @@ const DISC_BOOST_COST = 50;
 async function discReady(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS discovery (guild_id TEXT PRIMARY KEY, name TEXT, icon TEXT, tagline TEXT, invite TEXT, score INTEGER DEFAULT 0, verified INTEGER DEFAULT 0, updated_at INTEGER)").run();
   try { await env.DB.prepare("ALTER TABLE discovery ADD COLUMN members INTEGER DEFAULT 0").run(); } catch (_) {}
+  try { await env.DB.prepare("CREATE TABLE IF NOT EXISTS disc_invite_state (guild_id TEXT PRIMARY KEY, code TEXT, state TEXT, invite_guild TEXT, checked_at INTEGER)").run(); } catch (_) {}
 }
 const BOX_COST = 50;
 const BOX_COOLDOWN = 24 * 60 * 60 * 1000;
@@ -1928,7 +1929,15 @@ async function handleBoxBuy(request, env, headers) {
 async function handleDiscoveryList(request, env) {
   try { await discReady(env); } catch (_) {}
   const rows = await env.DB.prepare("SELECT guild_id, name, icon, tagline, invite, score, verified FROM discovery ORDER BY score DESC, updated_at DESC LIMIT 50").all();
-  const servers = (rows.results || []).map((x) => ({ id: x.guild_id, name: x.name || "", icon: x.icon || "", tagline: x.tagline || "", invite: x.invite || "", score: Number(x.score) || 0, verified: !!x.verified, members: 0 }));
+  const servers = [];
+  for (const x of (rows.results || [])) {
+    const st = await discInviteState(env, x.guild_id, x.invite);
+    servers.push({
+      id: x.guild_id, name: x.name || "", icon: x.icon || "", tagline: x.tagline || "",
+      invite: st.state === "ok" ? (x.invite || "") : "",
+      invite_state: st.state, score: Number(x.score) || 0, verified: !!x.verified, members: 0,
+    });
+  }
   if (env.DISCORD_BOT_TOKEN) {
     await Promise.all(servers.slice(0, 12).map(async (sv) => {
       try {
@@ -1943,6 +1952,44 @@ async function handleDiscoveryList(request, env) {
   }
   return json({ servers });
 }
+// ---------- تحقق دعوات الديسكفري ----------
+function discInviteCode(str) {
+  const v = String(str || "").trim();
+  const m = v.match(/(?:discord\.gg\/|discord(?:app)?\.com\/invite\/)([A-Za-z0-9-]{2,32})/) || v.match(/^([A-Za-z0-9-]{2,32})$/);
+  return m ? m[1] : "";
+}
+// يرجع { state: ok|expired|invalid, guildId }
+async function discCheckInvite(env, code) {
+  if (!code) return { state: "invalid", guildId: "" };
+  try {
+    const r = await fetch("https://discord.com/api/v10/invites/" + encodeURIComponent(code) + "?with_counts=true&with_expiration=true");
+    if (!r.ok) return { state: "invalid", guildId: "" };
+    const d = await r.json();
+    const gid = d && d.guild ? String(d.guild.id || "") : "";
+    const exp = d && d.expires_at ? Date.parse(d.expires_at) : 0;
+    if (exp && exp < Date.now()) return { state: "expired", guildId: gid };
+    if (!gid) return { state: "invalid", guildId: "" };
+    return { state: "ok", guildId: gid };
+  } catch (_) { return { state: "invalid", guildId: "" }; }
+}
+async function discInviteState(env, gid, invite) {
+  const code = discInviteCode(invite);
+  if (!code) return { code: "", state: "missing", guildId: "" };
+  try {
+    const row = await env.DB.prepare("SELECT code, state, invite_guild, checked_at FROM disc_invite_state WHERE guild_id = ?").bind(gid).first();
+    if (row && row.code === code && Number(row.checked_at) > Date.now() - 3600000) {
+      return { code, state: row.state, guildId: row.invite_guild || "" };
+    }
+  } catch (_) {}
+  const res = await discCheckInvite(env, code);
+  let state = res.state;
+  if (state === "ok" && res.guildId && res.guildId !== String(gid)) state = "mismatch";
+  try {
+    await env.DB.prepare("INSERT INTO disc_invite_state (guild_id, code, state, invite_guild, checked_at) VALUES (?,?,?,?,?) ON CONFLICT(guild_id) DO UPDATE SET code=excluded.code, state=excluded.state, invite_guild=excluded.invite_guild, checked_at=excluded.checked_at").bind(gid, code, state, res.guildId || "", Date.now()).run();
+  } catch (_) {}
+  return { code, state, guildId: res.guildId || "" };
+}
+
 async function handleDiscoveryUpsert(request, env, headers) {
   const gate = await requireSession(request, env, headers);
   if (gate.err) return gate.err;
@@ -1958,8 +2005,21 @@ async function handleDiscoveryUpsert(request, env, headers) {
     return json({ ok: true, delisted: true, guild: gid }, 200, headers);
   }
   const tagline = String(body.tagline || "").trim().slice(0, 120);
-  const invite = String(body.invite || "").trim().slice(0, 120);
-  if (invite && !/^(https?:\/\/)?(discord\.gg|discord\.com\/invite)\/[A-Za-z0-9-]+$/.test(invite)) return json({ error: "bad_invite" }, 400, headers);
+  const inviteRaw = String(body.invite || "").trim().slice(0, 120);
+  if (inviteRaw && !/^(https?:\/\/)?(discord\.gg|discord\.com\/invite)\/[A-Za-z0-9-]+$/.test(inviteRaw)) return json({ error: "bad_invite" }, 400, headers);
+  // الدعوة لازم تكون صالحة وتخص نفس السيرفر، وإلا ما ننشر
+  let invite = inviteRaw;
+  if (inviteRaw) {
+    try { await discReady(env); } catch (_) {}
+    const code = discInviteCode(inviteRaw);
+    const chk = await discCheckInvite(env, code);
+    if (chk.state !== "ok") return json({ error: "invite_invalid", why: chk.state }, 400, headers);
+    if (chk.guildId !== gid) return json({ error: "invite_mismatch", why: "other_guild", inviteGuild: chk.guildId }, 400, headers);
+    invite = "https://discord.gg/" + code;
+    try {
+      await env.DB.prepare("INSERT INTO disc_invite_state (guild_id, code, state, invite_guild, checked_at) VALUES (?,?,?,?,?) ON CONFLICT(guild_id) DO UPDATE SET code=excluded.code, state=excluded.state, invite_guild=excluded.invite_guild, checked_at=excluded.checked_at").bind(gid, code, "ok", chk.guildId, Date.now()).run();
+    } catch (_) {}
+  }
   let name = String(body.name || "").trim().slice(0, 80);
   let icon = String(body.icon || "").slice(0, 200);
   if (!name && env.DISCORD_BOT_TOKEN) {
