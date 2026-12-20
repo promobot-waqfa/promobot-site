@@ -1318,7 +1318,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.78";
+const BUILD="2026-12-20.79";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -7684,6 +7684,7 @@ async function loadInvest(){
   try{ const r=await api("/api/invest"); if(r.ok&&r.data) S.invest=r.data; }catch(_){}
   try{ const m=await api("/api/market"); if(m.ok&&m.data) S.market=m.data; }catch(_){}
   try{ const h=await api("/api/hot"); if(h.ok&&h.data) S.hot=h.data.hot||[]; }catch(_){}
+  try{ const pr=await api("/api/projects"); if(pr.ok&&pr.data) S.projects=pr.data; }catch(_){}
 }
 function bindInvest(){
   document.querySelectorAll("[data-rate]").forEach(b=>b.addEventListener("click",async()=>{
