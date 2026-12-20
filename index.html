@@ -1247,7 +1247,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.47";
+const BUILD="2026-12-20.48";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -7189,7 +7189,7 @@ function viewProjects(){
         <div style="width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.05);display:flex;align-items:center;justify-content:center">${projIcon(x.id,22,x.owned?'var(--neon)':'var(--muted)')}</div>
         <div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:13.5px">${esc(x.name)}</b>${x.owned?'<span class="tag" style="color:var(--neon);border-color:rgba(0,255,94,.5);font-size:10px">تملكه</span>':""}</div>
         <div style="font-size:11px;color:var(--muted);margin-top:3px">${esc(x.desc)}</div></div>
-        <div style="text-align:center;min-width:64px"><div style="font-size:12.5px;font-weight:800;color:var(--gold);white-space:nowrap">${pfDia()}${fmt(x.price)}</div><div style="font-size:10px;color:var(--muted);margin-top:2px">+${fmt(x.perDay)}/يوم</div></div>
+        <div style="text-align:center;min-width:64px"><div style="font-size:12.5px;font-weight:800;color:var(--gold);white-space:nowrap">${pfDia()}${fmt(x.price)}</div><div style="font-size:10px;color:var(--muted);margin-top:2px">${fmt(x.perDay)} يوميًا</div></div>
       </div>
       <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap">
         <span style="font-size:11px;color:var(--muted)">يرجّع رأس المال في ${fmt(x.payback)} يوم</span>
@@ -7289,7 +7289,8 @@ document.addEventListener("click", function(e){
   if (a) setTimeout(paintProjects, 40);
 }, true);
 window.addEventListener("hashchange", function(){ setTimeout(function(){ installEconNav(); if (routeName()==="projects") paintProjects(); else paintProfileWealth(); }, 60); });
-setTimeout(function(){ installEconNav(); if (routeName()==="projects") paintProjects(); else paintProfileWealth(); }, 700);
+function scheduleWealth(tries){ setTimeout(async function(){ installEconNav(); if (routeName()==="projects") { paintProjects(); return; } if (routeName().indexOf("u/")===0) { await paintProfileWealth(); if (!document.getElementById("pfWealth") && tries < 12) scheduleWealth(tries+1); } }, tries ? 700 : 900); }
+setTimeout(function(){ installEconNav(); if (routeName()==="projects") paintProjects(); else scheduleWealth(0); }, 700);
 
 
 /* ---- شريط التغييرات غير المحفوظة: حالات واضحة (جارٍ الحفظ / تم الحفظ / فشل + إعادة المحاولة) ---- */
