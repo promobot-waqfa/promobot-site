@@ -1688,7 +1688,9 @@ async function handlePShopState(request, env, headers) {
   const owned = await env.DB.prepare("SELECT item_id FROM profile_items WHERE discord_id = ?").bind(uid).all();
   const eq = await env.DB.prepare("SELECT slot, item_id FROM profile_equip WHERE discord_id = ?").bind(uid).all();
   const bal = await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(uid).first();
-  return json({ items: PROFILE_ITEMS.map((x) => ({ id: x.id, cat: x.cat, name: x.name, price: x.price, tier: x.tier, tierAr: TIER_AR[x.tier] || x.tier, anim: x.anim })), owned: (owned.results || []).map((r) => r.item_id), equipped: Object.fromEntries((eq.results || []).map((r) => [r.slot, r.item_id])), diamonds: bal ? Number(bal.diamonds) : 0 }, 200, headers);
+  let partner = null;
+  try { partner = await partnerState(env, uid); } catch (_) {}
+  return json({ items: PROFILE_ITEMS.map((x) => ({ id: x.id, cat: x.cat, name: x.name, price: x.price, tier: x.tier, tierAr: TIER_AR[x.tier] || x.tier, anim: x.anim })), owned: (owned.results || []).map((r) => r.item_id), equipped: Object.fromEntries((eq.results || []).map((r) => [r.slot, r.item_id])), diamonds: bal ? Number(bal.diamonds) : 0, partner }, 200, headers);
 }
 async function handlePShopBuy(request, env, headers) {
   const gate = await requireSession(request, env, headers);
@@ -1735,7 +1737,18 @@ async function handlePShopBuy(request, env, headers) {
   let couponCode = "";
   let couponError = null;
   const reqCode = String((body && body.couponCode) || "").trim().toUpperCase().slice(0, 32);
+  let partnerCoupon = null;
   if (reqCode) {
+    const pc = await partnerCouponLookup(env, reqCode, uid);
+    if (pc.ok) {
+      partnerCoupon = pc;
+      price = Math.max(0, Math.round(price * (100 - pc.pct) / 100));
+      couponCode = pc.code;
+    } else if (String(pc.error || "").startsWith("pc_") && pc.error !== "pc_invalid") {
+      couponError = pc.error;
+    }
+  }
+  if (reqCode && !partnerCoupon) {
     const chkPayload = { code: reqCode, target: "store", amount: price, userId: uid };
     const gid = String((body && (body.guildId || body.guild)) || "");
     if (/^[0-9]{5,25}$/.test(gid)) chkPayload.guildId = gid;
@@ -1757,6 +1770,7 @@ async function handlePShopBuy(request, env, headers) {
   }
   const upd = await env.DB.prepare("UPDATE balances SET diamonds = diamonds - ? WHERE discord_id = ? AND diamonds >= ?").bind(price, uid, price).run();
   const changed = upd.meta ? Number(upd.meta.changes || 0) : 0;
+  if (changed && partnerCoupon) { try { await partnerCouponUse(env, partnerCoupon, uid); } catch (_) {} }
   if (!changed) {
     const b2 = await readBalance(env, uid);
     return json(Object.assign({ error: "not_enough", balance: b2 }, out0), 402, headers);
@@ -1823,6 +1837,55 @@ const PARTNER_MAX_BACKWEEKS = 4;
 async function partnersReady(env) {
   try {
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS partners (discord_id TEXT PRIMARY KEY, since INTEGER, last_grant INTEGER, active INTEGER NOT NULL DEFAULT 1)").run();
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS partner_coupons (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT, code TEXT UNIQUE, pct INTEGER, month TEXT, max_users INTEGER DEFAULT 20, used INTEGER DEFAULT 0, active INTEGER DEFAULT 1, created_at INTEGER)").run();
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS partner_coupon_uses (coupon_id INTEGER, user_id TEXT, at INTEGER, PRIMARY KEY (coupon_id, user_id))").run();
+  } catch (_) {}
+}
+// رسالة في بريد الموقع
+async function partnerMail(env, uid, message, days) {
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS mail (discord_id TEXT PRIMARY KEY, body TEXT NOT NULL)").run();
+    const row = await env.DB.prepare("SELECT body FROM mail WHERE discord_id = ?").bind(String(uid)).first();
+    let list = [];
+    try { list = row && row.body ? JSON.parse(row.body) : []; } catch (_) {}
+    if (!Array.isArray(list)) list = [];
+    list.unshift({ message, sentAt: Date.now(), expiresAt: days ? Date.now() + days * 86400000 : null });
+    await env.DB.prepare("INSERT INTO mail (discord_id, body) VALUES (?, ?) ON CONFLICT(discord_id) DO UPDATE SET body = excluded.body").bind(String(uid), JSON.stringify(list.slice(0, 60))).run();
+  } catch (_) {}
+}
+const PARTNER_COUPON_PCT = 20;
+const PARTNER_COUPON_MAX = 20;
+// كوبون شهري لكل شريك: يصدر مرة وحدة في الشهر، ويوصل له إشعار في البريد
+async function partnerCouponIssue(env, uid) {
+  await partnersReady(env);
+  const month = new Date().toISOString().slice(0, 7);
+  const have = await env.DB.prepare("SELECT id, code FROM partner_coupons WHERE owner = ? AND month = ?").bind(String(uid), month).first();
+  if (have) return { code: have.code, existing: true };
+  const tail = String(uid).slice(-4);
+  const rnd = Math.random().toString(36).slice(2, 6).toUpperCase();
+  const code = ("SHK" + tail + rnd).slice(0, 16);
+  await env.DB.prepare("INSERT INTO partner_coupons (owner, code, pct, month, max_users, used, active, created_at) VALUES (?,?,?,?,?,0,1,?)").bind(String(uid), code, PARTNER_COUPON_PCT, month, PARTNER_COUPON_MAX, Date.now()).run();
+  await partnerMail(env, uid, "كوبون الشريك جاهز: " + code + " — خصم " + PARTNER_COUPON_PCT + "٪ على مشتريات الدايموند، يقدر يستخدمه " + PARTNER_COUPON_MAX + " مستخدم، وكل مستخدم مرة وحدة. الكود يشتغل لين آخر الشهر.", 45);
+  return { code, existing: false };
+}
+async function partnerCouponLookup(env, code, uid) {
+  try {
+    await partnersReady(env);
+    const row = await env.DB.prepare("SELECT id, owner, code, pct, max_users, used, active FROM partner_coupons WHERE code = ?").bind(String(code)) .first();
+    if (!row || !Number(row.active)) return { ok: false, error: "pc_invalid" };
+    if (String(row.owner) === String(uid)) return { ok: false, error: "pc_own" };
+    if (Number(row.used) >= Number(row.max_users)) return { ok: false, error: "pc_full" };
+    const used = await env.DB.prepare("SELECT 1 AS x FROM partner_coupon_uses WHERE coupon_id = ? AND user_id = ?").bind(Number(row.id), String(uid)).first();
+    if (used) return { ok: false, error: "pc_used" };
+    return { ok: true, id: Number(row.id), code: row.code, pct: Number(row.pct) || PARTNER_COUPON_PCT };
+  } catch (_) { return { ok: false, error: "pc_error" }; }
+}
+async function partnerCouponUse(env, pc, uid) {
+  try {
+    await env.DB.prepare("INSERT OR IGNORE INTO partner_coupon_uses (coupon_id, user_id, at) VALUES (?,?,?)").bind(Number(pc.id), String(uid), Date.now()).run();
+    await env.DB.prepare("UPDATE partner_coupons SET used = used + 1 WHERE id = ?").bind(Number(pc.id)).run();
+    const row = await env.DB.prepare("SELECT owner, code, used FROM partner_coupons WHERE id = ?").bind(Number(pc.id)).first();
+    if (row) await partnerMail(env, row.owner, "أحد اللاعبين استخدم كوبونك " + row.code + " — صار المستخدم " + Number(row.used) + " من " + PARTNER_COUPON_MAX + ".", 30);
   } catch (_) {}
 }
 // منح الشريك: بريميوم ١٤ يوم + برق ومدينة ملكية دائمة + بداية العدّ الأسبوعي
@@ -1840,7 +1903,10 @@ async function partnerGrant(env, uid) {
     try { await env.DB.prepare("INSERT OR IGNORE INTO profile_items (discord_id, item_id, at) VALUES (?, ?, ?)").bind(uid, id, now).run(); } catch (_) {}
   }
   await env.DB.prepare("INSERT INTO partners (discord_id, since, last_grant, active) VALUES (?, ?, ?, 1) ON CONFLICT(discord_id) DO UPDATE SET active = 1").bind(uid, now, now).run();
-  return { premiumUntil, premiumDays: PARTNER_DAYS, items: [PARTNER_CAR, PARTNER_BG] };
+  let coupon = null;
+  try { coupon = await partnerCouponIssue(env, uid); } catch (_) {}
+  try { await partnerMail(env, uid, "صار عندك عضوية شريك: بريميوم ١٤ يوم، وبرق ومدينة مفتوحة لك، و١٠٠ دايموند كل أسبوع، وخصم ١٠٪ على مشترياتك.", 60); } catch (_) {}
+  return { premiumUntil, premiumDays: PARTNER_DAYS, items: [PARTNER_CAR, PARTNER_BG], coupon };
 }
 // سحب الشريك: يوقف الدفعات الجاية وما نسحب شي رجع
 async function partnerRevoke(env, uid) {
@@ -1871,6 +1937,8 @@ async function partnerWeekly(env, uid) {
     await env.DB.prepare("INSERT INTO balances (discord_id, diamonds) VALUES (?, 0) ON CONFLICT(discord_id) DO NOTHING").bind(uid).run();
     await env.DB.prepare("UPDATE balances SET diamonds = diamonds + ? WHERE discord_id = ?").bind(pay, uid).run();
     await env.DB.prepare("UPDATE partners SET last_grant = last_grant + ? WHERE discord_id = ?").bind(weeks * PARTNER_WEEK_MS, uid).run();
+    try { await partnerMail(env, uid, "وصلك " + pay + " دايموند أسبوعي كشريك (" + weeks + " أسبوع).", 30); } catch (_) {}
+    try { await partnerCouponIssue(env, uid); } catch (_) {}
     return pay;
   } catch (_) { return 0; }
 }
@@ -1880,7 +1948,13 @@ async function partnerState(env, uid) {
     const row = await env.DB.prepare("SELECT since, last_grant, active FROM partners WHERE discord_id = ?").bind(uid).first();
     if (!row) return null;
     const next = (Number(row.last_grant) || 0) + PARTNER_WEEK_MS;
-    return { since: Number(row.since) || 0, active: !!Number(row.active), weekly: PARTNER_WEEK_DIAMONDS, next_grant: next };
+    const month = new Date().toISOString().slice(0, 7);
+    let coupon = null;
+    try {
+      const c = await env.DB.prepare("SELECT code, pct, max_users, used FROM partner_coupons WHERE owner = ? AND month = ?").bind(String(uid), month).first();
+      if (c) coupon = { code: c.code, pct: Number(c.pct), max: Number(c.max_users), used: Number(c.used) };
+    } catch (_) {}
+    return { since: Number(row.since) || 0, active: !!Number(row.active), weekly: PARTNER_WEEK_DIAMONDS, next_grant: next, coupon };
   } catch (_) { return null; }
 }
 
