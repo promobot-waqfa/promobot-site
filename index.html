@@ -2514,6 +2514,7 @@ function modRuleRow(key,label,st,extra,dis){
     ${extra||""}
   </div>`;
 }
+const EVLOG_EVENTS=[{"k": "ban", "n": "حظر عضو", "c": "#ff4d4d"}, {"k": "unban", "n": "فك حظر", "c": "#00ff5e"}, {"k": "kick", "n": "طرد عضو", "c": "#ffa040"}, {"k": "timeout", "n": "تايم أوت", "c": "#ffcc00"}, {"k": "channelCreate", "n": "إنشاء قناة", "c": "#3ba7ff"}, {"k": "channelDelete", "n": "حذف قناة", "c": "#ff6b6b"}, {"k": "channelUpdate", "n": "تعديل قناة", "c": "#7dd3fc"}, {"k": "roleCreate", "n": "إنشاء رتبة", "c": "#a78bfa"}, {"k": "roleDelete", "n": "حذف رتبة", "c": "#f87171"}, {"k": "roleUpdate", "n": "تعديل رتبة", "c": "#c4b5fd"}, {"k": "roleGiven", "n": "إعطاء رتبة", "c": "#8b5cf6"}, {"k": "roleRemoved", "n": "سحب رتبة", "c": "#ef4444"}, {"k": "messageDelete", "n": "حذف رسالة", "c": "#ff5d5d"}, {"k": "messageEdit", "n": "تعديل رسالة", "c": "#ffb020"}, {"k": "messageBulk", "n": "حذف جماعي للرسائل", "c": "#dc2626"}, {"k": "memberJoin", "n": "دخول عضو", "c": "#00ff5e"}, {"k": "memberLeave", "n": "خروج عضو", "c": "#ff5d5d"}, {"k": "nickname", "n": "تغيير كنية", "c": "#7dd3fc"}, {"k": "modCommand", "n": "استخدام أمر إشراف", "c": "#2b6cff"}, {"k": "inviteCreate", "n": "إنشاء دعوة", "c": "#22d3ee"}, {"k": "voiceState", "n": "الحالة الصوتية", "c": "#38bdf8"}, {"k": "emojiCreate", "n": "إنشاء إيموجي", "c": "#34d399"}, {"k": "emojiDelete", "n": "حذف إيموجي", "c": "#fb7185"}, {"k": "emojiUpdate", "n": "تعديل إيموجي", "c": "#a3e635"}, {"k": "threadCreate", "n": "إنشاء ثريد", "c": "#60a5fa"}, {"k": "threadDelete", "n": "حذف ثريد", "c": "#f472b6"}];
 function viewMod(){
   const gid=S.protGuild||"";
   const head=`<div class="head"><div><h2>${t("nav_mod")}</h2><p>${t("mod_sub")}</p></div></div>`;
@@ -2649,6 +2650,73 @@ function viewMod(){
     <select class="inp" id="logChannel"><option value="">— بدون —</option>${chs}</select>
     <div class="sub" style="margin-top:8px;font-size:12px">يتسجل: رسالة محذوفة/معدلة، دخول وخروج، تغيير رتب وكنية، إجراءات إدارية، تعديل قنوات.</div>
   </section>
+
+  ${(()=>{
+    const ar=(st.antiraid)||{on:false,age:{on:false,tier:"week",days:7},rate:{on:false,joins:10,seconds:30},action:"kick",timeoutMin:60,autoban:{on:false,ids:[],keywords:[]},logChannel:""};
+    const el=(st.evlog)||{on:false,defaultChannel:"",events:{}};
+    const cg=(st.cmdguard)||{bypassRoles:[],commands:{}};
+    const tierSel=["week","month","3months","custom"].map(v=>`<option value="${v}" ${ar.age.tier===v?"selected":""}>${v==="week"?"أسبوع":v==="month"?"شهر":v==="3months"?"٣ أشهر":"مخصص"}</option>`).join("");
+    const actSel=["kick","ban","timeout"].map(v=>`<option value="${v}" ${ar.action===v?"selected":""}>${v==="kick"?"طرد":v==="ban"?"حظر":"تايم أوت"}</option>`).join("");
+    const selCh=(cur)=>(chs||"").replace('value="'+(cur||'')+'"','value="'+(cur||'')+'" selected');
+    const elRows=EVLOG_EVENTS.map(e=>{
+      const c=(el.events&&el.events[e.k])||{};
+      return `<tr><td style="padding:4px 6px"><input type="checkbox" data-el-on="${e.k}" ${c.on?"checked":""}></td><td style="padding:4px 6px;font-size:12px;white-space:nowrap">${e.n}</td><td style="padding:4px 6px"><select class="inp" data-el-ch="${e.k}" style="min-width:120px"><option value="">— بدون —</option>${selCh(c.channel)}</select></td><td style="padding:4px 6px"><input type="color" data-el-color="${e.k}" value="${c.color||e.c}" style="width:44px;height:28px;background:transparent;border:1px solid #1b2a1b;border-radius:6px"></td></tr>`;
+    }).join("");
+    const cgNames=Object.keys(cg.commands||{});
+    const cgRows=cgNames.length?cgNames.map(n=>{
+      const c=cg.commands[n]||{};
+      return `<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #101a10"><b style="font-size:12px;min-width:120px">/${n}</b><label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" data-cg-on="${n}" ${c.enabled!==false?"checked":""}> مفعّل</label><span style="font-size:11px;color:var(--muted);margin-inline-start:auto">رتب مسموحة ${(c.allowRoles||[]).length} · ممنوعة ${(c.denyRoles||[]).length} · قنوات ${(c.allowChannels||[]).length+(c.denyChannels||[]).length}</span></div>`;
+    }).join(""):`<div class="sub" style="font-size:12px">ما فيه أوامر مخصصة بعد — كل الأوامر شغالة بالإعداد الافتراضي.</div>`;
+    return `
+  <section class="card pad" style="margin-bottom:12px">
+    <b style="font-size:14px">مكافحة الغزو — عمر الحساب ومعدل الدخول</b>
+    <div class="sub" style="margin-top:6px;font-size:12px">إجراء تلقائي للأعضاء الجدد حسب عمر الحساب أو معدل الدخول، مع قواعد حظر تلقائي.</div>
+    <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;align-items:flex-end">
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="arOn" ${ar.on?"checked":""}> تشغيل</label>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="arAgeOn" ${ar.age.on?"checked":""}> فحص عمر الحساب</label>
+      <div style="flex:1;min-width:120px"><label class="lbl">الحد الأدنى للعمر</label><select class="inp" id="arAgeTier">${tierSel}</select></div>
+      <div style="flex:1;min-width:100px"><label class="lbl">أيام (للمخصص)</label><input class="inp" id="arAgeDays" type="number" min="1" max="365" value="${ar.age.days||7}"></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="arRateOn" ${ar.rate.on?"checked":""}> فحص معدل الدخول</label>
+      <div style="flex:1;min-width:100px"><label class="lbl">عدد الدخول</label><input class="inp" id="arJoins" type="number" min="5" max="100" value="${ar.rate.joins||10}"></div>
+      <div style="flex:1;min-width:100px"><label class="lbl">خلال (ثانية)</label><input class="inp" id="arSeconds" type="number" min="5" max="600" value="${ar.rate.seconds||30}"></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
+      <div style="flex:1;min-width:120px"><label class="lbl">الإجراء</label><select class="inp" id="arAction">${actSel}</select></div>
+      <div style="flex:1;min-width:110px"><label class="lbl">مدة التايم أوت (دقيقة)</label><input class="inp" id="arTimeout" type="number" min="1" max="10080" value="${ar.timeoutMin||60}"></div>
+      <div style="flex:1;min-width:140px"><label class="lbl">قناة إشعار الغزو</label><select class="inp" id="arLog"><option value="">— بدون —</option>${selCh(ar.logChannel)}</select></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="arAutoban" ${ar.autoban.on?"checked":""}> حظر تلقائي</label>
+      <div style="flex:2;min-width:200px"><label class="lbl">آيديات ممنوعة (بفاصلة)</label><input class="inp" id="arAbIds" value="${(ar.autoban.ids||[]).join(", ")}"></div>
+      <div style="flex:2;min-width:200px"><label class="lbl">كلمات ممنوعة في الاسم</label><input class="inp" id="arAbWords" value="${(ar.autoban.keywords||[]).join(", ")}"></div>
+    </div>
+  </section>
+  <section class="card pad" style="margin-bottom:12px">
+    <b style="font-size:14px">سجل الأحداث — ٢٦ نوع</b>
+    <div class="sub" style="margin-top:6px;font-size:12px">لكل نوع قناة ولون مستقل، والألوان نفس اللي يستخدمها البوت في الإمبد.</div>
+    <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;align-items:flex-end">
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="elOn" ${el.on?"checked":""}> تشغيل السجل</label>
+      <div style="flex:1;min-width:160px"><label class="lbl">القناة الافتراضية</label><select class="inp" id="elDefault"><option value="">— بدون —</option>${selCh(el.defaultChannel)}</select></div>
+    </div>
+    <div style="margin-top:12px;max-height:420px;overflow:auto">
+      <table style="width:100%;border-collapse:collapse;font-size:12px">
+        <thead><tr style="color:var(--muted);font-size:11px"><th style="text-align:start;padding:4px 6px">مفعّل</th><th style="text-align:start;padding:4px 6px">الحدث</th><th style="text-align:start;padding:4px 6px">القناة</th><th style="text-align:start;padding:4px 6px">اللون</th></tr></thead>
+        <tbody>${elRows}</tbody>
+      </table>
+    </div>
+  </section>
+  <section class="card pad" style="margin-bottom:12px">
+    <b style="font-size:14px">صلاحيات الأوامر</b>
+    <div class="sub" style="margin-top:6px;font-size:12px">أوقف أمر أو رجّعه. أصحاب Administrator يتجاوزون القيود دائماً.</div>
+    <div class="gift-row" style="margin-top:10px">
+      <input class="inp" id="cgNew" placeholder="اسم الأمر مثل avatar">
+      <button class="btn" id="cgAdd">أضف أمر</button>
+    </div>
+    <div style="margin-top:10px">${cgRows}</div>
+  </section>`;
+  })()}
   ${slowCard}
   <div class="tk-actions" style="margin-bottom:16px"><button class="btn btn-primary" id="modSave">${t("mod_save")}</button></div>
   <div class="head" style="margin-bottom:8px"><div><h3 style="margin:0;font-size:15px">سجل الحالات (${(M.cases||[]).length})</h3></div></div>
@@ -2697,6 +2765,26 @@ function bindMod(){
     const patch={warn:{at3:$("modAt3").value,at5:$("modAt5").value,timeoutMin:Number($("modTimeoutMin").value||60)},
       automod:{}, raid:{on:$("raidOn").checked,joinLimit:Number($("raidLimit").value||10),windowSec:Number($("raidWindow").value||30),minAgeDays:Number($("raidAge").value||0),action:$("raidAction").value},
       logs:{channel:$("logChannel").value||null}};
+    const numv=(id,def)=>{const e2=$(id);const v=e2?Number(e2.value):NaN;return Number.isFinite(v)?v:def;};
+    const chkv=(id)=>{const e2=$(id);return !!(e2&&e2.checked);};
+    const listOf=(id)=>{const e2=$(id);return e2?String(e2.value||"").split(",").map(x=>x.trim()).filter(Boolean):[];};
+    if($("arOn")||$("arAction")){
+      patch.antiraid={on:chkv("arOn"),age:{on:chkv("arAgeOn"),tier:(($("arAgeTier")||{}).value||"week"),days:numv("arAgeDays",7)},
+        rate:{on:chkv("arRateOn"),joins:numv("arJoins",10),seconds:numv("arSeconds",30)},
+        action:(($("arAction")||{}).value||"kick"),timeoutMin:numv("arTimeout",60),logChannel:(($("arLog")||{}).value||""),
+        autoban:{on:chkv("arAutoban"),ids:listOf("arAbIds").filter(x=>/^[0-9]{5,25}$/.test(x)),keywords:listOf("arAbWords").map(x=>x.toLowerCase())}};
+    }
+    if($("elOn")||$("elDefault")){
+      const evs={};
+      document.querySelectorAll("[data-el-on]").forEach(x=>{const k=x.dataset.elOn;evs[k]=evs[k]||{};evs[k].on=x.checked;});
+      document.querySelectorAll("[data-el-ch]").forEach(x=>{const k=x.dataset.elCh;evs[k]=evs[k]||{};evs[k].channel=x.value||"";});
+      document.querySelectorAll("[data-el-color]").forEach(x=>{const k=x.dataset.elColor;evs[k]=evs[k]||{};evs[k].color=x.value||"";});
+      patch.evlog={on:chkv("elOn"),defaultChannel:(($("elDefault")||{}).value||""),events:evs};
+    }
+    const cgCmds={};
+    document.querySelectorAll("[data-cg-on]").forEach(x=>{cgCmds[x.dataset.cgOn]={enabled:!!x.checked};});
+    if($("cgNew")&&$("cgNew").value.trim()){ cgCmds[$("cgNew").value.trim().toLowerCase()]={enabled:true}; }
+    if(Object.keys(cgCmds).length) patch.cmdguard={commands:cgCmds};
     document.querySelectorAll("[data-am-on]").forEach(x=>{ if(x.disabled) return; const k=x.dataset.amOn; patch.automod[k]=patch.automod[k]||{}; patch.automod[k].on=x.checked; });
     document.querySelectorAll("[data-am-act]").forEach(x=>{ if(x.disabled) return; const k=x.dataset.amAct; patch.automod[k]=patch.automod[k]||{}; patch.automod[k].action=x.value; });
     document.querySelectorAll("[data-am-num]").forEach(x=>{ if(x.disabled) return; const k=x.dataset.amNum; patch.automod[k]=patch.automod[k]||{}; patch.automod[k].max=Math.max(1,Math.min(50,Math.trunc(Number(x.value)||1))); });
