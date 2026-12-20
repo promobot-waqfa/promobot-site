@@ -1318,7 +1318,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.91";
+const BUILD="2026-12-20.92";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 // لو النسخة اللي على السيرفر أحدث من اللي بالذاكرة، نعيد التحميل مرة وحدة بالنسخة الجديدة
 (function buildFreshness(){
@@ -8231,7 +8231,26 @@ function pfBadgeAdminHTML(){
    +'<div style="display:flex;gap:8px;margin-top:9px"><button class="btn" onclick="pfBadgeAct(\'grant\')">منح الشارة</button><button class="btn ghost" onclick="pfBadgeAct(\'remove\')">إزالة</button></div>'
    +'<div id="bgrOut" style="font-size:12px;color:var(--muted);margin-top:9px"></div>'
    +'<div id="bgrHave" style="margin-top:10px"></div>'
+   +'</section>'
+   +'<section class="card pad" id="pfPartnerMsg" style="margin-bottom:12px">'
+   +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap"><b style="font-size:13.5px">رسالة للشراكات</b><span style="font-size:11px;color:var(--muted)">توصل لبريد كل حامل شريك في الموقع</span></div>'
+   +'<input id="pmSubject" placeholder="الموضوع" maxlength="120" style="width:100%;background:#0b120d;border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--text);font-size:12.5px">'
+   +'<textarea id="pmBody" placeholder="نص الرسالة" maxlength="2000" rows="4" style="width:100%;margin-top:8px;background:#0b120d;border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--text);font-size:12.5px"></textarea>'
+   +'<div style="display:flex;gap:8px;margin-top:9px;align-items:center"><button class="btn" onclick="pfPartnerSend()">إرسال للشراكات</button><span id="pmOut" style="font-size:12px;color:var(--muted)"></span></div>'
    +'</section>';
+}
+async function pfPartnerSend(){
+  var out=document.getElementById("pmOut");
+  var subject=((document.getElementById("pmSubject")||{}).value||"").trim();
+  var body=((document.getElementById("pmBody")||{}).value||"").trim();
+  if(!subject||!body){ if(out) out.textContent="اكتب الموضوع والنص."; return; }
+  if(out) out.textContent="جارٍ الإرسال…";
+  try{
+    var r=await api("/api/admin/partner-broadcast",{method:"POST",body:JSON.stringify({subject:subject,body:body})});
+    if(!r.ok){ if(out) out.textContent="فشل ("+r.status+")"; return; }
+    if(out) out.textContent="وصلت لـ "+((r.data&&r.data.sent)||0)+" شريك من "+((r.data&&r.data.partners)||0)+".";
+    document.getElementById("pmSubject").value=""; document.getElementById("pmBody").value="";
+  }catch(e){ if(out) out.textContent="فشل الإرسال"; }
 }
 async function pfBadgeCatalog(){
   try{ var r=await fetch(API+"/api/badges"); var j=await r.json();
