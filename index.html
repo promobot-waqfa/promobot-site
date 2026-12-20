@@ -566,8 +566,8 @@ input[type="checkbox"]{width:18px;height:18px;min-width:18px;min-height:18px;acc
 <style id="pfShowCss">#pfShow .pfcase{position:relative;border-radius:18px;border:1.5px solid #5b6470;overflow:hidden;background:radial-gradient(120% 95% at 50% 8%,rgba(255,255,255,.07),rgba(255,255,255,.015) 55%,transparent 75%)}
 #pfShow .t-uncommon{border-color:#2ecc71;box-shadow:0 0 16px rgba(46,204,113,.16)}
 #pfShow .t-rare{border-color:#3498db;box-shadow:0 0 20px rgba(52,152,219,.22)}
-#pfShow .t-epic{border-color:#9b59b6;box-shadow:0 0 24px rgba(155,89,182,.3)}
-#pfShow .t-legend{border-color:#f1c40f;box-shadow:0 0 30px rgba(241,196,15,.34)}
+#pfShow .t-epic{border-color:#9b59b6;box-shadow:0 0 34px rgba(155,89,182,.45),inset 0 0 24px rgba(155,89,182,.12)}
+#pfShow .t-legend{border-color:#f1c40f;box-shadow:0 0 44px rgba(241,196,15,.5),inset 0 0 26px rgba(241,196,15,.14)}
 #pfShow .t-legend::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.12) 50%,transparent 62%);background-size:260% 100%;animation:pfShimmer 7s linear infinite}
 @keyframes pfShimmer{0%{background-position:130% 0}100%{background-position:-130% 0}}
 #pfShow .pfcar{display:inline-block;animation:pfBob 2.8s ease-in-out infinite}
@@ -1246,7 +1246,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.29";
+const BUILD="2026-12-20.30";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -2317,7 +2317,7 @@ function viewShopD(){
   const eq=sh.equipped||{};
   const cats=[["car","سيارات"],["frame","إطارات"],["bg","خلفيات"],["fx","تأثيرات"],["badge","شارات"]];
   const head=`<div class="head"><div><h2>متجر البروفايل</h2><p>دايموند يشتري أشياء تبان في بروفايلك — أي أحد يفتحه يشوفها.</p></div></div>`;
-  const balBar=`<section class="card pad" style="margin-bottom:12px"><div class="kv"><span>رصيدك</span><b>${fmt(sh.diamonds||0)} دايموند</b></div><div style="font-size:11px;color:var(--muted);margin-top:6px">الأسعار على دخل طبيعي: /daily يعطي 1–20 دايموند يوميًا (متوسط ~10).</div></section>`;
+  const balBar=`<section class="card pad" style="margin-bottom:12px"><div class="kv"><span>رصيدك</span><b>${pfDia()}${fmt(sh.diamonds||0)} دايموند</b></div><div style="font-size:11px;color:var(--muted);margin-top:6px">الأسعار على دخل طبيعي: /daily يعطي 1–20 دايموند يوميًا (متوسط ~10).</div></section>`;
   const secs=cats.map(([k,label])=>{
     const list=items.filter(x=>x.cat===k);
     if(!list.length) return "";
@@ -2328,7 +2328,7 @@ function viewShopD(){
         <div style="display:flex;gap:10px;align-items:center">
           <div style="flex:1;min-width:0"><b style="font-size:13.5px">${esc(x.name)}</b>
             <div style="font-size:11px;color:var(--muted);margin-top:3px">${esc(x.tierAr||x.tier)}${x.anim?" · متحرك":""}</div></div>
-          <div style="text-align:center;min-width:60px"><div style="font-size:13px;font-weight:800;color:var(--gold)">${fmt(x.price)}</div><div style="font-size:10px;color:var(--muted)">دايموند</div></div>
+          <div style="text-align:center;min-width:60px"><div style="font-size:12.5px;font-weight:800;color:var(--gold);white-space:nowrap">${pfDia()}${fmt(x.price)} دايموند</div></div>
         </div>
         <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
           ${own?`<button class="btn ${on?"btn-primary":"btn-ghost"} sm" type="button" data-eq="${x.id}" style="width:auto">${on?"معروض":"اعرضه"}</button>`:`<button class="btn btn-primary sm" type="button" data-buy="${x.id}" style="width:auto">شراء</button>`}
@@ -4621,7 +4621,7 @@ function pfCarSVG(id){
   };
   const k=K[id]||K.car_v1;
   const wheel=(x)=>`<circle cx="${x}" cy="52" r="12.5" fill="#070a0d" stroke="${k.c}" stroke-width="2.2"/><circle cx="${x}" cy="52" r="6" fill="none" stroke="${k.c}" stroke-width="1.5" opacity=".9"/><path d="M${x-6} 52h12M${x} 46v12" stroke="${k.c}" stroke-width="1.1" opacity=".75"/>`;
-  return `<svg viewBox="0 0 200 70" width="196" height="66" fill="none" aria-hidden="true" style="overflow:visible">
+  return `<svg viewBox="0 0 200 70" width="100%" height="auto" fill="none" aria-hidden="true" style="overflow:visible">
     <path d="${k.body}" fill="${k.c}" fill-opacity=".12" stroke="${k.c}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
     <path d="${k.win}" fill="${k.c}" fill-opacity=".3" stroke="${k.c}" stroke-width="1.4" stroke-linejoin="round"/>
     <path d="M26 46 L150 40" stroke="${k.c}" stroke-width="1.1" opacity=".55"/>
@@ -4652,9 +4652,12 @@ function pfShowcase(data){
         <b style="font-size:12px">السيارة المعروضة</b>
         <span style="font-size:10.5px;color:${ct[1]}">${ct[0]}</span>
       </div>
-      <div style="position:relative;height:104px;margin-top:2px;color:${ct[1]}">
-        <span class="pfroad"></span><span class="pfshadow"></span>
-        <span class="pfcar" style="position:absolute;bottom:16px;left:50%;transform:translateX(-50%)">${pfCarSVG(car.id||car.name)}</span>
+      <div style="position:relative;height:120px;margin-top:2px;color:${ct[1]}">
+        <div style="position:absolute;left:50%;bottom:6px;transform:translateX(-50%);width:86%;height:46px;border-radius:50%;background:radial-gradient(50% 60% at 50% 60%,rgba(255,255,255,.14),rgba(255,255,255,.03) 55%,transparent 78%)"></div>
+        <span class="pfroad" style="left:4%;right:4%;bottom:14px"></span>
+        <span class="pfshadow" style="width:74%;height:14px;bottom:8px"></span>
+        <span class="pfcar" style="position:absolute;bottom:18px;left:50%;width:86%;max-width:330px;transform:translateX(-50%)">${pfCarSVG(car.id||car.name)}</span>
+        <span class="pfcar" style="position:absolute;bottom:2px;left:50%;width:86%;max-width:330px;transform:translateX(-50%) scaleY(-1);opacity:.16;filter:blur(.6px)">${pfCarSVG(car.id||car.name)}</span>
       </div>
       <div style="text-align:center;padding:6px 0 8px"><b style="font-size:14px">${esc(car.name)}</b></div>
     </div>`:`<a href="#/shopd" class="pfcase" style="min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-decoration:none;color:inherit;border-style:dashed;border-color:rgba(255,255,255,.14)"><span style="font-size:24px;color:var(--muted)">+</span><span style="font-size:12.5px;color:var(--muted);margin-top:6px">اختر سيارتك</span>${min.car?`<span style="font-size:11px;color:var(--gold);margin-top:4px">من ${fmt(min.car)} دايموند</span>`:""}</a>`;
