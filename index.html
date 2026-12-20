@@ -1247,7 +1247,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.39";
+const BUILD="2026-12-20.41";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -4653,6 +4653,21 @@ function pfReveal(item){
   requestAnimationFrame(()=>{el.style.opacity="1";});
   setTimeout(()=>{el.style.opacity="0"; setTimeout(()=>el.remove(),300);}, 2200);
 }
+function pfIntro(data){
+  try{
+    if(window.__pfIntro) return; var eq=(data&&data.equipped)||{}; var car=eq.car; if(!car) return;
+    if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    window.__pfIntro=1;
+    var wrap=document.createElement("div");
+    wrap.style.cssText="position:fixed;inset:0;z-index:9998;overflow:hidden;background:rgba(0,0,0,.85);opacity:0;transition:opacity .25s;cursor:pointer";
+    var col=car.id==="car_v5"?"#fbbf24":"#f1c40f";
+    var art="<svg viewBox=\"0 0 220 100\" width=\"270\" height=\"123\" fill=\"none\" stroke=\""+col+"\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 68 Q44 46 76 48 Q104 50 122 46 Q142 42 158 48 Q176 54 186 66\"/><path d=\"M186 66 q12 -2 18 -10 q-10 3 -18 6\"/><path d=\"M34 68 l-10 18 M58 70 l-5 18 M100 68 l7 18 M134 64 l-3 18\"/><path d=\"M150 54 q12 -8 18 -20\"/><circle cx=\"176\" cy=\"30\" r=\"10\"/><path d=\"M186 27 l9 4\"/><circle cx=\"70\" cy=\"56\" r=\"2\" fill=\""+col+"\" stroke=\"none\"/><circle cx=\"88\" cy=\"54\" r=\"2\" fill=\""+col+"\" stroke=\"none\"/><circle cx=\"106\" cy=\"55\" r=\"2\" fill=\""+col+"\" stroke=\"none\"/></svg>";
+    wrap.innerHTML="<div style=\"position:absolute;top:50%;left:0;width:100%;transform:translateY(-50%);animation:pfSprint 1.9s cubic-bezier(.22,.7,.3,1) forwards\">"+art+"</div><div style=\"position:absolute;left:0;right:0;bottom:16%;text-align:center;animation:pfTitle 2.4s ease-out forwards\"><div style=\"font-size:11px;letter-spacing:3px;color:"+col+"\">"+(car.id==="car_v5"?"فهد":"أسطوري")+"</div><div style=\"font-size:20px;font-weight:900;margin-top:4px\">"+esc(car.name)+"</div></div>";
+    wrap.addEventListener("click",function(){wrap.remove();});
+    document.body.appendChild(wrap); requestAnimationFrame(function(){wrap.style.opacity="1";});
+    setTimeout(function(){wrap.remove();},2600);
+  }catch(e){}
+}
 function pfShowcase(data){
   const eq=(data&&data.equipped)||{};
   const car=eq.car, fx=eq.fx, frame=eq.frame, badge=eq.badge, bg=eq.bg;
@@ -4690,7 +4705,8 @@ async function loadShowcase(id){
     const d=await r.json();
     const el=document.getElementById("pfShowSlot");
     if(el) el.innerHTML=pfShowcase(d||{});
-    pfIntro(d||{});
+    try{ pfIntro(d||{}); }catch(e){}
+    try{ var fr=(d&&d.equipped&&d.equipped.frame)||null; if(fr){ var t=pfTier(fr.tier); var av=document.querySelector("#view .ava"); if(av){ av.style.border="3px solid "+t[1]; av.style.boxShadow="0 0 20px "+t[1]+"88"; av.style.borderRadius="50%"; av.style.padding="2px"; } } var nd=document.getElementById("pfShow"); var hs=document.getElementById("view"); if(nd&&hs&&hs.lastElementChild!==nd) hs.appendChild(nd); }catch(e){}
     try{
       const fr=(d&&d.equipped&&d.equipped.frame)||null;
       if(fr){ const t=pfTier(fr.tier); const av=document.querySelector("#view .ava"); if(av){ av.style.border="3px solid "+t[1]; av.style.boxShadow="0 0 20px "+t[1]+"88"; av.style.borderRadius="50%"; av.style.padding="2px"; } }
