@@ -1284,6 +1284,131 @@ async function handleInvestRespond(request, env, headers) {
   await projLog(env, buyer, off.type, "bought_company", -Number(off.amount));
   return json({ ok: true, status: "accepted" }, 200, headers);
 }
+// ===== سوق داخلي محاكى: أصول داخل اللعبة فقط، ما فيه أسعار حقيقية ولا أدوات مالية =====
+const MARKET_ASSETS = [
+  { id: "gold", name: "ذهب", base: 100 },
+  { id: "oil", name: "نفط", base: 150 },
+  { id: "estate", name: "عقار", base: 400 },
+  { id: "tech", name: "شركة تقنية", base: 800 },
+];
+const MARKET_FEE_PCT = 2;
+const MARKET_CAP_PCT = 20;
+let marketReady = false;
+async function marketInit(env) {
+  if (!marketReady) {
+    try { await env.DB.prepare("CREATE TABLE IF NOT EXISTS market_assets (id TEXT PRIMARY KEY, price REAL, day INTEGER, trend TEXT, trend_until INTEGER, hist TEXT)").run(); } catch (_) {}
+    try { await env.DB.prepare("CREATE TABLE IF NOT EXISTS market_holdings (discord_id TEXT, asset TEXT, units INTEGER, cost INTEGER, PRIMARY KEY (discord_id, asset))").run(); } catch (_) {}
+    marketReady = true;
+  }
+  for (const a of MARKET_ASSETS) {
+    try {
+      await env.DB.prepare("INSERT INTO market_assets (id, price, day, trend, trend_until, hist) VALUES (?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING")
+        .bind(a.id, a.base, projDay(Date.now()), "flat", 0, JSON.stringify([a.base])).run();
+    } catch (_) {}
+  }
+}
+async function marketTick(env) {
+  await marketInit(env);
+  const now = Date.now();
+  const today = projDay(now);
+  const rows = await env.DB.prepare("SELECT id, price, day, trend, trend_until, hist FROM market_assets").all();
+  for (const r of (rows.results || [])) {
+    const a = MARKET_ASSETS.find((x) => x.id === r.id);
+    if (!a) continue;
+    let price = Number(r.price) || a.base;
+    let day = Number(r.day) || today;
+    let trend = r.trend || "flat";
+    let until = Number(r.trend_until) || 0;
+    let hist = [];
+    try { hist = JSON.parse(r.hist || "[]"); } catch (_) { hist = []; }
+    if (!hist.length) hist = [price];
+    let guard = 0;
+    while (day < today && guard < 40) {
+      day++;
+      if (now > until) {
+        if (Math.random() < 0.10) {
+          trend = Math.random() < 0.5 ? "bull" : "bear";
+          until = now + (5 + Math.floor(Math.random() * 6)) * 86400000;
+        } else {
+          trend = "flat";
+        }
+      }
+      const drift = trend === "bull" ? 0.005 : (trend === "bear" ? -0.004 : 0.0015);
+      const noise = (Math.random() * 2 - 1) * 0.015;
+      price = price * (1 + drift + noise);
+      price = Math.max(a.base * 0.5, Math.min(a.base * 3, price));
+      hist.push(Math.round(price * 100) / 100);
+      if (hist.length > 14) hist = hist.slice(hist.length - 14);
+      guard++;
+    }
+    await env.DB.prepare("UPDATE market_assets SET price = ?, day = ?, trend = ?, trend_until = ?, hist = ? WHERE id = ?")
+      .bind(price, day, trend, until, JSON.stringify(hist), r.id).run();
+  }
+}
+async function marketView(env, uid) {
+  await marketTick(env);
+  const rows = await env.DB.prepare("SELECT id, price, trend, hist FROM market_assets").all();
+  const hold = await env.DB.prepare("SELECT asset, units, cost FROM market_holdings WHERE discord_id = ?").bind(uid).all();
+  const byA = {}; for (const h of (hold.results || [])) byA[h.asset] = h;
+  const assets = (rows.results || []).map((r) => {
+    const a = MARKET_ASSETS.find((x) => x.id === r.id) || { name: r.id, base: 1 };
+    let hist = []; try { hist = JSON.parse(r.hist || "[]"); } catch (_) {}
+    const h = byA[r.id];
+    return {
+      id: r.id, name: a.name, base: a.base, price: Math.round(Number(r.price) * 100) / 100, trend: r.trend || "flat",
+      hist: hist.slice(-7), units: h ? Number(h.units) : 0, cost: h ? Number(h.cost) : 0,
+    };
+  });
+  return assets;
+}
+async function handleMarket(request, env, headers) {
+  const gate = await requireSession(request, env, headers);
+  if (gate.err) return gate.err;
+  const uid = String(gate.session.discord_id);
+  const assets = await marketView(env, uid);
+  let balance = 0, worth = 0;
+  try { const st = await projState(env, uid); balance = Number(st.balance) || 0; worth = Number(st.worth) || 0; } catch (_) {}
+  return json({ assets, balance, netWorth: balance + worth, feePct: MARKET_FEE_PCT, capPct: MARKET_CAP_PCT }, 200, headers);
+}
+async function handleMarketTrade(request, env, headers) {
+  const gate = await requireSession(request, env, headers);
+  if (gate.err) return gate.err;
+  const uid = String(gate.session.discord_id);
+  let body = {}; try { body = await request.json(); } catch (_) {}
+  const side = String(body.side || "");
+  const assetId = String(body.asset || "");
+  const units = Math.trunc(Number(body.units) || 0);
+  if (side !== "buy" && side !== "sell") return json({ error: "bad_side" }, 400, headers);
+  if (units < 1 || units > 10000) return json({ error: "bad_units" }, 400, headers);
+  await marketInit(env);
+  const assets = await marketView(env, uid);
+  const a = assets.find((x) => x.id === assetId);
+  if (!a) return json({ error: "bad_asset" }, 400, headers);
+  const price = Number(a.price) || 0;
+  const gross = Math.round(price * units);
+  if (side === "buy") {
+    let balance = 0, worth = 0;
+    try { const st = await projState(env, uid); balance = Number(st.balance) || 0; worth = Number(st.worth) || 0; } catch (_) {}
+    const cap = Math.round((balance + worth) * MARKET_CAP_PCT / 100);
+    const after = Number(a.cost) + gross;
+    if (cap > 0 && after > cap) return json({ error: "cap", cap, held: Number(a.cost) }, 409, headers);
+    if (balance < gross) return json({ error: "insufficient", price: gross, balance }, 402, headers);
+    const upd = await env.DB.prepare("UPDATE balances SET diamonds = diamonds - ? WHERE discord_id = ? AND diamonds >= ?").bind(gross, uid, gross).run();
+    if (!upd.meta || !Number(upd.meta.changes || 0)) return json({ error: "insufficient", price: gross, balance }, 402, headers);
+    await env.DB.prepare("INSERT INTO market_holdings (discord_id, asset, units, cost) VALUES (?,?,?,?) ON CONFLICT(discord_id, asset) DO UPDATE SET units = units + excluded.units, cost = cost + excluded.cost")
+      .bind(uid, assetId, units, gross).run();
+    return json({ ok: true, side, units, price, gross, fee: 0 }, 200, headers);
+  }
+  const held = await env.DB.prepare("SELECT units, cost FROM market_holdings WHERE discord_id = ? AND asset = ?").bind(uid, assetId).first();
+  if (!held || Number(held.units) < units) return json({ error: "not_enough_units", units: held ? Number(held.units) : 0 }, 409, headers);
+  const fee = Math.round(gross * MARKET_FEE_PCT / 100);
+  const net = Math.max(0, gross - fee);
+  const costPart = Math.round(Number(held.cost) * units / Math.max(1, Number(held.units)));
+  await env.DB.prepare("UPDATE market_holdings SET units = units - ?, cost = MAX(0, cost - ?) WHERE discord_id = ? AND asset = ?").bind(units, costPart, uid, assetId).run();
+  await env.DB.prepare("INSERT INTO balances (discord_id, diamonds) VALUES (?, 0) ON CONFLICT(discord_id) DO NOTHING").bind(uid).run();
+  await env.DB.prepare("UPDATE balances SET diamonds = diamonds + ? WHERE discord_id = ?").bind(net, uid).run();
+  return json({ ok: true, side, units, price, gross, fee, net }, 200, headers);
+}
 async function handlePShopState(request, env, headers) {
   const gate = await requireSession(request, env, headers);
   if (gate.err) return gate.err;
@@ -4392,6 +4517,8 @@ export default {
     if (p === "/api/projects/claim") return request.method === "POST" ? handleProjectsClaim(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/projects/decide") return request.method === "POST" ? handleProjectsDecide(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/invest") return handleInvestList(request, env, headers);
+    if (p === "/api/market") return handleMarket(request, env, headers);
+    if (p === "/api/market/trade") return request.method === "POST" ? handleMarketTrade(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/invest/list") return request.method === "POST" ? handleInvestSell(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/invest/buy") return request.method === "POST" ? handleInvestBuy(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/invest/offer") return request.method === "POST" ? handleInvestOffer(request, env, headers) : json({ error: "method" }, 405);
