@@ -793,30 +793,49 @@ const PROJ_DECISIONS = {
   push: { health: -15, boost: 40, days: 3, cost: 0 },
   rest: { health: 30, boost: 0, days: 0, cost: 0, pause: true },
 };
+function projHealthStep(row, today, now) {
+  const fresh = (row.health === null || row.health === undefined);
+  if (fresh) {
+    return { fresh: true, health: PROJ_HEALTH_MAX, health_day: today, stopped_at: 0, lost: 0 };
+  }
+  const lost = Number(row.lost) || 0;
+  const sold = Number(row.sold) || 0;
+  if (lost || sold) return { fresh: false, skip: true };
+  let health = Number(row.health);
+  const stopped = Number(row.stopped_at) || 0;
+  if (stopped) {
+    if (now - stopped > PROJ_STOP_DAYS * 86400000) return { fresh: false, lost: 1, stopped_at: 0, health: 0, health_day: today };
+    return { fresh: false, skip: true };
+  }
+  const hday = (row.health_day === null || row.health_day === undefined) ? today : Number(row.health_day);
+  const d = today - hday;
+  if (d <= 0) return { fresh: false, skip: true };
+  health = Math.max(0, health - PROJ_DRIFT * d);
+  if (health <= 0) return { fresh: false, health: 0, health_day: today, stopped_at: now, stopNow: true };
+  return { fresh: false, health, health_day: today };
+}
 async function projTick(env, uid) {
   await projectsReady(env);
   const now = Date.now();
   const today = projDay(now);
   const rows = await env.DB.prepare("SELECT type, bought_at, health, health_day, stopped_at, lost, sold FROM projects WHERE discord_id = ?").bind(uid).all();
   for (const r of (rows.results || [])) {
-    if (Number(r.lost) || Number(r.sold)) continue;
-    let health = (r.health === null || r.health === undefined) ? PROJ_HEALTH_MAX : Number(r.health);
-    const hday = (r.health_day === null || r.health_day === undefined) ? projDay(Number(r.bought_at) || now) : Number(r.health_day);
-    const stopped = Number(r.stopped_at) || 0;
-    if (stopped) {
-      if (now - stopped > PROJ_STOP_DAYS * 86400000) {
-        await env.DB.prepare("UPDATE projects SET lost = 1, stopped_at = 0 WHERE discord_id = ? AND type = ?").bind(uid, r.type).run();
-      }
+    const st = projHealthStep(r, today, now);
+    if (st.skip) continue;
+    if (st.fresh) {
+      await env.DB.prepare("UPDATE projects SET health = ?, health_day = ?, stopped_at = 0, lost = 0, sold = 0 WHERE discord_id = ? AND type = ?")
+        .bind(PROJ_HEALTH_MAX, today, uid, r.type).run();
       continue;
     }
-    const d = today - hday;
-    if (d <= 0) continue;
-    health = Math.max(0, health - PROJ_DRIFT * d);
-    if (health <= 0) {
-      await env.DB.prepare("UPDATE projects SET health = 0, health_day = ?, stopped_at = ?, last_paid_at = ? WHERE discord_id = ? AND type = ?").bind(today, now, now, uid, r.type).run();
-    } else {
-      await env.DB.prepare("UPDATE projects SET health = ?, health_day = ? WHERE discord_id = ? AND type = ?").bind(health, today, uid, r.type).run();
+    if (st.lost) {
+      await env.DB.prepare("UPDATE projects SET lost = 1, stopped_at = 0 WHERE discord_id = ? AND type = ?").bind(uid, r.type).run();
+      continue;
     }
+    if (st.stopNow) {
+      await env.DB.prepare("UPDATE projects SET health = 0, health_day = ?, stopped_at = ?, last_paid_at = ? WHERE discord_id = ? AND type = ?").bind(today, now, now, uid, r.type).run();
+      continue;
+    }
+    await env.DB.prepare("UPDATE projects SET health = ?, health_day = ? WHERE discord_id = ? AND type = ?").bind(st.health, st.health_day, uid, r.type).run();
   }
 }
 async function projLog(env, uid, type, action, amount) {
