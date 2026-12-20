@@ -2657,7 +2657,7 @@ function viewMod(){
     const cg=(st.cmdguard)||{bypassRoles:[],commands:{}};
     const tierSel=["week","month","3months","custom"].map(v=>`<option value="${v}" ${ar.age.tier===v?"selected":""}>${v==="week"?"أسبوع":v==="month"?"شهر":v==="3months"?"٣ أشهر":"مخصص"}</option>`).join("");
     const actSel=["kick","ban","timeout"].map(v=>`<option value="${v}" ${ar.action===v?"selected":""}>${v==="kick"?"طرد":v==="ban"?"حظر":"تايم أوت"}</option>`).join("");
-    const selCh=(cur)=>(chs||"").replace('value="'+(cur||'')+'"','value="'+(cur||'')+'" selected');
+    const selCh=(cur)=>((S.prot&&S.prot.channels)||[]).filter(c=>[0,5,15].includes(Number(c.type))).map(c=>`<option value="${c.id}" ${cur===c.id?"selected":""}># ${esc(c.name)}</option>`).join("");
     const elRows=EVLOG_EVENTS.map(e=>{
       const c=(el.events&&el.events[e.k])||{};
       return `<tr><td style="padding:4px 6px"><input type="checkbox" data-el-on="${e.k}" ${c.on?"checked":""}></td><td style="padding:4px 6px;font-size:12px;white-space:nowrap">${e.n}</td><td style="padding:4px 6px"><select class="inp" data-el-ch="${e.k}" style="min-width:120px"><option value="">— بدون —</option>${selCh(c.channel)}</select></td><td style="padding:4px 6px"><input type="color" data-el-color="${e.k}" value="${c.color||e.c}" style="width:44px;height:28px;background:transparent;border:1px solid #1b2a1b;border-radius:6px"></td></tr>`;
@@ -2791,10 +2791,13 @@ function bindMod(){
     btn.disabled=true; const old=btn.textContent; btn.textContent=t("saving");
     try{
       const {data}=await api("/api/mod/save",{method:"POST",body:JSON.stringify({guild:gid,patch})});
+      let jobRow=null;
       if(data&&data.id){
-        for(let i=0;i<20;i++){ await new Promise(r=>setTimeout(r,1500)); const st=await api("/api/admin/jobs"); const row=((st.data&&st.data.jobs)||[]).find(x=>x.id===data.id); if(row&&row.status!=="pending"){ break; } }
+        for(let i=0;i<25;i++){ await new Promise(r=>setTimeout(r,1000)); const st=await api("/api/admin/jobs"); jobRow=((st.data&&st.data.jobs)||[]).find(x=>x.id===data.id)||null; if(jobRow&&(jobRow.status==="done"||jobRow.status==="failed")){ break; } }
       }
-      toast(t("saved"));
+      if(jobRow&&jobRow.status==="failed"){ toast("فشل الحفظ: "+((jobRow.error)||"خطأ من البوت"),true); }
+      else if(jobRow&&jobRow.status==="done"){ toast(t("saved")); }
+      else { toast("الحفظ في الطريق — البوت يطبّق التعديل خلال ثوانٍ"); }
       await loadMod(); if(currentRoute==="mod"){ $("view").innerHTML=viewMod(); bindMod(); }
     }catch(e){ toast(t("err_generic"),true); }
     btn.disabled=false; btn.textContent=old;
@@ -6731,12 +6734,12 @@ render();
     var seq0=window.__ubSaveSeq||0;
     try{ target.click(); }catch(e){}
     setTimeout(function(){ if(target.getAttribute("data-ubbusy")==="1"){ target.disabled=true; target.classList.add("ub-busy"); target.textContent="جارٍ الحفظ…"; } }, 0);
-    waitSave(seq0, 9000).then(function(r){
+    waitSave(seq0, 25000).then(function(r){
       target.disabled=false; target.classList.remove("ub-busy"); target.textContent=old; target.removeAttribute("data-ubbusy");
       if(r && r.ok){ toast("تم الحفظ"); clear(); }
       else if(r && !r.ok){ toast("فشل الحفظ: "+(r.msg||"خطأ من السيرفر"), "err"); }
       else if(!(window.__ubSaveSeq||0)>0 || (window.__ubSaveSeq||0)===seq0){ toast("ما انطلق طلب الحفظ — الزر لم يرسل شيئاً", "err"); }
-      else { toast("ما وصل رد من السيرفر — تحقق من الاتصال ثم أعد المحاولة", "err"); }
+      else { toast("الحفظ ما تأكد بعد — البوت يطبّق التعديل خلال ثوانٍ، حدّث الصفحة بعد لحظات", "ok"); }
     });
   }
   document.addEventListener("click", function(ev){
