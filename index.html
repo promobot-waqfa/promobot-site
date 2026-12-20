@@ -1233,7 +1233,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.26";
+const BUILD="2026-12-20.27";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -4597,7 +4597,26 @@ const TIERS_FALLBACK=[
   {key:"legendary",at:100,ar:"أسطوري",en:"Legendary",color:"#ffd35c"}
 ];
 
-function pfCarSVG(){ return `<svg viewBox="0 0 120 44" width="120" height="44" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 32h104"/><path d="M18 32l6-12h26l10 8h30l8 4"/><circle cx="38" cy="34" r="6"/><circle cx="92" cy="34" r="6"/><path d="M26 20h22"/></svg>`; }
+function pfCarSVG(id){
+  const K={
+    car_v1:{c:"#00ff5e",body:"M14 54 Q15 45 30 42 L66 40 L88 25 Q106 17 124 25 L144 40 L176 43 Q190 45 191 54",win:"M76 39 L90 27 Q106 21 118 28 L132 39 Z",wing:""},
+    car_v2:{c:"#38bdf8",body:"M12 55 Q13 47 30 45 L98 41 L112 29 Q124 23 136 31 L150 41 L178 45 Q191 47 192 55",win:"M102 41 L112 31 Q122 26 131 32 L141 41 Z",wing:""},
+    car_v3:{c:"#c4b5fd",body:"M14 55 Q15 43 34 40 L78 38 L96 23 Q118 15 140 23 L157 40 L180 44 Q192 46 192 55",win:"M86 38 L98 26 Q118 20 132 27 L146 38 Z",wing:""},
+    car_v4:{c:"#fb923c",body:"M14 54 Q15 45 30 42 L64 40 L86 26 Q104 18 122 24 L140 38 L174 42 Q190 44 191 54",win:"M74 39 L88 28 Q104 22 116 27 L130 38 Z",wing:"M150 24 L190 24 M158 24 L162 34 M184 24 L182 33"},
+    car_v5:{c:"#fbbf24",body:"M12 54 Q13 43 30 41 L96 39 L110 23 Q126 14 144 21 L162 38 L184 42 Q194 44 194 54",win:"M104 39 L114 26 Q126 19 138 25 L152 38 Z",wing:""},
+    car_v6:{c:"#a855f7",body:"M14 54 Q15 45 30 42 L64 40 L84 25 Q102 17 120 24 L138 38 L172 42 Q190 44 191 54",win:"M72 39 L86 27 Q102 21 114 26 L128 38 Z",wing:"M144 28 L154 8 L158 8 M154 8 L156 30"}
+  };
+  const k=K[id]||K.car_v1;
+  const wheel=(x)=>`<circle cx="${x}" cy="52" r="12.5" fill="#070a0d" stroke="${k.c}" stroke-width="2.2"/><circle cx="${x}" cy="52" r="6" fill="none" stroke="${k.c}" stroke-width="1.5" opacity=".9"/><path d="M${x-6} 52h12M${x} 46v12" stroke="${k.c}" stroke-width="1.1" opacity=".75"/>`;
+  return `<svg viewBox="0 0 200 70" width="164" height="58" fill="none" aria-hidden="true" style="overflow:visible">
+    <path d="${k.body}" fill="${k.c}" fill-opacity=".12" stroke="${k.c}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="${k.win}" fill="${k.c}" fill-opacity=".3" stroke="${k.c}" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M26 46 L150 40" stroke="${k.c}" stroke-width="1.1" opacity=".55"/>
+    ${k.wing?`<path d="${k.wing}" stroke="${k.c}" stroke-width="2.2" stroke-linecap="round"/>`:""}
+    <circle cx="187" cy="48" r="2.6" fill="${k.c}"/>
+    ${wheel(46)}${wheel(152)}
+  </svg>`;
+}
 function pfShowcase(data){
   const eq=(data&&data.equipped)||{};
   const car=eq.car, frame=eq.frame, bg=eq.bg, badge=eq.badge;
@@ -4607,8 +4626,8 @@ function pfShowcase(data){
       <span style="font-size:11px;color:var(--muted)">المجموعة: ${fmt((data&&data.collection)||0)} قطعة</span>
       ${badge?`<span class="tag" style="color:var(--gold);border-color:rgba(255,211,92,.5)">${esc(badge.name)}</span>`:""}
     </div>
-    <div style="margin-top:10px;height:52px;position:relative;border-radius:12px;border:1px solid var(--line);overflow:hidden;${frame?"box-shadow:0 0 0 2px rgba(0,255,94,.35) inset":""}">
-      ${car?`<span class="pf-car" style="position:absolute;top:4px;left:0;color:var(--neon)">${pfCarSVG()}</span>`:`<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11.5px;color:var(--muted)">ما فيه سيارة معروضة</span>`}
+    <div style="margin-top:10px;height:66px;position:relative;border-radius:12px;border:1px solid var(--line);overflow:hidden;${frame?"box-shadow:0 0 0 2px rgba(0,255,94,.35) inset":""}">
+      ${car?`<span class="pf-car" style="position:absolute;top:2px;left:0;color:var(--neon)">${pfCarSVG(car.id||car.name)}</span>`:`<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11.5px;color:var(--muted)">ما فيه سيارة معروضة</span>`}
     </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
       ${["car","frame","bg","fx","badge"].map(k=>eq[k]?`<span class="tag">${esc(eq[k].name)}</span>`:"").join("")}
