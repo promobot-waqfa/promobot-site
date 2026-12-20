@@ -1230,7 +1230,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.16";
+const BUILD="2026-12-20.17";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -1440,7 +1440,7 @@ function featDefs(){
     give:{ico:"gift",t:"f_give_t",s:"f_give_s",long:"f_give_long",ex:"f_give_ex",cmd:"/givewaybox",href:"INVITE",hl:"f_go_invite",
       mock:`<div class="mk-cd"><span class="tick"><i><b>0:59</b><b>0:41</b><b>0:18</b><b>0:00</b></i></span></div><div class="mk-line"><b>@member</b> ${t("mock_winner")}</div>`},
     sugg:{ico:"thumb",t:"f_sugg_t",s:"f_sugg_s",long:"f_sugg_long",ex:"f_sugg_ex",cmd:"/suggest",href:"INVITE",hl:"f_go_invite",
-      mock:`<div class="mk-embed"><div class="mk-eh">#suggestion-12</div><div class="mk-row"><span class="mk-btn">▲ 12</span><span class="mk-btn dn">▼ 3</span></div></div>`},
+      mock:`<div class="mk-embed"><div class="mk-eh">#suggestion-12</div><div class="mk-row"><span class="mk-btn">12</span><span class="mk-btn dn">3</span></div></div>`},
     prem:{ico:"crown",t:"feat_prem_title",s:"feat_prem_sub",long:"f_prem_long",ex:"f_prem_ex",href:"#/premium",hl:"f_go_prem",
       mock:`<div class="mk-line"><b>${t("mock_active")}</b> ${t("mock_prem_until")}</div><div class="mk-line"><b>+</b> ${t("mock_perk1")}</div><div class="mk-line"><b>+</b> ${t("mock_perk2")}</div>`},
     dash:{ico:"dash",t:"f_dash_t",s:"f_dash_s",long:"f_dash_long",ex:"f_dash_ex",href:"#/",hl:"f_go_dash",
@@ -1665,7 +1665,7 @@ function viewServer(d){
       <div class="card stat"><div class="k">${t("server_created")}</div><div class="v" style="font-size:15px">${info.created_at?dateStr(info.created_at):"—"}</div></div>
     </div>` : "";
   return `
-  <div class="head" style="margin-top:6px"><a class="mini invite" href="#/servers" style="text-decoration:none"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg> ${t("server_back")}</a></div>
+  <div class="head" style="margin-top:6px"><a class="mini invite" href="#/servers" style="text-decoration:none">← ${t("server_back")}</a></div>
   <section class="card pad fade">
     <div style="display:flex;align-items:center;gap:14px">
       ${icon}
@@ -2354,7 +2354,7 @@ function viewStoreApply(){
     ${rejected?`<p style="color:#ff9b9b;font-size:13px;margin:0 0 12px">${t("store_rejected")}</p>`:""}
     <p style="color:var(--muted);font-size:12.5px;line-height:1.9;margin:0 0 12px">تصير بائعًا معتمدًا بأي طريق من الاثنين — ما تحتاج الاثنين مع بعض.</p>
     <div class="card pad" style="margin-bottom:10px;border-color:${repOk?"rgba(0,255,94,.45)":"var(--line)"}">
-      <b style="font-size:13px">الطريق الأول: ١٠ Rep — اعتماد تلقائي ${repOk?"":""}</b>
+      <b style="font-size:13px">الطريق الأول: ١٠ Rep — اعتماد تلقائي ${repOk?"✓":""}</b>
       <div style="font-size:12px;color:var(--muted);margin-top:6px;line-height:1.9">عندك <b style="color:var(--neon)">${fmt(rep)}</b> من ١٠. ${repOk?"جاهز — أول ما ترسل الطلب تنعتمد فورًا بدون مراجعة.":"أول ما يوصل Rep إلى ١٠ تنعتمد تلقائيًا بدون مراجعة، وبدون صور."}</div>
       <div style="height:8px;border-radius:99px;background:#0b120c;border:1px solid var(--line);overflow:hidden;margin-top:10px;max-width:320px">
         <div style="height:100%;width:${Math.max(4,Math.min(100,Math.round(rep/needRep*100)))}%;background:linear-gradient(90deg,#28ff85,#00c247)"></div>
@@ -2456,7 +2456,7 @@ function bindStore(){
       const {ok,data}=await api("/api/store/seller/apply",{method:"POST",body:JSON.stringify({proofs:PROOFS})});
       if(ok){
         const auto=(data&&(data.status==="approved"||data.auto));
-        toast(auto?"تم اعتمادك بائعًا معتمدًا تلقائيًا":"تم إرسال طلبك للمراجعة");
+        toast(auto?"تم اعتمادك بائعًا معتمدًا تلقائيًا ✓":"تم إرسال طلبك للمراجعة ✓");
         await loadSeller(); $("view").innerHTML=viewStoreApply(); bindStore();
       }
       else{
@@ -2529,7 +2529,7 @@ async function delProduct(id, btn){
     else{
       const job=await waitJob(data.id);
       if(job && job.status==="done"){
-        toast("تم الحذف");
+        toast("تم الحذف ✓");
       } else {
         toast(job&&job.error?(t("err_generic")+" ("+job.error+")"):"ما وصل تأكيد من السيرفر — أعد المحاولة.",true);
       }
@@ -2589,7 +2589,7 @@ function viewMod(){
       rows.push(`<div style="font-size:12px;color:#ffb3b3;margin-top:6px">${esc(label)}${c.name?` (#${esc(c.name)})`:""}: ${txt}</div>`);
     });
     if(!rows.length) return `<section class="card pad" style="margin-bottom:12px"><b style="font-size:13px">صلاحيات البوت</b><div style="font-size:12px;color:var(--muted);margin-top:6px">كل الصلاحيات المطلوبة موجودة في القنوات المستخدمة.</div></section>`;
-    return `<section class="card pad" style="margin-bottom:12px;border-color:#5a2a2a"><b style="font-size:13px"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4"/><path d="M12 17.2v.1"/></svg> صلاحيات ناقصة</b>${rows.join("")}</section>`;
+    return `<section class="card pad" style="margin-bottom:12px;border-color:#5a2a2a"><b style="font-size:13px">⚠️ صلاحيات ناقصة</b>${rows.join("")}</section>`;
   })();
   const M=S.mod;
   if(!M||!M.settings) return head+permCard+picker+'<div class="list">'+'<div class="skel" style="height:200px"></div>'+'</div>';
@@ -2715,7 +2715,7 @@ function viewMod(){
     const cgNames=Object.keys(cg.commands||{});
     const cgRows=cgNames.length?cgNames.map(n=>{
       const c=cg.commands[n]||{};
-      return `<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #101a10"><b style="font-size:12px;min-width:120px">/${n}</b><label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" data-cg-on="${n}" ${c.enabled!==false?"checked":""}> مفعّل</label><span style="font-size:11px;color:var(--muted);margin-inline-start:auto">رتب مسموحة ${(c.allowRoles||[]).length} · ممنوعة ${(c.denyRoles||[]).length} · قنوات ${(c.allowChannels||[]).length+(c.denyChannels||[]).length}</span><button class="btn btn-ghost sm" data-cg-ren="${n}" title="تعديل الاسم"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button><button class="btn btn-ghost sm" data-cg-del="${n}" title="حذف"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg></button></div>`;
+      return `<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #101a10"><b style="font-size:12px;min-width:120px">/${n}</b><label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" data-cg-on="${n}" ${c.enabled!==false?"checked":""}> مفعّل</label><span style="font-size:11px;color:var(--muted);margin-inline-start:auto">رتب مسموحة ${(c.allowRoles||[]).length} · ممنوعة ${(c.denyRoles||[]).length} · قنوات ${(c.allowChannels||[]).length+(c.denyChannels||[]).length}</span><button class="btn btn-ghost sm" data-cg-ren="${n}" title="تعديل الاسم">✎</button><button class="btn btn-ghost sm" data-cg-del="${n}" title="حذف">🗑</button></div>`;
     }).join(""):`<div class="sub" style="font-size:12px">ما فيه أوامر مخصصة بعد — كل الأوامر شغالة بالإعداد الافتراضي.</div>`;
     return `
   <section class="card pad" style="margin-bottom:12px">
@@ -2874,7 +2874,7 @@ function bindMod(){
     const out=$("amWordOut"); if(out) out.textContent="جارٍ الحفظ…";
     try{
       const {ok,data}=await api("/api/mod/save",{method:"POST",body:JSON.stringify({guild:gid,patch:{automod:{words:{list:list.slice()}}}})});
-      if(ok&&data&&data.id){ if(out) out.textContent="تم الحفظ"; }
+      if(ok&&data&&data.id){ if(out) out.textContent="تم الحفظ ✓"; }
       else { if(out) out.textContent=""; toast(t("err_generic"),true); }
     }catch(e){ if(out) out.textContent=""; toast(t("err_generic"),true); }
     setTimeout(()=>{ const o=$("amWordOut"); if(o) o.textContent=""; },4000);
@@ -2939,7 +2939,7 @@ function bindMod(){
         const r=res.result||{};
         const NAMES={invites:"دعوات",links:"روابط",mentions:"منشنات",words:"كلمات ممنوعة",caps:"كابس",spam:"سبام",repeat:"تكرار"};
         const ACTS={delete:"حذف الرسالة",timeout:"تايم أوت",warn:"تحذير",kick:"كيك",ban:"بان"};
-        if(r.rule){ out.innerHTML=`<span style="color:var(--green)">تنطبق قاعدة «${NAMES[r.rule]||r.rule}» → ${ACTS[r.action]||r.action}</span> <span style="color:var(--muted)">(نسبة الكابس ${r.caps||0}%)</span>`; }
+        if(r.rule){ out.innerHTML=`<span style="color:var(--green)">تنطبق قاعدة «${NAMES[r.rule]||r.rule}» فتصير «${ACTS[r.action]||r.action}»</span> <span style="color:var(--muted)">(نسبة الكابس ${r.caps||0}%)</span>`; }
         else { out.innerHTML=`<span style="color:var(--muted)">ما تنطبق أي قاعدة (نسبة الكابس ${r.caps||0}%). القواعد المفعّلة: ${(r.enabled||[]).map(k=>NAMES[k]||k).join(" · ")||"ولا وحدة"}</span>`; }
       }
     }catch(e){ out.textContent="خطأ في الاتصال"; }
@@ -3555,7 +3555,7 @@ function featJobsHTML(isPrem){
       const wd=(it.weekday===null||it.weekday===undefined||it.weekday==="")?"كل يوم":("يوم "+it.weekday);
       return `<div class="kv"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(String(it.content||"").slice(0,70))} · ${hh}:${mm} · ${esc(String(wd))}</span><button class="btn btn-ghost sm" data-sched-del="${esc(String(it.id||""))}">حذف</button></div>`;
     }).join("")||`<div style="font-size:12px;color:var(--muted)">ما فيه رسائل مجدولة بعد.</div>`;
-    const aItems=((ar&&ar.items)||[]).map(it=>`<div class="kv"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(String(it.trigger||"").slice(0,40))} ← ${esc(String(it.reply||"").slice(0,40))}</span><button class="btn btn-ghost sm" data-ar-del="${esc(String(it.id||""))}">حذف</button></div>`).join("")||`<div style="font-size:12px;color:var(--muted)">ما فيه ردود أو أوامر مخصصة بعد.</div>`;
+    const aItems=((ar&&ar.items)||[]).map(it=>`<div class="kv"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">ردًا على «${esc(String(it.trigger||"").slice(0,40))}»: ${esc(String(it.reply||"").slice(0,40))}</span><button class="btn btn-ghost sm" data-ar-del="${esc(String(it.id||""))}">حذف</button></div>`).join("")||`<div style="font-size:12px;color:var(--muted)">ما فيه ردود أو أوامر مخصصة بعد.</div>`;
     const arNum=n=>String(n).replace(/\d/g,d=>"٠١٢٣٤٥٦٧٨٩"[d]);
     const sCount=((sched&&sched.items)||[]).length;
     const sAtLimit=!isPrem&&sCount>=1;
@@ -3771,7 +3771,7 @@ function bindReminders(){
     add.disabled=true; if(msg) msg.textContent="جارٍ الحفظ…";
     const r=await api("/api/reminders",{method:"POST",body:JSON.stringify({guild:S.protGuild,action:"add",text:text.trim(),minutes,channelId})});
     if(!r.ok){ add.disabled=false; if(msg) msg.textContent=(r.status===403?"ما تملك صلاحية الإدارة في هذا السيرفر.":"فشل الحفظ ("+r.status+")"); return; }
-    if(msg) msg.textContent="تم الحفظ — التذكير بيوصل بعد "+minutes+" دقيقة.";
+    if(msg) msg.textContent="تم الحفظ ✓ — التذكير بيوصل بعد "+minutes+" دقيقة.";
     setTimeout(async()=>{ await loadReminders(); if(currentRoute==="feat"){ $("view").innerHTML=viewFeat(); bindFeat(); } else { add.disabled=false; } },5000);
   };
   document.querySelectorAll("[data-rem-del]").forEach(b=>{
@@ -3780,7 +3780,7 @@ function bindReminders(){
       b.disabled=true; if(msg) msg.textContent="جارٍ الحذف…";
       const r=await api("/api/reminders",{method:"POST",body:JSON.stringify({guild:S.protGuild,action:"del",id})});
       if(!r.ok){ b.disabled=false; if(msg) msg.textContent=(r.status===403?"ما تملك صلاحية الإدارة في هذا السيرفر.":"فشل الحذف ("+r.status+")"); return; }
-      if(msg) msg.textContent="تم الحذف";
+      if(msg) msg.textContent="تم الحذف ✓";
       setTimeout(async()=>{ await loadReminders(); if(currentRoute==="feat"){ $("view").innerHTML=viewFeat(); bindFeat(); } },5000);
     };
   });
@@ -3825,7 +3825,7 @@ function bindTags(){
     add.disabled=true; if(msg) msg.textContent="جارٍ الحفظ…";
     const r=await api("/api/tags",{method:"POST",body:JSON.stringify({guild:S.protGuild,action:"add",name:name.trim(),content:content.trim()})});
     if(!r.ok){ add.disabled=false; if(msg) msg.textContent=(r.status===403?"ما تملك صلاحية الإدارة في هذا السيرفر.":"فشل الحفظ ("+r.status+")"); return; }
-    if(msg) msg.textContent="تم الحفظ — يظهر في ديسكورد خلال ثوانٍ.";
+    if(msg) msg.textContent="تم الحفظ ✓ — يظهر في ديسكورد خلال ثوانٍ.";
     if($("tgName")) $("tgName").value="";
     if($("tgBody")) $("tgBody").value="";
     setTimeout(async()=>{ await loadTags(); if(currentRoute==="feat"){ $("view").innerHTML=viewFeat(); bindFeat(); } else { add.disabled=false; } },5000);
@@ -3836,7 +3836,7 @@ function bindTags(){
       b.disabled=true; if(msg) msg.textContent="جارٍ الحذف…";
       const r=await api("/api/tags",{method:"POST",body:JSON.stringify({guild:S.protGuild,action:"del",name})});
       if(!r.ok){ b.disabled=false; if(msg) msg.textContent=(r.status===403?"ما تملك صلاحية الإدارة في هذا السيرفر.":"فشل الحذف ("+r.status+")"); return; }
-      if(msg) msg.textContent="تم الحذف";
+      if(msg) msg.textContent="تم الحذف ✓";
       setTimeout(async()=>{ await loadTags(); if(currentRoute==="feat"){ $("view").innerHTML=viewFeat(); bindFeat(); } },5000);
     };
   });
@@ -3870,15 +3870,15 @@ function viewFeat(){
       <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="sbOn" ${sb.on?"checked":""}> تشغيل</label>
       <div style="flex:2;min-width:160px"><label class="lbl">القناة</label><select class="inp" id="sbCh"><option value="">-</option>${featChs(sb.channel)}</select></div>
       <div style="flex:1;min-width:110px"><label class="lbl">أقل تفاعلات</label><input class="inp" id="sbMin" type="number" min="1" value="${sb.min||3}"></div>
-      <div style="flex:1;min-width:150px"><label class="lbl">إيموجي التفاعل</label><input class="inp" id="sbEmoji" value="${esc(sb.emoji||"⭐")}" placeholder="⭐ أو promobot_star"></div>
+      <div style="flex:1;min-width:150px"><label class="lbl">إيموجي التفاعل</label><input class="inp" id="sbEmoji" value="${esc(sb.emoji||"⭐")}" placeholder="نجمة أو promobot_star"></div>
     </div>
     <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
-      <button class="btn btn-ghost sm" type="button" data-sb-emoji="⭐">⭐</button>
+      <button class="btn btn-ghost sm" type="button" data-sb-emoji="⭐">نجمة</button>
       <button class="btn btn-ghost sm" type="button" data-sb-emoji="promobot_star">نجمة التطبيق</button>
-      <button class="btn btn-ghost sm" type="button" data-sb-emoji="🔥">🔥</button>
+      <button class="btn btn-ghost sm" type="button" data-sb-emoji="🔥">نار</button>
     </div>
     <div style="font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.9">
-      الحالة الحالية: ${sb.on?"مفعّل":"متوقف"} · القناة: ${sbChName?("# "+esc(sbChName)):"غير محددة"} · أقل تفاعلات: ${Number(sb.min)||3} · الإيموجي: ${esc(sb.emoji||"⭐")}<br>
+      الحالة الحالية: ${sb.on?"مفعّل":"متوقف"} · القناة: ${sbChName?("# "+esc(sbChName)):"غير محددة"} · أقل تفاعلات: ${Number(sb.min)||3} · الإيموجي: ${sb.emoji==="🔥"?"نار":(sb.emoji==="promobot_star"?"نجمة التطبيق":"نجمة")}<br>
       البوت يحذف رسالة الستار بورد تلقائياً إذا نزل عدد التفاعلات تحت الحد — هذا السلوك ثابت في البوت وما له مفتاح تشغيل/إيقاف.
     </div>
   </section>
@@ -4481,7 +4481,7 @@ function viewProfile(){
   </div>
   <div class="grid" style="margin-top:12px">
     ${rankRow(t("pf_rank_xp"),ranks.xp,"XP")}
-    <div class="card stat"><div class="k">${t("pf_tickets")}</div><div class="v">${fmt(tk.count||0)}</div><div class="s">${tk.rating?`<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.8L6.6 19.6l1-6L3.3 9.4l6-.9z"/></svg> ${tk.rating} · ${fmt(tk.rated||0)} ${t("pf_rated")}`:t("pf_norat")}</div></div>
+    <div class="card stat"><div class="k">${t("pf_tickets")}</div><div class="v">${fmt(tk.count||0)}</div><div class="s">${tk.rating?`★ ${tk.rating} · ${fmt(tk.rated||0)} ${t("pf_rated")}`:t("pf_norat")}</div></div>
   </div>
 
   ${p.season?`<section class="card pad fade" style="margin-top:12px">
@@ -5286,9 +5286,9 @@ function tkItem(x){
           <div class="tk-m" style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center">
             <span>${emo?esc(emo)+" ":""}${esc(x.type_name||"")}</span>
             ${(tkTypeTags(x.type_id)||[]).map(g=>`<span style="font-size:10px;padding:1px 7px;border-radius:99px;border:1px solid var(--line);color:var(--muted)">${esc(g)}</span>`).join("")}
-            ${S.inboxAdmin?`<span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg> ${esc(x.owner_name||"")}</span>`:""}
-            ${x.claimed_by?`<span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/></svg> ${esc(x.claimed_by)}</span>`:`<span style="color:#ffb3b3">بدون مسؤول</span>`}
-            <span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H8l-5 3 1.6-5A8 8 0 1 1 21 12z"/></svg> ${fmt(Number(x.msgs)||0)}</span>
+            ${S.inboxAdmin?`<span>👤 ${esc(x.owner_name||"")}</span>`:""}
+            ${x.claimed_by?`<span>🛡 ${esc(x.claimed_by)}</span>`:`<span style="color:#ffb3b3">بدون مسؤول</span>`}
+            <span>💬 ${fmt(Number(x.msgs)||0)}</span>
             <span>${esc(lastTxt)}</span>
           </div>
         </div>
@@ -5439,7 +5439,7 @@ function ddEnhance(sel){
   btn.style.cssText="width:100%;text-align:start;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;margin:0;transition:border-color .15s,box-shadow .15s";
   btn.onfocus=()=>{ btn.style.borderColor="var(--neon)"; btn.style.boxShadow="0 0 0 3px rgba(0,255,94,.12)"; };
   const lbl=document.createElement("span"); lbl.style.cssText="overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
-  const car=document.createElement("span"); car.innerHTML="<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 9l6 6 6-6\"/></svg>"; car.style.cssText="color:var(--muted);font-size:11px";
+  const car=document.createElement("span"); car.textContent="▾"; car.style.cssText="color:var(--muted);font-size:11px";
   btn.appendChild(lbl); btn.appendChild(car);
   const panel=document.createElement("div");
   panel.style.cssText="display:none;position:absolute;z-index:60;inset-inline-start:0;inset-inline-end:0;top:calc(100% + 6px);background:#0b1117;border:1px solid rgba(0,255,94,.35);border-radius:14px;padding:8px;box-shadow:0 18px 40px rgba(0,0,0,.65);max-height:260px;overflow:auto;font-family:inherit";
@@ -5463,7 +5463,7 @@ function ddEnhance(sel){
         const cb=document.createElement("input"); cb.type="checkbox"; cb.checked=o.selected; cb.style.cssText="pointer-events:none";
         row.appendChild(cb);
       } else if(o.value===sel.value){
-        const tick=document.createElement("span"); tick.innerHTML="<svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 12.5l5 5L20 6.5\"/></svg>"; tick.style.cssText="color:var(--neon)";
+        const tick=document.createElement("span"); tick.textContent="✓"; tick.style.cssText="color:var(--neon)";
         row.appendChild(tick);
       }
       const tx=document.createElement("span"); tx.textContent=o.textContent||"—"; tx.style.flex="1";
@@ -5508,9 +5508,9 @@ function tkPanelPreview(){
     <div style="color:#f2f3f5;font-weight:700;font-size:15px;margin-bottom:6px">${esc(p.title||"")}</div>
     <div style="color:#dbdee1;font-size:12.5px;line-height:1.8;white-space:pre-wrap;margin-bottom:12px">${esc(p.description||"")}</div>`;
   const body = p.mode==="select"
-    ? `<div style="background:#2b2d31;border:1px solid #1e1f22;border-radius:8px;padding:10px 12px;color:#b5bac1;font-size:12.5px">اختر نوع التذكرة… <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></div>
-       <div style="margin-top:8px;display:grid;gap:4px">${types.map(t=>`<div style="color:#dbdee1;font-size:12px">${esc(t.emoji||"")} <b>${esc(t.name)}</b>${t.description?` <span style="color:#949ba4">— ${esc(t.description)}</span>`:""}</div>`).join("")}</div>`
-    : `<div style="display:flex;flex-wrap:wrap;gap:8px">${types.map((t,i)=>`<span style="background:${i===0?"#5865f2":"#4e5058"};color:#fff;border-radius:4px;padding:7px 12px;font-size:12.5px">${esc(t.emoji||"")} ${esc(t.name)}</span>`).join("")}</div>`;
+    ? `<div style="background:#2b2d31;border:1px solid #1e1f22;border-radius:8px;padding:10px 12px;color:#b5bac1;font-size:12.5px">اختر نوع التذكرة… ▾</div>
+       <div style="margin-top:8px;display:grid;gap:4px">${types.map(t=>`<div style="color:#dbdee1;font-size:12px"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/></svg> <b>${esc(t.name)}</b>${t.description?` <span style="color:#949ba4">— ${esc(t.description)}</span>`:""}</div>`).join("")}</div>`
+    : `<div style="display:flex;flex-wrap:wrap;gap:8px">${types.map((t,i)=>`<span style="background:${i===0?"#5865f2":"#4e5058"};color:#fff;border-radius:4px;padding:7px 12px;font-size:12.5px"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/></svg> ${esc(t.name)}</span>`).join("")}</div>`;
   const welcome = p.welcome && p.welcome.on
     ? `<div style="margin-top:14px;background:#313338;border-radius:10px;padding:12px;border:1px solid #1e1f22">
          <div style="color:#f2f3f5;font-size:12.5px;white-space:pre-wrap;line-height:1.9">${esc(String(p.welcome.text||"").replace("{user}","@العضو").replace("{server}","PromoBot").replace("{type}","دعم عام").replace("{number}","12"))}</div>
@@ -6023,7 +6023,7 @@ async function tpSave(publish){
   patch.identity={color:colVal?parseInt(colVal.replace("#",""),16):null,footer:(($("tpFooter")||{}).value)||"",imageUrl:(($("tpImage")||{}).value)||""};
   try{
     const {ok,data}=await api("/api/admin/ticket-panel",{method:"POST",body:JSON.stringify({guild:gid,patch,publish:!!publish})});
-    if(ok&&data&&data.panel){ S.tkPanel=data.panel; if(out) out.textContent=publish?"تم إرسال اللوحة للبوت ✓":"تم الحفظ"; }
+    if(ok&&data&&data.panel){ S.tkPanel=data.panel; if(out) out.textContent=publish?"تم إرسال اللوحة للبوت ✓":"تم الحفظ ✓"; }
     else { if(out) out.textContent=""; toast((data&&data.error==="forbidden")?"ما عندك صلاحية في هذا السيرفر":t("err_generic"),true); }
   }catch(e){ if(out) out.textContent=""; toast(t("err_generic"),true); }
   setTimeout(()=>{ const o=$("tpOut"); if(o) o.textContent=""; },4000);
@@ -6895,7 +6895,7 @@ render();
     var txt=q("ubTxt"), sv=q("ubSave"), rt=q("ubRetry"), rs=q("ubReset");
     if(!txt||!sv) return;
     if(state==="saving"){ txt.textContent="جارٍ الحفظ…"; sv.style.display="none"; rt.style.display="none"; rs.style.display="none"; }
-    else if(state==="ok"){ txt.textContent="تم الحفظ"; sv.style.display="none"; rt.style.display="none"; rs.style.display="none"; }
+    else if(state==="ok"){ txt.textContent="تم الحفظ ✓"; sv.style.display="none"; rt.style.display="none"; rs.style.display="none"; }
     else if(state==="err"){ txt.textContent=errMsg||"فشل الحفظ"; sv.style.display="none"; rt.style.display=""; rs.style.display=""; }
     else { txt.textContent="تغييرات غير محفوظة"; sv.style.display=""; rt.style.display="none"; rs.style.display=""; }
   }
