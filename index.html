@@ -577,6 +577,7 @@ body.ub-open{padding-bottom:86px}
   <div class="drawer-head">
     <img id="drawerLogo" src="assets/logo.png" alt="" />
     <div><b id="drawerTitle">PromoBot</b><small id="drawerSub">Dashboard</small></div>
+    <span id="buildTag" style="margin-inline-start:auto;font-size:10px;color:var(--muted);opacity:.75"></span>
   </div>
   <div class="nav-sec" id="navSecServer" data-ar="السيرفر" data-en="Server">السيرفر</div>
   <a class="nav-item" data-nav href="#/" id="navHome"></a>
@@ -1216,6 +1217,8 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
+const BUILD="2026-12-20.3";
+try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
   const headers=Object.assign({"content-type":"application/json"},opts.headers||{});
