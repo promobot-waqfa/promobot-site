@@ -1318,7 +1318,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.69";
+const BUILD="2026-12-20.70";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -2421,15 +2421,8 @@ async function loadShopState(){
   try{ const r=await api("/api/pshop"); if(r.ok&&r.data) S.shop=r.data; }catch(_){}
 }
 function bindShopStore(){
-  document.querySelectorAll("[data-buy]").forEach(b=>b.addEventListener("click",async()=>{
-    const id=b.getAttribute("data-buy"); const m=document.querySelector(`[data-msg="${id}"]`);
-    b.disabled=true; if(m) m.textContent="جارٍ الشراء…";
-    const r=await api("/api/pshop/buy",{method:"POST",body:JSON.stringify({itemId:id})});
-    if(!r.ok){ b.disabled=false; if(m) m.textContent=(r.status===402?"ما عندك دايموند كافي.":(r.status===409?"تملكه أصلًا.":"فشل ("+r.status+")")); return; }
-    if(m) m.textContent="تم الشراء — رصيدك "+fmt((r.data&&r.data.diamonds)||0);
-    try{ const bought=(S.shop&&S.shop.items||[]).find(x=>x.id===id); if(bought&&bought.tier==="legend") pfReveal(bought); }catch(e){}
-    try{ await loadShopState(); }catch(e){}
-    $("view").innerHTML=viewShopD(); bindShopStore();
+  document.querySelectorAll("[data-buy]").forEach(b=>b.addEventListener("click",()=>{
+    openPshopConfirm(b.getAttribute("data-buy"));
   }));
   document.querySelectorAll("[data-box]").forEach(b=>b.addEventListener("click",async()=>{
     const m=document.getElementById("boxMsg"); b.disabled=true; if(m) m.textContent="جارٍ الفتح…";
@@ -2449,6 +2442,74 @@ function bindShopStore(){
   }));
 }
 
+function pshopArt(it){
+  if(!it) return "";
+  if(it.cat==="car") return `<div style="margin:2px 0 10px;border-radius:14px;overflow:hidden;background:radial-gradient(120% 90% at 50% 130%,rgba(47,191,113,.20),rgba(0,0,0,0) 62%);padding:6px 2px">${pfCarSVG(it.id)}</div>`;
+  if(it.cat==="frame") return `<div style="display:flex;justify-content:center;margin:2px 0 12px"><span class="pfavwrap pfframe-${it.id}" style="width:86px;height:86px"><span style="width:70px;height:70px;border-radius:50%;background:#0c1310;display:block"></span></span></div>`;
+  if(it.cat==="bg") return `<div class="pfbg pfbgprev pfbg-${it.id}" style="border-radius:14px;margin:2px 0 10px"></div>`;
+  return "";
+}
+function openPshopConfirm(itemId){
+  const it=((S.shop&&S.shop.items)||[]).find(x=>x.id===itemId);
+  if(!it) return;
+  delete CPN.pshop;
+  const tc=pfTier(it.tier);
+  const bal=Number((S.shop&&S.shop.diamonds)||0);
+  const price=Number(it.price)||0;
+  openBuyConfirm("pshop",{
+    title:"إكمال الشراء",
+    sub:"راجع الطلب قبل الدفع — الخصم يتأكد عند الدفع.",
+    lines:`${pshopArt(it)}
+      <div class="kv"><span>العنصر</span><b>${esc(it.name)}</b></div>
+      <div class="kv"><span>النوع</span><b style="color:${tc[1]}">${tc[0]}</b></div>
+      <div class="kv"><span>السعر</span><b>${fmt(price)}<span class="diamond"></span></b></div>
+      <div class="kv"><span>رصيدك</span><b>${fmt(bal)}<span class="diamond"></span></b></div>
+      <div class="kv"><span>بعد الشراء</span><b id="psAfter" class="${bal>=price?"":"bad"}">${fmt(bal-price)}<span class="diamond"></span></b></div>`,
+    unit:'<span class="diamond"></span>',
+    target:"store",
+    extra:{amount:price},
+    confirmLabel:"إكمال شراء",
+    onUpdate:()=>{
+      const st=CPN.pshop;
+      const eff=(st&&st.code&&!st.unverified&&st.price!=null)?Number(st.price):price;
+      const after=bal-eff;
+      const el=$("psAfter"); if(el){ el.className=after>=0?"":"bad"; el.innerHTML=fmt(after)+'<span class="diamond"></span>'; }
+      const btn=$("ok_pshop"); if(btn) btn.disabled=after<0;
+    },
+    onConfirm:(btn)=>pshopBuy(itemId,btn)
+  });
+}
+async function pshopBuy(itemId,btn){
+  const it=((S.shop&&S.shop.items)||[]).find(x=>x.id===itemId);
+  if(!it) return;
+  const label=btn?btn.textContent:"";
+  if(btn){ btn.disabled=true; btn.textContent="جارٍ الشراء…"; }
+  const cc=(CPN.pshop&&CPN.pshop.code)||"";
+  const body={itemId:String(itemId),request_id:reqId()};
+  if(cc) body.couponCode=cc;
+  let r;
+  try{ r=await api("/api/pshop/buy",{method:"POST",body:JSON.stringify(body)}); }
+  catch(e){ toast("تعذّر إكمال الشراء — تحقق من الاتصال.",true); if(btn){ btn.disabled=false; btn.textContent=label||"إكمال شراء"; } return; }
+  const d=(r&&r.data)||{};
+  if(!r||!r.ok||d.error){
+    const err=String(d.error||"");
+    const msg=err==="not_enough"?("ما عندك دايموند كافي — رصيدك "+fmt(d.balance||0))
+      :err==="owned"?"تملكه أصلًا."
+      :err?("فشل الشراء ("+err+")"):"فشل الشراء ("+((r&&r.status)||"")+")";
+    toast(msg,true);
+    if(btn){ btn.disabled=false; btn.textContent=label||"إكمال شراء"; }
+    return;
+  }
+  const mw=$("modalWrap"); if(mw) mw.classList.remove("on");
+  let msg="تم الشراء — "+it.name+" · رصيدك "+fmt(d.diamonds||0)+" دايموند";
+  if(Number(d.discount)>0) msg+=" (خصم "+fmt(d.discount)+" دايموند)";
+  toast(msg);
+  if(d.couponCode){ try{ await api("/api/premium/coupon-redeem",{method:"POST",body:JSON.stringify({code:d.couponCode})}); }catch(_){} }
+  delete CPN.pshop;
+  try{ if(it.tier==="legend") pfReveal(it); }catch(e){}
+  try{ await loadShopState(); }catch(e){}
+  if(currentRoute==="shopd"){ $("view").innerHTML=viewShopD(); bindShopStore(); }
+}
 async function loadBox(){
   try{ const r=await api("/api/box"); if(r.ok&&r.data) S.box=r.data; }catch(_){}
 }
@@ -3746,11 +3807,14 @@ function openBuyConfirm(k,o){
     </div>`;
   $("modalWrap").classList.add("on");
   const upd=()=>{
-    const el=$("cpnPrice_"+k); if(!el) return;
-    const st=CPN[k];
-    if(st&&st.code&&!st.unverified&&st.price!=null&&st.listPrice!=null){
-      el.innerHTML=`<div class="kv"><span>قبل الخصم</span><b>${fmt(st.listPrice)}${unit}</b></div><div class="kv"><span>بعد الخصم</span><b style="color:var(--gold)">${fmt(st.price)}${unit}</b></div>`;
-    } else el.innerHTML="";
+    const el=$("cpnPrice_"+k);
+    if(el){
+      const st=CPN[k];
+      if(st&&st.code&&!st.unverified&&st.price!=null&&st.listPrice!=null){
+        el.innerHTML=`<div class="kv"><span>قبل الخصم</span><b>${fmt(st.listPrice)}${unit}</b></div><div class="kv"><span>بعد الخصم</span><b style="color:var(--gold)">${fmt(st.price)}${unit}</b></div>`;
+      } else el.innerHTML="";
+    }
+    if(o.onUpdate){ try{ o.onUpdate(); }catch(_){} }
   };
   mountCpn($("modal"),k,o.target,o.extra,upd);
   const ok=$("ok_"+k);
