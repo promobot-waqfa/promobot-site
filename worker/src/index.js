@@ -829,8 +829,8 @@ async function handleBoxBuy(request, env, headers) {
 }
 async function handleDiscoveryList(request, env) {
   try { await discReady(env); } catch (_) {}
-  const rows = await env.DB.prepare("SELECT guild_id, name, icon, tagline, invite, score, verified, members FROM discovery ORDER BY score DESC, updated_at DESC LIMIT 50").all();
-  const servers = (rows.results || []).map((x) => ({ id: x.guild_id, name: x.name || "", icon: x.icon || "", tagline: x.tagline || "", invite: x.invite || "", score: Number(x.score) || 0, verified: !!x.verified, members: Number(x.members) || 0 }));
+  const rows = await env.DB.prepare("SELECT guild_id, name, icon, tagline, invite, score, verified FROM discovery ORDER BY score DESC, updated_at DESC LIMIT 50").all();
+  const servers = (rows.results || []).map((x) => ({ id: x.guild_id, name: x.name || "", icon: x.icon || "", tagline: x.tagline || "", invite: x.invite || "", score: Number(x.score) || 0, verified: !!x.verified, members: 0 }));
   if (env.DISCORD_BOT_TOKEN) {
     await Promise.all(servers.slice(0, 12).map(async (sv) => {
       try {
