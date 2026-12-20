@@ -1318,7 +1318,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.89";
+const BUILD="2026-12-20.90";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 // لو النسخة اللي على السيرفر أحدث من اللي بالذاكرة، نعيد التحميل مرة وحدة بالنسخة الجديدة
 (function buildFreshness(){
@@ -4973,6 +4973,8 @@ function pfShowcase(data){
   const car=eq.car, fx=eq.fx, frame=eq.frame, badge=eq.badge, bg=eq.bg;
   const min=(data&&data.min)||{};
   const ct=car?pfTier(car.tier):null;
+  const _meId=String((S.me&&S.me.id)||"");
+  const _isOwner=_meId && String((data&&data.id)||"")===_meId;
   const hero=car?`<div class="pfcase ${ct[2]}" style="min-height:150px;padding:10px 10px 0">
       <div style="display:flex;align-items:center;justify-content:space-between;padding:2px 4px">
         <b style="font-size:12px">السيارة المعروضة</b>
@@ -4986,7 +4988,7 @@ function pfShowcase(data){
         <span class="pfcar" style="position:absolute;bottom:2px;left:50%;width:74%;max-width:300px;transform:translateX(-50%) scaleY(-1);opacity:.16;filter:blur(.6px)">${pfCarSVG(car.id||car.name)}</span>
       </div>
       <div style="text-align:center;padding:6px 0 8px"><b style="font-size:14px">${esc(car.name)}</b></div>
-    </div>`:`<a href="#/shopd" class="pfcase" style="min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-decoration:none;color:inherit;border-style:dashed;border-color:rgba(255,255,255,.14)"><span style="font-size:24px;color:var(--muted)">+</span><span style="font-size:12.5px;color:var(--muted);margin-top:6px">اختر سيارتك</span>${min.car?`<span style="font-size:11px;color:var(--gold);margin-top:4px">من ${fmt(min.car)} دايموند</span>`:""}</a>`;
+    </div>`:(_isOwner?`<a href="#/shopd" class="pfcase" style="min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-decoration:none;color:inherit;border-style:dashed;border-color:rgba(255,255,255,.14)"><span style="font-size:24px;color:var(--muted)">+</span><span style="font-size:12.5px;color:var(--muted);margin-top:6px">اختر سيارتك</span>${min.car?`<span style="font-size:11px;color:var(--gold);margin-top:4px">من ${fmt(min.car)} دايموند</span>`:""}</a>`:"");
   const slotCards=[(fx?pfCase("fx",fx,"تأثير",min.fx):""),(frame?pfCase("frame",frame,"إطار",min.frame):"")].filter(Boolean).join("");
   const badgesHtml=pfBadgeStrip((data&&data.badges&&data.badges.length)?data.badges:(badge?[badge]:[]));
   // ما نعرض صناديق فاضية: القطع المخفية ما تترك أثر
