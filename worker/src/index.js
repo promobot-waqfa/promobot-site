@@ -1030,7 +1030,7 @@ async function projState(env, uid) {
   const bal = await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(uid).first();
   const balance = bal ? Number(bal.diamonds) || 0 : 0;
   return {
-    items, ownedCount: active, cap: PROJ_CAP, perDay, pending, bank, claimCap: PROJ_CLAIM_CAP, worth, balance, netWorth: balance + worth,
+    items, ownedCount: active, cap: (await isPartner(env, uid)) ? 10 : PROJ_CAP, perDay, pending, bank, claimCap: PROJ_CLAIM_CAP, worth, balance, netWorth: balance + worth,
     stopDays: PROJ_STOP_DAYS, revivePct: PROJ_REVIVE_PCT, tired: PROJ_TIRED, critical: PROJ_CRITICAL, drift: PROJ_DRIFT, maxHealth: PROJ_HEALTH_MAX,
     boomType: boomType(now), hotAsset: hotAssetId(now), boomHours: BOOM_HOURS,
   };
@@ -1050,7 +1050,8 @@ async function handleProjectsBuy(request, env, headers) {
   const item = PROJ_CATALOG.find((x) => x.id === String(body.itemId || ""));
   if (!item) return json({ error: "bad_item" }, 400, headers);
   const st = await projState(env, uid);
-  if (st.ownedCount >= PROJ_CAP) return json({ error: "cap", cap: PROJ_CAP }, 409, headers);
+  const capNow = (await isPartner(env, uid)) ? 10 : PROJ_CAP;
+  if (st.ownedCount >= capNow) return json({ error: "cap", cap: capNow }, 409, headers);
   if (st.items.find((x) => x.id === item.id && x.owned)) return json({ error: "owned" }, 409, headers);
   if (st.balance < item.price) return json({ error: "insufficient", balance: st.balance, price: item.price }, 402, headers);
   const now = Date.now();
@@ -1328,7 +1329,8 @@ async function handleInvestBuy(request, env, headers) {
   const l = await env.DB.prepare("SELECT pct, price FROM project_listings WHERE owner = ? AND type = ?").bind(owner, type).first();
   if (!l) return json({ error: "no_listing" }, 404, headers);
   const held = await env.DB.prepare("SELECT COUNT(*) AS n FROM project_shares WHERE investor = ?").bind(uid).first();
-  if (held && Number(held.n) >= 3) return json({ error: "share_cap", cap: 3 }, 409, headers);
+  const shareCap = (await isPartner(env, uid)) ? 5 : 3;
+  if (held && Number(held.n) >= shareCap) return json({ error: "share_cap", cap: shareCap }, 409, headers);
   const tr = await env.DB.prepare("SELECT COUNT(*) AS n FROM transfers WHERE ((discord_id = ? AND counterparty = ?) OR (discord_id = ? AND counterparty = ?)) AND ts > ?").bind(uid, owner, owner, uid, Date.now() - 30 * 86400000).first();
   if (tr && Number(tr.n) > 0) return json({ error: "linked_accounts" }, 403, headers);
   const claimed = await env.DB.prepare("SELECT COUNT(*) AS n FROM project_log WHERE discord_id = ? AND action = 'claim'").bind(uid).first();
@@ -1997,6 +1999,56 @@ async function handlePartnerBroadcast(request, env, headers) {
     await env.DB.prepare("INSERT INTO partner_broadcasts (subject, body, sent, by_id, at) VALUES (?,?,?,?,?)").bind(subject, text, sent, String((gate.session && gate.session.discord_id) || ""), Date.now()).run();
   } catch (_) {}
   return json({ ok: true, subject, sent, partners: targets.length }, 200, headers);
+}
+// ---------- أدوات الأدمن للمشاريع ----------
+async function handleAdminGrantProject(request, env, headers) {
+  const gate = await requireAdmin(request, env, headers);
+  if (gate.err) return gate.err;
+  if (request.method !== "POST") return json({ error: "method" }, 405, headers);
+  let body; try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const uid = String(body.userId || "").replace(/\D/g, "");
+  const type = String(body.type || "");
+  if (!/^\d{5,25}$/.test(uid)) return json({ error: "bad_user" }, 400, headers);
+  const it = PROJ_CATALOG.find((x) => x.id === type);
+  if (!it) return json({ error: "bad_item" }, 400, headers);
+  await projectsReady(env);
+  const now = Date.now();
+  const prev = await env.DB.prepare("SELECT type FROM projects WHERE discord_id = ? AND type = ?").bind(uid, type).first();
+  if (prev) {
+    await env.DB.prepare("UPDATE projects SET bought_at = ?, last_paid_at = ?, health = ?, health_day = ?, stopped_at = 0, lost = 0, sold = 0, boost_pct = 0, boost_until = 0, paused_day = 0, decided_day = 0, decisions = 0 WHERE discord_id = ? AND type = ?")
+      .bind(now, now, PROJ_HEALTH_MAX, projDay(now), uid, type).run();
+  } else {
+    await env.DB.prepare("INSERT INTO projects (discord_id, type, bought_at, last_paid_at, health, health_day, stopped_at, lost, sold, boost_pct, boost_until, paused_day, decided_day, decisions, fame, fame_day) VALUES (?,?,?,?,?,?,0,0,0,0,0,0,0,0,?,?)")
+      .bind(uid, type, now, now, PROJ_HEALTH_MAX, projDay(now), PROJ_FAME_START, projDay(now)).run();
+  }
+  await projLog(env, uid, type, "admin_grant", 0);
+  const st = await projState(env, uid);
+  const row = st.items.find((x) => x.id === type);
+  return json({ ok: true, userId: uid, type, name: it.name, perDay: row ? row.effPerDay : it.perDay, fame: row ? row.fame : PROJ_FAME_START }, 200, headers);
+}
+async function handleAdminSetFame(request, env, headers) {
+  const gate = await requireAdmin(request, env, headers);
+  if (gate.err) return gate.err;
+  if (request.method !== "POST") return json({ error: "method" }, 405, headers);
+  let body; try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const uid = String(body.userId || "").replace(/\D/g, "");
+  const type = String(body.type || "");
+  const mode = String(body.mode || "set");
+  const amount = Math.trunc(Number(body.amount) || 0);
+  if (!/^\d{5,25}$/.test(uid)) return json({ error: "bad_user" }, 400, headers);
+  const it = PROJ_CATALOG.find((x) => x.id === type);
+  if (!it) return json({ error: "bad_item" }, 400, headers);
+  await projectsReady(env);
+  const row = await env.DB.prepare("SELECT fame FROM projects WHERE discord_id = ? AND type = ?").bind(uid, type).first();
+  if (!row) return json({ error: "not_owned" }, 404, headers);
+  const cur = Math.max(0, Number(row.fame) || 0);
+  const next = mode === "boost" ? cur + amount : amount;
+  const fame = Math.max(0, Math.min(1000000, next));
+  await env.DB.prepare("UPDATE projects SET fame = ?, fame_day = ? WHERE discord_id = ? AND type = ?").bind(fame, projDay(Date.now()), uid, type).run();
+  await projLog(env, uid, type, "admin_fame", fame - cur);
+  const partnerMult = (await isPartner(env, uid)) ? 1.1 : 1;
+  const perDay = Math.max(1, Math.round(it.perDay * projFameMult(fame) * partnerMult));
+  return json({ ok: true, userId: uid, type, name: it.name, fame, before: cur, perDay, partner: partnerMult > 1 }, 200, headers);
 }
 async function handleAdminBadge(request, env, headers) {
   const gate = await requireAdmin(request, env, headers);
@@ -5063,6 +5115,8 @@ export default {
     if (p === "/api/tags") return request.method === "POST" ? handleTagsSave(request, env, headers) : handleTagsGet(request, env, headers);
     if (p === "/api/reminders/sync") return request.method === "POST" ? handleRemindersSync(request, env) : json({ error: "method" }, 405);
     if (p === "/api/reminders") return request.method === "POST" ? handleRemindersSave(request, env, headers) : handleRemindersGet(request, env, headers);
+    if (p === "/api/admin/grant-project") return handleAdminGrantProject(request, env, headers);
+    if (p === "/api/admin/set-fame") return handleAdminSetFame(request, env, headers);
     if (p === "/api/admin/partner-broadcast") return handlePartnerBroadcast(request, env, headers);
     if (p === "/api/build") return json({ build: SITE_BUILD }, 200, headers);
     if (p === "/api/discovery") return request.method === "POST" ? handleDiscoveryUpsert(request, env, headers) : handleDiscoveryList(request, env);
