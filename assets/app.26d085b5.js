@@ -1032,7 +1032,7 @@ async function refreshMailBadge(){
     dot.style.display=n>0?"flex":"none";
   }catch(_){}
 }
-setInterval(function(){ try{ if(token()) refreshMailBadge(); }catch(_){} }, 60000);
+setInterval(function(){ try{ if(token()) refreshMailBadge(); }catch(_){} }, 300000);
 async function openMail(){
   const wrap=$("modalWrap"), modal=$("modal");
   wrap.classList.add("on");
