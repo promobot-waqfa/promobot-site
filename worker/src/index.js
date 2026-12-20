@@ -17,6 +17,7 @@ const PLANS = {
   "1y": { days: 365, price: 12999 },
 };
 
+const SITE_BUILD = "2026-12-20.85";
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), {
     status,
@@ -4907,6 +4908,7 @@ export default {
     if (p === "/api/tags") return request.method === "POST" ? handleTagsSave(request, env, headers) : handleTagsGet(request, env, headers);
     if (p === "/api/reminders/sync") return request.method === "POST" ? handleRemindersSync(request, env) : json({ error: "method" }, 405);
     if (p === "/api/reminders") return request.method === "POST" ? handleRemindersSave(request, env, headers) : handleRemindersGet(request, env, headers);
+    if (p === "/api/build") return json({ build: SITE_BUILD }, 200, headers);
     if (p === "/api/discovery") return request.method === "POST" ? handleDiscoveryUpsert(request, env, headers) : handleDiscoveryList(request, env);
     if (p === "/api/discovery/boost") return request.method === "POST" ? handleDiscoveryBoost(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/discovery/verify") return request.method === "POST" ? handleDiscoveryVerify(request, env, headers) : json({ error: "method" }, 405);
