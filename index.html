@@ -600,6 +600,26 @@ input[type="checkbox"]{width:18px;height:18px;min-width:18px;min-height:18px;acc
 @keyframes pfRain{to{transform:translate3d(-46px,66px,0)}}
 @keyframes pfFlash{0%,86%,100%{opacity:0}88%{opacity:1}91%{opacity:.15}94%{opacity:.85}97%{opacity:.05}}
 </style>
+
+<style id="pfFrameCSS">
+.pfavwrap{position:relative;display:inline-flex;align-items:center;justify-content:center;padding:5px;border-radius:50%;vertical-align:middle}
+.pfavwrap:before{content:"";position:absolute;inset:0;border-radius:50%;z-index:0}
+.pfavwrap:after{content:"";position:absolute;border-radius:50%;z-index:0;pointer-events:none}
+.pfavwrap img{position:relative;z-index:1;border-radius:50%;display:block}
+.pfframe-frame_1:before{background:conic-gradient(from 210deg,#7d4f24,#d9a06b,#f5d3ac,#a8703a,#7d4f24);box-shadow:inset 0 0 0 1px rgba(0,0,0,.55),0 3px 12px rgba(0,0,0,.5)}
+.pfframe-frame_1:after{inset:2.5px;box-shadow:inset 0 0 0 1px rgba(255,224,190,.5)}
+.pfframe-frame_2:before{background:conic-gradient(from 0deg,#8b94a4,#eef3ff,#aab4c6,#ffffff,#8b94a4);box-shadow:inset 0 0 0 1px rgba(0,0,0,.5),0 0 14px rgba(205,220,255,.35)}
+.pfframe-frame_2:after{inset:-3px;border:1px solid rgba(215,228,255,.55);box-shadow:0 0 10px rgba(180,205,255,.35)}
+.pfframe-frame_3:before{background:conic-gradient(from 120deg,#a8791f,#ffe9a8,#fff6d0,#d9a83c,#a8791f);box-shadow:inset 0 0 0 1px rgba(60,38,4,.6),0 0 18px rgba(255,214,120,.45)}
+.pfframe-frame_3:after{inset:-4px;background:radial-gradient(circle at 50% 0%,#ffe9a8 0 2.4px,transparent 3px),radial-gradient(circle at 50% 100%,#ffe9a8 0 2.4px,transparent 3px),radial-gradient(circle at 0% 50%,#ffe9a8 0 2.4px,transparent 3px),radial-gradient(circle at 100% 50%,#ffe9a8 0 2.4px,transparent 3px)}
+.pfframe-frame_4:before{background:conic-gradient(from 0deg,#00ffa8,#00d0ff,#b000ff,#ff2bd0,#00ffa8);animation:pfSpin 4.5s linear infinite;box-shadow:inset 0 0 0 1px rgba(0,0,0,.5),0 0 20px rgba(0,255,180,.55),0 0 38px rgba(0,150,255,.35)}
+.pfframe-frame_4:after{inset:3px;box-shadow:inset 0 0 0 1px rgba(0,255,210,.65)}
+.pfframe-frame_5:before{background:conic-gradient(from 90deg,#5d2fa8,#ffd76a,#fff3c0,#8e5bd0,#5d2fa8,#ffd76a);animation:pfSpin 9s linear infinite;box-shadow:inset 0 0 0 1px rgba(30,14,50,.8),0 0 26px rgba(175,110,255,.6),0 0 52px rgba(255,210,110,.3)}
+.pfframe-frame_5:after{inset:-5px;box-shadow:0 0 0 1px rgba(255,215,120,.5),0 0 24px rgba(190,130,255,.55);animation:pfPulse 3.2s ease-in-out infinite}
+@keyframes pfSpin{to{transform:rotate(360deg)}}
+@keyframes pfPulse{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:1;transform:scale(1.06)}}
+.pfframeprev{display:flex;justify-content:center;margin:2px 0 10px}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -1269,7 +1289,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.55";
+const BUILD="2026-12-20.56";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -2348,7 +2368,7 @@ function viewShopD(){
       const own=owned.has(x.id);
       const on=eq[k]===x.id;
       const tc=pfTier(x.tier);
-      return `<div class="card pad ${tc[2]}" style="margin-bottom:8px;border-right:3px solid ${tc[1]}">${k==="bg"?'<div class="pfbg pfbgprev pfbg-'+x.id+'"></div>':""}${k==="car"&&x.anim?'<div id="pfCarHero" style="width:100%;overflow:hidden;padding:2px 0 6px;text-align:center">'+pfCarSVG(x.id)+'</div>':""}
+      return `<div class="card pad ${tc[2]}" style="margin-bottom:8px;border-right:3px solid ${tc[1]}">${k==="bg"?'<div class="pfbg pfbgprev pfbg-'+x.id+'"></div>':""}${k==="frame"?'<div class="pfframeprev"><span class="pfavwrap pfframe-'+x.id+'" style="width:66px;height:66px"><span style="width:54px;height:54px;border-radius:50%;background:#0c1310;display:block"></span></span></div>':""}${k==="car"&&x.anim?'<div id="pfCarHero" style="width:100%;overflow:hidden;padding:2px 0 6px;text-align:center">'+pfCarSVG(x.id)+'</div>':""}
         <div style="display:flex;gap:10px;align-items:center">
           <div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:13.5px">${esc(x.name)}</b><span class="tag" style="color:${tc[1]};border-color:${tc[1]}55;font-size:10px">${tc[0]}</span>${on?'<span class="tag" style="color:var(--neon);border-color:rgba(0,255,94,.5);font-size:10px">معروض</span>':""}</div>
             <div style="font-size:11px;color:var(--muted);margin-top:3px">${x.anim?"متحرك":"جاهز للعرض"}</div></div>
@@ -4721,6 +4741,14 @@ function pfApplyBg(bg){
     if(id){ el.classList.add("pfbg"); el.classList.add("pfbg-"+id); }
   });
 }
+function pfApplyFrame(frame){
+  var img=document.querySelector("#view .ava");
+  if(!img) return;
+  img.style.border=""; img.style.boxShadow=""; img.style.padding="";
+  var wrap=img.parentElement&&img.parentElement.classList&&img.parentElement.classList.contains("pfavwrap")?img.parentElement:null;
+  if(!wrap){ wrap=document.createElement("span"); wrap.className="pfavwrap"; img.parentNode.insertBefore(wrap,img); wrap.appendChild(img); }
+  wrap.className="pfavwrap"+((frame&&frame.id)?" pfframe-"+frame.id:"");
+}
 function pfShowcase(data){
   const eq=(data&&data.equipped)||{};
   const car=eq.car, fx=eq.fx, frame=eq.frame, badge=eq.badge, bg=eq.bg;
@@ -4760,10 +4788,11 @@ async function loadShowcase(id){
     if(el) el.innerHTML=pfShowcase(d||{});
     try{ pfIntro(d||{}); }catch(e){}
     try{ pfApplyBg((d&&d.equipped&&d.equipped.bg)||null); }catch(e){}
-    try{ var fr=(d&&d.equipped&&d.equipped.frame)||null; if(fr){ var t=pfTier(fr.tier); var av=document.querySelector("#view .ava"); if(av){ av.style.border="3px solid "+t[1]; av.style.boxShadow="0 0 20px "+t[1]+"88"; av.style.borderRadius="50%"; av.style.padding="2px"; } } var nd=document.getElementById("pfShow"); var hs=document.getElementById("view"); if(nd&&hs&&hs.lastElementChild!==nd) hs.appendChild(nd); }catch(e){}
+    try{ pfApplyFrame((d&&d.equipped&&d.equipped.frame)||null); }catch(e){}
+    try{ var fr=(d&&d.equipped&&d.equipped.frame)||null; if(fr){ var t=pfTier(fr.tier); var av=document.querySelector("#view .ava"); if(av){  } } var nd=document.getElementById("pfShow"); var hs=document.getElementById("view"); if(nd&&hs&&hs.lastElementChild!==nd) hs.appendChild(nd); }catch(e){}
     try{
       const fr=(d&&d.equipped&&d.equipped.frame)||null;
-      if(fr){ const t=pfTier(fr.tier); const av=document.querySelector("#view .ava"); if(av){ av.style.border="3px solid "+t[1]; av.style.boxShadow="0 0 20px "+t[1]+"88"; av.style.borderRadius="50%"; av.style.padding="2px"; } }
+      if(fr){ const t=pfTier(fr.tier); const av=document.querySelector("#view .ava"); if(av){  } }
       const node=document.getElementById("pfShow"); const host=document.getElementById("view"); if(node&&host) host.appendChild(node); /* shareMove */ try{ var sb=document.getElementById("shareProfile"); if(sb){ var wrap=sb.closest(".tk-actions")||sb; node.parentNode.appendChild(wrap); } }catch(_){ }
     }catch(_){}
 
