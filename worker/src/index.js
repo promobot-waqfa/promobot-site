@@ -1638,7 +1638,8 @@ async function handleHotProjects(request, env, headers) {
     const it = PROJ_CATALOG.find((x) => x.id === r.type);
     if (!it) continue;
     const nm = await publicName(env, r.discord_id);
-    out.push({ owner: r.discord_id, ownerName: nm.name, type: r.type, name: it.name, fame: Number(r.fame) || 0, health: Number(r.health) || 0, partner: await isPartner(env, r.discord_id), perDay: Math.round(Number(it.perDay) * projFameMult(r.fame)) });
+    const isP = await isPartner(env, r.discord_id);
+    out.push({ owner: r.discord_id, ownerName: nm.name, type: r.type, name: it.name, fame: Number(r.fame) || 0, health: Number(r.health) || 0, partner: isP, perDay: Math.round(Number(it.perDay) * projFameMult(r.fame) * (isP ? 1.1 : 1)) });
   }
   return json({ hot: out.slice(0, 5) }, 200, headers);
 }
