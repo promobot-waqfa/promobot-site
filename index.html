@@ -1318,7 +1318,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.76";
+const BUILD="2026-12-20.78";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -7497,6 +7497,11 @@ function viewProjects(){
         <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-bottom:4px"><span>الشهرة${x.fame>=60?' · مشهور':''}</span><span style="color:#ffd35c;font-weight:800">${fmt(x.fame)}٪</span></div>
         <div style="height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden"><div style="height:100%;width:${Math.max(2,Math.min(100,Number(x.fame)||0))}%;background:linear-gradient(90deg,#ffd35c,#ff9f1a);border-radius:99px"></div></div>
         ${x.fameMult>1?`<div style="font-size:10.5px;color:#ffd35c;margin-top:4px">الشهرة ترفع الدخل ×${x.fameMult}</div>`:""}
+        ${(x.fameBonus||x.achClean||x.achIncome)?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+          ${x.fameBonus?`<span class="tag" style="font-size:10px;color:#ffd35c;border-color:rgba(255,211,92,.5)">+${fmt(x.fameBonus)} من المستثمرين</span>`:""}
+          ${x.achClean?`<span class="tag" style="font-size:10px">إنجاز: ٧ أيام نظيفة</span>`:""}
+          ${x.achIncome?`<span class="tag" style="font-size:10px">إنجاز: ١٠٠٠ دخل</span>`:""}
+        </div>`:""}
       </div>
       ${x.challenge?`<div style="margin-top:10px;padding:10px;border-radius:12px;background:rgba(255,159,26,.08);border:1px solid rgba(255,159,26,.4)">
         <div style="font-size:12.5px;font-weight:800;color:#ffb020">⚠ ${esc(x.challenge.kind)}</div>
@@ -7542,6 +7547,7 @@ function openProjSheet(id){
       <button class="btn btn-primary" type="button" data-pdec="${x.id}:reinvest" style="width:100%;margin-bottom:8px"${(bal<150||x.decidedToday)?' disabled':''}>إعادة استثمار · ١٥٠ دايموند · +٢٥ صحة · +١٥٪ دخل ٧ أيام</button>
       <button class="btn btn-ghost" type="button" data-pdec="${x.id}:push" style="width:100%;margin-bottom:8px"${x.decidedToday?' disabled':''}>اضغط أكثر · -١٥ صحة · +٤٠٪ دخل ٣ أيام</button>
       <button class="btn btn-ghost" type="button" data-pdec="${x.id}:rest" style="width:100%;margin-bottom:8px"${x.decidedToday?' disabled':''}>راحة · +٣٠ صحة · الدخل يتوقف اليوم</button>
+      <button class="btn btn-ghost" type="button" data-pdec="${x.id}:marketing" style="width:100%;margin-bottom:8px">حملة تسويق · ${pfDia()}${fmt(Math.max(1,Math.round(Number(x.price||0)*0.05)))} · +١٢ شهرة</button>
       <button class="btn btn-ghost" type="button" data-pdec="${x.id}:sell" style="width:100%;margin-bottom:8px;color:#ff4d5e;border-color:rgba(255,77,94,.45)">بيع المشروع · تستلم ${pfDia()}${fmt(sellCash)} ويروح</button>`;
   $("modal").innerHTML = `<h3>قرار ${esc(x.name)}</h3>
     <div class="sub">قرار واحد في اليوم — وهو اللي يوقف نزيف الصحة.</div>
@@ -7582,7 +7588,8 @@ async function projDecide(id, action, btn){
   }
   S.projects = d;
   const mw = $("modalWrap"); if (mw) mw.classList.remove("on");
-  const msg = action==="ch_fix" ? (d.result==="solved" ? "حلّيتها بالدفع — +٤ شهرة و+٥ صحة." : "تم.")
+  const msg = action==="marketing" ? "حملة تسويق — +١٢ شهرة."
+    : action==="ch_fix" ? (d.result==="solved" ? "حلّيتها بالدفع — +٤ شهرة و+٥ صحة." : "تم.")
     : action==="ch_work" ? (d.result==="solved" ? "اشتغلت عليها ونجحت — +٤ شهرة و+٥ صحة." : "ما نجحت — -٢٥ صحة، -٨ شهرة، والدخل -٢٠٪ ثلاثة أيام.")
     : action==="ch_ignore" ? "تجاهلتها — -٢٠ صحة، -١٠ شهرة، والدخل -٢٠٪ ثلاثة أيام."
     : action==="reinvest" ? "أعدت الاستثمار — +٢٥ صحة و+١٥٪ دخل لسبعة أيام."
@@ -7610,20 +7617,31 @@ function viewInvest(){
       </div>
       <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap">
         <span style="font-size:11px;color:var(--muted)">عائد ${fmt(l.yield)}٪ شهريًا تقديري</span>
-        <button class="btn btn-primary sm" type="button" data-inv-buy="${l.owner}:${l.type}" style="width:auto;margin-right:auto">اشترِ السهم</button>
+        <button class="btn btn-primary sm" type="button" data-inv-buy="${l.owner}:${l.type}" style="width:auto;margin-right:auto">استثمار</button>
+        <a class="btn btn-ghost sm" href="https://discord.com/users/${esc(l.owner)}" target="_blank" rel="noopener" style="width:auto;text-decoration:none">تواصل</a>
       </div>
     </div>`).join("") : `<div class="card empty" style="margin-bottom:12px">ما فيه عروض استثمار الآن — أول ما يعرض لاعب حصة في مشروعه تطلع هنا.</div>`;
   const myShares = shares.length ? `<div style="font-size:12.5px;font-weight:800;margin:12px 0 8px">أسهمي</div>` + shares.map(sh=>`
     <div class="card pad" style="margin-bottom:8px"><div style="display:flex;align-items:center;gap:10px">
       <div style="flex:1"><b style="font-size:13px">${esc(sh.projectName)}</b><div style="font-size:11px;color:var(--muted);margin-top:3px">${fmt(sh.pct)}٪ من مشروع ${sh.owner}</div></div>
       <div style="text-align:end"><div style="font-size:12.5px;font-weight:800;color:var(--gold)">${pfDia()}${fmt(sh.cost)}</div><div style="font-size:10px;color:var(--muted)">تكلفتك</div></div>
-    </div></div>`).join("") : "";
+    </div>
+    <div style="display:flex;gap:4px;margin-top:8px;align-items:center"><span style="font-size:11px;color:var(--muted)">قيّم المشروع:</span>${[1,2,3,4,5].map(n=>`<button class="btn btn-ghost sm" type="button" data-rate="${sh.owner}:${sh.type}:${n}" style="width:auto;padding:2px 8px">${"★".repeat(n)}</button>`).join("")}</div>
+    </div>`).join("") : "";
   const owned = ((S.projects&&S.projects.items)||[]).filter(x=>x.owned);
+  const partners = owned.length > 1 ? `<section class="card pad" style="margin-top:12px">
+      <b style="font-size:13px">شراكة بين مشروعين</b>
+      <div style="font-size:11px;color:var(--muted);margin:6px 0 8px">اربط مشروعين: الاثنين يكسبون +٨ شهرة، وإذا تعطّل واحد منهم ينزل شهرة الثاني.</div>
+      <select class="inp" id="prA">${owned.map(o=>`<option value="${o.id}">${esc(o.name)}</option>`).join("")}</select>
+      <select class="inp" id="prB" style="margin-top:8px">${owned.map(o=>`<option value="${o.id}">${esc(o.name)}</option>`).join("")}</select>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn btn-primary sm" id="prBtn" type="button" style="width:auto">اربط</button><span id="prMsg" style="font-size:11px;color:var(--muted)"></span></div>
+    </section>` : "";
   const mine = owned.length ? `<section class="card pad" style="margin-top:12px">
       <b style="font-size:13px">اعرض حصة من مشروعك</b>
       <div style="font-size:11px;color:var(--muted);margin:6px 0 8px">تبيع بين ٥٪ و٤٠٪ من دخل مشروع، بحد أقصى ٦٠٪ إجمالًا. السعر يرتفع مع شهرتك.</div>
       <select class="inp" id="invProj">${owned.map(o=>`<option value="${o.id}">${esc(o.name)} — ${fmt(o.effPerDay)} يوميًا</option>`).join("")}</select>
-      <input class="inp" id="invPct" type="number" min="5" max="40" value="10" style="margin-top:8px" />
+      <input class="inp" id="invPct" type="number" min="5" max="40" value="10" style="margin-top:8px" placeholder="النسبة ٪" />
+      <input class="inp" id="invAmount" type="number" min="1" value="" style="margin-top:8px" placeholder="المبلغ المطلوب بالدايموند (اختياري)" />
       <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn btn-primary sm" id="invListBtn" type="button" style="width:auto">انشر العرض</button><span id="invMsg" style="font-size:11px;color:var(--muted)"></span></div>
     </section>` : "";
   const offs = offers.length ? `<div style="font-size:12.5px;font-weight:800;margin:14px 0 8px">عروض شراء</div>` + offers.map(o=>`
@@ -7659,13 +7677,23 @@ function viewInvest(){
       </div>
     </div>`).join("")}
     <div style="font-size:11px;color:var(--muted);margin-bottom:10px">عمولة البيع ${fmt(mk.feePct||2)}٪ · الحد الأقصى للأصل الواحد ${fmt(mk.capPct||20)}٪ من صافي ثروتك.</div>`;
-  return head + market + `<div style="font-size:12.5px;font-weight:800;margin:12px 0 8px">عروض استثمار</div>` + rows + myShares + mine + offs;
+  const hot = (S.hot||[]).length ? `<div style="font-size:12.5px;font-weight:800;margin:4px 0 8px">الرائج</div><div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:8px">${(S.hot||[]).map(h=>`<div class="card pad" style="min-width:150px;border-right:3px solid #ffd35c"><b style="font-size:13px">${esc(h.name)}</b><div style="font-size:11px;color:var(--muted);margin-top:3px">${esc(h.ownerName||h.owner)}</div><div style="font-size:11px;color:#ffd35c;margin-top:6px">شهرة ${fmt(h.fame)}٪ · ${pfDia()}${fmt(h.perDay)} يوميًا</div></div>`).join("")}</div>` : "";
+  return head + hot + market + `<div style="font-size:12.5px;font-weight:800;margin:12px 0 8px">عروض استثمار</div>` + rows + myShares + partners + mine + offs;
 }
 async function loadInvest(){
   try{ const r=await api("/api/invest"); if(r.ok&&r.data) S.invest=r.data; }catch(_){}
   try{ const m=await api("/api/market"); if(m.ok&&m.data) S.market=m.data; }catch(_){}
+  try{ const h=await api("/api/hot"); if(h.ok&&h.data) S.hot=h.data.hot||[]; }catch(_){}
 }
 function bindInvest(){
+  document.querySelectorAll("[data-rate]").forEach(b=>b.addEventListener("click",async()=>{
+    const [owner,type,stars]=String(b.getAttribute("data-rate")).split(":");
+    const r=await api("/api/projects/rate",{method:"POST",body:JSON.stringify({owner,type,stars:Number(stars)})});
+    const e=String((r.data&&r.data.error)||"");
+    if(!r.ok||e){ toast(e==="no_payout_yet"?"ما وصلك توزيع من المشروع بعد — قيّمه بعد أول دفعة.":(e==="not_investor"?"ما عندك سهم هنا.":"فشل التقييم"),true); return; }
+    toast("تم التقييم — "+stars+" نجوم.");
+    await loadInvest(); if(currentRoute==="invest"){ $("view").innerHTML=viewInvest(); bindInvest(); }
+  }));
   document.querySelectorAll("[data-mk]").forEach(b=>b.addEventListener("click",async()=>{
     const [side,asset]=String(b.getAttribute("data-mk")).split(":");
     const inp=$("mk_"+asset), msg=$("mkmsg_"+asset);
@@ -7714,12 +7742,24 @@ function bindInvest(){
     toast(yes?"انباع المشروع — وصلتك الدايموند.":"رفضت العرض.");
     await loadInvest(); await loadProjects(); if(currentRoute==="invest"){ $("view").innerHTML=viewInvest(); bindInvest(); }
   }));
+  const prb=$("prBtn");
+  if(prb) prb.addEventListener("click",async()=>{
+    const a=$("prA"), b=$("prB"), msg=$("prMsg");
+    if(!a||!b) return;
+    if(a.value===b.value){ if(msg) msg.textContent="اختر مشروعين مختلفين."; return; }
+    prb.disabled=true; if(msg) msg.textContent="جارٍ الربط…";
+    const r=await api("/api/projects/partner",{method:"POST",body:JSON.stringify({a:a.value,b:b.value})});
+    if(!r.ok||(r.data&&r.data.error)){ if(msg) msg.textContent="فشل الربط"; prb.disabled=false; return; }
+    if(msg) msg.textContent="تم الربط — +٨ شهرة لكل مشروع.";
+    S.projects=r.data; await loadInvest(); if(currentRoute==="invest"){ $("view").innerHTML=viewInvest(); bindInvest(); }
+  });
   const lb=$("invListBtn");
   if(lb) lb.addEventListener("click",async()=>{
     const sel=$("invProj"), pct=$("invPct"), msg=$("invMsg");
     if(!sel) return;
     lb.disabled=true; if(msg) msg.textContent="جارٍ النشر…";
-    const r=await api("/api/invest/list",{method:"POST",body:JSON.stringify({type:sel.value,pct:Number((pct&&pct.value)||0)})});
+    const amt=$("invAmount");
+    const r=await api("/api/invest/list",{method:"POST",body:JSON.stringify({type:sel.value,pct:Number((pct&&pct.value)||0),amount:Number((amt&&amt.value)||0)})});
     const e=String((r.data&&r.data.error)||"");
     if(!r.ok||e){ if(msg) msg.textContent=(e==="too_much"?"تجاوزت ٦٠٪ من المشروع.":(e==="bad_pct"?"النسبة بين ٥ و٤٠.":("فشل ("+(r.status||"")+")"))); lb.disabled=false; return; }
     if(msg) msg.textContent="تم النشر — العرض ظاهر للمستثمرين.";
