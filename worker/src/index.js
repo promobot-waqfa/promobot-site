@@ -738,7 +738,7 @@ async function shopReady(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS profile_items (discord_id TEXT, item_id TEXT, at INTEGER, PRIMARY KEY (discord_id, item_id))").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS profile_equip (discord_id TEXT, slot TEXT, item_id TEXT, PRIMARY KEY (discord_id, slot))").run();
 }
-async function handleShopState(request, env, headers) {
+async function handlePShopState(request, env, headers) {
   const gate = await requireSession(request, env, headers);
   if (gate.err) return gate.err;
   try { await shopReady(env); } catch (_) {}
@@ -748,7 +748,7 @@ async function handleShopState(request, env, headers) {
   const bal = await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(uid).first();
   return json({ items: PROFILE_ITEMS.map((x) => ({ id: x.id, cat: x.cat, name: x.name, price: x.price, tier: x.tier, tierAr: TIER_AR[x.tier] || x.tier, anim: x.anim })), owned: (owned.results || []).map((r) => r.item_id), equipped: Object.fromEntries((eq.results || []).map((r) => [r.slot, r.item_id])), diamonds: bal ? Number(bal.diamonds) : 0 }, 200, headers);
 }
-async function handleShopBuy(request, env, headers) {
+async function handlePShopBuy(request, env, headers) {
   const gate = await requireSession(request, env, headers);
   if (gate.err) return gate.err;
   let body;
@@ -766,7 +766,7 @@ async function handleShopBuy(request, env, headers) {
   const bal = await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(uid).first();
   return json({ ok: true, itemId: it.id, name: it.name, price: it.price, diamonds: bal ? Number(bal.diamonds) : null }, 200, headers);
 }
-async function handleShopEquip(request, env, headers) {
+async function handlePShopEquip(request, env, headers) {
   const gate = await requireSession(request, env, headers);
   if (gate.err) return gate.err;
   let body;
@@ -3732,9 +3732,9 @@ export default {
     if (p === "/api/discovery/verify") return request.method === "POST" ? handleDiscoveryVerify(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/box") return handleBoxState(request, env, headers);
     if (p === "/api/box/buy") return request.method === "POST" ? handleBoxBuy(request, env, headers) : json({ error: "method" }, 405);
-    if (p === "/api/shop") return handleShopState(request, env, headers);
-    if (p === "/api/shop/buy") return request.method === "POST" ? handleShopBuy(request, env, headers) : json({ error: "method" }, 405);
-    if (p === "/api/shop/equip") return request.method === "POST" ? handleShopEquip(request, env, headers) : json({ error: "method" }, 405);
+    if (p === "/api/pshop") return handlePShopState(request, env, headers);
+    if (p === "/api/pshop/buy") return request.method === "POST" ? handlePShopBuy(request, env, headers) : json({ error: "method" }, 405);
+    if (p === "/api/pshop/equip") return request.method === "POST" ? handlePShopEquip(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/profile") return handleProfilePublic(request, env, headers);
     if (p === "/api/mod/settings") return handleModSettings(request, env, headers);
     if (p === "/api/mod/cases") return handleModCases(request, env, headers);
