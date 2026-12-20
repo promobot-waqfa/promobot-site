@@ -739,6 +739,88 @@ async function shopReady(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS profile_items (discord_id TEXT, item_id TEXT, at INTEGER, PRIMARY KEY (discord_id, item_id))").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS profile_equip (discord_id TEXT, slot TEXT, item_id TEXT, PRIMARY KEY (discord_id, slot))").run();
 }
+
+const PROJ_CATALOG = [
+  { id: "stall", name: "بسطة", price: 150, perDay: 4, desc: "عربة صغيرة في السوق — أول خطوة." },
+  { id: "kiosk", name: "كشك", price: 450, perDay: 11, desc: "كشك في زاوية الشارع." },
+  { id: "cafe", name: "مقهى", price: 1200, perDay: 28, desc: "مقهى يخدم الحي." },
+  { id: "store", name: "متجر", price: 3000, perDay: 75, desc: "متجر يبيع كل يوم." },
+  { id: "company", name: "شركة", price: 7500, perDay: 200, desc: "شركة بفريق وفروع." },
+  { id: "factory", name: "مصنع", price: 18000, perDay: 520, desc: "مصنع يشتغل 24 ساعة." }
+];
+const PROJ_CAP = 6;
+const PROJ_MAX_ACCRUAL_DAYS = 30;
+async function projectsReady(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS projects (discord_id TEXT, type TEXT, bought_at INTEGER NOT NULL, last_paid_at INTEGER NOT NULL, PRIMARY KEY (discord_id, type))").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS member_activity (discord_id TEXT, day INTEGER, PRIMARY KEY (discord_id, day))").run();
+}
+function projDay(ts) { return Math.floor(ts / 86400000); }
+async function projMarkActive(env, uid) {
+  try { await projectsReady(env); await env.DB.prepare("INSERT OR IGNORE INTO member_activity (discord_id, day) VALUES (?, ?)").bind(uid, projDay(Date.now())).run(); } catch (_) {}
+}
+async function projState(env, uid) {
+  await projectsReady(env);
+  const rows = await env.DB.prepare("SELECT type, bought_at, last_paid_at FROM projects WHERE discord_id = ?").bind(uid).all();
+  const owned = rows.results || [];
+  const byType = {}; for (const r of owned) byType[r.type] = r;
+  const today = projDay(Date.now());
+  let perDay = 0, worth = 0, pending = 0;
+  const items = [];
+  for (const it of PROJ_CATALOG) {
+    const o = byType[it.id];
+    if (!o) { items.push({ id: it.id, name: it.name, price: it.price, perDay: it.perDay, payback: Math.round(it.price / it.perDay), desc: it.desc, owned: false }); continue; }
+    perDay += it.perDay; worth += it.price;
+    const since = projDay(Number(o.last_paid_at));
+    const act = await env.DB.prepare("SELECT COUNT(*) AS n FROM member_activity WHERE discord_id = ? AND day > ? AND day <= ?").bind(uid, since, today).first();
+    const days = Math.min(PROJ_MAX_ACCRUAL_DAYS, act ? Number(act.n) : 0);
+    pending += days * it.perDay;
+    items.push({ id: it.id, name: it.name, price: it.price, perDay: it.perDay, payback: Math.round(it.price / it.perDay), desc: it.desc, owned: true, pending: days * it.perDay });
+  }
+  const bal = await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(uid).first();
+  const balance = bal ? Number(bal.diamonds) || 0 : 0;
+  return { items, ownedCount: owned.length, cap: PROJ_CAP, perDay, pending, worth, balance, netWorth: balance + worth };
+}
+async function handleProjectsState(request, env, headers) {
+  const gate = await requireSession(request, env, headers);
+  if (gate.err) return gate.err;
+  const uid = String(gate.session.discord_id);
+  await projMarkActive(env, uid);
+  return json(await projState(env, uid), 200, headers);
+}
+async function handleProjectsBuy(request, env, headers) {
+  const gate = await requireSession(request, env, headers);
+  if (gate.err) return gate.err;
+  const uid = String(gate.session.discord_id);
+  let body = {}; try { body = await request.json(); } catch (_) {}
+  const item = PROJ_CATALOG.find((x) => x.id === String(body.itemId || ""));
+  if (!item) return json({ error: "bad_item" }, 400, headers);
+  const st = await projState(env, uid);
+  if (st.ownedCount >= PROJ_CAP) return json({ error: "cap", cap: PROJ_CAP }, 409, headers);
+  if (st.items.find((x) => x.id === item.id && x.owned)) return json({ error: "owned" }, 409, headers);
+  if (st.balance < item.price) return json({ error: "insufficient", balance: st.balance, price: item.price }, 402, headers);
+  const now = Date.now();
+  await env.DB.prepare("INSERT INTO balances (discord_id, diamonds) VALUES (?, 0) ON CONFLICT(discord_id) DO NOTHING").bind(uid).run();
+  await env.DB.prepare("UPDATE balances SET diamonds = diamonds - ? WHERE discord_id = ?").bind(item.price, uid).run();
+  await env.DB.prepare("INSERT INTO projects (discord_id, type, bought_at, last_paid_at) VALUES (?, ?, ?, ?)").bind(uid, item.id, now, now).run();
+  await projMarkActive(env, uid);
+  return json(await projState(env, uid), 200, headers);
+}
+async function handleProjectsClaim(request, env, headers) {
+  const gate = await requireSession(request, env, headers);
+  if (gate.err) return gate.err;
+  const uid = String(gate.session.discord_id);
+  await projMarkActive(env, uid);
+  const st = await projState(env, uid);
+  const amount = Math.max(0, Number(st.pending) || 0);
+  if (amount > 0) {
+    const now = Date.now();
+    await env.DB.prepare("INSERT INTO balances (discord_id, diamonds) VALUES (?, 0) ON CONFLICT(discord_id) DO NOTHING").bind(uid).run();
+    await env.DB.prepare("UPDATE balances SET diamonds = diamonds + ? WHERE discord_id = ?").bind(amount, uid).run();
+    await env.DB.prepare("UPDATE projects SET last_paid_at = ? WHERE discord_id = ?").bind(now, uid).run();
+  }
+  const after = await projState(env, uid);
+  return json(Object.assign({ claimed: amount }, after), 200, headers);
+}
 async function handlePShopState(request, env, headers) {
   const gate = await requireSession(request, env, headers);
   if (gate.err) return gate.err;
@@ -796,9 +878,11 @@ async function handleProfilePublic(request, env, headers) {
   const cnt = await env.DB.prepare("SELECT COUNT(*) AS n FROM profile_items WHERE discord_id = ?").bind(uid).first();
   const equipped = {};
   for (const r of (eq.results || [])) { const it = PROFILE_ITEMS.find((x) => x.id === r.item_id); if (it) equipped[r.slot] = { id: it.id, name: it.name, tier: it.tier, anim: it.anim }; }
+  let proj = { count: 0, perDay: 0, worth: 0, items: [] };
+  try { const ps = await projState(env, uid); proj = { count: ps.ownedCount, perDay: ps.perDay, worth: ps.worth, items: ps.items.filter((x) => x.owned).map((x) => ({ id: x.id, name: x.name })) }; } catch (_) {}
   const min = {};
   for (const it of PROFILE_ITEMS) { if (min[it.cat] === undefined || it.price < min[it.cat]) min[it.cat] = it.price; }
-  return json({ id: uid, equipped, collection: cnt ? Number(cnt.n) : 0, min }, 200, headers);
+  return json({ id: uid, equipped, collection: cnt ? Number(cnt.n) : 0, min, projects: proj }, 200, headers);
 }
 async function handleBoxState(request, env, headers) {
   const gate = await requireSession(request, env, headers);
@@ -3751,6 +3835,9 @@ export default {
     if (p === "/api/pshop") return handlePShopState(request, env, headers);
     if (p === "/api/pshop/buy") return request.method === "POST" ? handlePShopBuy(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/pshop/equip") return request.method === "POST" ? handlePShopEquip(request, env, headers) : json({ error: "method" }, 405);
+    if (p === "/api/projects") return handleProjectsState(request, env, headers);
+    if (p === "/api/projects/buy") return request.method === "POST" ? handleProjectsBuy(request, env, headers) : json({ error: "method" }, 405);
+    if (p === "/api/projects/claim") return request.method === "POST" ? handleProjectsClaim(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/profile") return handleProfilePublic(request, env, headers);
     if (p === "/api/mod/settings") return handleModSettings(request, env, headers);
     if (p === "/api/mod/cases") return handleModCases(request, env, headers);
