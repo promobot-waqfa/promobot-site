@@ -1247,7 +1247,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.44";
+const BUILD="2026-12-20.45";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -7146,6 +7146,141 @@ window.addEventListener("hashchange",()=>{ closeDrawer(); render(); });
 takeToken();
 applyLang();
 render();
+
+/* ---------------- المشاريع (اقتصاد المشاريع) ---------------- */
+const PROJ_ICON = { stall:"<path d=\"M4 10h16l-2 10H6z\"/><path d=\"M8 10V7a4 4 0 0 1 8 0v3\"/>", kiosk:"<path d=\"M3 10h18v9H3z\"/><path d=\"M7 10V6h10v4\"/><path d=\"M9 19v-4h6v4\"/>", cafe:"<path d=\"M4 8h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z\"/><path d=\"M16 9h2a2 2 0 0 1 0 4h-2\"/><path d=\"M3 21h14\"/>", store:"<path d=\"M4 4h16l1 5H3z\"/><path d=\"M5 9v11h14V9\"/><path d=\"M9 20v-6h6v6\"/>", company:"<path d=\"M3 21h18\"/><path d=\"M5 21V7l7-4 7 4v14\"/><path d=\"M9 21v-6h6v6\"/>", factory:"<path d=\"M3 21V10l5 3V10l5 3V8l5 3v10z\"/><path d=\"M7 21v-4M12 21v-4M17 21v-4\"/>" };
+function projIcon(id, size, col){
+  var p = PROJ_ICON[id] || PROJ_ICON.stall;
+  return '<svg viewBox="0 0 24 24" width="'+size+'" height="'+size+'" fill="none" stroke="'+col+'" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+}
+function viewProjects(){
+  const p = S.projects || {};
+  const items = p.items || [];
+  const owned = items.filter(x=>x.owned);
+  const bal = p.balance || 0, perDay = p.perDay || 0, worth = p.worth || 0, net = p.netWorth || bal + worth, pending = p.pending || 0;
+  const head = `<div class="head"><div><h2>المشاريع</h2><p>اشترِ مشروعًا بالدايموند ويصرف لك كل يوم تكون فيه نشطًا. المشروع التزام طويل — ما يرجع فلوسه قبل ٣٤ يومًا.</p></div></div>`;
+  const wealth = `<section class="card pad" style="margin-bottom:12px;border-color:rgba(255,211,92,.35)">
+    <div style="font-size:11px;letter-spacing:2px;color:var(--gold);margin-bottom:8px">ثروتك</div>
+    <div style="display:flex;gap:10px;text-align:center">
+      <div style="flex:1"><div style="font-size:19px;font-weight:900">${fmt(net)}</div><div style="font-size:10.5px;color:var(--muted)">صافي الثروة</div></div>
+      <div style="flex:1;border-right:1px solid rgba(255,255,255,.08);border-left:1px solid rgba(255,255,255,.08)"><div style="font-size:19px;font-weight:900;color:var(--neon)">${fmt(perDay)}</div><div style="font-size:10.5px;color:var(--muted)">دخل يومي</div></div>
+      <div style="flex:1"><div style="font-size:19px;font-weight:900">${fmt(owned.length)}/${fmt(p.cap||6)}</div><div style="font-size:10.5px;color:var(--muted)">مشاريع</div></div>
+    </div>
+    <div class="kv" style="margin-top:10px"><span>رصيدك</span><b>${pfDia()}${fmt(bal)} دايموند</b></div>
+  </section>`;
+  const claim = owned.length ? `<section class="card pad" style="margin-bottom:12px;${pending>0?'border-color:rgba(0,255,94,.45)':''}">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="flex:1"><b style="font-size:13px">المستحق الآن</b><div style="font-size:11px;color:var(--muted);margin-top:3px">${pending>0?'دايموند جاهز للاستلام — اضغط استلم.':'ما فيه مستحق بعد. دخل اليوم يتحسب بعد أول نشاط لك في يوم جديد.'}</div></div>
+        <div style="text-align:center"><div style="font-size:17px;font-weight:900;color:var(--gold);white-space:nowrap">${pfDia()}${fmt(pending)}</div></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-primary sm" id="projClaim" type="button" style="width:auto"${pending>0?'':' disabled'}>استلم</button><span id="projMsg" style="font-size:11px;color:var(--muted)"></span></div>
+    </section>` : "";
+  const cards = items.map(x=>{
+    const canBuy = !x.owned && bal >= x.price;
+    return `<div class="card pad" style="margin-bottom:8px;${x.owned?'border-right:3px solid var(--neon)':'border-right:3px solid rgba(255,255,255,.10)'}">
+      <div style="display:flex;gap:10px;align-items:center">
+        <div style="width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.05);display:flex;align-items:center;justify-content:center">${projIcon(x.id,22,x.owned?'var(--neon)':'var(--muted)')}</div>
+        <div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:13.5px">${esc(x.name)}</b>${x.owned?'<span class="tag" style="color:var(--neon);border-color:rgba(0,255,94,.5);font-size:10px">تملكه</span>':""}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px">${esc(x.desc)}</div></div>
+        <div style="text-align:center;min-width:64px"><div style="font-size:12.5px;font-weight:800;color:var(--gold);white-space:nowrap">${pfDia()}${fmt(x.price)}</div><div style="font-size:10px;color:var(--muted);margin-top:2px">+${fmt(x.perDay)}/يوم</div></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap">
+        <span style="font-size:11px;color:var(--muted)">يرجّع رأس المال في ${fmt(x.payback)} يوم</span>
+        ${x.owned?"":`<button class="btn ${canBuy?'btn-primary':'btn-ghost'} sm" type="button" data-proj-buy="${x.id}" style="width:auto;margin-right:auto"${canBuy?'':' disabled'}>${canBuy?'اشترِ':'دايموند غير كافٍ'}</button>`}
+      </div>
+    </div>`;
+  }).join("");
+  return head + wealth + claim + `<div style="font-size:12.5px;font-weight:800;margin:4px 0 8px">المشاريع المتاحة</div>` + cards;
+}
+async function loadProjects(){
+  try { const r = await api("/api/projects"); if (r.ok && r.data) S.projects = r.data; } catch(_){}
+}
+function bindProjects(){
+  const claim = document.getElementById("projClaim");
+  if (claim) claim.onclick = async () => {
+    const m = document.getElementById("projMsg"); claim.disabled = true; if (m) m.textContent = "جارٍ الاستلام…";
+    const r = await api("/api/projects/claim", { method:"POST", body: JSON.stringify({}) });
+    if (!r.ok) { if (m) m.textContent = "فشل (" + r.status + ")"; claim.disabled = false; return; }
+    S.projects = r.data || S.projects;
+    document.getElementById("view").innerHTML = viewProjects(); bindProjects();
+  };
+  document.querySelectorAll("[data-proj-buy]").forEach(b => b.addEventListener("click", async () => {
+    const id = b.getAttribute("data-proj-buy");
+    b.disabled = true; b.textContent = "جارٍ الشراء…";
+    const r = await api("/api/projects/buy", { method:"POST", body: JSON.stringify({ itemId:id }) });
+    if (!r.ok) { b.textContent = (r.status===402?"دايموند غير كافٍ":(r.status===409?"تملكه":"فشل ("+r.status+")")); return; }
+    S.projects = r.data || S.projects;
+    document.getElementById("view").innerHTML = viewProjects(); bindProjects();
+  }));
+}
+async function paintProjects(){
+  const v = document.getElementById("view");
+  if (!v) return;
+  if (!S.projects) { v.innerHTML = `<div class="head"><div><h2>المشاريع</h2><p>جارٍ التحميل…</p></div></div>`; }
+  await loadProjects();
+  if (routeName() !== "projects") return;
+  v.innerHTML = viewProjects();
+  bindProjects();
+}
+function routeName(){
+  return (location.hash || "").replace(/^#\/?/, "").split("?")[0];
+}
+async function paintProfileWealth(){
+  const rn = routeName();
+  if (rn.indexOf("u/") !== 0) return;
+  const id = rn.slice(2).replace(/\D/g, "");
+  if (!id) return;
+  let d = null;
+  try { const r = await fetch(API + "/api/profile?id=" + encodeURIComponent(id)); if (r.ok) d = await r.json(); } catch(_){}
+  if (!d || !d.projects || !d.projects.count) return;
+  const p = d.projects;
+  const el = document.createElement("section");
+  el.className = "card pad fade";
+  el.id = "pfWealth";
+  el.style.cssText = "margin-bottom:12px;border-color:rgba(255,211,92,.35)";
+  el.innerHTML = `<div style="font-size:11px;letter-spacing:2px;color:var(--gold);margin-bottom:8px">ثروة المشاريع</div>
+    <div style="display:flex;gap:10px;text-align:center">
+      <div style="flex:1"><div style="font-size:18px;font-weight:900">${fmt(p.count)}</div><div style="font-size:10.5px;color:var(--muted)">مشروع</div></div>
+      <div style="flex:1;border-right:1px solid rgba(255,255,255,.08);border-left:1px solid rgba(255,255,255,.08)"><div style="font-size:18px;font-weight:900;color:var(--neon)">${fmt(p.perDay)}</div><div style="font-size:10.5px;color:var(--muted)">دخل يومي</div></div>
+      <div style="flex:1"><div style="font-size:18px;font-weight:900;color:var(--gold)">${fmt(p.worth)}</div><div style="font-size:10.5px;color:var(--muted)">قيمة الأصول</div></div>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">${(p.items||[]).map(x=>`<span class="tag" style="color:var(--gold);border-color:rgba(255,211,92,.4)">${esc(x.name)}</span>`).join("")}</div>`;
+  const view = document.getElementById("view");
+  if (!view || document.getElementById("pfWealth")) return;
+  const show = document.getElementById("pfShow");
+  if (show) view.insertBefore(el, show); else view.appendChild(el);
+}
+function installEconNav(){
+  if (document.getElementById("navEconGroup")) return;
+  const disc = document.getElementById("navDiscovery"), shop = document.getElementById("navShopD");
+  const sub = document.getElementById("storeSub");
+  const anchor = sub && sub.parentNode ? sub : null;
+  if (!disc || !shop || !anchor) return;
+  const g = document.createElement("div");
+  g.className = "nav-group";
+  g.id = "navEconGroup";
+  const h = document.createElement("div");
+  h.className = "nav-group-h";
+  h.style.cssText = "font-size:10.5px;letter-spacing:2px;color:var(--muted);padding:10px 12px 4px";
+  h.textContent = "الاقتصاد";
+  g.appendChild(h);
+  g.appendChild(disc);
+  g.appendChild(shop);
+  const pr = document.createElement("a");
+  pr.className = "nav-item"; pr.href = "#/projects"; pr.id = "navProjects";
+  pr.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V8l5-3 5 3v13"/><path d="M15 21V11l4-2v12"/></svg><span>المشاريع</span><small>دخل يومي بالدايموند</small>';
+  g.appendChild(pr);
+  const me = document.getElementById("navProfile") || Array.from(document.querySelectorAll('.nav-item[href^="#/u/"], .nav-item[href="#/profile"]'))[0];
+  if (me) g.appendChild(me);
+  anchor.parentNode.insertBefore(g, anchor);
+}
+document.addEventListener("click", function(e){
+  const a = e.target && e.target.closest ? e.target.closest('a[href="#/projects"]') : null;
+  if (a) setTimeout(paintProjects, 40);
+}, true);
+window.addEventListener("hashchange", function(){ setTimeout(function(){ installEconNav(); if (routeName()==="projects") paintProjects(); else paintProfileWealth(); }, 60); });
+setTimeout(function(){ installEconNav(); if (routeName()==="projects") paintProjects(); else paintProfileWealth(); }, 700);
+
 
 /* ---- شريط التغييرات غير المحفوظة: حالات واضحة (جارٍ الحفظ / تم الحفظ / فشل + إعادة المحاولة) ---- */
 (function(){
