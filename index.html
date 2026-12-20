@@ -1230,7 +1230,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.6";
+const BUILD="2026-12-20.7";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -6860,23 +6860,33 @@ render();
     lastHash=location.hash;
     setTimeout(sync, 50);
   });
-  /* زر حفظ داخل الصفحة: يثبّت صف الحفظ فوق + يضيف زر حفظ في نهاية الصفحة */
+  /* زر حفظ داخل كل قسم من الصفحة + زر في نهاية الصفحة */
+  function mkSave(label, mode){
+    var b=document.createElement("button");
+    b.type="button"; b.className="btn btn-primary sm"; b.id="ubMirror_"+mode;
+    b.setAttribute("data-ub-mirror", mode); b.textContent=label||"حفظ";
+    b.addEventListener("click", function(ev){ ev.preventDefault(); var s=q("ubSave"); if(s) s.click(); });
+    return b;
+  }
   function enhance(){
     var v=q("view"); if(!v) return;
     var orig=findSaveBtn(); if(!orig) return;
-    var row=null;
-    try{ row=orig.closest(".tk-actions,.cmds-save"); }catch(e){}
-    if(row && row!==v) row.classList.add("save-sticky");
-    if(v.querySelector('[data-ub-mirror="1"]')) return;
-    var wrap=document.createElement("div");
-    wrap.className="tk-actions";
-    wrap.style.cssText="margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)";
-    var b=document.createElement("button");
-    b.type="button"; b.className="btn btn-primary"; b.id="ubMirror"; b.setAttribute("data-ub-mirror","1");
-    b.textContent="حفظ التعديلات";
-    b.addEventListener("click", function(ev){ ev.preventDefault(); var sv=q("ubSave"); if(sv) sv.click(); });
-    wrap.appendChild(b);
-    v.appendChild(wrap);
+    var cards=v.querySelectorAll(".card, section.card, .panel");
+    Array.prototype.forEach.call(cards, function(c){
+      if(c.querySelector('[data-ub-mirror="card"]')) return;
+      if(!c.querySelector('input:not([type="hidden"]),select,textarea')) return;
+      var row=document.createElement("div");
+      row.style.cssText="display:flex;justify-content:flex-start;margin:0 0 10px";
+      row.appendChild(mkSave("حفظ هذا القسم","card"));
+      c.insertBefore(row, c.firstChild);
+    });
+    if(!v.querySelector('[data-ub-mirror="end"]')){
+      var wrap=document.createElement("div");
+      wrap.className="tk-actions";
+      wrap.style.cssText="margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)";
+      wrap.appendChild(mkSave("حفظ التعديلات","end"));
+      v.appendChild(wrap);
+    }
   }
   var enhTimer=null;
   function enhanceSoon(){ clearTimeout(enhTimer); enhTimer=setTimeout(enhance,120); }
