@@ -739,6 +739,7 @@ async function shopReady(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS profile_items (discord_id TEXT, item_id TEXT, at INTEGER, PRIMARY KEY (discord_id, item_id))").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS profile_equip (discord_id TEXT, slot TEXT, item_id TEXT, PRIMARY KEY (discord_id, slot))").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS profile_badges (discord_id TEXT, badge_id TEXT, at INTEGER, by_id TEXT, PRIMARY KEY (discord_id, badge_id))").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS profile_orders (id INTEGER PRIMARY KEY AUTOINCREMENT, discord_id TEXT, item_id TEXT, price INTEGER, list_price INTEGER, coupon_code TEXT, coupon_pct INTEGER, at INTEGER)").run();
 }
 
 const PROJ_CATALOG = [
@@ -848,14 +849,78 @@ async function handlePShopBuy(request, env, headers) {
   if (!it) return json({ error: "bad_item" }, 400, headers);
   try { await shopReady(env); } catch (_) {}
   const uid = String(gate.session.discord_id);
+  const rid = body && body.request_id ? String(body.request_id).slice(0, 64) : "";
+  let lockKey = "";
+  if (rid) {
+    lockKey = "pshopreq:" + uid + ":" + rid;
+    try {
+      const lockRes = await env.DB.prepare("INSERT INTO stats (id, body) VALUES (?, ?) ON CONFLICT(id) DO NOTHING").bind(lockKey, "{}").run();
+      const changed = (lockRes.meta && typeof lockRes.meta.changes === "number") ? lockRes.meta.changes : 1;
+      if (!changed) {
+        const prev = await env.DB.prepare("SELECT body FROM stats WHERE id = ?").bind(lockKey).first();
+        let saved = null;
+        try { saved = prev && prev.body ? JSON.parse(prev.body) : null; } catch (_) {}
+        return json(Object.assign({ ok: true, duplicate: true }, saved && typeof saved === "object" ? saved : {}), 200, headers);
+      }
+    } catch (_) { lockKey = ""; }
+  }
   const have = await env.DB.prepare("SELECT item_id FROM profile_items WHERE discord_id = ? AND item_id = ?").bind(uid, it.id).first();
   if (have) return json({ error: "owned" }, 409, headers);
-  const upd = await env.DB.prepare("UPDATE balances SET diamonds = diamonds - ? WHERE discord_id = ? AND diamonds >= ?").bind(it.price, uid, it.price).run();
+
+  const listPrice = Number(it.price) || 0;
+  let price = listPrice;
+  let couponPct = 0;
+  let ownBody = null;
+  try {
+    const o = await env.DB.prepare("SELECT body FROM shop_owned WHERE discord_id = ?").bind(uid).first();
+    if (o && o.body) {
+      ownBody = JSON.parse(o.body);
+      couponPct = Number(ownBody && ownBody.coupon) || 0;
+      if (couponPct > 0) price = Math.max(1, Math.round(listPrice * (100 - couponPct) / 100));
+    }
+  } catch (_) {}
+  let couponCode = "";
+  let couponError = null;
+  const reqCode = String((body && body.couponCode) || "").trim().toUpperCase().slice(0, 32);
+  if (reqCode) {
+    const chkPayload = { code: reqCode, target: "store", amount: price, userId: uid };
+    const gid = String((body && (body.guildId || body.guild)) || "");
+    if (/^[0-9]{5,25}$/.test(gid)) chkPayload.guildId = gid;
+    const chk = await runBotJob(env, "coupon_check", chkPayload, uid, 9000);
+    const chkPrice = chk.ok && chk.result ? Number(chk.result.price) : NaN;
+    if (chk.ok && Number.isFinite(chkPrice) && chkPrice >= 0 && chkPrice <= price) {
+      price = Math.max(0, Math.round(chkPrice));
+      couponCode = String((chk.result && chk.result.code) || reqCode);
+    } else if (chk.ok) {
+      couponError = "coupon_price_higher";
+    } else {
+      couponError = chk.error || "coupon_check_failed";
+    }
+  }
+  const balance = await readBalance(env, uid);
+  const out0 = { price, listPrice, discount: Math.max(0, listPrice - price), couponPct, couponCode, couponError };
+  if (balance !== null && Number(balance) < price) {
+    return json(Object.assign({ error: "not_enough", balance }, out0), 402, headers);
+  }
+  const upd = await env.DB.prepare("UPDATE balances SET diamonds = diamonds - ? WHERE discord_id = ? AND diamonds >= ?").bind(price, uid, price).run();
   const changed = upd.meta ? Number(upd.meta.changes || 0) : 0;
-  if (!changed) return json({ error: "not_enough", price: it.price }, 402, headers);
+  if (!changed) {
+    const b2 = await readBalance(env, uid);
+    return json(Object.assign({ error: "not_enough", balance: b2 }, out0), 402, headers);
+  }
   await env.DB.prepare("INSERT INTO profile_items (discord_id, item_id, at) VALUES (?,?,?)").bind(uid, it.id, Date.now()).run();
+  try {
+    await env.DB.prepare("INSERT INTO profile_orders (discord_id, item_id, price, list_price, coupon_code, coupon_pct, at) VALUES (?,?,?,?,?,?,?)")
+      .bind(uid, it.id, price, listPrice, couponCode || null, couponPct, Date.now()).run();
+  } catch (_) {}
+  if (couponPct > 0 && ownBody) {
+    ownBody.coupon = 0;
+    try { await env.DB.prepare("UPDATE shop_owned SET body = ? WHERE discord_id = ?").bind(JSON.stringify(ownBody), uid).run(); } catch (_) {}
+  }
   const bal = await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(uid).first();
-  return json({ ok: true, itemId: it.id, name: it.name, price: it.price, diamonds: bal ? Number(bal.diamonds) : null }, 200, headers);
+  const out = Object.assign({ ok: true, itemId: it.id, name: it.name, diamonds: bal ? Number(bal.diamonds) : null }, out0);
+  if (lockKey) { try { await env.DB.prepare("UPDATE stats SET body = ? WHERE id = ?").bind(JSON.stringify(out), lockKey).run(); } catch (_) {} }
+  return json(out, 200, headers);
 }
 async function handlePShopEquip(request, env, headers) {
   const gate = await requireSession(request, env, headers);
