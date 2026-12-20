@@ -759,9 +759,68 @@ const SPECIAL_BADGES = [
 ];
 const PROJ_CAP = 6;
 const PROJ_MAX_ACCRUAL_DAYS = 30;
+let projColsReady = false;
 async function projectsReady(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS projects (discord_id TEXT, type TEXT, bought_at INTEGER NOT NULL, last_paid_at INTEGER NOT NULL, PRIMARY KEY (discord_id, type))").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS member_activity (discord_id TEXT, day INTEGER, PRIMARY KEY (discord_id, day))").run();
+  if (!projColsReady) {
+    const cols = [
+      "ALTER TABLE projects ADD COLUMN health INTEGER",
+      "ALTER TABLE projects ADD COLUMN health_day INTEGER",
+      "ALTER TABLE projects ADD COLUMN stopped_at INTEGER",
+      "ALTER TABLE projects ADD COLUMN lost INTEGER",
+      "ALTER TABLE projects ADD COLUMN sold INTEGER",
+      "ALTER TABLE projects ADD COLUMN boost_pct INTEGER",
+      "ALTER TABLE projects ADD COLUMN boost_until INTEGER",
+      "ALTER TABLE projects ADD COLUMN paused_day INTEGER",
+      "ALTER TABLE projects ADD COLUMN decided_day INTEGER",
+      "ALTER TABLE projects ADD COLUMN decisions INTEGER",
+    ];
+    for (const sql of cols) { try { await env.DB.prepare(sql).run(); } catch (_) {} }
+    try { await env.DB.prepare("CREATE TABLE IF NOT EXISTS project_log (id INTEGER PRIMARY KEY AUTOINCREMENT, discord_id TEXT, type TEXT, action TEXT, amount INTEGER, at INTEGER)").run(); } catch (_) {}
+    projColsReady = true;
+  }
+}
+const PROJ_HEALTH_MAX = 100;
+const PROJ_DRIFT = 4;
+const PROJ_STOP_DAYS = 7;
+const PROJ_REVIVE_PCT = 10;
+const PROJ_TIRED = 30;
+const PROJ_CRITICAL = 10;
+const PROJ_REVIVE_HEALTH = 50;
+const PROJ_DECISIONS = {
+  reinvest: { health: 25, boost: 15, days: 7, cost: 150 },
+  push: { health: -15, boost: 40, days: 3, cost: 0 },
+  rest: { health: 30, boost: 0, days: 0, cost: 0, pause: true },
+};
+async function projTick(env, uid) {
+  await projectsReady(env);
+  const now = Date.now();
+  const today = projDay(now);
+  const rows = await env.DB.prepare("SELECT type, bought_at, health, health_day, stopped_at, lost, sold FROM projects WHERE discord_id = ?").bind(uid).all();
+  for (const r of (rows.results || [])) {
+    if (Number(r.lost) || Number(r.sold)) continue;
+    let health = (r.health === null || r.health === undefined) ? PROJ_HEALTH_MAX : Number(r.health);
+    const hday = (r.health_day === null || r.health_day === undefined) ? projDay(Number(r.bought_at) || now) : Number(r.health_day);
+    const stopped = Number(r.stopped_at) || 0;
+    if (stopped) {
+      if (now - stopped > PROJ_STOP_DAYS * 86400000) {
+        await env.DB.prepare("UPDATE projects SET lost = 1, stopped_at = 0 WHERE discord_id = ? AND type = ?").bind(uid, r.type).run();
+      }
+      continue;
+    }
+    const d = today - hday;
+    if (d <= 0) continue;
+    health = Math.max(0, health - PROJ_DRIFT * d);
+    if (health <= 0) {
+      await env.DB.prepare("UPDATE projects SET health = 0, health_day = ?, stopped_at = ?, last_paid_at = ? WHERE discord_id = ? AND type = ?").bind(today, now, now, uid, r.type).run();
+    } else {
+      await env.DB.prepare("UPDATE projects SET health = ?, health_day = ? WHERE discord_id = ? AND type = ?").bind(health, today, uid, r.type).run();
+    }
+  }
+}
+async function projLog(env, uid, type, action, amount) {
+  try { await env.DB.prepare("INSERT INTO project_log (discord_id, type, action, amount, at) VALUES (?,?,?,?,?)").bind(uid, type, action, Number(amount) || 0, Date.now()).run(); } catch (_) {}
 }
 function projDay(ts) { return Math.floor(ts / 86400000); }
 async function projMarkActive(env, uid) {
@@ -769,25 +828,54 @@ async function projMarkActive(env, uid) {
 }
 async function projState(env, uid) {
   await projectsReady(env);
-  const rows = await env.DB.prepare("SELECT type, bought_at, last_paid_at FROM projects WHERE discord_id = ?").bind(uid).all();
+  await projTick(env, uid);
+  const now = Date.now();
+  const today = projDay(now);
+  const rows = await env.DB.prepare("SELECT type, bought_at, last_paid_at, health, health_day, stopped_at, lost, sold, boost_pct, boost_until, paused_day, decided_day, decisions FROM projects WHERE discord_id = ?").bind(uid).all();
   const owned = rows.results || [];
   const byType = {}; for (const r of owned) byType[r.type] = r;
-  const today = projDay(Date.now());
-  let perDay = 0, worth = 0, pending = 0;
+  let perDay = 0, worth = 0, pending = 0, active = 0;
   const items = [];
   for (const it of PROJ_CATALOG) {
     const o = byType[it.id];
-    if (!o) { items.push({ id: it.id, name: it.name, price: it.price, perDay: it.perDay, payback: Math.round(it.price / it.perDay), desc: it.desc, owned: false }); continue; }
-    perDay += it.perDay; worth += it.price;
+    const dead = o && (Number(o.lost) || Number(o.sold));
+    if (!o || dead) {
+      items.push({ id: it.id, name: it.name, price: it.price, perDay: it.perDay, effPerDay: it.perDay, payback: Math.round(it.price / it.perDay), desc: it.desc, owned: false, state: dead ? (Number(o.sold) ? "sold" : "lost") : "buy" });
+      continue;
+    }
+    active++;
+    const health = (o.health === null || o.health === undefined) ? PROJ_HEALTH_MAX : Number(o.health);
+    const stopped = Number(o.stopped_at) || 0;
+    const boostPct = (Number(o.boost_until) > now) ? (Number(o.boost_pct) || 0) : 0;
+    const boostUntil = boostPct > 0 ? Number(o.boost_until) : 0;
+    const pausedToday = Number(o.paused_day) === today;
+    const eff = Math.round(it.perDay * (1 + boostPct / 100));
+    if (!stopped) perDay += eff;
+    worth += it.price;
     const since = projDay(Number(o.last_paid_at));
     const act = await env.DB.prepare("SELECT COUNT(*) AS n FROM member_activity WHERE discord_id = ? AND day > ? AND day <= ?").bind(uid, since, today).first();
-    const days = Math.min(PROJ_MAX_ACCRUAL_DAYS, act ? Number(act.n) : 0);
-    pending += days * it.perDay;
-    items.push({ id: it.id, name: it.name, price: it.price, perDay: it.perDay, payback: Math.round(it.price / it.perDay), desc: it.desc, owned: true, pending: days * it.perDay });
+    let days = Math.min(PROJ_MAX_ACCRUAL_DAYS, act ? Number(act.n) : 0);
+    const pausedDay = Number(o.paused_day) || 0;
+    if (pausedDay > since && pausedDay <= today) days = Math.max(0, days - 1);
+    const earn = stopped ? 0 : days * eff;
+    pending += earn;
+    const state = stopped ? "stopped" : (health < PROJ_CRITICAL ? "critical" : (health < PROJ_TIRED ? "tired" : "ok"));
+    const revivePrice = Math.max(1, Math.round(it.price * PROJ_REVIVE_PCT / 100));
+    const stopLeft = stopped ? Math.max(0, PROJ_STOP_DAYS - Math.floor((now - stopped) / 86400000)) : 0;
+    items.push({
+      id: it.id, name: it.name, price: it.price, perDay: it.perDay, effPerDay: eff,
+      payback: Math.round(it.price / it.perDay), desc: it.desc, owned: true, pending: earn,
+      health, state, boostPct, boostUntil, pausedToday,
+      decidedToday: Number(o.decided_day) === today,
+      stopped, stopLeft, revivePrice, canRevive: !!stopped, decisions: Number(o.decisions) || 0,
+    });
   }
   const bal = await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(uid).first();
   const balance = bal ? Number(bal.diamonds) || 0 : 0;
-  return { items, ownedCount: owned.length, cap: PROJ_CAP, perDay, pending, worth, balance, netWorth: balance + worth };
+  return {
+    items, ownedCount: active, cap: PROJ_CAP, perDay, pending, worth, balance, netWorth: balance + worth,
+    stopDays: PROJ_STOP_DAYS, revivePct: PROJ_REVIVE_PCT, tired: PROJ_TIRED, critical: PROJ_CRITICAL, drift: PROJ_DRIFT, maxHealth: PROJ_HEALTH_MAX,
+  };
 }
 async function handleProjectsState(request, env, headers) {
   const gate = await requireSession(request, env, headers);
@@ -810,9 +898,78 @@ async function handleProjectsBuy(request, env, headers) {
   const now = Date.now();
   await env.DB.prepare("INSERT INTO balances (discord_id, diamonds) VALUES (?, 0) ON CONFLICT(discord_id) DO NOTHING").bind(uid).run();
   await env.DB.prepare("UPDATE balances SET diamonds = diamonds - ? WHERE discord_id = ?").bind(item.price, uid).run();
-  await env.DB.prepare("INSERT INTO projects (discord_id, type, bought_at, last_paid_at) VALUES (?, ?, ?, ?)").bind(uid, item.id, now, now).run();
+  const prev = await env.DB.prepare("SELECT type FROM projects WHERE discord_id = ? AND type = ?").bind(uid, item.id).first();
+  if (prev) {
+    await env.DB.prepare("UPDATE projects SET bought_at = ?, last_paid_at = ?, health = ?, health_day = ?, stopped_at = 0, lost = 0, sold = 0, boost_pct = 0, boost_until = 0, paused_day = 0, decided_day = 0, decisions = 0 WHERE discord_id = ? AND type = ?")
+      .bind(now, now, PROJ_HEALTH_MAX, projDay(now), uid, item.id).run();
+  } else {
+    await env.DB.prepare("INSERT INTO projects (discord_id, type, bought_at, last_paid_at, health, health_day, stopped_at, lost, sold, boost_pct, boost_until, paused_day, decided_day, decisions) VALUES (?,?,?,?,?,?,0,0,0,0,0,0,0,0)")
+      .bind(uid, item.id, now, now, PROJ_HEALTH_MAX, projDay(now)).run();
+  }
+  await projLog(env, uid, item.id, "buy", -item.price);
   await projMarkActive(env, uid);
   return json(await projState(env, uid), 200, headers);
+}
+async function handleProjectsDecide(request, env, headers) {
+  const gate = await requireSession(request, env, headers);
+  if (gate.err) return gate.err;
+  const uid = String(gate.session.discord_id);
+  let body = {}; try { body = await request.json(); } catch (_) {}
+  const item = PROJ_CATALOG.find((x) => x.id === String(body.itemId || ""));
+  const action = String(body.action || "");
+  if (!item) return json({ error: "bad_item" }, 400, headers);
+  if (!["reinvest", "push", "rest", "sell", "revive"].includes(action)) return json({ error: "bad_action" }, 400, headers);
+  await projectsReady(env);
+  await projTick(env, uid);
+  const now = Date.now();
+  const today = projDay(now);
+  const row = await env.DB.prepare("SELECT type, health, health_day, stopped_at, lost, sold, decided_day FROM projects WHERE discord_id = ? AND type = ?").bind(uid, item.id).first();
+  if (!row) return json({ error: "not_owned" }, 404, headers);
+  if (Number(row.lost) || Number(row.sold)) return json({ error: "gone" }, 409, headers);
+  const health = (row.health === null || row.health === undefined) ? PROJ_HEALTH_MAX : Number(row.health);
+  const stopped = Number(row.stopped_at) || 0;
+  const balRow = await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(uid).first();
+  const balance = balRow ? Number(balRow.diamonds) || 0 : 0;
+
+  if (action === "revive") {
+    if (!stopped) return json({ error: "not_stopped" }, 409, headers);
+    const cost = Math.max(1, Math.round(item.price * PROJ_REVIVE_PCT / 100));
+    if (balance < cost) return json({ error: "insufficient", price: cost, balance }, 402, headers);
+    await env.DB.prepare("INSERT INTO balances (discord_id, diamonds) VALUES (?, 0) ON CONFLICT(discord_id) DO NOTHING").bind(uid).run();
+    await env.DB.prepare("UPDATE balances SET diamonds = diamonds - ? WHERE discord_id = ?").bind(cost, uid).run();
+    await env.DB.prepare("UPDATE projects SET health = ?, health_day = ?, stopped_at = 0, lost = 0, decided_day = ?, last_paid_at = ?, boost_pct = 0, boost_until = 0, paused_day = 0 WHERE discord_id = ? AND type = ?")
+      .bind(PROJ_REVIVE_HEALTH, today, today, now, uid, item.id).run();
+    await projLog(env, uid, item.id, "revive", -cost);
+    return json(Object.assign({ ok: true, action, spent: cost }, await projState(env, uid)), 200, headers);
+  }
+  if (action === "sell") {
+    const cash = Math.max(0, Math.round(item.price * 60 / 100));
+    await env.DB.prepare("INSERT INTO balances (discord_id, diamonds) VALUES (?, 0) ON CONFLICT(discord_id) DO NOTHING").bind(uid).run();
+    await env.DB.prepare("UPDATE balances SET diamonds = diamonds + ? WHERE discord_id = ?").bind(cash, uid).run();
+    await env.DB.prepare("UPDATE projects SET sold = 1, stopped_at = 0 WHERE discord_id = ? AND type = ?").bind(uid, item.id).run();
+    await projLog(env, uid, item.id, "sell", cash);
+    return json(Object.assign({ ok: true, action, gained: cash }, await projState(env, uid)), 200, headers);
+  }
+  if (stopped) return json({ error: "stopped" }, 409, headers);
+  if (Number(row.decided_day) === today) return json({ error: "already" }, 409, headers);
+  const spec = PROJ_DECISIONS[action];
+  if (!spec) return json({ error: "bad_action" }, 400, headers);
+  if (spec.cost > 0 && balance < spec.cost) return json({ error: "insufficient", price: spec.cost, balance }, 402, headers);
+  let nh = Math.min(PROJ_HEALTH_MAX, health + spec.health);
+  if (nh < 0) nh = 0;
+  const boostUntil = spec.boost > 0 ? now + spec.days * 86400000 : 0;
+  const pausedDay = spec.pause ? today : 0;
+  if (spec.cost > 0) {
+    await env.DB.prepare("INSERT INTO balances (discord_id, diamonds) VALUES (?, 0) ON CONFLICT(discord_id) DO NOTHING").bind(uid).run();
+    await env.DB.prepare("UPDATE balances SET diamonds = diamonds - ? WHERE discord_id = ?").bind(spec.cost, uid).run();
+  }
+  await env.DB.prepare("UPDATE projects SET health = ?, health_day = ?, decided_day = ?, decisions = COALESCE(decisions,0) + 1, boost_pct = ?, boost_until = ?, paused_day = ? WHERE discord_id = ? AND type = ?")
+    .bind(nh, today, today, spec.boost || 0, boostUntil, pausedDay, uid, item.id).run();
+  if (nh <= 0) {
+    await env.DB.prepare("UPDATE projects SET stopped_at = ?, last_paid_at = ? WHERE discord_id = ? AND type = ?").bind(now, now, uid, item.id).run();
+  }
+  await projLog(env, uid, item.id, action, -(spec.cost || 0));
+  return json(Object.assign({ ok: true, action, health: nh }, await projState(env, uid)), 200, headers);
 }
 async function handleProjectsClaim(request, env, headers) {
   const gate = await requireSession(request, env, headers);
@@ -3936,6 +4093,7 @@ export default {
     if (p === "/api/projects") return handleProjectsState(request, env, headers);
     if (p === "/api/projects/buy") return request.method === "POST" ? handleProjectsBuy(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/projects/claim") return request.method === "POST" ? handleProjectsClaim(request, env, headers) : json({ error: "method" }, 405);
+    if (p === "/api/projects/decide") return request.method === "POST" ? handleProjectsDecide(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/profile") return handleProfilePublic(request, env, headers);
     if (p === "/api/mod/settings") return handleModSettings(request, env, headers);
     if (p === "/api/mod/cases") return handleModCases(request, env, headers);
