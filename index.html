@@ -2717,7 +2717,7 @@ function viewMod(){
       <input class="inp" id="cgNew" placeholder="اسم الأمر مثل avatar">
       <button class="btn" id="cgAdd">أضف أمر</button>
     </div>
-    <div style="margin-top:10px">${cgRows}</div>
+    <div style="margin-top:10px" id="cgList">${cgRows}</div>
   </section>`;
   })()}
   ${slowCard}
@@ -2764,7 +2764,7 @@ function bindMod(){
   });
   ["arOn","arAgeOn","arRateOn","arAutoban","elOn"].forEach(function(id){ const e2=$(id); if(e2&&!e2.dataset.touchBound){ e2.dataset.touchBound="1"; e2.addEventListener("change",function(){ e2.dataset.touched="1"; }); } });
   const cgAddBtn=$("cgAdd");
-  if(cgAddBtn&&!cgAddBtn.dataset.bound){ cgAddBtn.dataset.bound="1"; cgAddBtn.addEventListener("click",function(ev){ ev.preventDefault(); const inp=$("cgNew"); const nm=(inp&&inp.value||"").trim().toLowerCase().replace(/[^\p{L}\p{N}_-]/gu,"").slice(0,32); if(!nm){ toast("اكتب اسم الأمر أولاً",true); return; } if(inp) inp.value=nm; const sb=$("modSave"); if(sb){ sb.click(); } else { toast("زر الحفظ غير موجود في الصفحة",true); } }); }
+  if(cgAddBtn&&!cgAddBtn.dataset.bound){ cgAddBtn.dataset.bound="1"; cgAddBtn.addEventListener("click",function(ev){ ev.preventDefault(); const inp=$("cgNew"); const nm=(inp&&inp.value||"").trim().replace(/^\//,"").toLowerCase().replace(/[^\p{L}\p{N}_-]/gu,"").slice(0,32); if(!nm){ toast("اكتب اسم الأمر أولاً",true); return; } const list=$("cgList"); if(list&&!list.querySelector('[data-cg-on="'+nm+'"]')){ const row=document.createElement("div"); row.style.cssText="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #101a10"; row.innerHTML='<b style="font-size:12px;min-width:120px">/'+nm+'</b><label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" data-cg-on="'+nm+'" checked> مفعّل</label><span style="font-size:11px;color:var(--muted);margin-inline-start:auto">جارٍ الحفظ…</span>'; list.prepend(row); } if(inp) inp.value=""; toast("أُضيف /"+nm+" — جارٍ الحفظ"); const sb=$("modSave"); if(sb){ sb.click(); } else { toast("زر الحفظ غير موجود في الصفحة",true); } }); }
   const btn=$("modSave");
   if(btn) btn.addEventListener("click", async ()=>{
     const gid=S.protGuild||""; if(!gid) return;
