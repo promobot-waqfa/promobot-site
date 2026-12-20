@@ -1318,7 +1318,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.83";
+const BUILD="2026-12-20.84";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -7453,6 +7453,18 @@ function viewProjects(){
     <div style="display:flex;gap:4px;margin-top:10px">${(dl.ladder||[3,5,7,9,11,13,15]).map((v,i)=>`<div style="flex:1;text-align:center;font-size:9.5px;padding:4px 0;border-radius:8px;background:${i<Number(dl.streak||0)?"rgba(0,255,94,.18)":"rgba(255,255,255,.05)"};color:${i<Number(dl.streak||0)?"var(--neon)":"var(--muted)"}">${fmt(v)}</div>`).join("")}</div>
     <div style="display:flex;gap:8px;margin-top:10px;align-items:center"><button class="btn btn-primary sm" id="dlClaim" type="button" style="width:auto"${dl.canClaim?"":" disabled"}>استلم</button><span id="dlMsg" style="font-size:11px;color:var(--muted)"></span></div>
   </section>`;
+  const wk = S.weekly || {};
+  const weekly = `<section class="card pad" style="margin-bottom:12px">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="flex:1"><b style="font-size:13px">هدف الأسبوع</b><div style="font-size:11px;color:var(--muted);margin-top:3px">${esc(wk.label||"")}</div></div>
+      <div style="text-align:center"><div style="font-size:14px;font-weight:900;color:var(--gold);white-space:nowrap">${pfDia()}${fmt(wk.reward||0)}</div><div style="font-size:10px;color:var(--muted)">الجائزة</div></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:10px">
+      <div style="flex:1;height:7px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden"><div style="height:100%;width:${Math.round(((wk.progress||0)/(wk.target||1))*100)}%;background:var(--gold);border-radius:99px"></div></div>
+      <span style="font-size:11px;color:var(--muted)">${fmt(wk.progress||0)}/${fmt(wk.target||0)}</span>
+      <button class="btn ${wk.done&&!wk.claimed?'btn-primary':'btn-ghost'} sm" id="wkClaim" type="button" style="width:auto"${(wk.done&&!wk.claimed)?"":" disabled"}>${wk.claimed?"تم":"استلم"}</button>
+    </div>
+  </section>`;
   const wealth = `<section class="card pad" style="margin-bottom:12px;border-color:rgba(255,211,92,.35)">
     <div style="font-size:11px;letter-spacing:2px;color:var(--gold);margin-bottom:8px">ثروتك</div>
     <div style="display:flex;gap:10px;text-align:center">
@@ -7493,7 +7505,7 @@ function viewProjects(){
       <div style="display:flex;gap:10px;align-items:center">
         <div style="width:40px;height:40px;border-radius:12px;background:${col}1a;display:flex;align-items:center;justify-content:center">${projIcon(x.id,22,col)}</div>
         <div style="flex:1;min-width:0">
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:14px">${esc(x.name)}</b>${meta.label?`<span class="tag" style="color:${col};border-color:${col}66;font-size:10px">${meta.label}</span>`:""}${x.boostPct?`<span class="tag" style="color:var(--gold);border-color:rgba(255,211,92,.5);font-size:10px">+${fmt(x.boostPct)}٪</span>`:""}${x.boom?`<span class="tag" style="color:var(--neon);border-color:rgba(0,255,94,.55);font-size:10px">ازدهار ×1.5</span>`:""}</div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:14px">${esc(x.name)}</b>${meta.label?`<span class="tag" style="color:${col};border-color:${col}66;font-size:10px">${meta.label}</span>`:""}${x.boostPct?`<span class="tag" style="color:var(--gold);border-color:rgba(255,211,92,.5);font-size:10px">+${fmt(x.boostPct)}٪</span>`:""}${x.boom?`<span class="tag" style="color:var(--neon);border-color:rgba(0,255,94,.55);font-size:10px">ازدهار ×1.5</span>`:""}${x.streak?`<span class="tag" style="font-size:10px">سلسلة ${fmt(x.streak)}/٣</span>`:""}</div>
           <div style="font-size:11px;color:var(--muted);margin-top:3px">${esc(x.desc)}</div>
         </div>
         <div style="text-align:end;min-width:66px">
@@ -7540,7 +7552,7 @@ function viewProjects(){
       </div>
     </div>`;
   }).join("");
-  return head + daily + wealth + claim + (owned.length?`<div style="font-size:12.5px;font-weight:800;margin:4px 0 8px">مشاريعك</div>`+ownedCards:"") + `<div style="font-size:12.5px;font-weight:800;margin:12px 0 8px">المشاريع المتاحة</div>` + cards;
+  return head + daily + weekly + wealth + claim + (owned.length?`<div style="font-size:12.5px;font-weight:800;margin:4px 0 8px">مشاريعك</div>`+ownedCards:"") + `<div style="font-size:12.5px;font-weight:800;margin:12px 0 8px">المشاريع المتاحة</div>` + cards;
 }
 function openProjSheet(id){
   const p = S.projects || {};
@@ -7780,8 +7792,17 @@ function bindInvest(){
 async function loadProjects(){
   try { const r = await api("/api/projects"); if (r.ok && r.data) S.projects = r.data; } catch(_){}
   try { const d = await api("/api/daily"); if (d.ok && d.data) S.daily = d.data; } catch(_){}
+  try { const w = await api("/api/weekly"); if (w.ok && w.data) S.weekly = w.data; } catch(_){}
 }
 function bindProjects(){
+  const wkb = document.getElementById("wkClaim");
+  if (wkb) wkb.onclick = async () => {
+    wkb.disabled = true;
+    const r = await api("/api/weekly", { method:"POST", body: JSON.stringify({}) });
+    if (!r.ok || (r.data && r.data.error)) { toast("ما تحقق الهدف بعد.", true); wkb.disabled = false; return; }
+    toast("هدف الأسبوع تم — +" + fmt((r.data&&r.data.reward)||0) + " دايموند.");
+    await loadProjects(); if (routeName()==="projects"){ $("view").innerHTML = viewProjects(); bindProjects(); }
+  };
   const dlb = document.getElementById("dlClaim");
   if (dlb) dlb.onclick = async () => {
     const m = document.getElementById("dlMsg"); dlb.disabled = true; if (m) m.textContent = "جارٍ الاستلام…";
