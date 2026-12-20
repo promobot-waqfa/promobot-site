@@ -1377,6 +1377,8 @@ const MARKET_ASSETS = [
   { id: "tech", name: "شركة تقنية", base: 800 },
 ];
 const MARKET_FEE_PCT = 2;
+const MARKET_TICK_MS = 5 * 60 * 1000;
+const marketTickIdx = (ts) => Math.floor(ts / MARKET_TICK_MS);
 const MARKET_CAP_PCT = 20;
 let marketReady = false;
 async function marketInit(env) {
@@ -1388,14 +1390,14 @@ async function marketInit(env) {
   for (const a of MARKET_ASSETS) {
     try {
       await env.DB.prepare("INSERT INTO market_assets (id, price, day, trend, trend_until, hist) VALUES (?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING")
-        .bind(a.id, a.base, projDay(Date.now()), "flat", 0, JSON.stringify([a.base])).run();
+        .bind(a.id, a.base, marketTickIdx(Date.now()), "flat", 0, JSON.stringify([a.base])).run();
     } catch (_) {}
   }
 }
 async function marketTick(env) {
   await marketInit(env);
   const now = Date.now();
-  const today = projDay(now);
+  const today = marketTickIdx(now);
   const rows = await env.DB.prepare("SELECT id, price, day, trend, trend_until, hist FROM market_assets").all();
   for (const r of (rows.results || [])) {
     const a = MARKET_ASSETS.find((x) => x.id === r.id);
@@ -1408,22 +1410,22 @@ async function marketTick(env) {
     try { hist = JSON.parse(r.hist || "[]"); } catch (_) { hist = []; }
     if (!hist.length) hist = [price];
     let guard = 0;
-    while (day < today && guard < 40) {
+    while (day < today && guard < 200) {
       day++;
       if (now > until) {
-        if (Math.random() < 0.10) {
+        if (Math.random() < 0.18) {
           trend = Math.random() < 0.5 ? "bull" : "bear";
-          until = now + (5 + Math.floor(Math.random() * 6)) * 86400000;
+          until = now + (6 + Math.floor(Math.random() * 7)) * MARKET_TICK_MS;
         } else {
           trend = "flat";
         }
       }
-      const drift = trend === "bull" ? 0.005 : (trend === "bear" ? -0.004 : 0.0015);
-      const noise = (Math.random() * 2 - 1) * 0.015;
+      const drift = trend === "bull" ? 0.0016 : (trend === "bear" ? -0.0014 : 0.0004);
+      const noise = (Math.random() * 2 - 1) * 0.0035;
       price = price * (1 + drift + noise);
       price = Math.max(a.base * 0.5, Math.min(a.base * 3, price));
       hist.push(Math.round(price * 100) / 100);
-      if (hist.length > 14) hist = hist.slice(hist.length - 14);
+      if (hist.length > 12) hist = hist.slice(hist.length - 12);
       guard++;
     }
     await env.DB.prepare("UPDATE market_assets SET price = ?, day = ?, trend = ?, trend_until = ?, hist = ? WHERE id = ?")
@@ -1441,7 +1443,7 @@ async function marketView(env, uid) {
     const h = byA[r.id];
     return {
       id: r.id, name: a.name, base: a.base, price: Math.round(Number(r.price) * 100) / 100, trend: r.trend || "flat",
-      hist: hist.slice(-7), units: h ? Number(h.units) : 0, cost: h ? Number(h.cost) : 0,
+      hist: hist.slice(-12), units: h ? Number(h.units) : 0, cost: h ? Number(h.cost) : 0,
     };
   });
   return assets;
@@ -1453,7 +1455,7 @@ async function handleMarket(request, env, headers) {
   const assets = await marketView(env, uid);
   let balance = 0, worth = 0;
   try { const st = await projState(env, uid); balance = Number(st.balance) || 0; worth = Number(st.worth) || 0; } catch (_) {}
-  return json({ assets, balance, netWorth: balance + worth, feePct: MARKET_FEE_PCT, capPct: MARKET_CAP_PCT }, 200, headers);
+  return json({ assets, balance, netWorth: balance + worth, feePct: MARKET_FEE_PCT, capPct: MARKET_CAP_PCT, tickMinutes: MARKET_TICK_MS / 60000 }, 200, headers);
 }
 async function handleMarketTrade(request, env, headers) {
   const gate = await requireSession(request, env, headers);
