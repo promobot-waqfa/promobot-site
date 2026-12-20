@@ -784,12 +784,17 @@ async function projectsReady(env) {
       "ALTER TABLE projects ADD COLUMN income_mod INTEGER",
       "ALTER TABLE projects ADD COLUMN income_mod_until INTEGER",
       "ALTER TABLE projects ADD COLUMN chance_boost_until INTEGER",
+      "ALTER TABLE projects ADD COLUMN ach_clean INTEGER",
+      "ALTER TABLE projects ADD COLUMN ach_income INTEGER",
+      "ALTER TABLE projects ADD COLUMN income_total INTEGER",
     ];
     for (const sql of cols) { try { await env.DB.prepare(sql).run(); } catch (_) {} }
     try { await env.DB.prepare("CREATE TABLE IF NOT EXISTS project_log (id INTEGER PRIMARY KEY AUTOINCREMENT, discord_id TEXT, type TEXT, action TEXT, amount INTEGER, at INTEGER)").run(); } catch (_) {}
     try { await env.DB.prepare("CREATE TABLE IF NOT EXISTS project_listings (owner TEXT, type TEXT, pct INTEGER, price INTEGER, at INTEGER, PRIMARY KEY (owner, type))").run(); } catch (_) {}
     try { await env.DB.prepare("CREATE TABLE IF NOT EXISTS project_shares (owner TEXT, type TEXT, investor TEXT, pct INTEGER, cost INTEGER, at INTEGER, PRIMARY KEY (owner, type, investor))").run(); } catch (_) {}
     try { await env.DB.prepare("CREATE TABLE IF NOT EXISTS project_offers (id INTEGER PRIMARY KEY AUTOINCREMENT, buyer TEXT, owner TEXT, type TEXT, amount INTEGER, at INTEGER, status TEXT)").run(); } catch (_) {}
+    try { await env.DB.prepare("CREATE TABLE IF NOT EXISTS project_ratings (owner TEXT, type TEXT, investor TEXT, stars INTEGER, at INTEGER, PRIMARY KEY (owner, type, investor))").run(); } catch (_) {}
+    try { await env.DB.prepare("CREATE TABLE IF NOT EXISTS project_links (discord_id TEXT, type_a TEXT, type_b TEXT, at INTEGER, PRIMARY KEY (discord_id, type_a))").run(); } catch (_) {}
     projColsReady = true;
   }
 }
@@ -817,6 +822,59 @@ function projChallengeChance(price, boostUntil, now) {
   let p = 0.30 + 0.05 * Math.floor((Number(price) || 0) / 1000);
   if (Number(boostUntil) > now) p += 0.15;
   return Math.min(0.60, p);
+}
+// شهرة إضافية من تقييمات المستثمرين ومن المستثمرين الأقوياء (لا تُخزَّن، تُحسب عند القراءة)
+async function projFameBonus(env, owner, type) {
+  let bonus = 0;
+  let ratingAvg = 0, ratingCount = 0;
+  try {
+    const r = await env.DB.prepare("SELECT COUNT(*) AS n, AVG(stars) AS a FROM project_ratings WHERE owner = ? AND type = ?").bind(owner, type).first();
+    ratingCount = r ? Number(r.n) || 0 : 0;
+    ratingAvg = r && r.a !== null && r.a !== undefined ? Math.round(Number(r.a) * 10) / 10 : 0;
+  } catch (_) {}
+  if (ratingCount > 0) {
+    if (ratingAvg >= 4.5) bonus += 15;
+    else if (ratingAvg >= 3.5) bonus += 10;
+    else if (ratingAvg >= 2.5) bonus += 5;
+    else if (ratingAvg < 1.5) bonus -= 5;
+  }
+  let strong = 0;
+  try {
+    const sh = await env.DB.prepare("SELECT investor FROM project_shares WHERE owner = ? AND type = ?").bind(owner, type).all();
+    for (const row of (sh.results || [])) {
+      const own = await env.DB.prepare("SELECT COUNT(*) AS n FROM projects WHERE discord_id = ? AND COALESCE(fame,0) >= 40 AND COALESCE(lost,0)=0 AND COALESCE(sold,0)=0").bind(row.investor).first();
+      if (own && Number(own.n) > 0) strong++;
+    }
+  } catch (_) {}
+  bonus += Math.min(9, strong * 3);
+  return { bonus, ratingAvg, ratingCount, strong };
+}
+// إنجازات: ٧ أيام بلا تحديات فاشلة، و١٠٠٠ دخل تراكمي
+async function projAchievements(env, uid, now, today) {
+  const rows = await env.DB.prepare("SELECT type, fame, ach_clean, ach_income, income_total, challenge_kind FROM projects WHERE discord_id = ?").bind(uid).all();
+  for (const r of (rows.results || [])) {
+    const it = PROJ_CATALOG.find((x) => x.id === r.type);
+    if (!it) continue;
+    let fame = (r.fame === null || r.fame === undefined) ? PROJ_FAME_START : Number(r.fame);
+    let changed = false;
+    if (!Number(r.ach_clean)) {
+      const fails = await env.DB.prepare("SELECT COUNT(*) AS n FROM project_log WHERE discord_id = ? AND type = ? AND action = 'ch_work_fail' AND at > ?").bind(uid, r.type, now - 7 * 86400000).first();
+      const solved = await env.DB.prepare("SELECT COUNT(*) AS n FROM project_log WHERE discord_id = ? AND type = ? AND action IN ('ch_fix','ch_work_ok') AND at > ?").bind(uid, r.type, now - 7 * 86400000).first();
+      if ((!fails || Number(fails.n) === 0) && solved && Number(solved.n) >= 1) {
+        fame = Math.min(PROJ_FAME_MAX, fame + 10);
+        await env.DB.prepare("UPDATE projects SET ach_clean = 1 WHERE discord_id = ? AND type = ?").bind(uid, r.type).run();
+        await projLog(env, uid, r.type, "ach_clean", 10);
+        changed = true;
+      }
+    }
+    if (!Number(r.ach_income) && Number(r.income_total) >= 1000) {
+      fame = Math.min(PROJ_FAME_MAX, fame + 10);
+      await env.DB.prepare("UPDATE projects SET ach_income = 1 WHERE discord_id = ? AND type = ?").bind(uid, r.type).run();
+      await projLog(env, uid, r.type, "ach_income", 10);
+      changed = true;
+    }
+    if (changed) await env.DB.prepare("UPDATE projects SET fame = ? WHERE discord_id = ? AND type = ?").bind(fame, uid, r.type).run();
+  }
 }
 async function projLifeTick(env, uid, now, today) {
   const rows = await env.DB.prepare("SELECT type, health, fame, fame_day, last_paid_at, stopped_at, challenge_kind, challenge_at, challenge_roll, chance_boost_until FROM projects WHERE discord_id = ?").bind(uid).all();
@@ -897,6 +955,7 @@ async function projTick(env, uid) {
     await env.DB.prepare("UPDATE projects SET health = ?, health_day = ? WHERE discord_id = ? AND type = ?").bind(st.health, st.health_day, uid, r.type).run();
   }
   await projLifeTick(env, uid, now, today);
+  await projAchievements(env, uid, now, today);
 }
 async function projLog(env, uid, type, action, amount) {
   try { await env.DB.prepare("INSERT INTO project_log (discord_id, type, action, amount, at) VALUES (?,?,?,?,?)").bind(uid, type, action, Number(amount) || 0, Date.now()).run(); } catch (_) {}
@@ -910,7 +969,7 @@ async function projState(env, uid) {
   await projTick(env, uid);
   const now = Date.now();
   const today = projDay(now);
-  const rows = await env.DB.prepare("SELECT type, bought_at, last_paid_at, health, health_day, stopped_at, lost, sold, boost_pct, boost_until, paused_day, decided_day, decisions, fame, challenge_kind, challenge_at, income_mod, income_mod_until FROM projects WHERE discord_id = ?").bind(uid).all();
+  const rows = await env.DB.prepare("SELECT type, bought_at, last_paid_at, health, health_day, stopped_at, lost, sold, boost_pct, boost_until, paused_day, decided_day, decisions, fame, challenge_kind, challenge_at, income_mod, income_mod_until, ach_clean, ach_income, income_total FROM projects WHERE discord_id = ?").bind(uid).all();
   const owned = rows.results || [];
   const byType = {}; for (const r of owned) byType[r.type] = r;
   let perDay = 0, worth = 0, pending = 0, active = 0;
@@ -928,7 +987,9 @@ async function projState(env, uid) {
     const boostPct = (Number(o.boost_until) > now) ? (Number(o.boost_pct) || 0) : 0;
     const boostUntil = boostPct > 0 ? Number(o.boost_until) : 0;
     const pausedToday = Number(o.paused_day) === today;
-    const fame = (o.fame === null || o.fame === undefined) ? PROJ_FAME_START : Math.max(0, Math.min(PROJ_FAME_MAX, Number(o.fame)));
+    const fameBase = (o.fame === null || o.fame === undefined) ? PROJ_FAME_START : Math.max(0, Math.min(PROJ_FAME_MAX, Number(o.fame)));
+    const fb = await projFameBonus(env, uid, it.id);
+    const fame = Math.max(0, Math.min(PROJ_FAME_MAX, fameBase + fb.bonus));
     const fameMult = projFameMult(fame);
     const modPct = (Number(o.income_mod_until) > now) ? (Number(o.income_mod) || 0) : 0;
     const eff = Math.max(1, Math.round(it.perDay * (1 + boostPct / 100) * fameMult * (1 + modPct / 100)));
@@ -951,7 +1012,8 @@ async function projState(env, uid) {
     items.push({
       id: it.id, name: it.name, price: it.price, perDay: it.perDay, effPerDay: eff,
       payback: Math.round(it.price / it.perDay), desc: it.desc, owned: true, pending: earn,
-      health, state, boostPct, boostUntil, pausedToday, fame, fameMult, modPct,
+      health, state, boostPct, boostUntil, pausedToday, fame, fameBase, fameBonus: fb.bonus, ratingAvg: fb.ratingAvg, ratingCount: fb.ratingCount, strongInvestors: fb.strong, fameMult, modPct,
+      achClean: !!Number(o.ach_clean), achIncome: !!Number(o.ach_income),
       challenge: chKind ? { kind: chKind, at: chAt, hoursLeft: chLeft, expired: chExpired, cost: Math.max(1, Math.round(it.price * 8 / 100)) } : null,
       decidedToday: Number(o.decided_day) === today,
       stopped, stopLeft, revivePrice, canRevive: !!stopped, decisions: Number(o.decisions) || 0,
@@ -1050,6 +1112,7 @@ async function handleProjectsDecide(request, env, headers) {
       fame = Math.min(PROJ_FAME_MAX, fame + 4);
       health = Math.min(PROJ_HEALTH_MAX, health + 5);
       await projLog(env, uid, item.id, "ch_fix", -cost);
+      await projLog(env, uid, item.id, "ch_work_ok", 0);
       out.spent = cost;
       out.result = "solved";
     } else if (action === "ch_work") {
@@ -1064,7 +1127,7 @@ async function handleProjectsDecide(request, env, headers) {
         await env.DB.prepare("UPDATE projects SET income_mod = ?, income_mod_until = ? WHERE discord_id = ? AND type = ?").bind(-20, now + CH_DAMAGE_MS, uid, item.id).run();
         out.result = "failed";
       }
-      await projLog(env, uid, item.id, "ch_work", 0);
+      await projLog(env, uid, item.id, success ? "ch_work_ok" : "ch_work_fail", 0);
     } else {
       fame = Math.max(0, fame - 10);
       health = Math.max(0, health - 20);
@@ -1150,6 +1213,10 @@ async function handleProjectsClaim(request, env, headers) {
     const credit = ownerCut > 0 ? ownerCut : 0;
     if (credit > 0) await env.DB.prepare("UPDATE balances SET diamonds = diamonds + ? WHERE discord_id = ?").bind(credit, uid).run();
     await projLog(env, uid, "all", "claim", credit);
+    for (const item of (st.items || [])) {
+      if (!item.owned || !item.pending) continue;
+      await env.DB.prepare("UPDATE projects SET income_total = COALESCE(income_total,0) + ? WHERE discord_id = ? AND type = ?").bind(Number(item.pending) || 0, uid, item.id).run();
+    }
     await env.DB.prepare("UPDATE projects SET last_paid_at = ? WHERE discord_id = ?").bind(now, uid).run();
   }
   const after = await projState(env, uid);
@@ -1438,6 +1505,43 @@ async function handleHotProjects(request, env, headers) {
     out.push({ owner: r.discord_id, ownerName: nm.name, type: r.type, name: it.name, fame: Number(r.fame) || 0, health: Number(r.health) || 0, perDay: Math.round(Number(it.perDay) * projFameMult(r.fame)) });
   }
   return json({ hot: out.slice(0, 5) }, 200, headers);
+}
+async function handleRateProject(request, env, headers) {
+  const gate = await requireSession(request, env, headers);
+  if (gate.err) return gate.err;
+  const uid = String(gate.session.discord_id);
+  let body = {}; try { body = await request.json(); } catch (_) {}
+  const owner = String(body.owner || "").replace(/\D/g, "");
+  const type = String(body.type || "");
+  const stars = Math.trunc(Number(body.stars) || 0);
+  if (stars < 1 || stars > 5) return json({ error: "bad_stars" }, 400, headers);
+  await projectsReady(env);
+  const sh = await env.DB.prepare("SELECT pct FROM project_shares WHERE owner = ? AND type = ? AND investor = ?").bind(owner, type, uid).first();
+  if (!sh) return json({ error: "not_investor" }, 403, headers);
+  const paid = await env.DB.prepare("SELECT COUNT(*) AS n FROM project_log WHERE discord_id = ? AND type = ? AND action = 'share_payout'").bind(uid, type).first();
+  if (!paid || Number(paid.n) === 0) return json({ error: "no_payout_yet" }, 409, headers);
+  await env.DB.prepare("INSERT INTO project_ratings (owner, type, investor, stars, at) VALUES (?,?,?,?,?) ON CONFLICT(owner, type, investor) DO UPDATE SET stars=excluded.stars, at=excluded.at")
+    .bind(owner, type, uid, stars, Date.now()).run();
+  return json({ ok: true, stars }, 200, headers);
+}
+async function handlePartnerProject(request, env, headers) {
+  const gate = await requireSession(request, env, headers);
+  if (gate.err) return gate.err;
+  const uid = String(gate.session.discord_id);
+  let body = {}; try { body = await request.json(); } catch (_) {}
+  const a = String(body.a || ""), b = String(body.b || "");
+  if (!a || !b || a === b) return json({ error: "bad_pair" }, 400, headers);
+  await projectsReady(env);
+  const rows = await env.DB.prepare("SELECT type FROM projects WHERE discord_id = ? AND type IN (?,?) AND COALESCE(lost,0)=0 AND COALESCE(sold,0)=0").bind(uid, a, b).all();
+  const have = (rows.results || []).map((r) => r.type);
+  if (have.length < 2) return json({ error: "not_owned" }, 404, headers);
+  const now = Date.now();
+  await env.DB.prepare("INSERT INTO project_links (discord_id, type_a, type_b, at) VALUES (?,?,?,?) ON CONFLICT(discord_id, type_a) DO UPDATE SET type_b=excluded.type_b, at=excluded.at").bind(uid, a, b, now).run();
+  for (const t of [a, b]) {
+    await env.DB.prepare("UPDATE projects SET fame = MIN(100, COALESCE(fame,0) + 8) WHERE discord_id = ? AND type = ?").bind(uid, t).run();
+    await projLog(env, uid, t, "partnership", 8);
+  }
+  return json(Object.assign({ ok: true, a, b }, await projState(env, uid)), 200, headers);
 }
 async function handlePShopState(request, env, headers) {
   const gate = await requireSession(request, env, headers);
@@ -4549,6 +4653,8 @@ export default {
     if (p === "/api/invest") return handleInvestList(request, env, headers);
     if (p === "/api/market") return handleMarket(request, env, headers);
     if (p === "/api/hot") return handleHotProjects(request, env, headers);
+    if (p === "/api/projects/rate") return request.method === "POST" ? handleRateProject(request, env, headers) : json({ error: "method" }, 405);
+    if (p === "/api/projects/partner") return request.method === "POST" ? handlePartnerProject(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/market/trade") return request.method === "POST" ? handleMarketTrade(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/invest/list") return request.method === "POST" ? handleInvestSell(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/invest/buy") return request.method === "POST" ? handleInvestBuy(request, env, headers) : json({ error: "method" }, 405);
