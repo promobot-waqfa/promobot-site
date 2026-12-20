@@ -973,7 +973,8 @@ async function projState(env, uid) {
   const now = Date.now();
   const today = projDay(now);
   const rows = await env.DB.prepare("SELECT type, bought_at, last_paid_at, health, health_day, stopped_at, lost, sold, boost_pct, boost_until, paused_day, decided_day, decisions, fame, challenge_kind, challenge_at, income_mod, income_mod_until, ach_clean, ach_income, income_total, streak FROM projects WHERE discord_id = ?").bind(uid).all();
-  const partnerMult = (await isPartner(env, uid)) ? 1.1 : 1;
+  const isPNow = await isPartner(env, uid);
+  const partnerMult = isPNow ? 1.1 : 1;
   const owned = rows.results || [];
   const byType = {}; for (const r of owned) byType[r.type] = r;
   let perDay = 0, worth = 0, pending = 0, active = 0;
@@ -1030,7 +1031,7 @@ async function projState(env, uid) {
   const bal = await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(uid).first();
   const balance = bal ? Number(bal.diamonds) || 0 : 0;
   return {
-    items, ownedCount: active, cap: (await isPartner(env, uid)) ? 10 : PROJ_CAP, perDay, pending, bank, claimCap: PROJ_CLAIM_CAP, worth, balance, netWorth: balance + worth,
+    items, ownedCount: active, cap: isPNow ? 10 : PROJ_CAP, perDay, pending, bank, claimCap: PROJ_CLAIM_CAP, worth, balance, netWorth: balance + worth,
     stopDays: PROJ_STOP_DAYS, revivePct: PROJ_REVIVE_PCT, tired: PROJ_TIRED, critical: PROJ_CRITICAL, drift: PROJ_DRIFT, maxHealth: PROJ_HEALTH_MAX,
     boomType: boomType(now), hotAsset: hotAssetId(now), boomHours: BOOM_HOURS,
   };
@@ -1636,11 +1637,12 @@ async function handleHotProjects(request, env, headers) {
   await projectsReady(env);
   const rows = await env.DB.prepare("SELECT discord_id, type, fame, health, stopped_at, lost, sold FROM projects WHERE COALESCE(fame,0) > 0 AND COALESCE(lost,0) = 0 AND COALESCE(sold,0) = 0 ORDER BY fame DESC LIMIT 8").all();
   const out = [];
+  const pset = await partnerSet(env);
   for (const r of (rows.results || [])) {
     const it = PROJ_CATALOG.find((x) => x.id === r.type);
     if (!it) continue;
     const nm = await publicName(env, r.discord_id);
-    const isP = await isPartner(env, r.discord_id);
+    const isP = pset.has(String(r.discord_id));
     out.push({ owner: r.discord_id, ownerName: nm.name, type: r.type, name: it.name, fame: Number(r.fame) || 0, health: Number(r.health) || 0, partner: isP, perDay: Math.round(Number(it.perDay) * projFameMult(r.fame) * (isP ? 1.1 : 1)) });
   }
   return json({ hot: out.slice(0, 5) }, 200, headers);
@@ -1932,6 +1934,19 @@ async function partnerRevoke(env, uid) {
   return { ok: true };
 }
 // الدفعة الأسبوعية: تعتمد على تاريخ مخزّن، فما تضيع ولا تتكرر لو البوت أو الوركر أعاد التشغيل
+let _partnerCache = { at: 0, set: new Set() };
+async function partnerSet(env) {
+  const now = Date.now();
+  if (now - _partnerCache.at < 60000) return _partnerCache.set;
+  let set = new Set();
+  try {
+    await partnersReady(env);
+    const pr = await env.DB.prepare("SELECT discord_id FROM partners WHERE active = 1").all();
+    set = new Set(((pr && pr.results) || []).map((x) => String(x.discord_id)));
+  } catch (_) {}
+  _partnerCache = { at: now, set };
+  return set;
+}
 async function isPartner(env, uid) {
   try {
     await partnersReady(env);
@@ -1939,12 +1954,18 @@ async function isPartner(env, uid) {
     return !!(row && Number(row.active));
   } catch (_) { return false; }
 }
+let _weeklySeen = new Map();
+let _couponSeen = new Set();
 async function partnerWeekly(env, uid) {
   try {
+    const nowMs = Date.now();
+    if ((_weeklySeen.get(uid) || 0) > nowMs - 600000) return 0;
+    _weeklySeen.set(uid, nowMs);
     await partnersReady(env);
     const row = await env.DB.prepare("SELECT active, last_grant FROM partners WHERE discord_id = ?").bind(uid).first();
     if (!row || !Number(row.active)) return 0;
-    try { await partnerCouponIssue(env, uid); } catch (_) {}
+    const ckey = uid + ":" + new Date().toISOString().slice(0, 7);
+    if (!_couponSeen.has(ckey)) { _couponSeen.add(ckey); try { await partnerCouponIssue(env, uid); } catch (_) {} }
     const now = Date.now();
     const last = Number(row.last_grant) || 0;
     if (!last) { await env.DB.prepare("UPDATE partners SET last_grant = ? WHERE discord_id = ?").bind(now, uid).run(); return 0; }
@@ -1956,7 +1977,6 @@ async function partnerWeekly(env, uid) {
     await env.DB.prepare("UPDATE balances SET diamonds = diamonds + ? WHERE discord_id = ?").bind(pay, uid).run();
     await env.DB.prepare("UPDATE partners SET last_grant = last_grant + ? WHERE discord_id = ?").bind(weeks * PARTNER_WEEK_MS, uid).run();
     try { await partnerMail(env, uid, "وصلك " + pay + " دايموند أسبوعي كشريك (" + weeks + " أسبوع).", 30); } catch (_) {}
-    try { await partnerCouponIssue(env, uid); } catch (_) {}
     return pay;
   } catch (_) { return 0; }
 }
@@ -3055,11 +3075,7 @@ async function handleTop(request, env, headers) {
     const pr = await env.DB.prepare("SELECT discord_id FROM premium WHERE expires_at > ?").bind(Date.now()).all();
     premiumIds = new Set(((pr && pr.results) || []).map((x) => String(x.discord_id)));
   } catch (_) {}
-  let partnerIds = new Set();
-  try {
-    const pr2 = await env.DB.prepare("SELECT discord_id FROM partners WHERE active = 1").all();
-    partnerIds = new Set(((pr2 && pr2.results) || []).map((x) => String(x.discord_id)));
-  } catch (_) {}
+  const partnerIds = await partnerSet(env);
   const top = rows.map((r, i) => ({
     rank: i + 1,
     id: r.id,
@@ -3470,7 +3486,10 @@ async function handlePremiumDone(request, env) {
   return json({ ok: true });
 }
 
+let _pubCache = { at: 0, body: null };
 async function handlePublic(env, headers) {
+  const nowP = Date.now();
+  if (_pubCache.body && nowP - _pubCache.at < 30000) return json(_pubCache.body, 200, headers);
   let stats = null;
   try {
     const st = await env.DB.prepare("SELECT body FROM stats WHERE id = 'bot'").first();
@@ -3496,7 +3515,9 @@ async function handlePublic(env, headers) {
       totalMembers = row ? (Number(row.m) || 0) : 0;
     } catch (_) {}
   }
-  return json({ stats, guilds, premium_count: premiumCount, total_members: totalMembers, plans: planList() }, 200, headers);
+  const outP = { stats, guilds, premium_count: premiumCount, total_members: totalMembers, plans: planList() };
+  if (stats) _pubCache = { at: nowP, body: outP };
+  return json(outP, 200, headers);
 }
 
 // ===== لوحة الحماية =====
