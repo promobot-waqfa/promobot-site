@@ -1246,7 +1246,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.31";
+const BUILD="2026-12-20.32";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -2395,37 +2395,52 @@ function bindShopD(){
 }
 
 function viewDiscovery(){
-  const head=`<div class="head"><div><h2>الديسكفري</h2><p>سيرفرات PromoBot — الترتيب بالدايموند، والظهور اختياري بالكامل.</p></div></div>`;
-  const list=S.discovery||[];
-  const cards=list.length? list.map((x,i)=>`<section class="card pad fade" style="margin-bottom:10px">
-    <div style="display:flex;gap:10px;align-items:center">
-      ${x.icon?`<img src="${esc(x.icon)}" alt="" style="width:44px;height:44px;border-radius:12px;object-fit:cover" />`:`<div style="width:44px;height:44px;border-radius:12px;background:#0d1a12;border:1px solid var(--line)"></div>`}
-      <div style="min-width:0;flex:1">
-        <div style="display:flex;align-items:center;gap:6px"><b style="font-size:14px">${esc(x.name||"سيرفر")}</b>${x.verified?`<span title="موثّق" style="color:var(--neon);display:inline-flex"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></span>`:""}</div>
-        <div style="font-size:11.5px;color:var(--muted);margin-top:3px">${esc(x.tagline||"")}</div>
+  const list=(S.discovery||[]).slice();
+  const fmtN=n=>fmt(n||0);
+  const icon=(sv,size)=>sv.icon?`<img src="${esc(sv.icon)}" alt="" style="width:${size}px;height:${size}px;border-radius:${size>50?20:12}px;object-fit:cover" />`:`<div style="width:${size}px;height:${size}px;border-radius:${size>50?20:12}px;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;font-weight:900;color:var(--muted)">${esc((sv.name||"?").slice(0,1))}</div>`;
+  const join=(sv)=>sv.invite?`<a href="${esc(sv.invite)}" target="_blank" rel="noopener" class="btn btn-primary sm" style="width:auto;text-decoration:none">دخول</a>`:"";
+  const head=(sv,rank,big)=>big?`
+    <div class="card fade" style="position:relative;overflow:hidden;padding:20px 18px;margin-bottom:12px;border:1.5px solid rgba(255,211,92,.55);box-shadow:0 0 40px rgba(255,211,92,.18)">
+      <div style="position:absolute;inset:0;background:radial-gradient(120% 80% at 80% 0%,rgba(255,211,92,.16),transparent 60%);pointer-events:none"></div>
+      <div style="display:flex;align-items:center;gap:12px;position:relative">
+        ${icon(sv,64)}
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span class="tag" style="color:#ffd35c;border-color:rgba(255,211,92,.6)">#1</span>
+            <b style="font-size:16px">${esc(sv.name||"سيرفر")}</b>
+            ${sv.verified?'<span class="tag" style="color:var(--neon);border-color:rgba(0,255,94,.5)">موثّق</span>':""}
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:4px">${esc(sv.tagline||"")}</div>
+          <div style="display:flex;gap:10px;margin-top:8px;font-size:11.5px;color:var(--muted)">
+            <span>${pfDia()}${fmtN(sv.score)} دايموند مصروفة</span><span>·</span><span>${fmtN(sv.members)} عضو</span>
+          </div>
+        </div>
       </div>
-      <div style="text-align:center;min-width:52px"><div style="font-size:15px;font-weight:800;color:var(--gold)">${fmt(x.score||0)}</div><div style="font-size:10px;color:var(--muted)">نقطة</div></div>
-    </div>
-    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
-      <span style="font-size:11px;color:var(--muted)">المركز ${i+1}</span>
-      ${x.invite?`<a class="btn btn-ghost sm" href="${esc(x.invite)}" target="_blank" rel="noopener" style="width:auto;margin-inline-start:auto">انضم</a>`:""}
-    </div>
-  </section>`).join("") : `<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px;margin:0">ما فيه سيرفرات منشورة بعد.</p></div>`;
-  const mineCard=S.protGuild? `<section class="card pad" style="margin-bottom:12px">
-    <b style="font-size:14px">سيرفري في الديسكفري</b>
-    <div style="font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.9">الظهور اختياري: ما ينشر شيء إلا لما تضغط «نشر». رابط الدعوة تختاره أنت.</div>
-    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
-      <div style="flex:2;min-width:150px"><div class="lbl">جملة تعريفية</div><input class="inp" id="dcTag" maxlength="120" placeholder="سيرفر للتعلم والبرمجة"></div>
-      <div style="flex:2;min-width:150px"><div class="lbl">رابط الدعوة (اختياري)</div><input class="inp" id="dcInv" maxlength="120" placeholder="https://discord.gg/xxxx"></div>
-    </div>
+      <div style="margin-top:12px;display:flex;gap:8px">${join(sv)}</div>
+    </div>`:`
+    <div class="card row" style="margin-bottom:8px;align-items:center;gap:10px">
+      <div style="min-width:26px;text-align:center;font-weight:900;color:var(--muted)">${rank}</div>
+      ${icon(sv,40)}
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:13px">${esc(sv.name||"سيرفر")}</b>${sv.verified?'<span class="tag" style="color:var(--neon);border-color:rgba(0,255,94,.5);font-size:10px">موثّق</span>':""}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px">${fmtN(sv.members)} عضو · ${pfDia()}${fmtN(sv.score)} دايموند</div>
+      </div>
+      ${join(sv)}
+    </div>`;
+  const body=list.length?head(list[0],1,true)+list.slice(1).map((sv,i)=>head(sv,i+2,false)).join(""):`<div class="card pad" style="text-align:center;color:var(--muted);font-size:12.5px;margin-bottom:12px">ما فيه سيرفرات منشورة بعد — كن أول واحد.</div>`;
+  return `<div class="head"><div><h2>الديسكفري</h2><p>سيرفرات PromoBot مرتّبة بالدايموند اللي صرفها أصحابها — الأول ياخذ الواجهة.</p></div></div>
+  ${body}
+  <section class="card pad" style="margin-top:6px">
+    <b style="font-size:13px">سيرفرك</b>
+    <div style="font-size:11px;color:var(--muted);margin:6px 0 10px">انشر سيرفرك: الوصف ورابط الدعوة (دعوة سيرفرك أنت).</div>
+    <input class="inp" id="dcTag" placeholder="وصف قصير لسيرفرك" />
+    <input class="inp" id="dcInv" placeholder="https://discord.gg/xxxx" style="margin-top:8px" dir="ltr" />
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-      <button class="btn btn-primary sm" type="button" id="dcPublish" style="width:auto">نشر سيرفري</button>
-      <button class="btn btn-ghost sm" type="button" id="dcDelist" style="width:auto">إزالة من القائمة</button>
-      <button class="btn btn-ghost sm" type="button" id="dcBoost" style="width:auto">رفع الترتيب (50 للنقطة)</button>
+      <button class="btn btn-primary sm" id="dcPublish" type="button" style="width:auto">نشر</button>
+      <button class="btn btn-ghost sm" id="dcDelist" type="button" style="width:auto">إزالة</button>
+      <span id="dcMsg" style="font-size:11px;color:var(--muted)"></span>
     </div>
-    <div id="dcMsg" style="font-size:11.5px;color:var(--muted);margin-top:8px"></div>
-  </section>`:"";
-  return head+mineCard+cards;
+  </section>`;
 }
 async function loadDiscovery(){
   try{ const r=await api("/api/discovery"); if(r.ok&&r.data&&Array.isArray(r.data.servers)) S.discovery=r.data.servers; }catch(_){}
