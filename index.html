@@ -577,6 +577,7 @@ input[type="checkbox"]{width:18px;height:18px;min-width:18px;min-height:18px;acc
 #pfShow .pfshadow{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);width:62%;height:12px;border-radius:50%;background:radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.75),transparent 72%)}
 @media (prefers-reduced-motion: reduce){#pfShow .t-legend::after,#pfShow .pfcar,#pfShow .pfroad{animation:none}}
 </style>
+<style id="pfIntroCss">@keyframes pfSprint{0%{transform:translateX(-40%) scale(1.22)}55%{transform:translateX(45%) scale(1.02)}100%{transform:translateX(135%) scale(.86)}}@keyframes pfDust{0%{opacity:0;transform:translate(0,0) scale(.6)}30%{opacity:.55}100%{opacity:0;transform:translate(-70px,-26px) scale(1.5)}}@keyframes pfLines{0%{opacity:0;transform:translateX(40px)}30%{opacity:.7}100%{opacity:0;transform:translateX(-160px)}}@keyframes pfTitle{0%{opacity:0;transform:translateY(10px) scale(.96)}25%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}@keyframes pfCrown{0%{opacity:0;transform:scale(.7) rotate(-6deg)}40%{opacity:1;transform:scale(1.06) rotate(0)}100%{opacity:0;transform:scale(1.2)}}@media (prefers-reduced-motion: reduce){.pfseq *{animation:none !important}}</style>
 </head>
 <body>
 <div class="wrap">
@@ -1246,7 +1247,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.33";
+const BUILD="2026-12-20.35";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -4704,6 +4705,13 @@ async function loadShowcase(id){
     const d=await r.json();
     const el=document.getElementById("pfShowSlot");
     if(el) el.innerHTML=pfShowcase(d||{});
+    pfIntro(d||{});
+    try{
+      const fr=(d&&d.equipped&&d.equipped.frame)||null;
+      if(fr){ const t=pfTier(fr.tier); const av=document.querySelector("#view .ava"); if(av){ av.style.border="3px solid "+t[1]; av.style.boxShadow="0 0 20px "+t[1]+"88"; av.style.borderRadius="50%"; av.style.padding="2px"; } }
+      const node=document.getElementById("pfShow"); const host=document.getElementById("view"); if(node&&host) host.appendChild(node);
+    }catch(_){}
+
   }catch(_){}
 }
 function viewProfile(){
