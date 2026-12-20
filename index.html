@@ -579,6 +579,27 @@ input[type="checkbox"]{width:18px;height:18px;min-width:18px;min-height:18px;acc
 </style>
 <style id="pfIntroCss">@keyframes pfSprint{0%{transform:translateX(-40%) scale(1.22)}55%{transform:translateX(45%) scale(1.02)}100%{transform:translateX(135%) scale(.86)}}@keyframes pfDust{0%{opacity:0;transform:translate(0,0) scale(.6)}30%{opacity:.55}100%{opacity:0;transform:translate(-70px,-26px) scale(1.5)}}@keyframes pfLines{0%{opacity:0;transform:translateX(40px)}30%{opacity:.7}100%{opacity:0;transform:translateX(-160px)}}@keyframes pfTitle{0%{opacity:0;transform:translateY(10px) scale(.96)}25%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}@keyframes pfCrown{0%{opacity:0;transform:scale(.7) rotate(-6deg)}40%{opacity:1;transform:scale(1.06) rotate(0)}100%{opacity:0;transform:scale(1.2)}}@media (prefers-reduced-motion: reduce){.pfseq *{animation:none !important}}</style>
 <style>.pfcar{transform:translateX(-50%)!important}</style>
+
+<style id="pfBgCSS">
+.pfbg{position:relative;isolation:isolate;overflow:hidden}
+.pfbg:before,.pfbg:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+.pfbg-bg_1{background:linear-gradient(180deg,#2a0f3c 0%,#7b2b4b 40%,#c65a38 72%,#f3ab60 100%)!important}
+.pfbg-bg_1:before{background:radial-gradient(60% 42% at 50% 96%,rgba(255,206,120,.85),rgba(255,150,80,.25) 45%,transparent 74%)}
+.pfbg-bg_1:after{background:linear-gradient(180deg,transparent 62%,rgba(20,6,14,.35) 100%)}
+.pfbg-bg_2{background:linear-gradient(180deg,#05070d 0%,#0a1220 55%,#111d30 100%)!important}
+.pfbg-bg_2:before{background:repeating-linear-gradient(90deg,rgba(130,190,255,.14) 0 1.5px,transparent 1.5px 13px),repeating-linear-gradient(0deg,rgba(130,190,255,.10) 0 1.5px,transparent 1.5px 16px);opacity:.7}
+.pfbg-bg_2:after{background:linear-gradient(180deg,transparent 55%,rgba(90,160,255,.22) 100%),radial-gradient(50% 40% at 50% 108%,rgba(120,180,255,.45),transparent 70%)}
+.pfbg-bg_3{background:radial-gradient(120% 90% at 50% 0%,#231053 0%,#0b0620 45%,#03030a 100%)!important}
+.pfbg-bg_3:before{background:radial-gradient(1.6px 1.6px at 12% 18%,#fff,transparent),radial-gradient(1.3px 1.3px at 27% 62%,#d8e8ff,transparent),radial-gradient(1.8px 1.8px at 41% 31%,#fff,transparent),radial-gradient(1.2px 1.2px at 58% 74%,#cfe0ff,transparent),radial-gradient(1.7px 1.7px at 66% 22%,#fff,transparent),radial-gradient(1.3px 1.3px at 79% 55%,#e6f0ff,transparent),radial-gradient(1.5px 1.5px at 88% 34%,#fff,transparent),radial-gradient(1.2px 1.2px at 34% 88%,#cfe0ff,transparent),radial-gradient(1.4px 1.4px at 72% 90%,#fff,transparent);opacity:.95;animation:pfTwinkle 4.5s ease-in-out infinite}
+.pfbg-bg_3:after{background:radial-gradient(45% 35% at 76% 24%,rgba(150,90,255,.35),transparent 70%),radial-gradient(40% 30% at 22% 68%,rgba(60,140,255,.28),transparent 70%)}
+.pfbg-bg_4{background:linear-gradient(160deg,#080d15 0%,#0f1a26 45%,#1a2b3c 100%)!important}
+.pfbg-bg_4:before{inset:-30%;background:repeating-linear-gradient(104deg,rgba(160,210,255,.20) 0 1px,transparent 1px 10px);animation:pfRain 1.5s linear infinite}
+.pfbg-bg_4:after{background:radial-gradient(60% 45% at 72% 16%,rgba(190,225,255,.30),transparent 72%);animation:pfFlash 6s ease-in-out infinite}
+.pfbgprev{height:104px;border-radius:14px;margin:2px 0 9px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+@keyframes pfTwinkle{0%,100%{opacity:.95}50%{opacity:.45}}
+@keyframes pfRain{to{transform:translate3d(-46px,66px,0)}}
+@keyframes pfFlash{0%,86%,100%{opacity:0}88%{opacity:1}91%{opacity:.15}94%{opacity:.85}97%{opacity:.05}}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -1248,7 +1269,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.53";
+const BUILD="2026-12-20.54";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -2327,7 +2348,7 @@ function viewShopD(){
       const own=owned.has(x.id);
       const on=eq[k]===x.id;
       const tc=pfTier(x.tier);
-      return `<div class="card pad ${tc[2]}" style="margin-bottom:8px;border-right:3px solid ${tc[1]}">${k==="car"&&x.anim?'<div id="pfCarHero" style="width:100%;overflow:hidden;padding:2px 0 6px;text-align:center">'+pfCarSVG(x.id)+'</div>':""}
+      return `<div class="card pad ${tc[2]}" style="margin-bottom:8px;border-right:3px solid ${tc[1]}">${k==="bg"?'<div class="pfbg pfbgprev pfbg-'+x.id+'"></div>':""}${k==="car"&&x.anim?'<div id="pfCarHero" style="width:100%;overflow:hidden;padding:2px 0 6px;text-align:center">'+pfCarSVG(x.id)+'</div>':""}
         <div style="display:flex;gap:10px;align-items:center">
           <div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:13.5px">${esc(x.name)}</b><span class="tag" style="color:${tc[1]};border-color:${tc[1]}55;font-size:10px">${tc[0]}</span>${on?'<span class="tag" style="color:var(--neon);border-color:rgba(0,255,94,.5);font-size:10px">معروض</span>':""}</div>
             <div style="font-size:11px;color:var(--muted);margin-top:3px">${x.anim?"متحرك":"جاهز للعرض"}</div></div>
@@ -4690,6 +4711,15 @@ function pfIntro(data){
     setTimeout(function(){wrap.remove();},2750);
   }catch(e){}
 }
+function pfApplyBg(bg){
+  var id=(bg&&bg.id)||"";
+  var nodes=[document.querySelector("#view .card"),document.getElementById("pfShow")];
+  nodes.forEach(function(el){
+    if(!el) return;
+    el.className=String(el.className||"").replace(/\bpfbg-bg_\d+\b/g,"").replace(/\s+/g," ").trim();
+    if(id){ el.classList.add("pfbg"); el.classList.add("pfbg-"+id); }
+  });
+}
 function pfShowcase(data){
   const eq=(data&&data.equipped)||{};
   const car=eq.car, fx=eq.fx, frame=eq.frame, badge=eq.badge, bg=eq.bg;
@@ -4728,6 +4758,7 @@ async function loadShowcase(id){
     const el=document.getElementById("pfShowSlot");
     if(el) el.innerHTML=pfShowcase(d||{});
     try{ pfIntro(d||{}); }catch(e){}
+    try{ pfApplyBg((d&&d.equipped&&d.equipped.bg)||null); }catch(e){}
     try{ var fr=(d&&d.equipped&&d.equipped.frame)||null; if(fr){ var t=pfTier(fr.tier); var av=document.querySelector("#view .ava"); if(av){ av.style.border="3px solid "+t[1]; av.style.boxShadow="0 0 20px "+t[1]+"88"; av.style.borderRadius="50%"; av.style.padding="2px"; } } var nd=document.getElementById("pfShow"); var hs=document.getElementById("view"); if(nd&&hs&&hs.lastElementChild!==nd) hs.appendChild(nd); }catch(e){}
     try{
       const fr=(d&&d.equipped&&d.equipped.frame)||null;
