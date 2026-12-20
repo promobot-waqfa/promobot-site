@@ -553,6 +553,8 @@ body.ub-open{padding-bottom:96px}
 #unsavedBar.ub-ok #ubTxt{color:#8ef0b4;font-weight:700}
 #unsavedBar.ub-err #ubTxt{color:#ffb3b3}
 .ub-toast{position:fixed;left:50%;transform:translateX(-50%) translateY(8px);top:auto;bottom:calc(150px + env(safe-area-inset-bottom,0px));background:rgba(20,26,23,.97);color:#e8f5ee;border:1px solid rgba(90,220,150,.5);padding:9px 14px;border-radius:12px;font-size:13px;z-index:960;opacity:0;transition:opacity .18s,transform .18s;box-shadow:0 8px 24px rgba(0,0,0,.45);max-width:calc(100vw - 24px);text-align:center}
+.save-sticky{position:sticky;top:6px;z-index:45;background:rgba(10,15,12,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.10);border-radius:12px;padding:8px 10px;box-shadow:0 6px 18px rgba(0,0,0,.35);margin-bottom:12px}
+@media (max-width:640px){.save-sticky .btn{min-height:44px}}
 input[type="checkbox"]{width:18px;height:18px;min-width:18px;min-height:18px;accent-color:#22c55e;cursor:pointer}
 @media (max-width:640px){input[type="checkbox"]{width:24px;height:24px;min-width:24px;min-height:24px} td input[type="checkbox"],li input[type="checkbox"]{margin:10px} body{touch-action:manipulation}}
 .ub-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -1228,7 +1230,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.5";
+const BUILD="2026-12-20.6";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -6677,6 +6679,7 @@ render();
     var v=q("view"); if(!v) return null;
     var btns=Array.prototype.slice.call(v.querySelectorAll("button")).filter(function(b){
       if(b.disabled || b.offsetParent===null) return false;
+      if(b.id==="ubMirror" || b.getAttribute("data-ub-mirror")==="1") return false;
       if(b.id && /save/i.test(b.id)) return true;
       var tx=(b.textContent||"").trim();
       return /^(حفظ|توفير|save)/i.test(tx);
@@ -6857,6 +6860,33 @@ render();
     lastHash=location.hash;
     setTimeout(sync, 50);
   });
+  /* زر حفظ داخل الصفحة: يثبّت صف الحفظ فوق + يضيف زر حفظ في نهاية الصفحة */
+  function enhance(){
+    var v=q("view"); if(!v) return;
+    var orig=findSaveBtn(); if(!orig) return;
+    var row=null;
+    try{ row=orig.closest(".tk-actions,.cmds-save"); }catch(e){}
+    if(row && row!==v) row.classList.add("save-sticky");
+    if(v.querySelector('[data-ub-mirror="1"]')) return;
+    var wrap=document.createElement("div");
+    wrap.className="tk-actions";
+    wrap.style.cssText="margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)";
+    var b=document.createElement("button");
+    b.type="button"; b.className="btn btn-primary"; b.id="ubMirror"; b.setAttribute("data-ub-mirror","1");
+    b.textContent="حفظ التعديلات";
+    b.addEventListener("click", function(ev){ ev.preventDefault(); var sv=q("ubSave"); if(sv) sv.click(); });
+    wrap.appendChild(b);
+    v.appendChild(wrap);
+  }
+  var enhTimer=null;
+  function enhanceSoon(){ clearTimeout(enhTimer); enhTimer=setTimeout(enhance,120); }
+  (function(){
+    var v=q("view"); if(!v || !window.MutationObserver) return;
+    try{ new MutationObserver(enhanceSoon).observe(v,{childList:true,subtree:false}); }catch(e){}
+  })();
+  window.addEventListener("hashchange", function(){ setTimeout(enhance,200); });
+  setTimeout(enhance,400);
+
 (function(){
   if(window.__ubFetchHooked) return;
   window.__ubFetchHooked=1; window.__ubSaveSeq=0;
@@ -6882,6 +6912,7 @@ render();
     return p;
   };
 })();
+  setTimeout(enhance,500);
   sync();
 })();
 </script>
