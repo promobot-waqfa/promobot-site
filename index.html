@@ -1318,7 +1318,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.70";
+const BUILD="2026-12-20.71";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -7428,20 +7428,23 @@ function projIcon(id, size, col){
   var p = PROJ_ICON[id] || PROJ_ICON.stall;
   return '<svg viewBox="0 0 24 24" width="'+size+'" height="'+size+'" fill="none" stroke="'+col+'" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
 }
+const PROJ_STATE_META={ok:{c:"var(--neon)",label:""},tired:{c:"#ffb020",label:"المشروع يتعب"},critical:{c:"#ff4d5e",label:"آخر يوم"},stopped:{c:"#ff4d5e",label:"متوقف"}};
+function projHealthColor(h){ h=Number(h)||0; return h<10?"#ff4d5e":(h<30?"#ffb020":"var(--neon)"); }
 function viewProjects(){
   const p = S.projects || {};
   const items = p.items || [];
   const owned = items.filter(x=>x.owned);
+  const free = items.filter(x=>!x.owned);
   const bal = p.balance || 0, perDay = p.perDay || 0, worth = p.worth || 0, net = p.netWorth || bal + worth, pending = p.pending || 0;
   const head = `<div class="head"><div><h2>المشاريع</h2><p>اشترِ مشروعًا بالدايموند ويصرف لك كل يوم تكون فيه نشطًا. المشروع التزام طويل — ما يرجع فلوسه قبل ٣٤ يومًا.</p></div></div>`;
   const wealth = `<section class="card pad" style="margin-bottom:12px;border-color:rgba(255,211,92,.35)">
     <div style="font-size:11px;letter-spacing:2px;color:var(--gold);margin-bottom:8px">ثروتك</div>
     <div style="display:flex;gap:10px;text-align:center">
-      <div style="flex:1"><div style="font-size:19px;font-weight:900">${fmt(net)}</div><div style="font-size:10.5px;color:var(--muted)">صافي الثروة</div></div>
-      <div style="flex:1;border-right:1px solid rgba(255,255,255,.08);border-left:1px solid rgba(255,255,255,.08)"><div style="font-size:19px;font-weight:900;color:var(--neon)">${fmt(perDay)}</div><div style="font-size:10.5px;color:var(--muted)">دخل يومي</div></div>
+      <div style="flex:1"><div style="font-size:19px;font-weight:900">${pfDia()}${fmt(net)}</div><div style="font-size:10.5px;color:var(--muted)">صافي الثروة</div></div>
+      <div style="flex:1;border-right:1px solid rgba(255,255,255,.08);border-left:1px solid rgba(255,255,255,.08)"><div style="font-size:19px;font-weight:900;color:var(--neon)">${pfDia()}${fmt(perDay)}</div><div style="font-size:10.5px;color:var(--muted)">دخل يومي</div></div>
       <div style="flex:1"><div style="font-size:19px;font-weight:900">${fmt(owned.length)}/${fmt(p.cap||6)}</div><div style="font-size:10.5px;color:var(--muted)">مشاريع</div></div>
     </div>
-    <div class="kv" style="margin-top:10px"><span>رصيدك</span><b>${pfDia()}${fmt(bal)} دايموند</b></div>
+    <div class="kv" style="margin-top:10px"><span>رصيدك</span><b>${pfDia()}${fmt(bal)}</b></div>
   </section>`;
   const claim = owned.length ? `<section class="card pad" style="margin-bottom:12px;${pending>0?'border-color:rgba(0,255,94,.45)':''}">
       <div style="display:flex;align-items:center;gap:10px">
@@ -7450,22 +7453,122 @@ function viewProjects(){
       </div>
       <div style="display:flex;gap:8px;margin-top:10px"><button class="btn btn-primary sm" id="projClaim" type="button" style="width:auto"${pending>0?'':' disabled'}>استلم</button><span id="projMsg" style="font-size:11px;color:var(--muted)"></span></div>
     </section>` : "";
-  const cards = items.map(x=>{
-    const canBuy = !x.owned && bal >= x.price;
-    return `<div class="card pad" style="margin-bottom:8px;${x.owned?'border-right:3px solid var(--neon)':'border-right:3px solid rgba(255,255,255,.10)'}">
+  const ownedCards = owned.map(x=>{
+    const meta = PROJ_STATE_META[x.state] || PROJ_STATE_META.ok;
+    const col = x.state==="ok" ? projHealthColor(x.health) : meta.c;
+    const hp = Math.max(0, Math.min(100, Number(x.health)||0));
+    const healthRow = `<div style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-bottom:4px"><span>صحة المشروع</span><span style="color:${col};font-weight:800">${fmt(hp)}٪</span></div>
+        <div style="height:7px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden"><div style="height:100%;width:${Math.max(2,hp)}%;background:${col};border-radius:99px;transition:width .35s"></div></div>
+      </div>`;
+    let bottom = "";
+    if (x.state==="stopped") {
+      bottom = `<div style="margin-top:10px;padding:9px 10px;border-radius:12px;background:rgba(255,77,94,.08);border:1px solid rgba(255,77,94,.35)">
+          <div style="font-size:11.5px;color:#ff8b96;line-height:1.7">متوقف. أحيِه بـ ${fmt(x.revivePrice)} دايموند خلال ${fmt(x.stopLeft)} يوم، وبعدها يضيع نهائيًا.</div>
+          <button class="btn btn-primary sm" type="button" data-proj-act="${x.id}" style="width:100%;margin-top:8px">إحياء المشروع · ${pfDia()}${fmt(x.revivePrice)}</button>
+        </div>`;
+    } else {
+      bottom = `<div style="display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap">
+          <button class="btn ${x.decidedToday?'btn-ghost':'btn-primary'} sm" type="button" data-proj-act="${x.id}" style="width:auto"${x.decidedToday?' disabled':''}>${x.decidedToday?"قرار اليوم مأخوذ":"قرار اليوم"}</button>
+          <span style="font-size:11px;color:var(--muted)">${x.boostPct?("دخل +"+fmt(x.boostPct)+"٪ شغّال"):(x.pausedToday?"الدخل متوقف اليوم":"")}</span>
+        </div>`;
+    }
+    return `<div class="card pad" style="margin-bottom:10px;border:1.5px solid ${col}44;border-right:4px solid ${col}">
       <div style="display:flex;gap:10px;align-items:center">
-        <div style="width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.05);display:flex;align-items:center;justify-content:center">${projIcon(x.id,22,x.owned?'var(--neon)':'var(--muted)')}</div>
-        <div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:13.5px">${esc(x.name)}</b>${x.owned?'<span class="tag" style="color:var(--neon);border-color:rgba(0,255,94,.5);font-size:10px">تملكه</span>':""}</div>
+        <div style="width:40px;height:40px;border-radius:12px;background:${col}1a;display:flex;align-items:center;justify-content:center">${projIcon(x.id,22,col)}</div>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:14px">${esc(x.name)}</b>${meta.label?`<span class="tag" style="color:${col};border-color:${col}66;font-size:10px">${meta.label}</span>`:""}${x.boostPct?`<span class="tag" style="color:var(--gold);border-color:rgba(255,211,92,.5);font-size:10px">+${fmt(x.boostPct)}٪</span>`:""}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:3px">${esc(x.desc)}</div>
+        </div>
+        <div style="text-align:end;min-width:66px">
+          <div style="font-size:14px;font-weight:900;color:var(--gold);white-space:nowrap">${pfDia()}${fmt(x.effPerDay)}</div>
+          <div style="font-size:10px;color:var(--muted)">يوميًا</div>
+        </div>
+      </div>
+      ${healthRow}
+      ${bottom}
+    </div>`;
+  }).join("");
+  const cards = free.map(x=>{
+    const canBuy = bal >= x.price;
+    const tag = x.state==="lost" ? '<span class="tag" style="color:#ff4d5e;border-color:rgba(255,77,94,.5);font-size:10px">ضاع</span>' : (x.state==="sold" ? '<span class="tag" style="font-size:10px">بعته</span>' : "");
+    return `<div class="card pad" style="margin-bottom:8px;border-right:3px solid rgba(255,255,255,.10)">
+      <div style="display:flex;gap:10px;align-items:center">
+        <div style="width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.05);display:flex;align-items:center;justify-content:center">${projIcon(x.id,22,'var(--muted)')}</div>
+        <div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:13.5px">${esc(x.name)}</b>${tag}</div>
         <div style="font-size:11px;color:var(--muted);margin-top:3px">${esc(x.desc)}</div></div>
-        <div style="text-align:center;min-width:64px"><div style="font-size:12.5px;font-weight:800;color:var(--gold);white-space:nowrap">${pfDia()}${fmt(x.price)}</div><div style="font-size:10px;color:var(--muted);margin-top:2px">${fmt(x.perDay)} يوميًا</div></div>
+        <div style="text-align:center;min-width:64px"><div style="font-size:12.5px;font-weight:800;color:var(--gold);white-space:nowrap">${pfDia()}${fmt(x.price)}</div><div style="font-size:10px;color:var(--muted);margin-top:2px">${pfDia()}${fmt(x.perDay)} يوميًا</div></div>
       </div>
       <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap">
         <span style="font-size:11px;color:var(--muted)">يرجّع رأس المال في ${fmt(x.payback)} يوم</span>
-        ${x.owned?"":`<button class="btn ${canBuy?'btn-primary':'btn-ghost'} sm" type="button" data-proj-buy="${x.id}" style="width:auto;margin-right:auto"${canBuy?'':' disabled'}>${canBuy?'اشترِ':'دايموند غير كافٍ'}</button>`}
+        <button class="btn ${canBuy?'btn-primary':'btn-ghost'} sm" type="button" data-proj-buy="${x.id}" style="width:auto;margin-right:auto"${canBuy?'':' disabled'}>${canBuy?'اشترِ':'دايموند غير كافٍ'}</button>
       </div>
     </div>`;
   }).join("");
-  return head + wealth + claim + `<div style="font-size:12.5px;font-weight:800;margin:4px 0 8px">المشاريع المتاحة</div>` + cards;
+  return head + wealth + claim + (owned.length?`<div style="font-size:12.5px;font-weight:800;margin:4px 0 8px">مشاريعك</div>`+ownedCards:"") + `<div style="font-size:12.5px;font-weight:800;margin:12px 0 8px">المشاريع المتاحة</div>` + cards;
+}
+function openProjSheet(id){
+  const p = S.projects || {};
+  const x = (p.items || []).find(i=>i.id===id);
+  if (!x) return;
+  const bal = Number(p.balance||0);
+  const col = x.state==="ok" ? projHealthColor(x.health) : (PROJ_STATE_META[x.state]||PROJ_STATE_META.ok).c;
+  const sellCash = Math.round(Number(x.price||0)*0.6);
+  const opts = x.stopped ? `
+      <button class="btn btn-primary" type="button" data-pdec="${x.id}:revive" style="width:100%;margin-bottom:8px"${bal<Number(x.revivePrice||0)?' disabled':''}>إحياء المشروع · ${pfDia()}${fmt(x.revivePrice)} · صحة ٥٠٪</button>
+      <button class="btn btn-ghost" type="button" data-pdec="${x.id}:sell" style="width:100%;margin-bottom:8px;color:#ff4d5e;border-color:rgba(255,77,94,.45)">بيع المشروع · تستلم ${pfDia()}${fmt(sellCash)} ويروح</button>`
+    : `
+      <button class="btn btn-primary" type="button" data-pdec="${x.id}:reinvest" style="width:100%;margin-bottom:8px"${(bal<150||x.decidedToday)?' disabled':''}>إعادة استثمار · ١٥٠ دايموند · +٢٥ صحة · +١٥٪ دخل ٧ أيام</button>
+      <button class="btn btn-ghost" type="button" data-pdec="${x.id}:push" style="width:100%;margin-bottom:8px"${x.decidedToday?' disabled':''}>اضغط أكثر · -١٥ صحة · +٤٠٪ دخل ٣ أيام</button>
+      <button class="btn btn-ghost" type="button" data-pdec="${x.id}:rest" style="width:100%;margin-bottom:8px"${x.decidedToday?' disabled':''}>راحة · +٣٠ صحة · الدخل يتوقف اليوم</button>
+      <button class="btn btn-ghost" type="button" data-pdec="${x.id}:sell" style="width:100%;margin-bottom:8px;color:#ff4d5e;border-color:rgba(255,77,94,.45)">بيع المشروع · تستلم ${pfDia()}${fmt(sellCash)} ويروح</button>`;
+  $("modal").innerHTML = `<h3>قرار ${esc(x.name)}</h3>
+    <div class="sub">قرار واحد في اليوم — وهو اللي يوقف نزيف الصحة.</div>
+    <div class="kv"><span>الصحة</span><b style="color:${col}">${fmt(x.health)}٪</b></div>
+    <div class="kv"><span>الدخل اليومي</span><b>${pfDia()}${fmt(x.effPerDay)}</b></div>
+    <div class="kv"><span>رصيدك</span><b>${pfDia()}${fmt(bal)}</b></div>
+    <div style="margin-top:10px">${opts}</div>
+    <div class="actions"><button class="btn btn-ghost" data-close>إغلاق</button></div>`;
+  $("modalWrap").classList.add("on");
+  $("modal").querySelectorAll("[data-pdec]").forEach(b=>b.addEventListener("click",()=>{
+    const parts = String(b.getAttribute("data-pdec")||"").split(":");
+    projDecide(parts[0], parts[1], b);
+  }));
+}
+async function projDecide(id, action, btn){
+  if (action==="sell" && btn && btn.getAttribute("data-armed")!=="1") {
+    btn.setAttribute("data-armed","1");
+    btn.textContent = "تأكيد البيع؟ اضغط مرة ثانية";
+    return;
+  }
+  const label = btn ? btn.textContent : "";
+  if (btn) { btn.disabled = true; btn.textContent = "جارٍ التنفيذ…"; }
+  let r;
+  try { r = await api("/api/projects/decide", { method:"POST", body: JSON.stringify({ itemId:id, action }) }); }
+  catch(e) { toast("تعذّر تنفيذ القرار — تحقق من الاتصال.", true); if(btn){btn.disabled=false;btn.textContent=label;} return; }
+  const d = (r && r.data) || {};
+  if (!r || !r.ok || d.error) {
+    const e = String(d.error||"");
+    const m = e==="insufficient" ? ("ما عندك دايموند كافي — يحتاج "+fmt(d.price||0))
+      : e==="already" ? "أخذت قرار اليوم لهذا المشروع."
+      : e==="stopped" ? "المشروع متوقف — أحيِه أول."
+      : e==="gone" ? "المشروع ضاع — اشترِه من جديد."
+      : e==="not_stopped" ? "المشروع شغّال أصلًا."
+      : ("فشل ("+(r&&r.status||"")+")");
+    toast(m, true);
+    if (btn) { btn.disabled=false; btn.textContent=label; }
+    return;
+  }
+  S.projects = d;
+  const mw = $("modalWrap"); if (mw) mw.classList.remove("on");
+  const msg = action==="reinvest" ? "أعدت الاستثمار — +٢٥ صحة و+١٥٪ دخل لسبعة أيام."
+    : action==="push" ? "ضغطت أكثر — +٤٠٪ دخل لثلاثة أيام، والصحة نزلت ١٥."
+    : action==="rest" ? "راحة — +٣٠ صحة، والدخل توقف اليوم."
+    : action==="sell" ? ("انباع — وصلتك "+fmt(d.gained||0)+" دايموند.")
+    : action==="revive" ? "رجع المشروع للعمل — صحة ٥٠٪."
+    : "تم.";
+  toast(msg);
+  if (routeName()==="projects") { $("view").innerHTML = viewProjects(); bindProjects(); }
 }
 async function loadProjects(){
   try { const r = await api("/api/projects"); if (r.ok && r.data) S.projects = r.data; } catch(_){}
@@ -7479,6 +7582,9 @@ function bindProjects(){
     S.projects = r.data || S.projects;
     document.getElementById("view").innerHTML = viewProjects(); bindProjects();
   };
+  document.querySelectorAll("[data-proj-act]").forEach(b => b.addEventListener("click", () => {
+    openProjSheet(b.getAttribute("data-proj-act"));
+  }));
   document.querySelectorAll("[data-proj-buy]").forEach(b => b.addEventListener("click", async () => {
     const id = b.getAttribute("data-proj-buy");
     b.disabled = true; b.textContent = "جارٍ الشراء…";
