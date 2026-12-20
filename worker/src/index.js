@@ -796,6 +796,7 @@ async function projectsReady(env) {
     try { await env.DB.prepare("CREATE TABLE IF NOT EXISTS project_offers (id INTEGER PRIMARY KEY AUTOINCREMENT, buyer TEXT, owner TEXT, type TEXT, amount INTEGER, at INTEGER, status TEXT)").run(); } catch (_) {}
     try { await env.DB.prepare("CREATE TABLE IF NOT EXISTS project_ratings (owner TEXT, type TEXT, investor TEXT, stars INTEGER, at INTEGER, PRIMARY KEY (owner, type, investor))").run(); } catch (_) {}
     try { await env.DB.prepare("CREATE TABLE IF NOT EXISTS project_links (discord_id TEXT, type_a TEXT, type_b TEXT, at INTEGER, PRIMARY KEY (discord_id, type_a))").run(); } catch (_) {}
+    try { await env.DB.prepare("CREATE TABLE IF NOT EXISTS proj_bank (discord_id TEXT PRIMARY KEY, amount INTEGER NOT NULL DEFAULT 0)").run(); } catch (_) {}
     projColsReady = true;
   }
 }
@@ -811,13 +812,11 @@ const PROJ_FAME_MAX = 100;
 const CH_WINDOW_MS = 48 * 3600 * 1000;
 const CH_DAMAGE_MS = 3 * 86400000;
 const CH_KINDS = ["تفتيش وغرامة", "عطل في التشغيل", "منافس جديد في نفس الشارع", "شكاوى عملاء", "موجة سلبية على السوشال"];
+// الشهرة بلا سقف: كل 100 شهرة تضاعف الدخل (100 => x2، 500 => x6، 1000 => x11)
+const PROJ_CLAIM_CAP = 100000; // أقصى ما يُصرف في مطالبة واحدة، والباقي يتراكم
 function projFameMult(fame) {
-  const f = Math.max(0, Math.min(PROJ_FAME_MAX, Number(fame) || 0));
-  if (f >= 80) return 1.35;
-  if (f >= 60) return 1.20;
-  if (f >= 40) return 1.10;
-  if (f >= 20) return 1.05;
-  return 1;
+  const f = Math.max(0, Number(fame) || 0);
+  return 1 + f / 100;
 }
 function projChallengeChance(price, boostUntil, now) {
   let p = 0.30 + 0.05 * Math.floor((Number(price) || 0) / 1000);
@@ -862,14 +861,14 @@ async function projAchievements(env, uid, now, today) {
       const fails = await env.DB.prepare("SELECT COUNT(*) AS n FROM project_log WHERE discord_id = ? AND type = ? AND action = 'ch_work_fail' AND at > ?").bind(uid, r.type, now - 7 * 86400000).first();
       const solved = await env.DB.prepare("SELECT COUNT(*) AS n FROM project_log WHERE discord_id = ? AND type = ? AND action IN ('ch_fix','ch_work_ok') AND at > ?").bind(uid, r.type, now - 7 * 86400000).first();
       if ((!fails || Number(fails.n) === 0) && solved && Number(solved.n) >= 1) {
-        fame = Math.min(PROJ_FAME_MAX, fame + 10);
+        fame = fame + 10;
         await env.DB.prepare("UPDATE projects SET ach_clean = 1 WHERE discord_id = ? AND type = ?").bind(uid, r.type).run();
         await projLog(env, uid, r.type, "ach_clean", 10);
         changed = true;
       }
     }
     if (!Number(r.ach_income) && Number(r.income_total) >= 1000) {
-      fame = Math.min(PROJ_FAME_MAX, fame + 10);
+      fame = fame + 10;
       await env.DB.prepare("UPDATE projects SET ach_income = 1 WHERE discord_id = ? AND type = ?").bind(uid, r.type).run();
       await projLog(env, uid, r.type, "ach_income", 10);
       changed = true;
@@ -891,7 +890,7 @@ async function projLifeTick(env, uid, now, today) {
       if (health >= 60) delta += 1;
       if (health < 40) delta -= 1;
       if (today - projDay(Number(r.last_paid_at)) > 3) delta -= 1;
-      fame = Math.max(0, Math.min(PROJ_FAME_MAX, fame + delta * d));
+      fame = Math.max(0, fame + delta * d);
       await env.DB.prepare("UPDATE projects SET fame = ?, fame_day = ? WHERE discord_id = ? AND type = ?").bind(fame, today, uid, r.type).run();
     }
     const pending = r.challenge_kind && r.challenge_at && (now - Number(r.challenge_at) < CH_WINDOW_MS);
@@ -988,9 +987,9 @@ async function projState(env, uid) {
     const boostPct = (Number(o.boost_until) > now) ? (Number(o.boost_pct) || 0) : 0;
     const boostUntil = boostPct > 0 ? Number(o.boost_until) : 0;
     const pausedToday = Number(o.paused_day) === today;
-    const fameBase = (o.fame === null || o.fame === undefined) ? PROJ_FAME_START : Math.max(0, Math.min(PROJ_FAME_MAX, Number(o.fame)));
+    const fameBase = (o.fame === null || o.fame === undefined) ? PROJ_FAME_START : Math.max(0, Number(o.fame));
     const fb = await projFameBonus(env, uid, it.id);
-    const fame = Math.max(0, Math.min(PROJ_FAME_MAX, fameBase + fb.bonus));
+    const fame = Math.max(0, fameBase + fb.bonus);
     const fameMult = projFameMult(fame);
     const modPct = (Number(o.income_mod_until) > now) ? (Number(o.income_mod) || 0) : 0;
     const boom = (boomType(now) === it.id) ? 1.5 : 1;
@@ -1021,10 +1020,13 @@ async function projState(env, uid) {
       stopped, stopLeft, revivePrice, canRevive: !!stopped, decisions: Number(o.decisions) || 0,
     });
   }
+  let bank = 0;
+  try { const bk = await env.DB.prepare("SELECT amount FROM proj_bank WHERE discord_id = ?").bind(uid).first(); bank = Math.max(0, Number(bk && bk.amount) || 0); } catch (_) {}
+  pending += bank;
   const bal = await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(uid).first();
   const balance = bal ? Number(bal.diamonds) || 0 : 0;
   return {
-    items, ownedCount: active, cap: PROJ_CAP, perDay, pending, worth, balance, netWorth: balance + worth,
+    items, ownedCount: active, cap: PROJ_CAP, perDay, pending, bank, claimCap: PROJ_CLAIM_CAP, worth, balance, netWorth: balance + worth,
     stopDays: PROJ_STOP_DAYS, revivePct: PROJ_REVIVE_PCT, tired: PROJ_TIRED, critical: PROJ_CRITICAL, drift: PROJ_DRIFT, maxHealth: PROJ_HEALTH_MAX,
     boomType: boomType(now), hotAsset: hotAssetId(now), boomHours: BOOM_HOURS,
   };
@@ -1093,7 +1095,7 @@ async function handleProjectsDecide(request, env, headers) {
     await env.DB.prepare("INSERT INTO balances (discord_id, diamonds) VALUES (?, 0) ON CONFLICT(discord_id) DO NOTHING").bind(uid).run();
     await env.DB.prepare("UPDATE balances SET diamonds = diamonds - ? WHERE discord_id = ?").bind(cost, uid).run();
     const fame0 = (mrow.fame === null || mrow.fame === undefined) ? PROJ_FAME_START : Number(mrow.fame);
-    const fame1 = Math.min(PROJ_FAME_MAX, fame0 + 12);
+    const fame1 = fame0 + 12;
     await env.DB.prepare("UPDATE projects SET fame = ?, fame_day = ? WHERE discord_id = ? AND type = ?").bind(fame1, projDay(now), uid, item.id).run();
     await projLog(env, uid, item.id, "marketing", -cost);
     return json(Object.assign({ ok: true, action, spent: cost, fame: fame1 }, await projState(env, uid)), 200, headers);
@@ -1112,7 +1114,7 @@ async function handleProjectsDecide(request, env, headers) {
       if (balance < cost) return json({ error: "insufficient", price: cost, balance }, 402, headers);
       await env.DB.prepare("INSERT INTO balances (discord_id, diamonds) VALUES (?, 0) ON CONFLICT(discord_id) DO NOTHING").bind(uid).run();
       await env.DB.prepare("UPDATE balances SET diamonds = diamonds - ? WHERE discord_id = ?").bind(cost, uid).run();
-      fame = Math.min(PROJ_FAME_MAX, fame + 4);
+      fame = fame + 4;
       health = Math.min(PROJ_HEALTH_MAX, health + 5);
       await projLog(env, uid, item.id, "ch_fix", -cost);
       await projLog(env, uid, item.id, "ch_work_ok", 0);
@@ -1121,7 +1123,7 @@ async function handleProjectsDecide(request, env, headers) {
     } else if (action === "ch_work") {
       const success = Math.random() < 0.70;
       if (success) {
-        fame = Math.min(PROJ_FAME_MAX, fame + 4);
+        fame = fame + 4;
         health = Math.min(PROJ_HEALTH_MAX, health + 5);
         out.result = "solved";
       } else {
@@ -1201,6 +1203,9 @@ async function handleProjectsClaim(request, env, headers) {
   await projMarkActive(env, uid);
   const st = await projState(env, uid);
   const amount = Math.max(0, Number(st.pending) || 0);
+  let paidOut = 0;
+  let bank = 0;
+  try { const bk = await env.DB.prepare("SELECT amount FROM proj_bank WHERE discord_id = ?").bind(uid).first(); bank = Math.max(0, Number(bk && bk.amount) || 0); } catch (_) {}
   if (amount > 0) {
     const now = Date.now();
     await env.DB.prepare("INSERT INTO balances (discord_id, diamonds) VALUES (?, 0) ON CONFLICT(discord_id) DO NOTHING").bind(uid).run();
@@ -1223,8 +1228,13 @@ async function handleProjectsClaim(request, env, headers) {
       } catch (_) {}
       ownerCut += Math.max(0, Number(item.pending) - Math.floor(Number(item.pending) * soldPct / 100));
     }
-    const credit = ownerCut > 0 ? ownerCut : 0;
+    // سقف المطالبة: لو المبلغ أكبر من السقف نصرف السقف والباقي يبقى في البنك
+    let credit = Math.max(0, ownerCut) + bank;
+    let keep = 0;
+    if (credit > PROJ_CLAIM_CAP) { keep = credit - PROJ_CLAIM_CAP; credit = PROJ_CLAIM_CAP; }
+    await env.DB.prepare("INSERT INTO proj_bank (discord_id, amount) VALUES (?, ?) ON CONFLICT(discord_id) DO UPDATE SET amount = excluded.amount").bind(uid, keep).run();
     if (credit > 0) await env.DB.prepare("UPDATE balances SET diamonds = diamonds + ? WHERE discord_id = ?").bind(credit, uid).run();
+    paidOut = credit;
     await projLog(env, uid, "all", "claim", credit);
     let gift = 0;
     if (Math.random() < 0.05) {
@@ -1239,7 +1249,7 @@ async function handleProjectsClaim(request, env, headers) {
     await env.DB.prepare("UPDATE projects SET last_paid_at = ? WHERE discord_id = ?").bind(now, uid).run();
   }
   const after = await projState(env, uid);
-  return json(Object.assign({ claimed: amount, gift: typeof gift !== "undefined" ? gift : 0 }, after), 200, headers);
+  return json(Object.assign({ claimed: paidOut, pendingLeft: Math.max(0, amount - paidOut), gift: typeof gift !== "undefined" ? gift : 0 }, after), 200, headers);
 }
 function invYield(price, perDay) {
   const p = Number(price) || 0;
