@@ -3702,6 +3702,27 @@ async function handleAdminMail(request, env, headers) {
   return json({ messages: out.slice(0, 100) }, 200, headers);
 }
 
+async function mailUnreadCount(env, uid) {
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS mail_state (discord_id TEXT PRIMARY KEY, read_at INTEGER)").run();
+    const st = await env.DB.prepare("SELECT read_at FROM mail_state WHERE discord_id = ?").bind(String(uid)).first();
+    const since = Number(st && st.read_at) || 0;
+    const row = await env.DB.prepare("SELECT body FROM mail WHERE discord_id = ?").bind(String(uid)).first();
+    let list = [];
+    try { list = row && row.body ? JSON.parse(row.body) : []; } catch (_) {}
+    const now = Date.now();
+    return (Array.isArray(list) ? list : []).filter((m) => m && (!m.expiresAt || Number(m.expiresAt) > now) && Number(m.sentAt || 0) > since).length;
+  } catch (_) { return 0; }
+}
+async function handleMailRead(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS mail_state (discord_id TEXT PRIMARY KEY, read_at INTEGER)").run();
+    await env.DB.prepare("INSERT INTO mail_state (discord_id, read_at) VALUES (?, ?) ON CONFLICT(discord_id) DO UPDATE SET read_at = excluded.read_at").bind(String(session.discord_id), Date.now()).run();
+  } catch (_) {}
+  return json({ ok: true, unread: 0 }, 200, headers);
+}
 async function handleMailList(request, env, headers) {
   const session = await getSession(request, env);
   if (!session) return json({ error: "no_session" }, 401, headers);
@@ -3712,7 +3733,8 @@ async function handleMailList(request, env, headers) {
   const messages = (Array.isArray(list) ? list : [])
     .filter((m) => m && (!m.expiresAt || Number(m.expiresAt) > now))
     .map((m) => ({ message: m.message, sentAt: m.sentAt || null, expiresAt: m.expiresAt === Infinity ? null : m.expiresAt || null }));
-  return json({ messages }, 200, headers);
+  const unread = await mailUnreadCount(env, session.discord_id);
+  return json({ messages, unread }, 200, headers);
 }
 
 async function handleCodeRedeem(request, env, headers) {
@@ -5029,6 +5051,7 @@ export default {
     if (p === "/api/admin/pending") return handleAdminPending(request, env);
     if (p === "/api/admin/done") return handleAdminDone(request, env);
     if (p === "/api/mail") return handleMailList(request, env, headers);
+    if (p === "/api/mail/read") return request.method === "POST" ? handleMailRead(request, env, headers) : json({ error: "method" }, 405, headers);
     if (p === "/api/codes/redeem") return handleCodeRedeem(request, env, headers);
     if (p.startsWith("/api/codes/redeem/")) return handleCodeRedeemState(request, env, headers, p.slice("/api/codes/redeem/".length));
     if (p === "/api/progress/sync") return request.method === "POST" ? handleProgressSync(request, env) : json({ error: "method" }, 405);
