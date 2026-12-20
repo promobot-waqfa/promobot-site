@@ -1409,8 +1409,9 @@ async function marketTick(env) {
     let hist = [];
     try { hist = JSON.parse(r.hist || "[]"); } catch (_) { hist = []; }
     if (!hist.length) hist = [price];
+    if (day > today || day < today - 24) day = today - 1; // ترحيل: ما نعيد محاكاة فترة طويلة دفعة واحدة
     let guard = 0;
-    while (day < today && guard < 200) {
+    while (day < today && guard < 30) {
       day++;
       if (now > until) {
         if (Math.random() < 0.18) {
