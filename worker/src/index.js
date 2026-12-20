@@ -1859,20 +1859,35 @@ const PARTNER_COUPON_MAX = 20;
 async function partnerCouponIssue(env, uid) {
   await partnersReady(env);
   const month = new Date().toISOString().slice(0, 7);
-  const have = await env.DB.prepare("SELECT id, code FROM partner_coupons WHERE owner = ? AND month = ?").bind(String(uid), month).first();
-  if (have) return { code: have.code, existing: true };
-  const tail = String(uid).slice(-4);
-  const rnd = Math.random().toString(36).slice(2, 6).toUpperCase();
-  const code = ("SHK" + tail + rnd).slice(0, 16);
+  // الكود من اسم الشريك: Fister => FISTER20
+  let base = "";
+  try {
+    const nm = await publicName(env, uid);
+    base = String((nm && nm.name) || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10);
+  } catch (_) {}
+  if (!base) base = "PARTNER";
+  const want = base + PARTNER_COUPON_PCT;
+  const have = await env.DB.prepare("SELECT id, code FROM partner_coupons WHERE owner = ? AND month = ? AND active = 1").bind(String(uid), month).first();
+  if (have && String(have.code).startsWith(want)) return { code: have.code, existing: true };
+  // كود جديد كل شهر: القديم يتوقف فورًا
+  let code = want;
+  try {
+    const clash = await env.DB.prepare("SELECT 1 AS x FROM partner_coupons WHERE code = ? AND owner <> ?").bind(code, String(uid)).first();
+    if (clash) code = want + "-" + Math.random().toString(36).slice(2, 4).toUpperCase();
+  } catch (_) {}
+  try { await env.DB.prepare("UPDATE partner_coupons SET active = 0 WHERE owner = ?").bind(String(uid)).run(); } catch (_) {}
   await env.DB.prepare("INSERT INTO partner_coupons (owner, code, pct, month, max_users, used, active, created_at) VALUES (?,?,?,?,?,0,1,?)").bind(String(uid), code, PARTNER_COUPON_PCT, month, PARTNER_COUPON_MAX, Date.now()).run();
-  await partnerMail(env, uid, "كوبون الشريك جاهز: " + code + " — خصم " + PARTNER_COUPON_PCT + "٪ على مشتريات الدايموند، يقدر يستخدمه " + PARTNER_COUPON_MAX + " مستخدم، وكل مستخدم مرة وحدة. الكود يشتغل لين آخر الشهر.", 45);
+  const endOfMonth = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0, 23, 59, 59)).getTime();
+  const dayAr = new Date(endOfMonth).toISOString().slice(0, 10);
+  await partnerMail(env, uid, "كوبونك الشهري جاهز: " + code + " — خصم " + PARTNER_COUPON_PCT + "٪ على مشتريات الدايموند. يستخدمه " + PARTNER_COUPON_MAX + " مستخدم كحد أقصى، وكل مستخدم مرة وحدة فقط. ينتهي " + dayAr + "، وبعدها يتجدد كود جديد.", 45);
   return { code, existing: false };
 }
 async function partnerCouponLookup(env, code, uid) {
   try {
     await partnersReady(env);
-    const row = await env.DB.prepare("SELECT id, owner, code, pct, max_users, used, active FROM partner_coupons WHERE code = ?").bind(String(code)) .first();
+    const row = await env.DB.prepare("SELECT id, owner, code, pct, max_users, used, active, month FROM partner_coupons WHERE code = ?").bind(String(code)) .first();
     if (!row || !Number(row.active)) return { ok: false, error: "pc_invalid" };
+    if (String(row.month) !== new Date().toISOString().slice(0, 7)) return { ok: false, error: "pc_invalid" };
     if (String(row.owner) === String(uid)) return { ok: false, error: "pc_own" };
     if (Number(row.used) >= Number(row.max_users)) return { ok: false, error: "pc_full" };
     const used = await env.DB.prepare("SELECT 1 AS x FROM partner_coupon_uses WHERE coupon_id = ? AND user_id = ?").bind(Number(row.id), String(uid)).first();
