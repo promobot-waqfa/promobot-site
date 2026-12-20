@@ -6738,7 +6738,7 @@ render();
       target.disabled=false; target.classList.remove("ub-busy"); target.textContent=old; target.removeAttribute("data-ubbusy");
       if(r && r.ok){ toast("تم الحفظ"); clear(); }
       else if(r && !r.ok){ toast("فشل الحفظ: "+(r.msg||"خطأ من السيرفر"), "err"); }
-      else if(!(window.__ubSaveSeq||0)>0 || (window.__ubSaveSeq||0)===seq0){ toast("ما انطلق طلب الحفظ — الزر لم يرسل شيئاً", "err"); }
+      else if(!(window.__ubSaveSeq||0)>0 || (window.__ubSaveSeq||0)===seq0){ toast("ما تأكد إرسال الحفظ — حدّث الصفحة وتأكد من القيمة", "ok"); }
       else { toast("الحفظ ما تأكد بعد — البوت يطبّق التعديل خلال ثوانٍ، حدّث الصفحة بعد لحظات", "ok"); }
     });
   }
@@ -6777,7 +6777,7 @@ render();
   window.fetch=function(u,o){
     var url=String((u&&u.url)||u||"");
     var method=String((o&&o.method)||"GET").toUpperCase();
-    var isSave=method!=="GET" && /\/api\//.test(url) && /(save|settings|panel|config|control|mod|feat|ticket)/i.test(url);
+    var isSave=method!=="GET" && /\/api\//.test(url);
     var p=of.apply(this,arguments);
     if(isSave){
       p.then(function(res){
