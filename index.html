@@ -1230,7 +1230,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.11";
+const BUILD="2026-12-20.12";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -1243,6 +1243,20 @@ async function api(path, opts={}){
   return { ok:res.ok, status:res.status, data };
 }
 
+async function waitJob(id,ms=25000){
+  const t0=Date.now();
+  while(Date.now()-t0<ms){
+    try{
+      const {ok,data}=await api("/api/admin/jobs");
+      if(ok&&data&&Array.isArray(data.jobs)){
+        const j=data.jobs.find(x=>Number(x.id)===Number(id));
+        if(j&&j.status&&j.status!=="pending"&&j.status!=="running") return j;
+      }
+    }catch(_){}
+    await new Promise(r=>setTimeout(r,1200));
+  }
+  return null;
+}
 function fmt(n){ return Number(n||0).toLocaleString(LANG==="ar"?"en-US":"en-US"); }
 function dateStr(ms){
   if(!ms) return "—";
@@ -2407,8 +2421,18 @@ function bindStore(){
     const old=add.textContent; add.disabled=true; add.textContent=t("saving");
     try{
       const {ok,data}=await api("/api/admin/job",{method:"POST",body:JSON.stringify({kind:"product_add",payload:Object.assign({sellerId:S.me.id},payload)})});
-      if(!ok||!data.id){ toast(t("err_generic"),true); }
-      else{ toast(t("saved")); await new Promise(r=>setTimeout(r,2500)); await loadMyProducts(); $("view").innerHTML=viewStoreMy(); bindStore(); }
+      if(!ok||!data.id){ toast(t("err_generic")+" ("+((data&&data.error)||"")+")",true); }
+      else{
+        add.textContent="جارٍ التنفيذ…";
+        const job=await waitJob(data.id);
+        if(job && job.status==="done"){
+          toast(t("saved"));
+          await loadMyProducts();
+          $("view").innerHTML=viewStoreMy(); bindStore();
+        } else {
+          toast(job&&job.error?(t("err_generic")+" ("+job.error+")"):"ما وصل تأكيد من السيرفر — أعد المحاولة.",true);
+        }
+      }
     }catch(e){ toast(t("err_generic"),true); }
     add.disabled=false; add.textContent=old;
   });
@@ -3364,7 +3388,8 @@ const CPN={};
 function cpnBlockHTML(k){
   const st=CPN[k];
   if(st&&st.code){
-    const pct=(st.value?` · -${fmt(st.value)}٪`:"");
+    const isAmt=String(st.type||"percent")==="amount";
+    const pct=(st.value?(isAmt?` · -${fmt(st.value)} دايموند`:` · -${fmt(st.value)}%`):"");
     const rem=(st.remaining!=null?`<span style="font-size:11.5px;color:var(--muted)">باقي من الكوبون ${fmt(st.remaining)}</span>`:"");
     const note=st.unverified?`<div style="font-size:11.5px;color:var(--muted);margin-top:6px">الخصم يتأكد عند الشراء.</div>`:"";
     return `<div style="margin-top:10px"><div class="lbl">كود خصم</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,211,92,.5);color:#ffd35c;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:800">${esc(st.code)}${pct}<button data-cpn-rm="${k}" style="background:none;border:0;color:#ffd35c;font-size:14px;line-height:1;cursor:pointer">×</button></span>${rem}</div>${note}</div>`;
@@ -3413,7 +3438,7 @@ function bindCpn(root,k,target,extra,rerender){
     const r=await couponCheck(code,target,extra);
     if(r.ok){
       const res=r.result||{};
-      CPN[k]={code:String(res.code||code),value:Number(res.value)||0,
+      CPN[k]={code:String(res.code||code),type:String(res.type||"percent"),value:Number(res.value)||0,
         listPrice:(res.listPrice!=null?Number(res.listPrice):null),
         price:(res.price!=null?Number(res.price):null),
         remaining:(res.remaining!=null?Number(res.remaining):null)};
