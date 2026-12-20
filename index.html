@@ -620,6 +620,35 @@ input[type="checkbox"]{width:18px;height:18px;min-width:18px;min-height:18px;acc
 @keyframes pfPulse{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:1;transform:scale(1.06)}}
 .pfframeprev{display:flex;justify-content:center;margin:2px 0 10px}
 </style>
+
+<style id="pfFxCSS">
+.pfavwrap .pffx{position:absolute;inset:0;pointer-events:none;z-index:2;border-radius:50%}
+.pffx-fx_1 .pffx i{position:absolute;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 8px #fff,0 0 16px rgba(255,255,255,.7);animation:pfSpark 2.6s ease-in-out infinite}
+.pffx-fx_1 .pffx i:nth-child(1){top:-2px;right:6px;animation-delay:0s}
+.pffx-fx_1 .pffx i:nth-child(2){bottom:4px;left:-2px;animation-delay:.8s;width:4px;height:4px}
+.pffx-fx_1 .pffx i:nth-child(3){top:40%;right:-4px;animation-delay:1.6s;width:5px;height:5px}
+.pffx-fx_1 .pffx:after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.55) 48%,transparent 62%);animation:pfGlint 3.4s ease-in-out infinite}
+.pffx-fx_2 .pffx{animation:pfOrbit 6s linear infinite}
+.pffx-fx_2 .pffx i{position:absolute;top:50%;left:50%;width:5px;height:5px;border-radius:50%;background:#8ff0ff;box-shadow:0 0 10px #4fd8ff,0 0 20px rgba(80,200,255,.6)}
+.pffx-fx_2 .pffx i:nth-child(1){transform:rotate(0deg) translateX(44px)}
+.pffx-fx_2 .pffx i:nth-child(2){transform:rotate(72deg) translateX(48px);width:4px;height:4px;background:#c8a4ff;box-shadow:0 0 10px #a97bff}
+.pffx-fx_2 .pffx i:nth-child(3){transform:rotate(144deg) translateX(42px);width:3px;height:3px}
+.pffx-fx_2 .pffx i:nth-child(4){transform:rotate(216deg) translateX(50px);width:4px;height:4px;background:#b6ffe4;box-shadow:0 0 10px #6effc0}
+.pffx-fx_2 .pffx i:nth-child(5){transform:rotate(288deg) translateX(45px);width:3px;height:3px}
+.pffx-fx_3 .pffx{box-shadow:0 0 0 0 rgba(190,140,255,.55);animation:pfAura 2.8s ease-out infinite}
+.pffx-fx_3 .pffx:before,.pffx-fx_3 .pffx:after{content:"";position:absolute;inset:-6px;border-radius:50%;border:1px solid rgba(200,160,255,.55);animation:pfAura 2.8s ease-out infinite}
+.pffx-fx_3 .pffx:after{animation-delay:1.4s;border-color:rgba(255,220,150,.5)}
+@keyframes pfSpark{0%,100%{opacity:.15;transform:scale(.6)}45%{opacity:1;transform:scale(1.25)}}
+@keyframes pfGlint{0%,70%,100%{opacity:0}80%{opacity:.9}90%{opacity:0}}
+@keyframes pfOrbit{to{transform:rotate(360deg)}}
+@keyframes pfAura{0%{box-shadow:0 0 0 0 rgba(190,140,255,.5)}70%{box-shadow:0 0 0 14px rgba(190,140,255,0)}100%{box-shadow:0 0 0 0 rgba(190,140,255,0)}}
+.pfbadges{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin:2px 0 8px}
+.pfbadge{display:flex;flex-direction:column;align-items:center;gap:3px;filter:drop-shadow(0 3px 8px rgba(0,0,0,.6))}
+.pfbadge svg{display:block}
+.pfbadge b{font-size:9.5px;font-weight:700;letter-spacing:.2px;opacity:.92}
+.pfbadge.legend svg{filter:drop-shadow(0 0 8px rgba(255,215,120,.55))}
+.pfprevrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:4px 0 10px}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -1289,7 +1318,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.56";
+const BUILD="2026-12-20.57";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -4749,6 +4778,39 @@ function pfApplyFrame(frame){
   if(!wrap){ wrap=document.createElement("span"); wrap.className="pfavwrap"; img.parentNode.insertBefore(wrap,img); wrap.appendChild(img); }
   wrap.className="pfavwrap"+((frame&&frame.id)?" pfframe-"+frame.id:"");
 }
+function pfBadgeSVG(id){
+  var g=(id||"")+"_g";
+  var box='viewBox="0 0 48 48" width="34" height="34"';
+  function defs(a,b){return '<defs><linearGradient id="'+g+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+a+'"/><stop offset="1" stop-color="'+b+'"/></linearGradient></defs>';}
+  if(id==="badge_1"||id==="founder") return '<svg '+box+'>'+defs("#ffd98a","#a9761f")+'<path d="M24 3l17 7v12c0 10-7.2 17.6-17 21-9.8-3.4-17-11-17-21V10z" fill="url(#'+g+')" stroke="#ffe9b0" stroke-width="1.4"/><path d="M24 14l2.9 6.1 6.7.9-4.9 4.7 1.2 6.7-5.9-3.2-5.9 3.2 1.2-6.7-4.9-4.7 6.7-.9z" fill="#fffdf3" opacity=".95"/></svg>';
+  if(id==="badge_2"||id==="legend") return '<svg '+box+'>'+defs("#e6a8ff","#6a1fb0")+'<path d="M24 2l6 5 8-1 3 7 5 5-4 6 2 7-7 4-3 7-8-2-7 4-5-5-7-3 1-8-3-6 6-5 2-8 8 1z" fill="url(#'+g+')" stroke="#f0ccff" stroke-width="1.2"/><path d="M24 11c3 5 8 6 8 11 0 4-3.6 7-8 7s-8-3-8-7c0-5 5-6 8-11z" fill="#fff6ff" opacity=".92"/><circle cx="24" cy="24" r="3" fill="#8b2fd6"/></svg>';
+  if(id==="badge_3"||id==="star") return '<svg '+box+'>'+defs("#9ff0ff","#1a6fb5")+'<path d="M24 2l4.6 9.3 10.3 1.5-7.4 7.3 1.7 10.2L24 25.4l-9.2 4.9 1.7-10.2-7.4-7.3 10.3-1.5z" fill="url(#'+g+')" stroke="#d8fbff" stroke-width="1.2"/><path d="M18 31l-4 14 10-5 10 5-4-14" fill="url(#'+g+')" opacity=".85" stroke="#d8fbff" stroke-width="1"/></svg>';
+  if(id==="partner") return '<svg '+box+'>'+defs("#8dffd0","#0d7a52")+'<path d="M24 3l16 6v11c0 9-6.6 16-16 20-9.4-4-16-11-16-20V9z" fill="url(#'+g+')" stroke="#c6ffe8" stroke-width="1.4"/><path d="M15 24l6 6 12-13" fill="none" stroke="#062e20" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 24l6 6 12-13" fill="none" stroke="#eafff6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  if(id==="developer") return '<svg '+box+'>'+defs("#9fd0ff","#14357a")+'<path d="M24 2l19 11v22L24 46 5 35V13z" fill="url(#'+g+')" stroke="#cfe4ff" stroke-width="1.3"/><path d="M19 18l-6 6 6 6M29 18l6 6-6 6" fill="none" stroke="#eaf4ff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 15l-4 18" stroke="#7fd0ff" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  if(id==="verified") return '<svg '+box+'>'+defs("#bff0ff","#0d6a8f")+'<path d="M24 2l5.2 4.4 6.8-.6 2.2 6.4 6.2 3-1.8 6.6 3.4 5.9-5.4 4.2-.6 6.8-6.6 1.6-3.4 5.9-6.4-2.6-6.4 2.6-3.4-5.9-6.6-1.6-.6-6.8-5.4-4.2 3.4-5.9-1.8-6.6 6.2-3 2.2-6.4 6.8.6z" fill="url(#'+g+')" stroke="#e2f8ff" stroke-width="1.1"/><path d="M15 24l6 6 12-13" fill="none" stroke="#04323f" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 24l6 6 12-13" fill="none" stroke="#f2ffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  if(id==="staff") return '<svg '+box+'>'+defs("#ffc48f","#8f2a1f")+'<path d="M24 3l17 7v12c0 10-7.2 17.6-17 21-9.8-3.4-17-11-17-21V10z" fill="url(#'+g+')" stroke="#ffe0c8" stroke-width="1.3"/><path d="M24 12l3.4 7.4 8 .9-6 5.4 1.7 8-7.1-4.1-7.1 4.1 1.7-8-6-5.4 8-.9z" fill="#fff4ea" opacity=".95"/><circle cx="24" cy="24" r="2.6" fill="#a3301f"/></svg>';
+  return '<svg '+box+'>'+defs("#cfd6e4","#5a6273")+'<circle cx="24" cy="24" r="19" fill="url(#'+g+')" stroke="#e6ecf7" stroke-width="1.2"/><circle cx="24" cy="24" r="7" fill="#2b3240"/></svg>';
+}
+function pfBadgeStrip(list){
+  if(!list||!list.length) return "";
+  return '<div class="pfbadges">'+list.map(function(b){
+    return '<span class="pfbadge '+(b.tier||"")+'" title="'+esc(b.name)+'">'+pfBadgeSVG(b.id)+'<b>'+esc(b.name)+'</b></span>';
+  }).join("")+'</div>';
+}
+function pfApplyFx(fx){
+  var img=document.querySelector("#view .ava");
+  if(!img) return;
+  var wrap=img.parentElement&&img.parentElement.classList&&img.parentElement.classList.contains("pfavwrap")?img.parentElement:null;
+  if(!wrap){ wrap=document.createElement("span"); wrap.className="pfavwrap"; img.parentNode.insertBefore(wrap,img); wrap.appendChild(img); }
+  var old=wrap.querySelector(".pffx"); if(old) old.remove();
+  wrap.className=wrap.className.replace(/\bpffx-fx_\d+\b/g,"").replace(/\s+/g," ").trim();
+  if(fx&&fx.id){
+    wrap.classList.add("pffx-"+fx.id);
+    var d=document.createElement("span"); d.className="pffx";
+    d.innerHTML="<i></i><i></i><i></i><i></i><i></i>";
+    wrap.appendChild(d);
+  }
+}
 function pfShowcase(data){
   const eq=(data&&data.equipped)||{};
   const car=eq.car, fx=eq.fx, frame=eq.frame, badge=eq.badge, bg=eq.bg;
@@ -4772,7 +4834,7 @@ function pfShowcase(data){
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <b style="font-size:13px">المعروضات</b>
       <span style="font-size:11px;color:var(--muted)">${fmt((data&&data.collection)||0)} قطعة في المجموعة</span>
-      ${badge?`<span class="tag" style="color:${pfTier(badge.tier)[1]}">${esc(badge.name)}</span>`:""}
+      ${pfBadgeStrip((data&&data.badges&&data.badges.length)?data.badges:(badge?[badge]:[]))}
     </div>
     ${hero}
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
@@ -4789,6 +4851,7 @@ async function loadShowcase(id){
     try{ pfIntro(d||{}); }catch(e){}
     try{ pfApplyBg((d&&d.equipped&&d.equipped.bg)||null); }catch(e){}
     try{ pfApplyFrame((d&&d.equipped&&d.equipped.frame)||null); }catch(e){}
+    try{ pfApplyFx((d&&d.equipped&&d.equipped.fx)||null); }catch(e){}
     try{ var fr=(d&&d.equipped&&d.equipped.frame)||null; if(fr){ var t=pfTier(fr.tier); var av=document.querySelector("#view .ava"); if(av){  } } var nd=document.getElementById("pfShow"); var hs=document.getElementById("view"); if(nd&&hs&&hs.lastElementChild!==nd) hs.appendChild(nd); }catch(e){}
     try{
       const fr=(d&&d.equipped&&d.equipped.frame)||null;
