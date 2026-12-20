@@ -1961,16 +1961,19 @@ function discInviteCode(str) {
 // يرجع { state: ok|expired|invalid, guildId }
 async function discCheckInvite(env, code) {
   if (!code) return { state: "invalid", guildId: "" };
+  const headers = { "user-agent": "PromoBot/1.0 (+https://promobot.bot.cd)" };
+  if (env && env.DISCORD_BOT_TOKEN) headers.authorization = "Bot " + env.DISCORD_BOT_TOKEN;
   try {
-    const r = await fetch("https://discord.com/api/v10/invites/" + encodeURIComponent(code) + "?with_counts=true&with_expiration=true");
-    if (!r.ok) return { state: "invalid", guildId: "" };
+    const r = await fetch("https://discord.com/api/v10/invites/" + encodeURIComponent(code) + "?with_counts=true&with_expiration=true", { headers });
+    if (r.status === 404) return { state: "invalid", guildId: "" };
+    if (!r.ok) return { state: "unknown", guildId: "" };
     const d = await r.json();
     const gid = d && d.guild ? String(d.guild.id || "") : "";
     const exp = d && d.expires_at ? Date.parse(d.expires_at) : 0;
     if (exp && exp < Date.now()) return { state: "expired", guildId: gid };
     if (!gid) return { state: "invalid", guildId: "" };
     return { state: "ok", guildId: gid };
-  } catch (_) { return { state: "invalid", guildId: "" }; }
+  } catch (_) { return { state: "unknown", guildId: "" }; }
 }
 async function discInviteState(env, gid, invite) {
   const code = discInviteCode(invite);
@@ -1984,9 +1987,11 @@ async function discInviteState(env, gid, invite) {
   const res = await discCheckInvite(env, code);
   let state = res.state;
   if (state === "ok" && res.guildId && res.guildId !== String(gid)) state = "mismatch";
-  try {
-    await env.DB.prepare("INSERT INTO disc_invite_state (guild_id, code, state, invite_guild, checked_at) VALUES (?,?,?,?,?) ON CONFLICT(guild_id) DO UPDATE SET code=excluded.code, state=excluded.state, invite_guild=excluded.invite_guild, checked_at=excluded.checked_at").bind(gid, code, state, res.guildId || "", Date.now()).run();
-  } catch (_) {}
+  if (state !== "unknown") {
+    try {
+      await env.DB.prepare("INSERT INTO disc_invite_state (guild_id, code, state, invite_guild, checked_at) VALUES (?,?,?,?,?) ON CONFLICT(guild_id) DO UPDATE SET code=excluded.code, state=excluded.state, invite_guild=excluded.invite_guild, checked_at=excluded.checked_at").bind(gid, code, state, res.guildId || "", Date.now()).run();
+    } catch (_) {}
+  }
   return { code, state, guildId: res.guildId || "" };
 }
 
@@ -2013,6 +2018,7 @@ async function handleDiscoveryUpsert(request, env, headers) {
     try { await discReady(env); } catch (_) {}
     const code = discInviteCode(inviteRaw);
     const chk = await discCheckInvite(env, code);
+    if (chk.state === "unknown") return json({ error: "invite_unverified", why: "lookup_failed" }, 503, headers);
     if (chk.state !== "ok") return json({ error: "invite_invalid", why: chk.state }, 400, headers);
     if (chk.guildId !== gid) return json({ error: "invite_mismatch", why: "other_guild", inviteGuild: chk.guildId }, 400, headers);
     invite = "https://discord.gg/" + code;
