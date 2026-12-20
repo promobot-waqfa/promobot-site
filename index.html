@@ -1230,7 +1230,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.14";
+const BUILD="2026-12-20.15";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -1243,24 +1243,6 @@ async function api(path, opts={}){
   return { ok:res.ok, status:res.status, data };
 }
 
-async function waitProducts(name,ms=20000){
-  const t0=Date.now();
-  while(Date.now()-t0<ms){
-    await loadMyProducts();
-    if((S.myProducts||[]).some(p=>String(p.name)===String(name))) return true;
-    await new Promise(r=>setTimeout(r,1500));
-  }
-  return false;
-}
-async function waitProductGone(id,ms=20000){
-  const t0=Date.now();
-  while(Date.now()-t0<ms){
-    await loadMyProducts();
-    if(!(S.myProducts||[]).some(p=>String(p.id)===String(id)&&p.status==="available")) return true;
-    await new Promise(r=>setTimeout(r,1500));
-  }
-  return false;
-}
 async function waitJob(id,ms=25000){
   const t0=Date.now();
   while(Date.now()-t0<ms){
@@ -2444,12 +2426,11 @@ function bindStore(){
         add.textContent="جارٍ التنفيذ…";
         const job=await waitJob(data.id);
         if(job && job.status==="done"){
-          add.textContent="جارٍ التحديث…";
-          const shown=await waitProducts(payload.name);
-          toast(shown?t("saved"):"انحفظ عند البوت، لكن القائمة ما تحدّثت بعد — حدّث الصفحة بعد شوي.",!shown);
+          toast(t("saved"));
         } else {
           toast(job&&job.error?(t("err_generic")+" ("+job.error+")"):"ما وصل تأكيد من السيرفر — أعد المحاولة.",true);
         }
+        await loadMyProducts();
         $("view").innerHTML=viewStoreMy(); bindStore();
       }
     }catch(e){ toast(t("err_generic"),true); }
@@ -2548,11 +2529,11 @@ async function delProduct(id, btn){
     else{
       const job=await waitJob(data.id);
       if(job && job.status==="done"){
-        const gone=await waitProductGone(id);
-        toast(gone?"تم الحذف ✓":"انحذف عند البوت، لكن القائمة ما تحدّثت بعد — حدّث الصفحة بعد شوي.",!gone);
+        toast("تم الحذف ✓");
       } else {
         toast(job&&job.error?(t("err_generic")+" ("+job.error+")"):"ما وصل تأكيد من السيرفر — أعد المحاولة.",true);
       }
+      await loadMyProducts();
       $("view").innerHTML=viewStoreMy(); bindStore();
     }
   }catch(e){ toast(t("err_generic"),true); }
