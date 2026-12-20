@@ -720,6 +720,47 @@ const DISC_BOOST_COST = 50;
 async function discReady(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS discovery (guild_id TEXT PRIMARY KEY, name TEXT, icon TEXT, tagline TEXT, invite TEXT, score INTEGER DEFAULT 0, verified INTEGER DEFAULT 0, updated_at INTEGER)").run();
 }
+const BOX_COST = 50;
+const BOX_COOLDOWN = 24 * 60 * 60 * 1000;
+const BOX_TABLE = [
+  { key: "d30", w: 55, label: "30 دايموند", diamonds: 30 },
+  { key: "d80", w: 25, label: "80 دايموند", diamonds: 80 },
+  { key: "d150", w: 12, label: "150 دايموند", diamonds: 150 },
+  { key: "d400", w: 6, label: "400 دايموند", diamonds: 400 },
+  { key: "badge", w: 2, label: "شارة نادرة", badge: "rare" }
+];
+async function boxReady(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS mystery (discord_id TEXT PRIMARY KEY, last_at INTEGER, badge TEXT)").run();
+}
+async function handleBoxState(request, env, headers) {
+  const gate = await requireSession(request, env, headers);
+  if (gate.err) return gate.err;
+  try { await boxReady(env); } catch (_) {}
+  const row = await env.DB.prepare("SELECT last_at, badge FROM mystery WHERE discord_id = ?").bind(gate.session.discord_id).first();
+  const last = row ? Number(row.last_at) || 0 : 0;
+  const nextAt = last ? last + BOX_COOLDOWN : 0;
+  return json({ cost: BOX_COST, cooldown_ms: BOX_COOLDOWN, last_at: last, next_at: nextAt, ready: !last || Date.now() >= nextAt, badge: row ? row.badge || null : null, odds: BOX_TABLE.map((x) => ({ label: x.label, w: x.w })) }, 200, headers);
+}
+async function handleBoxBuy(request, env, headers) {
+  const gate = await requireSession(request, env, headers);
+  if (gate.err) return gate.err;
+  try { await boxReady(env); } catch (_) {}
+  const uid = String(gate.session.discord_id);
+  const row = await env.DB.prepare("SELECT last_at FROM mystery WHERE discord_id = ?").bind(uid).first();
+  const last = row ? Number(row.last_at) || 0 : 0;
+  if (last && Date.now() < last + BOX_COOLDOWN) return json({ error: "cooldown", next_at: last + BOX_COOLDOWN }, 429, headers);
+  const upd = await env.DB.prepare("UPDATE balances SET diamonds = diamonds - ? WHERE discord_id = ? AND diamonds >= ?").bind(BOX_COST, uid, BOX_COST).run();
+  const changed = upd.meta ? Number(upd.meta.changes || 0) : 0;
+  if (!changed) return json({ error: "not_enough", cost: BOX_COST }, 402, headers);
+  const total = BOX_TABLE.reduce((a, x) => a + x.w, 0);
+  let roll = Math.random() * total;
+  let pick = BOX_TABLE[BOX_TABLE.length - 1];
+  for (const x of BOX_TABLE) { roll -= x.w; if (roll <= 0) { pick = x; break; } }
+  if (pick.diamonds) await env.DB.prepare("UPDATE balances SET diamonds = diamonds + ? WHERE discord_id = ?").bind(pick.diamonds, uid).run();
+  await env.DB.prepare("INSERT INTO mystery (discord_id, last_at, badge) VALUES (?,?,?) ON CONFLICT(discord_id) DO UPDATE SET last_at=excluded.last_at, badge=COALESCE(excluded.badge, mystery.badge)").bind(uid, Date.now(), pick.badge || null).run();
+  const after = await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(uid).first();
+  return json({ ok: true, reward: pick.label, key: pick.key, diamonds: after ? Number(after.diamonds) : null, spent: BOX_COST, next_at: Date.now() + BOX_COOLDOWN }, 200, headers);
+}
 async function handleDiscoveryList(request, env) {
   try { await discReady(env); } catch (_) {}
   const rows = await env.DB.prepare("SELECT guild_id, name, icon, tagline, invite, score, verified FROM discovery ORDER BY score DESC, updated_at DESC LIMIT 50").all();
@@ -3624,6 +3665,8 @@ export default {
     if (p === "/api/discovery") return request.method === "POST" ? handleDiscoveryUpsert(request, env, headers) : handleDiscoveryList(request, env);
     if (p === "/api/discovery/boost") return request.method === "POST" ? handleDiscoveryBoost(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/discovery/verify") return request.method === "POST" ? handleDiscoveryVerify(request, env, headers) : json({ error: "method" }, 405);
+    if (p === "/api/box") return handleBoxState(request, env, headers);
+    if (p === "/api/box/buy") return request.method === "POST" ? handleBoxBuy(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/mod/settings") return handleModSettings(request, env, headers);
     if (p === "/api/mod/cases") return handleModCases(request, env, headers);
     if (p === "/api/mod/save") return handleModSave(request, env, headers);
