@@ -1318,7 +1318,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.74";
+const BUILD="2026-12-20.75";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -7631,12 +7631,62 @@ function viewInvest(){
       <div style="flex:1"><b style="font-size:13px">${o.owner===me.id?"عرض على مشروعك":"عرضك"}</b><div style="font-size:11px;color:var(--muted);margin-top:3px">${esc(o.type)} · ${pfDia()}${fmt(o.amount)}</div></div>
       ${o.owner===me.id?`<div style="display:flex;gap:6px"><button class="btn btn-primary sm" type="button" data-off-yes="${o.id}" style="width:auto">اقبل</button><button class="btn btn-ghost sm" type="button" data-off-no="${o.id}" style="width:auto">ارفض</button></div>`:""}
     </div></div>`).join("") : "";
-  return head + `<div style="font-size:12.5px;font-weight:800;margin:4px 0 8px">عروض استثمار</div>` + rows + myShares + mine + offs;
+  const mk = S.market || {};
+  const assets = mk.assets || [];
+  const spark = (h) => {
+    const arr = (h||[]).map(Number).filter(x=>isFinite(x));
+    if (arr.length < 2) return "";
+    const min = Math.min(...arr), max = Math.max(...arr), span = (max-min)||1;
+    const pts = arr.map((v,i)=>`${(i/(arr.length-1)*100).toFixed(1)},${(28-((v-min)/span)*24).toFixed(1)}`).join(" ");
+    const up = arr[arr.length-1] >= arr[0];
+    return `<svg viewBox="0 0 100 30" preserveAspectRatio="none" style="width:100%;height:30px;display:block"><polyline points="${pts}" fill="none" stroke="${up?'#00ff5e':'#ff4d5e'}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  };
+  const market = `<div style="font-size:12.5px;font-weight:800;margin:4px 0 8px">السوق</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:8px">أصول داخل اللعبة فقط — السعر يتحرك مرة كل يوم، وما فيه دخل يومي. تربح إذا قرأت الاتجاه.</div>
+    ${assets.map(a=>`<div class="card pad" style="margin-bottom:8px;border-right:3px solid ${a.trend==="bull"?"#00ff5e":(a.trend==="bear"?"#ff4d5e":"rgba(255,255,255,.15)")}">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="flex:1;min-width:0"><b style="font-size:13.5px">${esc(a.name)}</b>
+          <div style="font-size:11px;color:var(--muted);margin-top:3px">${a.trend==="bull"?"اتجاه صاعد":(a.trend==="bear"?"اتجاه نازل":"مستقر")} · تملك ${fmt(a.units)} وحدة</div>
+        </div>
+        <div style="text-align:end;min-width:70px"><div style="font-size:13.5px;font-weight:900;color:var(--gold);white-space:nowrap">${pfDia()}${fmt(a.price)}</div><div style="font-size:10px;color:var(--muted)">للوهدة</div></div>
+      </div>
+      <div style="margin-top:6px">${spark(a.hist)}</div>
+      <div style="display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap">
+        <input class="inp" id="mk_${a.id}" type="number" min="1" value="1" style="max-width:90px" />
+        <button class="btn btn-primary sm" type="button" data-mk="buy:${a.id}" style="width:auto">اشترِ</button>
+        <button class="btn btn-ghost sm" type="button" data-mk="sell:${a.id}" style="width:auto"${a.units>0?"":" disabled"}>بع</button>
+        <span id="mkmsg_${a.id}" style="font-size:11px;color:var(--muted)"></span>
+      </div>
+    </div>`).join("")}
+    <div style="font-size:11px;color:var(--muted);margin-bottom:10px">عمولة البيع ${fmt(mk.feePct||2)}٪ · الحد الأقصى للأصل الواحد ${fmt(mk.capPct||20)}٪ من صافي ثروتك.</div>`;
+  return head + market + `<div style="font-size:12.5px;font-weight:800;margin:12px 0 8px">عروض استثمار</div>` + rows + myShares + mine + offs;
 }
 async function loadInvest(){
   try{ const r=await api("/api/invest"); if(r.ok&&r.data) S.invest=r.data; }catch(_){}
+  try{ const m=await api("/api/market"); if(m.ok&&m.data) S.market=m.data; }catch(_){}
 }
 function bindInvest(){
+  document.querySelectorAll("[data-mk]").forEach(b=>b.addEventListener("click",async()=>{
+    const [side,asset]=String(b.getAttribute("data-mk")).split(":");
+    const inp=$("mk_"+asset), msg=$("mkmsg_"+asset);
+    const units=Math.max(1, Math.trunc(Number((inp&&inp.value)||1)));
+    b.disabled=true; if(msg) msg.textContent="جارٍ التنفيذ…";
+    const r=await api("/api/market/trade",{method:"POST",body:JSON.stringify({side,asset,units})});
+    const e=String((r.data&&r.data.error)||"");
+    if(!r.ok||e){
+      const m=e==="insufficient"?"ما عندك دايموند كافي."
+        :e==="cap"?"وصلت حد الأصل الواحد ("+fmt((r.data&&r.data.cap)||0)+")."
+        :e==="not_enough_units"?"ما تملك وحدات كافية."
+        :("فشل ("+(r.status||"")+")");
+      if(msg) msg.textContent=m; b.disabled=false; return;
+    }
+    const d=r.data||{};
+    if(msg) msg.textContent = side==="buy"
+      ? ("شريت "+fmt(d.units)+" بـ "+fmt(d.gross)+" دايموند")
+      : ("بعت "+fmt(d.units)+" بـ "+fmt(d.gross)+" — العمولة "+fmt(d.fee)+"، وصلتك "+fmt(d.net));
+    await loadInvest(); await loadMe(true).catch(()=>{});
+    if(currentRoute==="invest"){ $("view").innerHTML=viewInvest(); bindInvest(); }
+  }));
   document.querySelectorAll("[data-inv-buy]").forEach(b=>b.addEventListener("click",async()=>{
     const [owner,type]=String(b.getAttribute("data-inv-buy")).split(":");
     b.disabled=true; b.textContent="جارٍ الشراء…";
