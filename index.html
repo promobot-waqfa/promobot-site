@@ -1233,7 +1233,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.23";
+const BUILD="2026-12-20.24";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -2324,25 +2324,40 @@ function viewShopD(){
       </div>`;
     }).join("")+`</section>`;
   }).join("");
-  return head+balBar+secs;
+  const perks=`<section style="margin-bottom:14px"><div style="font-size:12.5px;font-weight:800;margin:0 0 8px">مكافآت السيرفر</div>
+    <div class="card pad" style="margin-bottom:8px"><div style="display:flex;gap:10px;align-items:center"><div style="flex:1"><b style="font-size:13.5px">المربع الغامض</b><div style="font-size:11px;color:var(--muted);margin-top:3px">يفتح مرة كل 24 ساعة — جايزتك من 30 إلى 400 دايموند.</div></div><div style="text-align:center;min-width:60px"><div style="font-size:13px;font-weight:800;color:var(--gold)">50</div><div style="font-size:10px;color:var(--muted)">دايموند</div></div></div>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn btn-primary sm" type="button" data-box="1" style="width:auto">افتح المربع</button><span style="font-size:11px;color:var(--muted)" id="boxMsg"></span></div></div>
+    <div class="card pad" style="margin-bottom:8px"><b style="font-size:13.5px">وايت ليبل (شعارك على الموقع)</b><div style="font-size:11px;color:var(--muted);margin-top:3px">قريبًا — نبنيها بعد المتجر.</div></div>
+    <div class="card pad" style="margin-bottom:8px"><b style="font-size:13.5px">سعة إضافية (سيرفرات/أعضاء أكثر)</b><div style="font-size:11px;color:var(--muted);margin-top:3px">قريبًا.</div></div>
+    <div class="card pad" style="margin-bottom:8px"><b style="font-size:13.5px">لون رتبة مخصص</b><div style="font-size:11px;color:var(--muted);margin-top:3px">قريبًا.</div></div>
+  </section>`;
+  return head+balBar+secs+perks;
 }
 async function loadShopState(){
-  try{ const r=await api("/api/shop"); if(r.ok&&r.data) S.shop=r.data; }catch(_){}
+  try{ const r=await api("/api/pshop"); if(r.ok&&r.data) S.shop=r.data; }catch(_){}
 }
 function bindShopD(){
   document.querySelectorAll("[data-buy]").forEach(b=>b.addEventListener("click",async()=>{
     const id=b.getAttribute("data-buy"); const m=document.querySelector(`[data-msg="${id}"]`);
     b.disabled=true; if(m) m.textContent="جارٍ الشراء…";
-    const r=await api("/api/shop/buy",{method:"POST",body:JSON.stringify({itemId:id})});
+    const r=await api("/api/pshop/buy",{method:"POST",body:JSON.stringify({itemId:id})});
     if(!r.ok){ b.disabled=false; if(m) m.textContent=(r.status===402?"ما عندك دايموند كافي.":(r.status===409?"تملكه أصلًا.":"فشل ("+r.status+")")); return; }
     if(m) m.textContent="تم الشراء — رصيدك "+fmt((r.data&&r.data.diamonds)||0);
     await loadMe(true).catch(()=>{}); await loadShopState();
     if(currentRoute==="shopd"){ $("view").innerHTML=viewShopD(); bindShopD(); }
   }));
+  document.querySelectorAll("[data-box]").forEach(b=>b.addEventListener("click",async()=>{
+    const m=document.getElementById("boxMsg"); b.disabled=true; if(m) m.textContent="جارٍ الفتح…";
+    const r=await api("/api/box/buy",{method:"POST",body:JSON.stringify({})});
+    if(!r.ok){ b.disabled=false; if(m) m.textContent=(r.status===409?"فتحته اليوم — تعال بكرة.":(r.status===402?"تحتاج 50 دايموند.":"فشل ("+r.status+")")); return; }
+    const d=r.data||{}; const won=(d.won!==undefined?d.won:(d.prize!==undefined?d.prize:d.diamonds));
+    if(m) m.textContent="ربحت "+fmt(won||0)+" دايموند — رصيدك "+fmt(d.balance||d.balanceAfter||0);
+    await loadShopState();
+  }));
   document.querySelectorAll("[data-eq]").forEach(b=>b.addEventListener("click",async()=>{
     const id=b.getAttribute("data-eq"); const m=document.querySelector(`[data-msg="${id}"]`);
     b.disabled=true; if(m) m.textContent="جارٍ العرض…";
-    const r=await api("/api/shop/equip",{method:"POST",body:JSON.stringify({itemId:id})});
+    const r=await api("/api/pshop/equip",{method:"POST",body:JSON.stringify({itemId:id})});
     if(!r.ok){ b.disabled=false; if(m) m.textContent="فشل ("+r.status+")"; return; }
     await loadShopState();
     if(currentRoute==="shopd"){ $("view").innerHTML=viewShopD(); bindShopD(); }
