@@ -2771,13 +2771,14 @@ function bindMod(){
     const numv=(id,def)=>{const e2=$(id);const v=e2?Number(e2.value):NaN;return Number.isFinite(v)?v:def;};
     const chkv=(id)=>{const e2=$(id);return !!(e2&&e2.checked);};
     const listOf=(id)=>{const e2=$(id);return e2?String(e2.value||"").split(",").map(x=>x.trim()).filter(Boolean):[];};
-    if(st.antiraid&&($("arOn")||$("arAction"))){
+    const stt=((S.mod||{}).settings)||{};
+    if(stt.antiraid&&($("arOn")||$("arAction"))){
       patch.antiraid={on:chkv("arOn"),age:{on:chkv("arAgeOn"),tier:(($("arAgeTier")||{}).value||"week"),days:numv("arAgeDays",7)},
         rate:{on:chkv("arRateOn"),joins:numv("arJoins",10),seconds:numv("arSeconds",30)},
         action:(($("arAction")||{}).value||"kick"),timeoutMin:numv("arTimeout",60),logChannel:(($("arLog")||{}).value||""),
         autoban:{on:chkv("arAutoban"),ids:listOf("arAbIds").filter(x=>/^[0-9]{5,25}$/.test(x)),keywords:listOf("arAbWords").map(x=>x.toLowerCase())}};
     }
-    if(st.evlog&&($("elOn")||$("elDefault"))){
+    if(stt.evlog&&($("elOn")||$("elDefault"))){
       const evs={};
       document.querySelectorAll("[data-el-on]").forEach(x=>{const k=x.dataset.elOn;evs[k]=evs[k]||{};evs[k].on=x.checked;});
       document.querySelectorAll("[data-el-ch]").forEach(x=>{const k=x.dataset.elCh;evs[k]=evs[k]||{};evs[k].channel=x.value||"";});
