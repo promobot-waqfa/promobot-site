@@ -1318,7 +1318,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.57";
+const BUILD="2026-12-20.58";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -7693,6 +7693,46 @@ setTimeout(function(){ installEconNav(); if (routeName()==="projects") paintProj
 })();
   setTimeout(enhance,500);
   sync();
+})();
+</script>
+
+<script id="pfBadgeAdminJS">
+function pfBadgeAdminHTML(){
+  return '<section class="card pad" id="pfBadgeAdmin" style="margin-bottom:12px">'
+   +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap"><b style="font-size:13.5px">شارات خاصة (إدارة)</b><span style="font-size:11px;color:var(--muted)">لا تُباع في المتجر — تُمنح يدويًا</span></div>'
+   +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
+   +'<input id="bgrUser" placeholder="آيدي العضو" inputmode="numeric" style="flex:1;min-width:150px;background:#0b120d;border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--text);font-size:12.5px">'
+   +'<select id="bgrBadge" style="background:#0b120d;border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--text);font-size:12.5px"></select>'
+   +'</div>'
+   +'<div style="display:flex;gap:8px;margin-top:9px"><button class="btn" onclick="pfBadgeAct(\'grant\')">منح الشارة</button><button class="btn ghost" onclick="pfBadgeAct(\'remove\')">إزالة</button></div>'
+   +'<div id="bgrOut" style="font-size:12px;color:var(--muted);margin-top:9px"></div>'
+   +'<div id="bgrHave" style="margin-top:10px"></div>'
+   +'</section>';
+}
+async function pfBadgeCatalog(){
+  try{ var r=await fetch(API+"/api/badges"); var j=await r.json();
+    var sel=document.getElementById("bgrBadge"); if(!sel) return;
+    sel.innerHTML=(j.special||[]).map(function(b){return '<option value="'+b.id+'">'+b.name+'</option>';}).join("");
+  }catch(_){}
+}
+async function pfBadgeAct(action){
+  var uid=(document.getElementById("bgrUser")||{}).value||"";
+  var bid=(document.getElementById("bgrBadge")||{}).value||"";
+  var out=document.getElementById("bgrOut");
+  uid=uid.replace(/\D/g,"");
+  if(!uid){ if(out) out.textContent="اكتب آيدي العضو أولًا."; return; }
+  if(out) out.textContent="جارٍ التنفيذ…";
+  var r=await api("/api/admin/badge",{method:"POST",body:JSON.stringify({userId:uid,badgeId:bid,action:action})});
+  if(r&&r.ok){ if(out) out.textContent=(action==="grant"?"تم منح الشارة.":"تم إزالة الشارة.")+" ("+uid+")"; }
+  else { if(out) out.textContent="فشل: "+((r&&r.data&&r.data.error)||(r&&r.status)||"خطأ"); }
+  try{ var p=await (await fetch(API+"/api/profile?id="+uid)).json(); var h=document.getElementById("bgrHave");
+    if(h) h.innerHTML='<div style="font-size:11px;color:var(--muted);margin-bottom:6px">شارات هذا العضو الآن</div>'+pfBadgeStrip(p.badges||[]);
+  }catch(_){}
+}
+(function(){
+  var orig=window.viewAdmin;
+  if(typeof orig!=="function") return;
+  window.viewAdmin=function(){ var html=orig.apply(this,arguments); setTimeout(pfBadgeCatalog,50); return pfBadgeAdminHTML()+html; };
 })();
 </script>
 </body>
