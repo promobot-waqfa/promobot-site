@@ -716,6 +716,76 @@ async function handleDevRole(request, env, headers) {
 async function kvSet(env, id, value) {
   await env.DB.prepare("INSERT INTO progress_kv (id, body) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body").bind(id, JSON.stringify(value)).run();
 }
+const DISC_BOOST_COST = 50;
+async function discReady(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS discovery (guild_id TEXT PRIMARY KEY, name TEXT, icon TEXT, tagline TEXT, invite TEXT, score INTEGER DEFAULT 0, verified INTEGER DEFAULT 0, updated_at INTEGER)").run();
+}
+async function handleDiscoveryList(request, env) {
+  try { await discReady(env); } catch (_) {}
+  const rows = await env.DB.prepare("SELECT guild_id, name, icon, tagline, invite, score, verified FROM discovery ORDER BY score DESC, updated_at DESC LIMIT 50").all();
+  return json({ servers: (rows.results || []).map((x) => ({ id: x.guild_id, name: x.name || "", icon: x.icon || "", tagline: x.tagline || "", invite: x.invite || "", score: Number(x.score) || 0, verified: !!x.verified })) });
+}
+async function handleDiscoveryUpsert(request, env, headers) {
+  const gate = await requireSession(request, env, headers);
+  if (gate.err) return gate.err;
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const gid = String(body.guild || "");
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  const __g = await canManageGuildDiag(env, gate.session, gid);
+  if (!__g.ok) return json({ error: "forbidden", why: __g.diag }, 403, headers);
+  if (body.delist) {
+    try { await discReady(env); } catch (_) {}
+    await env.DB.prepare("DELETE FROM discovery WHERE guild_id = ?").bind(gid).run();
+    return json({ ok: true, delisted: true, guild: gid }, 200, headers);
+  }
+  const tagline = String(body.tagline || "").trim().slice(0, 120);
+  const invite = String(body.invite || "").trim().slice(0, 120);
+  if (invite && !/^(https?:\/\/)?(discord\.gg|discord\.com\/invite)\/[A-Za-z0-9-]+$/.test(invite)) return json({ error: "bad_invite" }, 400, headers);
+  let name = String(body.name || "").trim().slice(0, 80);
+  let icon = String(body.icon || "").slice(0, 200);
+  if (!name && env.DISCORD_BOT_TOKEN) {
+    try {
+      const gr = await fetch("https://discord.com/api/v10/guilds/" + gid, { headers: { authorization: "Bot " + env.DISCORD_BOT_TOKEN } });
+      if (gr.ok) { const g = await gr.json(); name = g.name || ""; icon = icon || (g.icon ? "https://cdn.discordapp.com/icons/" + gid + "/" + g.icon + ".png?size=128" : ""); }
+    } catch (_) {}
+  }
+  try { await discReady(env); } catch (_) {}
+  await env.DB.prepare("INSERT INTO discovery (guild_id, name, icon, tagline, invite, score, verified, updated_at) VALUES (?,?,?,?,?,0,0,?) ON CONFLICT(guild_id) DO UPDATE SET name=excluded.name, icon=excluded.icon, tagline=excluded.tagline, invite=excluded.invite, updated_at=excluded.updated_at").bind(gid, name, icon, tagline, invite, Date.now()).run();
+  return json({ ok: true, guild: gid, name, icon, tagline, invite, cost: DISC_BOOST_COST }, 200, headers);
+}
+async function handleDiscoveryBoost(request, env, headers) {
+  const gate = await requireSession(request, env, headers);
+  if (gate.err) return gate.err;
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const gid = String(body.guild || "");
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  const __g = await canManageGuildDiag(env, gate.session, gid);
+  if (!__g.ok) return json({ error: "forbidden", why: __g.diag }, 403, headers);
+  const points = Math.max(1, Math.min(100, Number(body.points) || 1));
+  const cost = points * DISC_BOOST_COST;
+  try { await discReady(env); } catch (_) {}
+  const row = await env.DB.prepare("SELECT guild_id FROM discovery WHERE guild_id = ?").bind(gid).first();
+  if (!row) return json({ error: "not_listed" }, 400, headers);
+  const upd = await env.DB.prepare("UPDATE balances SET diamonds = diamonds - ? WHERE discord_id = ? AND diamonds >= ?").bind(cost, gate.session.discord_id, cost).run();
+  const changed = upd.meta ? Number(upd.meta.changes || 0) : 0;
+  if (!changed) return json({ error: "not_enough", cost }, 402, headers);
+  await env.DB.prepare("UPDATE discovery SET score = score + ?, updated_at = ? WHERE guild_id = ?").bind(points, Date.now(), gid).run();
+  const after = await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(gate.session.discord_id).first();
+  return json({ ok: true, points, cost, diamonds: after ? Number(after.diamonds) : null }, 200, headers);
+}
+async function handleDiscoveryVerify(request, env, headers) {
+  const gate = await requireAdmin(request, env, headers);
+  if (gate.err) return gate.err;
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const gid = String(body.guild || "");
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  try { await discReady(env); } catch (_) {}
+  await env.DB.prepare("UPDATE discovery SET verified = ?, updated_at = ? WHERE guild_id = ?").bind(body.verified ? 1 : 0, Date.now(), gid).run();
+  return json({ ok: true, guild: gid, verified: !!body.verified }, 200, headers);
+}
 async function handleRemindersSync(request, env) {
   const key = env.BACKEND_KEY || "";
   if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
@@ -3551,6 +3621,9 @@ export default {
     if (p === "/api/tags") return request.method === "POST" ? handleTagsSave(request, env, headers) : handleTagsGet(request, env, headers);
     if (p === "/api/reminders/sync") return request.method === "POST" ? handleRemindersSync(request, env) : json({ error: "method" }, 405);
     if (p === "/api/reminders") return request.method === "POST" ? handleRemindersSave(request, env, headers) : handleRemindersGet(request, env, headers);
+    if (p === "/api/discovery") return request.method === "POST" ? handleDiscoveryUpsert(request, env, headers) : handleDiscoveryList(request, env);
+    if (p === "/api/discovery/boost") return request.method === "POST" ? handleDiscoveryBoost(request, env, headers) : json({ error: "method" }, 405);
+    if (p === "/api/discovery/verify") return request.method === "POST" ? handleDiscoveryVerify(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/mod/settings") return handleModSettings(request, env, headers);
     if (p === "/api/mod/cases") return handleModCases(request, env, headers);
     if (p === "/api/mod/save") return handleModSave(request, env, headers);
