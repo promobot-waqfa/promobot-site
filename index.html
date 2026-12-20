@@ -4732,7 +4732,7 @@ async function loadShowcase(id){
     try{
       const fr=(d&&d.equipped&&d.equipped.frame)||null;
       if(fr){ const t=pfTier(fr.tier); const av=document.querySelector("#view .ava"); if(av){ av.style.border="3px solid "+t[1]; av.style.boxShadow="0 0 20px "+t[1]+"88"; av.style.borderRadius="50%"; av.style.padding="2px"; } }
-      const node=document.getElementById("pfShow"); const host=document.getElementById("view"); if(node&&host) host.appendChild(node);
+      const node=document.getElementById("pfShow"); const host=document.getElementById("view"); if(node&&host) host.appendChild(node); /* shareMove */ try{ var sb=document.getElementById("shareProfile"); if(sb){ var wrap=sb.closest(".tk-actions")||sb; node.parentNode.appendChild(wrap); } }catch(_){ }
     }catch(_){}
 
   }catch(_){}
