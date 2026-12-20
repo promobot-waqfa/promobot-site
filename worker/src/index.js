@@ -743,6 +743,7 @@ async function shopReady(env) {
 }
 
 const PROJ_CATALOG = [
+  { id: "kiosk_small", name: "كشك صغير", price: 50, perDay: 3, desc: "كشك صغير على الرصيف — أول مشروع يشتغل من اليوم الأول." },
   { id: "stall", name: "بسطة", price: 150, perDay: 4, desc: "عربة صغيرة في السوق — أول خطوة." },
   { id: "kiosk", name: "كشك", price: 450, perDay: 11, desc: "كشك في زاوية الشارع." },
   { id: "cafe", name: "مقهى", price: 1200, perDay: 28, desc: "مقهى يخدم الحي." },
@@ -793,6 +794,7 @@ const PROJ_DECISIONS = {
   push: { health: -15, boost: 40, days: 3, cost: 0 },
   rest: { health: 30, boost: 0, days: 0, cost: 0, pause: true },
 };
+// صحة المشروع خطوة واحدة: مشروع قديم (ما عنده صحة مسجلة) يبدأ ١٠٠ من يوم التفعيل، بلا خصم رجعي.
 function projHealthStep(row, today, now) {
   const fresh = (row.health === null || row.health === undefined);
   if (fresh) {
@@ -814,6 +816,7 @@ function projHealthStep(row, today, now) {
   if (health <= 0) return { fresh: false, health: 0, health_day: today, stopped_at: now, stopNow: true };
   return { fresh: false, health, health_day: today };
 }
+// end projHealthStep
 async function projTick(env, uid) {
   await projectsReady(env);
   const now = Date.now();
