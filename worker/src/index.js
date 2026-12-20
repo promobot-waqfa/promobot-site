@@ -1980,8 +1980,10 @@ async function discInviteState(env, gid, invite) {
   if (!code) return { code: "", state: "missing", guildId: "" };
   try {
     const row = await env.DB.prepare("SELECT code, state, invite_guild, checked_at FROM disc_invite_state WHERE guild_id = ?").bind(gid).first();
-    if (row && row.code === code && Number(row.checked_at) > Date.now() - 3600000) {
-      return { code, state: row.state, guildId: row.invite_guild || "" };
+    // الدعوة الشغالة نكاشها كل ٦ ساعات، والخربانة كل ربع ساعة عشان ما نعلّق سيرفر على نتيجة قديمة
+    if (row && row.code === code) {
+      const ttl = row.state === "ok" ? 6 * 3600000 : 15 * 60000;
+      if (Number(row.checked_at) > Date.now() - ttl) return { code, state: row.state, guildId: row.invite_guild || "" };
     }
   } catch (_) {}
   const res = await discCheckInvite(env, code);
