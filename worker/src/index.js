@@ -1005,7 +1005,7 @@ async function handleProjectsDecide(request, env, headers) {
   const item = PROJ_CATALOG.find((x) => x.id === String(body.itemId || ""));
   const action = String(body.action || "");
   if (!item) return json({ error: "bad_item" }, 400, headers);
-  if (!["reinvest", "push", "rest", "sell", "revive", "ch_fix", "ch_work", "ch_ignore"].includes(action)) return json({ error: "bad_action" }, 400, headers);
+  if (!["reinvest", "push", "rest", "sell", "revive", "ch_fix", "ch_work", "ch_ignore", "marketing"].includes(action)) return json({ error: "bad_action" }, 400, headers);
   await projectsReady(env);
   await projTick(env, uid);
   const now = Date.now();
@@ -1018,6 +1018,21 @@ async function handleProjectsDecide(request, env, headers) {
   const balRow = await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(uid).first();
   const balance = balRow ? Number(balRow.diamonds) || 0 : 0;
 
+  if (action === "marketing") {
+    const mrow = await env.DB.prepare("SELECT fame, chance_boost_until, decisions FROM projects WHERE discord_id = ? AND type = ?").bind(uid, item.id).first();
+    if (!mrow) return json({ error: "not_owned" }, 404, headers);
+    const lastMk = await env.DB.prepare("SELECT at FROM project_log WHERE discord_id = ? AND type = ? AND action = 'marketing' ORDER BY id DESC LIMIT 1").bind(uid, item.id).first();
+    if (lastMk && now - Number(lastMk.at) < 3 * 86400000) return json({ error: "cooldown", next_at: Number(lastMk.at) + 3 * 86400000 }, 429, headers);
+    const cost = Math.max(1, Math.round(item.price * 5 / 100));
+    if (balance < cost) return json({ error: "insufficient", price: cost, balance }, 402, headers);
+    await env.DB.prepare("INSERT INTO balances (discord_id, diamonds) VALUES (?, 0) ON CONFLICT(discord_id) DO NOTHING").bind(uid).run();
+    await env.DB.prepare("UPDATE balances SET diamonds = diamonds - ? WHERE discord_id = ?").bind(cost, uid).run();
+    const fame0 = (mrow.fame === null || mrow.fame === undefined) ? PROJ_FAME_START : Number(mrow.fame);
+    const fame1 = Math.min(PROJ_FAME_MAX, fame0 + 12);
+    await env.DB.prepare("UPDATE projects SET fame = ?, fame_day = ? WHERE discord_id = ? AND type = ?").bind(fame1, projDay(now), uid, item.id).run();
+    await projLog(env, uid, item.id, "marketing", -cost);
+    return json(Object.assign({ ok: true, action, spent: cost, fame: fame1 }, await projState(env, uid)), 200, headers);
+  }
   if (action === "ch_fix" || action === "ch_work" || action === "ch_ignore") {
     const chRow = await env.DB.prepare("SELECT challenge_kind, challenge_at, fame, chance_boost_until FROM projects WHERE discord_id = ? AND type = ?").bind(uid, item.id).first();
     if (!chRow || !chRow.challenge_kind) return json({ error: "no_challenge" }, 409, headers);
@@ -1190,10 +1205,13 @@ async function handleInvestSell(request, env, headers) {
   const already = Number(sold ? sold.s : 0);
   if (already + pct > 60) return json({ error: "too_much", already, max: 60 }, 409, headers);
   const fame = Number(own.fame) || 0;
-  const price = Math.max(1, Math.round(it.price * pct / 100 * (1 + fame / 200)));
+  const suggested = Math.max(1, Math.round(it.price * pct / 100 * (1 + fame / 200)));
+  const wantAmount = Math.trunc(Number(body.amount) || 0);
+  const price = wantAmount > 0 ? wantAmount : suggested;
+  if (price < 1 || price > it.price * 2) return json({ error: "bad_amount", suggested }, 400, headers);
   await env.DB.prepare("INSERT INTO project_listings (owner, type, pct, price, at) VALUES (?,?,?,?,?) ON CONFLICT(owner, type) DO UPDATE SET pct=excluded.pct, price=excluded.price, at=excluded.at")
     .bind(uid, it.id, pct, price, Date.now()).run();
-  return json({ ok: true, pct, price }, 200, headers);
+  return json({ ok: true, pct, price, suggested }, 200, headers);
 }
 async function handleInvestBuy(request, env, headers) {
   const gate = await requireSession(request, env, headers);
@@ -1408,6 +1426,18 @@ async function handleMarketTrade(request, env, headers) {
   await env.DB.prepare("INSERT INTO balances (discord_id, diamonds) VALUES (?, 0) ON CONFLICT(discord_id) DO NOTHING").bind(uid).run();
   await env.DB.prepare("UPDATE balances SET diamonds = diamonds + ? WHERE discord_id = ?").bind(net, uid).run();
   return json({ ok: true, side, units, price, gross, fee, net }, 200, headers);
+}
+async function handleHotProjects(request, env, headers) {
+  await projectsReady(env);
+  const rows = await env.DB.prepare("SELECT discord_id, type, fame, health, stopped_at, lost, sold FROM projects WHERE COALESCE(fame,0) > 0 AND COALESCE(lost,0) = 0 AND COALESCE(sold,0) = 0 ORDER BY fame DESC LIMIT 8").all();
+  const out = [];
+  for (const r of (rows.results || [])) {
+    const it = PROJ_CATALOG.find((x) => x.id === r.type);
+    if (!it) continue;
+    const nm = await publicName(env, r.discord_id);
+    out.push({ owner: r.discord_id, ownerName: nm.name, type: r.type, name: it.name, fame: Number(r.fame) || 0, health: Number(r.health) || 0, perDay: Math.round(Number(it.perDay) * projFameMult(r.fame)) });
+  }
+  return json({ hot: out.slice(0, 5) }, 200, headers);
 }
 async function handlePShopState(request, env, headers) {
   const gate = await requireSession(request, env, headers);
@@ -4518,6 +4548,7 @@ export default {
     if (p === "/api/projects/decide") return request.method === "POST" ? handleProjectsDecide(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/invest") return handleInvestList(request, env, headers);
     if (p === "/api/market") return handleMarket(request, env, headers);
+    if (p === "/api/hot") return handleHotProjects(request, env, headers);
     if (p === "/api/market/trade") return request.method === "POST" ? handleMarketTrade(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/invest/list") return request.method === "POST" ? handleInvestSell(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/invest/buy") return request.method === "POST" ? handleInvestBuy(request, env, headers) : json({ error: "method" }, 405);
