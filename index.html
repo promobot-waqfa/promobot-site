@@ -1230,7 +1230,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.8";
+const BUILD="2026-12-20.9";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -1238,6 +1238,7 @@ async function api(path, opts={}){
   if(tk) headers.Authorization="Bearer "+tk;
   const res=await fetch(API+path, Object.assign({},opts,{headers}));
   if(res.status===401){ try{ toast("انتهت صلاحية الجلسة — سجّل الدخول من جديد. تعديلاتك باقية على الشاشة.",true); }catch(_){} throw new Error("unauthorized"); }
+  if(res.status===403){ try{ toast("ما تملك صلاحية الإدارة في هذا السيرفر — الحفظ يحتاج حساب أدمن/أونر فيه.",true); }catch(_){} }
   const data=await res.json().catch(()=>({}));
   return { ok:res.ok, status:res.status, data };
 }
@@ -6803,7 +6804,12 @@ render();
     (function waitReq(){
       var last=window.__ubLast;
       if(last && last.seq>seq0){
-        if(!last.ok){ setState("err","السيرفر رفض الحفظ ("+(last.status||"شبكة")+")"+(last.msg?" — "+last.msg:"")); return; }
+        if(!last.ok){
+          var why = last.status===403 ? "ما تملك صلاحية الإدارة في هذا السيرفر — سجّل بحساب أدمن فيه"
+            : last.status===401 ? "انتهت الجلسة — سجّل الدخول من جديد"
+            : "السيرفر رفض الحفظ ("+(last.status||"شبكة")+")"+(last.msg?" — "+last.msg:"");
+          setState("err", why); return;
+        }
         if(!last.jobId){ setState("ok"); return; }
         pollJob(last.jobId, 75000).then(function(j){
           if(j && j.status==="done") setState("ok");
