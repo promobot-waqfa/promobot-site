@@ -1318,7 +1318,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.82";
+const BUILD="2026-12-20.83";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -7444,6 +7444,15 @@ function viewProjects(){
   const free = items.filter(x=>!x.owned);
   const bal = p.balance || 0, perDay = p.perDay || 0, worth = p.worth || 0, net = p.netWorth || bal + worth, pending = p.pending || 0;
   const head = `<div class="head"><div><h2>المشاريع</h2><p>اشترِ مشروعًا بالدايموند ويصرف لك كل يوم تكون فيه نشطًا. المشروع التزام طويل — ما يرجع فلوسه قبل ٣٤ يومًا.</p></div></div>`;
+  const dl = S.daily || {};
+  const daily = `<section class="card pad" style="margin-bottom:12px;border-color:rgba(0,255,94,.35)">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="flex:1"><b style="font-size:13px">حضورك اليومي</b><div style="font-size:11px;color:var(--muted);margin-top:3px">اليوم ${fmt(dl.streak||0)} من ٧ · ${dl.canClaim?"جاهز للاستلام":"استلمت اليوم"}</div></div>
+      <div style="text-align:center"><div style="font-size:15px;font-weight:900;color:var(--neon);white-space:nowrap">${pfDia()}${fmt(dl.next||3)}</div><div style="font-size:10px;color:var(--muted)">المكافأة</div></div>
+    </div>
+    <div style="display:flex;gap:4px;margin-top:10px">${(dl.ladder||[3,5,7,9,11,13,15]).map((v,i)=>`<div style="flex:1;text-align:center;font-size:9.5px;padding:4px 0;border-radius:8px;background:${i<Number(dl.streak||0)?"rgba(0,255,94,.18)":"rgba(255,255,255,.05)"};color:${i<Number(dl.streak||0)?"var(--neon)":"var(--muted)"}">${fmt(v)}</div>`).join("")}</div>
+    <div style="display:flex;gap:8px;margin-top:10px;align-items:center"><button class="btn btn-primary sm" id="dlClaim" type="button" style="width:auto"${dl.canClaim?"":" disabled"}>استلم</button><span id="dlMsg" style="font-size:11px;color:var(--muted)"></span></div>
+  </section>`;
   const wealth = `<section class="card pad" style="margin-bottom:12px;border-color:rgba(255,211,92,.35)">
     <div style="font-size:11px;letter-spacing:2px;color:var(--gold);margin-bottom:8px">ثروتك</div>
     <div style="display:flex;gap:10px;text-align:center">
@@ -7531,7 +7540,7 @@ function viewProjects(){
       </div>
     </div>`;
   }).join("");
-  return head + wealth + claim + (owned.length?`<div style="font-size:12.5px;font-weight:800;margin:4px 0 8px">مشاريعك</div>`+ownedCards:"") + `<div style="font-size:12.5px;font-weight:800;margin:12px 0 8px">المشاريع المتاحة</div>` + cards;
+  return head + daily + wealth + claim + (owned.length?`<div style="font-size:12.5px;font-weight:800;margin:4px 0 8px">مشاريعك</div>`+ownedCards:"") + `<div style="font-size:12.5px;font-weight:800;margin:12px 0 8px">المشاريع المتاحة</div>` + cards;
 }
 function openProjSheet(id){
   const p = S.projects || {};
