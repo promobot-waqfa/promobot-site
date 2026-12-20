@@ -1318,7 +1318,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.81";
+const BUILD="2026-12-20.82";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -7484,7 +7484,7 @@ function viewProjects(){
       <div style="display:flex;gap:10px;align-items:center">
         <div style="width:40px;height:40px;border-radius:12px;background:${col}1a;display:flex;align-items:center;justify-content:center">${projIcon(x.id,22,col)}</div>
         <div style="flex:1;min-width:0">
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:14px">${esc(x.name)}</b>${meta.label?`<span class="tag" style="color:${col};border-color:${col}66;font-size:10px">${meta.label}</span>`:""}${x.boostPct?`<span class="tag" style="color:var(--gold);border-color:rgba(255,211,92,.5);font-size:10px">+${fmt(x.boostPct)}٪</span>`:""}</div>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:14px">${esc(x.name)}</b>${meta.label?`<span class="tag" style="color:${col};border-color:${col}66;font-size:10px">${meta.label}</span>`:""}${x.boostPct?`<span class="tag" style="color:var(--gold);border-color:rgba(255,211,92,.5);font-size:10px">+${fmt(x.boostPct)}٪</span>`:""}${x.boom?`<span class="tag" style="color:var(--neon);border-color:rgba(0,255,94,.55);font-size:10px">ازدهار ×1.5</span>`:""}</div>
           <div style="font-size:11px;color:var(--muted);margin-top:3px">${esc(x.desc)}</div>
         </div>
         <div style="text-align:end;min-width:66px">
@@ -7664,7 +7664,7 @@ function viewInvest(){
     ${assets.map(a=>`<div class="card pad" style="margin-bottom:8px;border-right:3px solid ${a.trend==="bull"?"#00ff5e":(a.trend==="bear"?"#ff4d5e":"rgba(255,255,255,.15)")}">
       <div style="display:flex;align-items:center;gap:10px">
         <div style="flex:1;min-width:0"><b style="font-size:13.5px">${esc(a.name)}</b>
-          <div style="font-size:11px;color:var(--muted);margin-top:3px">${a.trend==="bull"?"اتجاه صاعد":(a.trend==="bear"?"اتجاه نازل":"مستقر")} · تملك ${fmt(a.units)} وحدة</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:3px">${a.trend==="bull"?"اتجاه صاعد":(a.trend==="bear"?"اتجاه نازل":"مستقر")} · تملك ${fmt(a.units)} وحدة${(S.projects&&S.projects.hotAsset===a.id)?' · <span style="color:#ffd35c;font-weight:800">طلب مرتفع</span>':""}</div>
         </div>
         <div style="text-align:end;min-width:70px"><div style="font-size:13.5px;font-weight:900;color:var(--gold);white-space:nowrap">${pfDia()}${fmt(a.price)}</div><div style="font-size:10px;color:var(--muted)">للوحدة</div></div>
       </div>
@@ -7770,14 +7770,26 @@ function bindInvest(){
 }
 async function loadProjects(){
   try { const r = await api("/api/projects"); if (r.ok && r.data) S.projects = r.data; } catch(_){}
+  try { const d = await api("/api/daily"); if (d.ok && d.data) S.daily = d.data; } catch(_){}
 }
 function bindProjects(){
+  const dlb = document.getElementById("dlClaim");
+  if (dlb) dlb.onclick = async () => {
+    const m = document.getElementById("dlMsg"); dlb.disabled = true; if (m) m.textContent = "جارٍ الاستلام…";
+    const r = await api("/api/daily", { method:"POST", body: JSON.stringify({}) });
+    if (!r.ok) { if (m) m.textContent = "فشل (" + r.status + ")"; dlb.disabled = false; return; }
+    const d = r.data || {};
+    if (m) m.textContent = d.already ? "استلمت اليوم — تعال بكرة." : ("وصلتك " + fmt(d.amount||0) + " دايموند · رصيدك " + fmt(d.balance||0));
+    if (d.boxDay) toast("أكملت ٧ أيام — لك صندوق غامض مجاني!");
+    await loadProjects(); if (routeName()==="projects"){ $("view").innerHTML = viewProjects(); bindProjects(); }
+  };
   const claim = document.getElementById("projClaim");
   if (claim) claim.onclick = async () => {
     const m = document.getElementById("projMsg"); claim.disabled = true; if (m) m.textContent = "جارٍ الاستلام…";
     const r = await api("/api/projects/claim", { method:"POST", body: JSON.stringify({}) });
     if (!r.ok) { if (m) m.textContent = "فشل (" + r.status + ")"; claim.disabled = false; return; }
     S.projects = r.data || S.projects;
+    if (r.data && r.data.gift) toast("هدية مفاجأة: +" + fmt(r.data.gift) + " دايموند من عميل كبير!");
     document.getElementById("view").innerHTML = viewProjects(); bindProjects();
   };
   document.querySelectorAll("[data-proj-act]").forEach(b => b.addEventListener("click", () => {
