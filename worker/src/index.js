@@ -365,6 +365,7 @@ async function rankOf(env, table, col, id) {
 
 async function handleProfile(request, env, headers, id) {
   if (!/^\d{5,25}$/.test(id)) return json({ error: "bad_id" }, 400, headers);
+  try { await partnerWeekly(env, id); } catch (_) {}
   const [who, xpRow, repRow, premRow, ownedRow, tiers, season, hall] = await Promise.all([
     publicName(env, id),
     env.DB.prepare("SELECT total, balance FROM user_xp WHERE discord_id = ?").bind(id).first(),
@@ -1804,6 +1805,71 @@ async function handleProfilePublic(request, env, headers) {
   try { const br = await env.DB.prepare("SELECT badge_id FROM profile_badges WHERE discord_id = ?").bind(uid).all(); special = (br.results || []).map((r) => SPECIAL_BADGES.find((x) => x.id === r.badge_id)).filter(Boolean); } catch (_) {}
   return json({ id: uid, equipped, collection: cnt ? Number(cnt.n) : 0, min, projects: proj, badges: special }, 200, headers);
 }
+// ---------- عضوية الشريك ----------
+const PARTNER_CAR = "electric-coupe"; // برق
+const PARTNER_BG = "bg_2";            // مدينة
+const PARTNER_DAYS = 14;
+const PARTNER_WEEK_MS = 7 * 86400000;
+const PARTNER_WEEK_DIAMONDS = 100;
+const PARTNER_MAX_BACKWEEKS = 4;
+
+async function partnersReady(env) {
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS partners (discord_id TEXT PRIMARY KEY, since INTEGER, last_grant INTEGER, active INTEGER NOT NULL DEFAULT 1)").run();
+  } catch (_) {}
+}
+// منح الشريك: بريميوم ١٤ يوم + برق ومدينة ملكية دائمة + بداية العدّ الأسبوعي
+async function partnerGrant(env, uid) {
+  await partnersReady(env);
+  const now = Date.now();
+  let premiumUntil = 0;
+  try {
+    const row = await env.DB.prepare("SELECT expires_at FROM premium WHERE discord_id = ?").bind(uid).first();
+    const base = Math.max(now, Number(row && row.expires_at) || 0);
+    premiumUntil = base + PARTNER_DAYS * 86400000;
+    await env.DB.prepare("INSERT INTO premium (discord_id, expires_at) VALUES (?, ?) ON CONFLICT(discord_id) DO UPDATE SET expires_at = excluded.expires_at").bind(uid, premiumUntil).run();
+  } catch (_) {}
+  for (const id of [PARTNER_CAR, PARTNER_BG]) {
+    try { await env.DB.prepare("INSERT OR IGNORE INTO profile_items (discord_id, item_id, at) VALUES (?, ?, ?)").bind(uid, id, now).run(); } catch (_) {}
+  }
+  await env.DB.prepare("INSERT INTO partners (discord_id, since, last_grant, active) VALUES (?, ?, ?, 1) ON CONFLICT(discord_id) DO UPDATE SET active = 1").bind(uid, now, now).run();
+  return { premiumUntil, premiumDays: PARTNER_DAYS, items: [PARTNER_CAR, PARTNER_BG] };
+}
+// سحب الشريك: يوقف الدفعات الجاية وما نسحب شي رجع
+async function partnerRevoke(env, uid) {
+  await partnersReady(env);
+  await env.DB.prepare("UPDATE partners SET active = 0 WHERE discord_id = ?").bind(uid).run();
+  return { ok: true };
+}
+// الدفعة الأسبوعية: تعتمد على تاريخ مخزّن، فما تضيع ولا تتكرر لو البوت أو الوركر أعاد التشغيل
+async function partnerWeekly(env, uid) {
+  try {
+    await partnersReady(env);
+    const row = await env.DB.prepare("SELECT active, last_grant FROM partners WHERE discord_id = ?").bind(uid).first();
+    if (!row || !Number(row.active)) return 0;
+    const now = Date.now();
+    const last = Number(row.last_grant) || 0;
+    if (!last) { await env.DB.prepare("UPDATE partners SET last_grant = ? WHERE discord_id = ?").bind(now, uid).run(); return 0; }
+    let weeks = Math.floor((now - last) / PARTNER_WEEK_MS);
+    if (weeks <= 0) return 0;
+    if (weeks > PARTNER_MAX_BACKWEEKS) weeks = PARTNER_MAX_BACKWEEKS;
+    const pay = weeks * PARTNER_WEEK_DIAMONDS;
+    await env.DB.prepare("INSERT INTO balances (discord_id, diamonds) VALUES (?, 0) ON CONFLICT(discord_id) DO NOTHING").bind(uid).run();
+    await env.DB.prepare("UPDATE balances SET diamonds = diamonds + ? WHERE discord_id = ?").bind(pay, uid).run();
+    await env.DB.prepare("UPDATE partners SET last_grant = last_grant + ? WHERE discord_id = ?").bind(weeks * PARTNER_WEEK_MS, uid).run();
+    return pay;
+  } catch (_) { return 0; }
+}
+async function partnerState(env, uid) {
+  try {
+    await partnersReady(env);
+    const row = await env.DB.prepare("SELECT since, last_grant, active FROM partners WHERE discord_id = ?").bind(uid).first();
+    if (!row) return null;
+    const next = (Number(row.last_grant) || 0) + PARTNER_WEEK_MS;
+    return { since: Number(row.since) || 0, active: !!Number(row.active), weekly: PARTNER_WEEK_DIAMONDS, next_grant: next };
+  } catch (_) { return null; }
+}
+
 async function handleAdminBadge(request, env, headers) {
   const gate = await requireAdmin(request, env, headers);
   if (gate.err) return gate.err;
@@ -1818,9 +1884,14 @@ async function handleAdminBadge(request, env, headers) {
   try { await shopReady(env); } catch (_) {}
   if (act === "remove") { await env.DB.prepare("DELETE FROM profile_badges WHERE discord_id = ? AND badge_id = ?").bind(uid, bid).run(); }
   else { await env.DB.prepare("INSERT OR REPLACE INTO profile_badges (discord_id, badge_id, at, by_id) VALUES (?, ?, ?, ?)").bind(uid, bid, Date.now(), String((gate.session && gate.session.discord_id) || "")).run(); }
+  // شريك = عضوية كاملة: بريميوم + برق ومدينة + دفعة أسبوعية
+  let partner = null;
+  if (bid === "partner") {
+    partner = act === "remove" ? await partnerRevoke(env, uid) : await partnerGrant(env, uid);
+  }
   const rows = await env.DB.prepare("SELECT badge_id FROM profile_badges WHERE discord_id = ?").bind(uid).all();
   const badges = (rows.results || []).map((r) => SPECIAL_BADGES.find((x) => x.id === r.badge_id)).filter(Boolean);
-  return json({ ok: true, userId: uid, badges }, 200, headers);
+  return json({ ok: true, userId: uid, badges, partner }, 200, headers);
 }
 function handleBadgeCatalog(env, headers) {
   return json({ special: SPECIAL_BADGES }, 200, headers);
