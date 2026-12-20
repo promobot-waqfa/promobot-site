@@ -1247,7 +1247,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.37";
+const BUILD="2026-12-20.38";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -4701,7 +4701,7 @@ async function loadShowcase(id){
 }
 function viewProfile(){
   const p=S.profile;
-  if(!p) return `<div class="list">${'<div class="skel" style="height:150px"></div>'.repeat(2)}<button class="btn btn-ghost" id="pfRetryBtn" type="button" onclick="location.reload()">تعذّر التحميل — أعد المحاولة</button></div>`;
+  if(!p) return `<div class="card pad" style="margin-bottom:12px"><b style="font-size:13px">المعروضات</b><div style="font-size:11.5px;color:var(--muted);margin-top:6px">بيانات الحساب ما تحمّلت — نعرض المعروضات من السجل العام.</div></div><div id="pfShowSlot"></div><button class="btn btn-ghost" type="button" onclick="location.reload()">أعد المحاولة</button>`;
   const ti=tierOfRep(p.rep, S.tiers);
   const xp=p.xp||{};
   const nameStyle=p.cosmetics&&p.cosmetics.gradient?'background:linear-gradient(90deg,#00ff5e,#7dd3fc);-webkit-background-clip:text;background-clip:text;color:transparent':'';
