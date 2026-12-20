@@ -992,7 +992,8 @@ async function projState(env, uid) {
     const fame = Math.max(0, Math.min(PROJ_FAME_MAX, fameBase + fb.bonus));
     const fameMult = projFameMult(fame);
     const modPct = (Number(o.income_mod_until) > now) ? (Number(o.income_mod) || 0) : 0;
-    const eff = Math.max(1, Math.round(it.perDay * (1 + boostPct / 100) * fameMult * (1 + modPct / 100)));
+    const boom = (boomType(now) === it.id) ? 1.5 : 1;
+    const eff = Math.max(1, Math.round(it.perDay * (1 + boostPct / 100) * fameMult * (1 + modPct / 100) * boom));
     const chKind = o.challenge_kind || null;
     const chAt = Number(o.challenge_at) || 0;
     const chLeft = chKind && chAt ? Math.max(0, Math.ceil((chAt + CH_WINDOW_MS - now) / 3600000)) : 0;
@@ -1012,7 +1013,7 @@ async function projState(env, uid) {
     items.push({
       id: it.id, name: it.name, price: it.price, perDay: it.perDay, effPerDay: eff,
       payback: Math.round(it.price / it.perDay), desc: it.desc, owned: true, pending: earn,
-      health, state, boostPct, boostUntil, pausedToday, fame, fameBase, fameBonus: fb.bonus, ratingAvg: fb.ratingAvg, ratingCount: fb.ratingCount, strongInvestors: fb.strong, fameMult, modPct,
+      boom: boom === 1.5, health, state, boostPct, boostUntil, pausedToday, fame, fameBase, fameBonus: fb.bonus, ratingAvg: fb.ratingAvg, ratingCount: fb.ratingCount, strongInvestors: fb.strong, fameMult, modPct,
       achClean: !!Number(o.ach_clean), achIncome: !!Number(o.ach_income),
       challenge: chKind ? { kind: chKind, at: chAt, hoursLeft: chLeft, expired: chExpired, cost: Math.max(1, Math.round(it.price * 8 / 100)) } : null,
       decidedToday: Number(o.decided_day) === today,
@@ -1024,6 +1025,7 @@ async function projState(env, uid) {
   return {
     items, ownedCount: active, cap: PROJ_CAP, perDay, pending, worth, balance, netWorth: balance + worth,
     stopDays: PROJ_STOP_DAYS, revivePct: PROJ_REVIVE_PCT, tired: PROJ_TIRED, critical: PROJ_CRITICAL, drift: PROJ_DRIFT, maxHealth: PROJ_HEALTH_MAX,
+    boomType: boomType(now), hotAsset: hotAssetId(now), boomHours: BOOM_HOURS,
   };
 }
 async function handleProjectsState(request, env, headers) {
@@ -1213,6 +1215,12 @@ async function handleProjectsClaim(request, env, headers) {
     const credit = ownerCut > 0 ? ownerCut : 0;
     if (credit > 0) await env.DB.prepare("UPDATE balances SET diamonds = diamonds + ? WHERE discord_id = ?").bind(credit, uid).run();
     await projLog(env, uid, "all", "claim", credit);
+    let gift = 0;
+    if (Math.random() < 0.05) {
+      gift = 10 + Math.floor(Math.random() * 41);
+      await env.DB.prepare("UPDATE balances SET diamonds = diamonds + ? WHERE discord_id = ?").bind(gift, uid).run();
+      await projLog(env, uid, "all", "gift", gift);
+    }
     for (const item of (st.items || [])) {
       if (!item.owned || !item.pending) continue;
       await env.DB.prepare("UPDATE projects SET income_total = COALESCE(income_total,0) + ? WHERE discord_id = ? AND type = ?").bind(Number(item.pending) || 0, uid, item.id).run();
@@ -1220,7 +1228,7 @@ async function handleProjectsClaim(request, env, headers) {
     await env.DB.prepare("UPDATE projects SET last_paid_at = ? WHERE discord_id = ?").bind(now, uid).run();
   }
   const after = await projState(env, uid);
-  return json(Object.assign({ claimed: amount }, after), 200, headers);
+  return json(Object.assign({ claimed: amount, gift: typeof gift !== "undefined" ? gift : 0 }, after), 200, headers);
 }
 function invYield(price, perDay) {
   const p = Number(price) || 0;
@@ -1448,6 +1456,55 @@ async function marketView(env, uid) {
     };
   });
   return assets;
+}
+// ===== إيقاع الاقتصاد: حضور متصاعد، ازدهار الساعة، هدية مفاجئة، أصل مطلوب =====
+const DAILY_LADDER = [3, 5, 7, 9, 11, 13, 15];
+const BOOM_HOURS = 2;
+function hourIdx(ts) { return Math.floor(ts / 3600000); }
+function hashStr(x) { let h = 0; for (let i = 0; i < x.length; i++) h = (h * 31 + x.charCodeAt(i)) % 1000003; return h; }
+function boomType(ts) {
+  const h = hourIdx(ts);
+  return PROJ_CATALOG[hashStr("boom" + h) % PROJ_CATALOG.length].id;
+}
+function hotAssetId(ts) {
+  const h = hourIdx(ts);
+  return MARKET_ASSETS[hashStr("hot" + h) % MARKET_ASSETS.length].id;
+}
+async function dailyReady(env) {
+  try { await env.DB.prepare("CREATE TABLE IF NOT EXISTS daily_site (discord_id TEXT PRIMARY KEY, day INTEGER, streak INTEGER)").run(); } catch (_) {}
+}
+async function handleDaily(request, env, headers) {
+  const gate = await requireSession(request, env, headers);
+  if (gate.err) return gate.err;
+  const uid = String(gate.session.discord_id);
+  await dailyReady(env);
+  const now = Date.now();
+  const today = projDay(now);
+  const row = await env.DB.prepare("SELECT day, streak FROM daily_site WHERE discord_id = ?").bind(uid).first();
+  const last = row ? Number(row.day) : 0;
+  const streak = row ? Number(row.streak) || 0 : 0;
+  if (last === today) {
+    return json({ ok: true, already: true, streak, amount: 0, next: DAILY_LADDER[Math.min(DAILY_LADDER.length - 1, streak)], balance: (await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(uid).first() || {}).diamonds || 0 }, 200, headers);
+  }
+  const nextStreak = (last === today - 1) ? Math.min(DAILY_LADDER.length, streak + 1) : 1;
+  const amount = DAILY_LADDER[Math.min(DAILY_LADDER.length - 1, nextStreak - 1)];
+  await env.DB.prepare("INSERT INTO balances (discord_id, diamonds) VALUES (?, 0) ON CONFLICT(discord_id) DO NOTHING").bind(uid).run();
+  await env.DB.prepare("UPDATE balances SET diamonds = diamonds + ? WHERE discord_id = ?").bind(amount, uid).run();
+  await env.DB.prepare("INSERT INTO daily_site (discord_id, day, streak) VALUES (?,?,?) ON CONFLICT(discord_id) DO UPDATE SET day=excluded.day, streak=excluded.streak").bind(uid, today, nextStreak).run();
+  await projLog(env, uid, "all", "daily_site", amount);
+  const bal = await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(uid).first();
+  return json({ ok: true, amount, streak: nextStreak, ladder: DAILY_LADDER, balance: bal ? Number(bal.diamonds) : 0, boxDay: nextStreak >= 7 }, 200, headers);
+}
+async function handleDailyState(request, env, headers) {
+  const gate = await requireSession(request, env, headers);
+  if (gate.err) return gate.err;
+  const uid = String(gate.session.discord_id);
+  await dailyReady(env);
+  const row = await env.DB.prepare("SELECT day, streak FROM daily_site WHERE discord_id = ?").bind(uid).first();
+  const today = projDay(Date.now());
+  const last = row ? Number(row.day) : 0;
+  const streak = (last === today || last === today - 1) ? (Number(row.streak) || 0) : 0;
+  return json({ canClaim: last !== today, streak, ladder: DAILY_LADDER, next: DAILY_LADDER[Math.min(DAILY_LADDER.length - 1, streak)] }, 200, headers);
 }
 async function handleMarket(request, env, headers) {
   const gate = await requireSession(request, env, headers);
@@ -4655,6 +4712,7 @@ export default {
     if (p === "/api/projects/decide") return request.method === "POST" ? handleProjectsDecide(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/invest") return handleInvestList(request, env, headers);
     if (p === "/api/market") return handleMarket(request, env, headers);
+    if (p === "/api/daily") return request.method === "POST" ? handleDaily(request, env, headers) : handleDailyState(request, env, headers);
     if (p === "/api/hot") return handleHotProjects(request, env, headers);
     if (p === "/api/projects/rate") return request.method === "POST" ? handleRateProject(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/projects/partner") return request.method === "POST" ? handlePartnerProject(request, env, headers) : json({ error: "method" }, 405);
