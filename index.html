@@ -1230,7 +1230,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.10";
+const BUILD="2026-12-20.11";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -3693,6 +3693,65 @@ function bindJobs(){
     toast("انحذفت "+((r.result&&r.result.pruned)||0)+" تذكرة");
   });
 }
+function remindersCardHTML(){
+  const list=(S.reminders||[]);
+  const now=Date.now();
+  function left(at){ var m=Math.max(0,Math.round((at-now)/60000)); if(m<60) return m+" دقيقة"; var h=Math.floor(m/60); if(h<24) return h+" ساعة"; return Math.floor(h/24)+" يوم"; }
+  const rows=list.length? list.map(x=>`<div style="display:flex;gap:8px;align-items:flex-start;justify-content:space-between;border:1px solid rgba(255,255,255,.10);border-radius:12px;padding:10px;margin-top:8px">
+    <div style="min-width:0;flex:1">
+      <b style="font-size:13px">${esc(x.text||"")}</b>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px">بعد ${left(Number(x.at)||0)} · القناة: ${esc(((S.prot&&S.prot.channels)||[]).filter(c=>String(c.id)===String(x.channelId)).map(c=>"# "+(c.name||""))[0]||x.channelId||"—")} · <@${esc(x.userId||"")}></div>
+    </div>
+    <button class="btn btn-ghost sm" type="button" data-rem-del="${Number(x.id)||0}" style="width:auto">حذف</button>
+  </div>`).join("") : `<div style="font-size:12px;color:var(--muted);margin-top:10px">ما فيه تذكيرات قادمة.</div>`;
+  return `<section class="card pad" id="secRem" style="margin-bottom:12px">
+    <b style="font-size:14px">التذكيرات</b>
+    <div style="font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.9">البوت يرسل التذكير في القناة اللي تختارها بعد المدة المحددة.</div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
+      <div style="flex:2;min-width:160px"><div class="lbl">نص التذكير</div><input class="inp" id="rmText" maxlength="400" placeholder="مثال: مراجعة الطلبات"></div>
+      <div style="flex:1;min-width:100px"><div class="lbl">بعد كم دقيقة</div><input class="inp" id="rmMin" type="number" min="1" max="43200" value="60"></div>
+      <div style="flex:2;min-width:150px"><div class="lbl">القناة</div><select class="inp" id="rmCh"><option value="">-</option>${featChs("")}</select></div>
+      <button class="btn btn-primary sm" type="button" id="rmAdd" style="width:auto">إضافة التذكير</button>
+    </div>
+    <div id="rmMsg" style="font-size:11.5px;color:var(--muted);margin-top:8px"></div>
+    ${rows}
+  </section>`;
+}
+async function loadReminders(){
+  if(!S.protGuild) return;
+  try{
+    const r=await api("/api/reminders?guild="+encodeURIComponent(S.protGuild));
+    if(r.ok && r.data && Array.isArray(r.data.reminders)) S.reminders=r.data.reminders;
+  }catch(_){}
+}
+function bindReminders(){
+  const add=$("rmAdd"); if(!add) return;
+  add.onclick=async()=>{
+    const text=($("rmText")||{}).value||"";
+    const minutes=Number(($("rmMin")||{}).value||0);
+    const channelId=($("rmCh")||{}).value||"";
+    const msg=$("rmMsg");
+    if(!text.trim()){ if(msg) msg.textContent="اكتب نص التذكير."; return; }
+    if(!channelId){ if(msg) msg.textContent="اختر القناة."; return; }
+    if(!minutes||minutes<1){ if(msg) msg.textContent="حدد المدة بالدقائق."; return; }
+    add.disabled=true; if(msg) msg.textContent="جارٍ الحفظ…";
+    const r=await api("/api/reminders",{method:"POST",body:JSON.stringify({guild:S.protGuild,action:"add",text:text.trim(),minutes,channelId})});
+    if(!r.ok){ add.disabled=false; if(msg) msg.textContent=(r.status===403?"ما تملك صلاحية الإدارة في هذا السيرفر.":"فشل الحفظ ("+r.status+")"); return; }
+    if(msg) msg.textContent="تم الحفظ ✓ — التذكير بيوصل بعد "+minutes+" دقيقة.";
+    setTimeout(async()=>{ await loadReminders(); if(currentRoute==="feat"){ $("view").innerHTML=viewFeat(); bindFeat(); } else { add.disabled=false; } },5000);
+  };
+  document.querySelectorAll("[data-rem-del]").forEach(b=>{
+    b.onclick=async()=>{
+      const id=Number(b.getAttribute("data-rem-del")); const msg=$("rmMsg");
+      b.disabled=true; if(msg) msg.textContent="جارٍ الحذف…";
+      const r=await api("/api/reminders",{method:"POST",body:JSON.stringify({guild:S.protGuild,action:"del",id})});
+      if(!r.ok){ b.disabled=false; if(msg) msg.textContent=(r.status===403?"ما تملك صلاحية الإدارة في هذا السيرفر.":"فشل الحذف ("+r.status+")"); return; }
+      if(msg) msg.textContent="تم الحذف ✓";
+      setTimeout(async()=>{ await loadReminders(); if(currentRoute==="feat"){ $("view").innerHTML=viewFeat(); bindFeat(); } },5000);
+    };
+  });
+}
+
 function tagsCardHTML(){
   const list=(S.tags||[]);
   const rows=list.length? list.map(x=>`<div style="display:flex;gap:8px;align-items:flex-start;justify-content:space-between;border:1px solid rgba(255,255,255,.10);border-radius:12px;padding:10px;margin-top:8px">
@@ -3826,6 +3885,7 @@ function viewFeat(){
     </div>
   </section>
   ${tagsCardHTML()}
+  ${remindersCardHTML()}
   ${featJobsHTML(isPrem)}
   ${embedCardHTML()}
   ${ticketsToolsHTML(isPrem)}
@@ -3875,11 +3935,12 @@ async function loadFeat(){
 function bindFeat(){
   bindJobs();
   bindTags();
+  bindReminders();
   const gs=$("featGuild");
   if(gs) gs.addEventListener("change", async ()=>{
     S.protGuild=gs.value||"";
     try{ if(S.protGuild) localStorage.setItem(GUILD_KEY,S.protGuild); else localStorage.removeItem(GUILD_KEY); }catch(_){}
-    S.feat=null; S.prot=null; S.tags=null;
+    S.feat=null; S.prot=null; S.tags=null; S.reminders=null;
     $("view").innerHTML=viewFeat();
     await loadFeat();
     if(currentRoute==="feat"){ $("view").innerHTML=viewFeat(); bindFeat(); }
@@ -6260,6 +6321,7 @@ async function render(){
     currentRoute="feat"; markNav("feat");
     $("view").innerHTML=viewFeat();
     if(!S.tags){ loadTags().then(()=>{ if(currentRoute==="feat"){ $("view").innerHTML=viewFeat(); bindFeat(); } }).catch(()=>{}); }
+    if(!S.reminders){ loadReminders().then(()=>{ if(currentRoute==="feat"){ $("view").innerHTML=viewFeat(); bindFeat(); } }).catch(()=>{}); }
     if(!S.feat || !S.feat.settings){
       await loadFeat();
       if(__seq===RENDER_SEQ && currentRoute==="feat"){ $("view").innerHTML=viewFeat(); bindFeat(); }
