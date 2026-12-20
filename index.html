@@ -2530,7 +2530,11 @@ function viewDiscovery(){
   const list=(S.discovery||[]).slice();
   const fmtN=n=>fmt(n||0);
   const icon=(sv,size)=>sv.icon?`<img src="${esc(sv.icon)}" alt="" style="width:${size}px;height:${size}px;border-radius:${size>50?20:12}px;object-fit:cover" />`:`<div style="width:${size}px;height:${size}px;border-radius:${size>50?20:12}px;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;font-weight:900;color:var(--muted)">${esc((sv.name||"?").slice(0,1))}</div>`;
-  const join=(sv)=>sv.invite?`<a href="${esc(sv.invite)}" target="_blank" rel="noopener" class="btn btn-primary sm" style="width:auto;text-decoration:none">دخول</a>`:"";
+  const joinWhy=(st)=>st==="expired"?"الدعوة منتهية":(st==="mismatch"?"الدعوة لا تخص هذا السيرفر":(st==="missing"?"ما فيه دعوة منشورة":"الدعوة غير صالحة"));
+  const join=(sv)=>{
+    if(sv.invite_state==="ok" && sv.invite) return `<a href="${esc(sv.invite)}" target="_blank" rel="noopener" class="btn btn-primary sm" style="width:auto;text-decoration:none">دخول</a>`;
+    return `<span class="tag" style="color:#ff9d5c;border-color:rgba(255,157,92,.55);font-size:10.5px">${joinWhy(sv.invite_state||"missing")}</span>`;
+  };
   const head=(sv,rank,big)=>big?`
     <div class="card fade" style="position:relative;overflow:hidden;padding:20px 18px;margin-bottom:12px;border:1.5px solid rgba(255,211,92,.55);box-shadow:0 0 40px rgba(255,211,92,.18)">
       <div style="position:absolute;inset:0;background:radial-gradient(120% 80% at 80% 0%,rgba(255,211,92,.16),transparent 60%);pointer-events:none"></div>
@@ -2584,7 +2588,16 @@ function bindDiscovery(){
     pub.disabled=true; msg("جارٍ النشر…");
     const r=await api("/api/discovery",{method:"POST",body:JSON.stringify({guild:S.protGuild,tagline:($("dcTag")||{}).value||"",invite:($("dcInv")||{}).value||""})});
     pub.disabled=false;
-    if(!r.ok){ msg(r.status===403?"ما تملك صلاحية الإدارة في هذا السيرفر.":(r.data&&r.data.error==="bad_invite"?"رابط الدعوة غير صحيح.":"فشل النشر ("+r.status+")")); return; }
+    if(!r.ok){
+      const e=(r.data&&r.data.error)||"";
+      const why=(r.data&&r.data.why)||"";
+      msg(r.status===403?"ما تملك صلاحية الإدارة في هذا السيرفر.":
+        (e==="bad_invite"?"رابط الدعوة غير صحيح — الصقه كامل: https://discord.gg/xxxx":
+        (e==="invite_mismatch"?"هذي الدعوة تخص سيرفر ثاني، انشر دعوة سيرفرك أنت.":
+        (e==="invite_invalid"?(why==="expired"?"الدعوة منتهية — سوِّ دعوة جديدة وانشرها.":"الدعوة غير صالحة أو منتهية — سوِّ دعوة جديدة."):
+        "فشل النشر ("+r.status+")"))));
+      return;
+    }
     msg("تم النشر — سيرفرك ظهر في القائمة.");
     await loadDiscovery(); $("view").innerHTML=viewDiscovery(); bindDiscovery();
   };
