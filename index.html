@@ -153,7 +153,51 @@ function pfBadgeAdminHTML(){
    +'<input id="pmSubject" placeholder="الموضوع" maxlength="120" style="width:100%;background:#0b120d;border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--text);font-size:12.5px">'
    +'<textarea id="pmBody" placeholder="نص الرسالة" maxlength="2000" rows="4" style="width:100%;margin-top:8px;background:#0b120d;border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--text);font-size:12.5px"></textarea>'
    +'<div style="display:flex;gap:8px;margin-top:9px;align-items:center"><button class="btn" onclick="pfPartnerSend()">إرسال للشراكات</button><span id="pmOut" style="font-size:12px;color:var(--muted)"></span></div>'
+   +'</section>'
+   +'<section class="card pad" id="pfProjAdmin" style="margin-bottom:12px">'
+   +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap"><b style="font-size:13.5px">أدوات المشاريع (إدارة)</b><span style="font-size:11px;color:var(--muted)">منح مشروع أو تعديل شهرته</span></div>'
+   +'<input id="paUser" placeholder="آيدي العضو" inputmode="numeric" style="width:100%;background:#0b120d;border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--text);font-size:12.5px">'
+   +'<select id="paType" style="width:100%;margin-top:8px;background:#0b120d;border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--text);font-size:12.5px"></select>'
+   +'<div style="display:flex;gap:8px;margin-top:9px;flex-wrap:wrap;align-items:center">'
+   +'<button class="btn" onclick="pfAdminGrant()">منح المشروع</button>'
+   +'<input id="paFame" placeholder="الشهرة" inputmode="numeric" style="width:110px;background:#0b120d;border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--text);font-size:12.5px">'
+   +'<select id="paMode" style="background:#0b120d;border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--text);font-size:12.5px"><option value="set">تعيين</option><option value="boost">زيادة</option></select>'
+   +'<button class="btn" onclick="pfAdminFame()">تطبيق الشهرة</button>'
+   +'</div>'
+   +'<div id="paOut" style="font-size:12px;color:var(--muted);margin-top:9px"></div>'
    +'</section>';
+}
+async function pfAdminCatalog(){
+  try{
+    var sel=document.getElementById("paType"); if(!sel||sel.options.length) return;
+    var r=await api("/api/projects");
+    var items=(r.ok&&r.data&&r.data.items)||[];
+    sel.innerHTML=items.map(function(x){return '<option value="'+x.id+'">'+x.name+'</option>';}).join("");
+  }catch(_){}
+}
+async function pfAdminGrant(){
+  var out=document.getElementById("paOut");
+  var uid=((document.getElementById("paUser")||{}).value||"").trim();
+  var type=((document.getElementById("paType")||{}).value||"");
+  if(!uid||!type){ if(out) out.textContent="حدد العضو والمشروع."; return; }
+  if(out) out.textContent="جارٍ المنح…";
+  var r=await api("/api/admin/grant-project",{method:"POST",body:JSON.stringify({userId:uid,type:type})});
+  if(!r.ok){ if(out) out.textContent="فشل ("+r.status+")"; return; }
+  var d=r.data||{};
+  if(out) out.textContent="تم منح «"+(d.name||type)+"» — دخله اليومي "+(d.perDay||0)+" دايموند، شهرته "+(d.fame||0)+".";
+}
+async function pfAdminFame(){
+  var out=document.getElementById("paOut");
+  var uid=((document.getElementById("paUser")||{}).value||"").trim();
+  var type=((document.getElementById("paType")||{}).value||"");
+  var amount=Number(((document.getElementById("paFame")||{}).value||"0"))||0;
+  var mode=((document.getElementById("paMode")||{}).value||"set");
+  if(!uid||!type||!amount){ if(out) out.textContent="حدد العضو والمشروع وقيمة الشهرة."; return; }
+  if(out) out.textContent="جارٍ التعديل…";
+  var r=await api("/api/admin/set-fame",{method:"POST",body:JSON.stringify({userId:uid,type:type,amount:amount,mode:mode})});
+  if(!r.ok){ if(out) out.textContent="فشل ("+r.status+")"; return; }
+  var d=r.data||{};
+  if(out) out.textContent="الشهرة "+(d.before||0)+" ← "+(d.fame||0)+" — الدخل اليومي صار "+(d.perDay||0)+" دايموند"+(d.partner?" (شريك +١٠٪)":"")+".";
 }
 async function pfPartnerSend(){
   var out=document.getElementById("pmOut");
@@ -191,7 +235,7 @@ async function pfBadgeAct(action){
 (function(){
   var orig=window.viewAdmin;
   if(typeof orig!=="function") return;
-  window.viewAdmin=function(){ var html=orig.apply(this,arguments); setTimeout(pfBadgeCatalog,50); return pfBadgeAdminHTML()+html; };
+  window.viewAdmin=function(){ var html=orig.apply(this,arguments); setTimeout(function(){ pfBadgeCatalog(); try{ pfAdminCatalog(); }catch(_){} },50); return pfBadgeAdminHTML()+html; };
 })();
 </script>
 </body>
