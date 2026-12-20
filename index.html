@@ -625,6 +625,8 @@ input[type="checkbox"]{width:18px;height:18px;min-width:18px;min-height:18px;acc
   </div>
   <div class="nav-sub hidden" id="storeSub">
     <a class="nav-item" data-nav href="#/store" id="navStoreAll"></a>
+    <a class="nav-item" data-nav href="#/discovery" id="navDiscovery">الديسكفري</a>
+    <a class="nav-item" data-nav href="#/shopd" id="navShopD">متجر الدايموند</a>
     <a class="nav-item" data-nav href="#/store/purchases" id="navStorePurchases"></a>
     <a class="nav-item" data-nav href="#/store/my" id="navStoreMy"></a>
     <a class="nav-item" data-nav href="#/store/apply" id="navStoreApply"></a>
@@ -1230,7 +1232,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.20";
+const BUILD="2026-12-20.22";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -2280,6 +2282,116 @@ function taxPct(){
   const r=Number(S.storeRate||0);
   return (r*100).toFixed(0);
 }
+function shopDItem(o){
+  return `<section class="card pad fade" style="margin-bottom:10px">
+    <div style="display:flex;gap:10px;align-items:flex-start">
+      <div style="width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:#0d1a12;border:1px solid var(--line);color:var(--neon)">${o.icon||""}</div>
+      <div style="flex:1;min-width:0">
+        <b style="font-size:14px">${o.title}</b>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.9">${o.desc}</div>
+      </div>
+      <div style="text-align:center;min-width:64px"><div style="font-size:14px;font-weight:800;color:var(--gold)">${o.price}</div><div style="font-size:10px;color:var(--muted)">${o.priceLabel||"دايموند"}</div></div>
+    </div>
+    ${o.note?`<div style="font-size:11px;color:var(--muted);margin-top:8px;line-height:1.8">${o.note}</div>`:""}
+    <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${o.action||""}</div>
+  </section>`;
+}
+function viewShopD(){
+  const head=`<div class="head"><div><h2>متجر الدايموند</h2><p>أشياء حقيقية تُشترى بالدايموند.</p></div></div>`;
+  const bal=S.me?fmt(S.me.diamonds||0):"—";
+  const box=S.box||{};
+  const odds=(box.odds||[]).map(o=>`${o.label} ${o.w}%`).join(" · ");
+  const ready=!box.last_at || Date.now()>=(box.next_at||0);
+  const items=[
+    shopDItem({icon:SVG.star||"",title:"المربع الغامض",desc:"صندوق عشوائي: دايموند يرجع لك أو شارة نادرة.",price:fmt(box.cost||50),note:"الاحتمالات: "+(odds||"—")+" · مرة كل ٢٤ ساعة.",action:`<button class="btn btn-primary sm" type="button" id="bxBuy" ${ready?"":"disabled"} style="width:auto">${ready?"افتح الصندوق":"متاح لاحقًا"}</button><span id="bxMsg" style="font-size:11.5px;color:var(--muted)"></span>`}),
+    shopDItem({icon:SVG.globe||"",title:"الديسكفري",desc:"سيرفرك في الصفحة العامة، والدايموند يرفع ترتيبه.",price:"50",note:"النقطة ٥٠ دايموند.",action:`<a class="btn btn-ghost sm" href="#/discovery" style="width:auto">افتح الديسكفري</a>`}),
+    shopDItem({icon:SVG.lock||"",title:"هوية سيرفرك",desc:"اسم البوت وصورته يصيرون اسم سيرفرك وصورته.",price:"قريبًا",note:"الحد الصريح: اسم البوت العام وشارة APP ما تتغير.",action:`<span style="font-size:11.5px;color:var(--muted)">يُفتح بعد ربطه بالبوت</span>`}),
+    shopDItem({icon:SVG.lock||"",title:"سعة إضافية",desc:"لوحات تذاكر وقيف أواي ورتب تلقائية أكثر.",price:"قريبًا",action:`<span style="font-size:11.5px;color:var(--muted)">يُفتح بعد ربطه بالبوت</span>`}),
+    shopDItem({icon:SVG.lock||"",title:"لون رتبة",desc:"رتبة بلون واضح يبان لكل الأعضاء.",price:"قريبًا",note:"بدون توهّج أو حركة.",action:`<span style="font-size:11.5px;color:var(--muted)">يُفتح بعد ربطه بالبوت</span>`})
+  ].join("");
+  return head+`<section class="card pad" style="margin-bottom:12px"><div class="kv"><span>رصيدك</span><b>${bal} دايموند</b></div></section>`+items;
+}
+async function loadBox(){
+  try{ const r=await api("/api/box"); if(r.ok&&r.data) S.box=r.data; }catch(_){}
+}
+function bindShopD(){
+  const b=$("bxBuy"); if(!b) return;
+  b.onclick=async()=>{
+    const m=$("bxMsg"); b.disabled=true; if(m) m.textContent="جارٍ الفتح…";
+    const r=await api("/api/box/buy",{method:"POST",body:"{}"});
+    if(!r.ok){ b.disabled=false; if(m) m.textContent=(r.status===402?"ما عندك دايموند كافي.":(r.status===429?"الصندوق متاح مرة كل ٢٤ ساعة.":"فشل ("+r.status+")")); return; }
+    const d=r.data||{};
+    if(m) m.textContent="مبارك — "+d.reward+" · رصيدك الآن "+fmt(d.diamonds||0);
+    await loadMe(true).catch(()=>{}); await loadBox();
+    setTimeout(()=>{ if(currentRoute==="shopd"){ $("view").innerHTML=viewShopD(); bindShopD(); } },2500);
+  };
+}
+
+function viewDiscovery(){
+  const head=`<div class="head"><div><h2>الديسكفري</h2><p>سيرفرات PromoBot — الترتيب بالدايموند، والظهور اختياري بالكامل.</p></div></div>`;
+  const list=S.discovery||[];
+  const cards=list.length? list.map((x,i)=>`<section class="card pad fade" style="margin-bottom:10px">
+    <div style="display:flex;gap:10px;align-items:center">
+      ${x.icon?`<img src="${esc(x.icon)}" alt="" style="width:44px;height:44px;border-radius:12px;object-fit:cover" />`:`<div style="width:44px;height:44px;border-radius:12px;background:#0d1a12;border:1px solid var(--line)"></div>`}
+      <div style="min-width:0;flex:1">
+        <div style="display:flex;align-items:center;gap:6px"><b style="font-size:14px">${esc(x.name||"سيرفر")}</b>${x.verified?`<span title="موثّق" style="color:var(--neon);display:inline-flex"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></span>`:""}</div>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:3px">${esc(x.tagline||"")}</div>
+      </div>
+      <div style="text-align:center;min-width:52px"><div style="font-size:15px;font-weight:800;color:var(--gold)">${fmt(x.score||0)}</div><div style="font-size:10px;color:var(--muted)">نقطة</div></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
+      <span style="font-size:11px;color:var(--muted)">المركز ${i+1}</span>
+      ${x.invite?`<a class="btn btn-ghost sm" href="${esc(x.invite)}" target="_blank" rel="noopener" style="width:auto;margin-inline-start:auto">انضم</a>`:""}
+    </div>
+  </section>`).join("") : `<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px;margin:0">ما فيه سيرفرات منشورة بعد.</p></div>`;
+  const mineCard=S.protGuild? `<section class="card pad" style="margin-bottom:12px">
+    <b style="font-size:14px">سيرفري في الديسكفري</b>
+    <div style="font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.9">الظهور اختياري: ما ينشر شيء إلا لما تضغط «نشر». رابط الدعوة تختاره أنت.</div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
+      <div style="flex:2;min-width:150px"><div class="lbl">جملة تعريفية</div><input class="inp" id="dcTag" maxlength="120" placeholder="سيرفر للتعلم والبرمجة"></div>
+      <div style="flex:2;min-width:150px"><div class="lbl">رابط الدعوة (اختياري)</div><input class="inp" id="dcInv" maxlength="120" placeholder="https://discord.gg/xxxx"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <button class="btn btn-primary sm" type="button" id="dcPublish" style="width:auto">نشر سيرفري</button>
+      <button class="btn btn-ghost sm" type="button" id="dcDelist" style="width:auto">إزالة من القائمة</button>
+      <button class="btn btn-ghost sm" type="button" id="dcBoost" style="width:auto">رفع الترتيب (50 للنقطة)</button>
+    </div>
+    <div id="dcMsg" style="font-size:11.5px;color:var(--muted);margin-top:8px"></div>
+  </section>`:"";
+  return head+mineCard+cards;
+}
+async function loadDiscovery(){
+  try{ const r=await api("/api/discovery"); if(r.ok&&r.data&&Array.isArray(r.data.servers)) S.discovery=r.data.servers; }catch(_){}
+}
+function bindDiscovery(){
+  const msg=(t)=>{ const m=$("dcMsg"); if(m) m.textContent=t; };
+  const pub=$("dcPublish");
+  if(pub) pub.onclick=async()=>{
+    pub.disabled=true; msg("جارٍ النشر…");
+    const r=await api("/api/discovery",{method:"POST",body:JSON.stringify({guild:S.protGuild,tagline:($("dcTag")||{}).value||"",invite:($("dcInv")||{}).value||""})});
+    pub.disabled=false;
+    if(!r.ok){ msg(r.status===403?"ما تملك صلاحية الإدارة في هذا السيرفر.":(r.data&&r.data.error==="bad_invite"?"رابط الدعوة غير صحيح.":"فشل النشر ("+r.status+")")); return; }
+    msg("تم النشر — سيرفرك ظهر في القائمة.");
+    await loadDiscovery(); $("view").innerHTML=viewDiscovery(); bindDiscovery();
+  };
+  const del=$("dcDelist");
+  if(del) del.onclick=async()=>{
+    del.disabled=true; msg("جارٍ الإزالة…");
+    const r=await api("/api/discovery",{method:"POST",body:JSON.stringify({guild:S.protGuild,delist:true})});
+    del.disabled=false; msg(r.ok?"تمت الإزالة.":"فشل الإزالة ("+r.status+")");
+    if(r.ok){ await loadDiscovery(); $("view").innerHTML=viewDiscovery(); bindDiscovery(); }
+  };
+  const bo=$("dcBoost");
+  if(bo) bo.onclick=async()=>{
+    bo.disabled=true; msg("جارٍ رفع الترتيب…");
+    const r=await api("/api/discovery/boost",{method:"POST",body:JSON.stringify({guild:S.protGuild,points:1})});
+    bo.disabled=false;
+    if(!r.ok){ msg(r.status===402?"ما عندك دايموند كافي (50 للنقطة).":(r.data&&r.data.error==="not_listed"?"انشر سيرفرك أول.":"فشل ("+r.status+")")); return; }
+    msg("تم — نقطة إضافية. رصيدك: "+fmt((r.data&&r.data.diamonds)||0));
+    await loadMe(true).catch(()=>{}); await loadDiscovery(); $("view").innerHTML=viewDiscovery(); bindDiscovery();
+  };
+}
+
 function viewStore(){
   const head=`<div class="head"><div><h2>${t("store_title")}</h2><p>${t("store_sub")}</p></div><span class="count">${fmt((S.store||[]).length)}</span></div>`;
   if(!S.me) return head+`<div class="card empty">${t("needs_login")}</div>`;
@@ -6211,6 +6323,20 @@ async function render(){
       try{ const {data}=await api("/api/protect/"+gid); S.prot=data; }catch(e){ S.prot=null; }
       if(currentRoute==="protection") $("view").innerHTML=viewProtection();
     }
+    return;
+  }
+  if(hash==="/discovery"){
+    currentRoute="discovery"; markNav("store");
+    $("view").innerHTML=viewDiscovery();
+    await loadDiscovery();
+    if(currentRoute==="discovery"){ $("view").innerHTML=viewDiscovery(); bindDiscovery(); }
+    return;
+  }
+  if(hash==="/shopd"){
+    currentRoute="shopd"; markNav("store");
+    $("view").innerHTML=viewShopD();
+    await loadBox();
+    if(currentRoute==="shopd"){ $("view").innerHTML=viewShopD(); bindShopD(); }
     return;
   }
   if(hash==="/store"){
