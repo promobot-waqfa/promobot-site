@@ -17,7 +17,7 @@ const PLANS = {
   "1y": { days: 365, price: 12999 },
 };
 
-const SITE_BUILD = "2026-12-20.85";
+const SITE_BUILD = "2026-12-20.96";
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), {
     status,
