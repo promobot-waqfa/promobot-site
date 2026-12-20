@@ -733,11 +733,12 @@ const BOX_TABLE = [
 async function boxReady(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS mystery (discord_id TEXT PRIMARY KEY, last_at INTEGER, badge TEXT)").run();
 }
-const PROFILE_ITEMS = [{"id":"car_v1","cat":"car","name":"نبضة","price":75,"tier":"common","anim":"drive"},{"id":"car_v2","cat":"car","name":"سهم","price":150,"tier":"common","anim":"drive"},{"id":"car_v3","cat":"car","name":"غيمة","price":420,"tier":"uncommon","anim":"drive"},{"id":"car_v4","cat":"car","name":"شهاب","price":900,"tier":"rare","anim":"drive"},{"id":"car_v5","cat":"car","name":"فهد","price":2000,"tier":"epic","anim":"drive"},{"id":"car_v6","cat":"car","name":"تاج","price":4200,"tier":"legend","anim":"drive"},{"id":"classic-coupe","cat":"car","name":"كلاسيك","price":900,"tier":"rare","anim":"drive"},{"id":"convertible","cat":"car","name":"كشف","price":1400,"tier":"rare","anim":"drive"},{"id":"electric-coupe","cat":"car","name":"برق","price":1800,"tier":"epic","anim":"drive"},{"id":"luxury-sedan","cat":"car","name":"ليموزين","price":2600,"tier":"epic","anim":"drive"},{"id":"luxury-coupe","cat":"car","name":"ياقوت","price":3400,"tier":"epic","anim":"drive"},{"id":"suv","cat":"car","name":"جبل","price":4500,"tier":"epic","anim":"drive"},{"id":"electric-gt","cat":"car","name":"صاعقة","price":6500,"tier":"legend","anim":"drive"},{"id":"track-hypercar","cat":"car","name":"حلبة","price":12000,"tier":"legend","anim":"drive"},{"id":"supercar","cat":"car","name":"أسطورة","price":20000,"tier":"legend","anim":"drive"},{"id":"frame_1","cat":"frame","name":"إطار نحاسي","price":80,"tier":"common","anim":""},{"id":"frame_2","cat":"frame","name":"إطار فضي","price":260,"tier":"uncommon","anim":""},{"id":"frame_3","cat":"frame","name":"إطار ذهبي","price":700,"tier":"rare","anim":""},{"id":"frame_4","cat":"frame","name":"إطار نيون","price":1800,"tier":"epic","anim":"glow"},{"id":"frame_5","cat":"frame","name":"إطار ملكي","price":3800,"tier":"legend","anim":"glow"},{"id":"bg_1","cat":"bg","name":"غروب","price":90,"tier":"common","anim":""},{"id":"bg_2","cat":"bg","name":"مدينة","price":300,"tier":"uncommon","anim":""},{"id":"bg_3","cat":"bg","name":"فضاء","price":820,"tier":"rare","anim":""},{"id":"bg_4","cat":"bg","name":"عاصفة","price":1900,"tier":"epic","anim":"particles"},{"id":"fx_1","cat":"fx","name":"لمعة","price":110,"tier":"common","anim":""},{"id":"fx_2","cat":"fx","name":"جزيئات","price":520,"tier":"rare","anim":"particles"},{"id":"fx_3","cat":"fx","name":"هالة","price":1600,"tier":"epic","anim":"glow"},{"id":"badge_1","cat":"badge","name":"مؤسس","price":200,"tier":"uncommon","anim":""},{"id":"badge_2","cat":"badge","name":"أسطورة","price":1200,"tier":"rare","anim":""},{"id":"badge_3","cat":"badge","name":"نجم","price":3000,"tier":"legend","anim":""}];
+const PROFILE_ITEMS = [{"id":"car_v1","cat":"car","name":"نبضة","price":75,"tier":"common","anim":"drive"},{"id":"car_v2","cat":"car","name":"سهم","price":150,"tier":"common","anim":"drive"},{"id":"car_v3","cat":"car","name":"غيمة","price":420,"tier":"uncommon","anim":"drive"},{"id":"car_v4","cat":"car","name":"شهاب","price":900,"tier":"rare","anim":"drive"},{"id":"car_v5","cat":"car","name":"فهد","price":2000,"tier":"epic","anim":"drive"},{"id":"car_v6","cat":"car","name":"تاج","price":4200,"tier":"legend","anim":"drive"},{"id":"classic-coupe","cat":"car","name":"كلاسيك","price":900,"tier":"rare","anim":"drive"},{"id":"convertible","cat":"car","name":"كشف","price":1400,"tier":"rare","anim":"drive"},{"id":"electric-coupe","cat":"car","name":"برق","price":1800,"tier":"epic","anim":"drive"},{"id":"luxury-sedan","cat":"car","name":"ليموزين","price":2600,"tier":"epic","anim":"drive"},{"id":"luxury-coupe","cat":"car","name":"ياقوت","price":3400,"tier":"epic","anim":"drive"},{"id":"suv","cat":"car","name":"جبل","price":4500,"tier":"epic","anim":"drive"},{"id":"electric-gt","cat":"car","name":"صاعقة","price":6500,"tier":"legend","anim":"drive"},{"id":"track-hypercar","cat":"car","name":"حلبة","price":12000,"tier":"legend","anim":"drive"},{"id":"supercar","cat":"car","name":"أسطورة","price":20000,"tier":"legend","anim":"drive"},{"id":"frame_1","cat":"frame","name":"إطار نحاسي","price":80,"tier":"common","anim":""},{"id":"frame_2","cat":"frame","name":"إطار فضي","price":260,"tier":"uncommon","anim":""},{"id":"frame_3","cat":"frame","name":"إطار ذهبي","price":700,"tier":"rare","anim":""},{"id":"frame_4","cat":"frame","name":"إطار نيون","price":1800,"tier":"epic","anim":"glow"},{"id":"frame_5","cat":"frame","name":"إطار ملكي","price":3800,"tier":"legend","anim":"glow"},{"id":"bg_1","cat":"bg","name":"غروب","price":90,"tier":"common","anim":""},{"id":"bg_2","cat":"bg","name":"مدينة","price":300,"tier":"uncommon","anim":""},{"id":"bg_3","cat":"bg","name":"فضاء","price":820,"tier":"rare","anim":""},{"id":"bg_4","cat":"bg","name":"عاصفة","price":1900,"tier":"epic","anim":"particles"},{"id":"fx_1","cat":"fx","name":"لمعة","price":110,"tier":"common","anim":""},{"id":"fx_2","cat":"fx","name":"جزيئات","price":520,"tier":"rare","anim":"particles"},{"id":"fx_3","cat":"fx","name":"هالة","price":1600,"tier":"epic","anim":"glow"},{"id":"badge_1","cat":"badge","name":"عضو مؤسس","price":200,"tier":"uncommon","anim":""},{"id":"badge_2","cat":"badge","name":"أسطورة","price":1200,"tier":"rare","anim":""},{"id":"badge_3","cat":"badge","name":"نجم","price":3000,"tier":"legend","anim":""}];
 const TIER_AR = { common: "عادي", uncommon: "غير شائع", rare: "نادر", epic: "ملحمي", legend: "أسطوري" };
 async function shopReady(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS profile_items (discord_id TEXT, item_id TEXT, at INTEGER, PRIMARY KEY (discord_id, item_id))").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS profile_equip (discord_id TEXT, slot TEXT, item_id TEXT, PRIMARY KEY (discord_id, slot))").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS profile_badges (discord_id TEXT, badge_id TEXT, at INTEGER, by_id TEXT, PRIMARY KEY (discord_id, badge_id))").run();
 }
 
 const PROJ_CATALOG = [
@@ -747,6 +748,13 @@ const PROJ_CATALOG = [
   { id: "store", name: "متجر", price: 3000, perDay: 75, desc: "متجر يبيع كل يوم." },
   { id: "company", name: "شركة", price: 7500, perDay: 200, desc: "شركة بفريق وفروع." },
   { id: "factory", name: "مصنع", price: 18000, perDay: 520, desc: "مصنع يشتغل 24 ساعة." }
+];
+const SPECIAL_BADGES = [
+  { id: "partner", name: "شريك", tier: "legend" },
+  { id: "developer", name: "مطوّر", tier: "legend" },
+  { id: "founder", name: "مؤسس", tier: "legend" },
+  { id: "verified", name: "موثّق", tier: "rare" },
+  { id: "staff", name: "مشرف", tier: "epic" }
 ];
 const PROJ_CAP = 6;
 const PROJ_MAX_ACCRUAL_DAYS = 30;
@@ -882,7 +890,30 @@ async function handleProfilePublic(request, env, headers) {
   try { const ps = await projState(env, uid); proj = { count: ps.ownedCount, perDay: ps.perDay, worth: ps.worth, items: ps.items.filter((x) => x.owned).map((x) => ({ id: x.id, name: x.name })) }; } catch (_) {}
   const min = {};
   for (const it of PROFILE_ITEMS) { if (min[it.cat] === undefined || it.price < min[it.cat]) min[it.cat] = it.price; }
-  return json({ id: uid, equipped, collection: cnt ? Number(cnt.n) : 0, min, projects: proj }, 200, headers);
+  let special = [];
+  try { const br = await env.DB.prepare("SELECT badge_id FROM profile_badges WHERE discord_id = ?").bind(uid).all(); special = (br.results || []).map((r) => SPECIAL_BADGES.find((x) => x.id === r.badge_id)).filter(Boolean); } catch (_) {}
+  return json({ id: uid, equipped, collection: cnt ? Number(cnt.n) : 0, min, projects: proj, badges: special }, 200, headers);
+}
+async function handleAdminBadge(request, env, headers) {
+  const gate = await requireAdmin(request, env, headers);
+  if (gate.err) return gate.err;
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const uid = String(body.userId || "").replace(/\D/g, "");
+  const bid = String(body.badgeId || "");
+  const act = String(body.action || "grant");
+  const def = SPECIAL_BADGES.find((x) => x.id === bid);
+  if (!/^\d{5,25}$/.test(uid)) return json({ error: "bad_user" }, 400, headers);
+  if (!def) return json({ error: "bad_badge" }, 400, headers);
+  try { await shopReady(env); } catch (_) {}
+  if (act === "remove") { await env.DB.prepare("DELETE FROM profile_badges WHERE discord_id = ? AND badge_id = ?").bind(uid, bid).run(); }
+  else { await env.DB.prepare("INSERT OR REPLACE INTO profile_badges (discord_id, badge_id, at, by_id) VALUES (?, ?, ?, ?)").bind(uid, bid, Date.now(), String((gate.session && gate.session.discord_id) || "")).run(); }
+  const rows = await env.DB.prepare("SELECT badge_id FROM profile_badges WHERE discord_id = ?").bind(uid).all();
+  const badges = (rows.results || []).map((r) => SPECIAL_BADGES.find((x) => x.id === r.badge_id)).filter(Boolean);
+  return json({ ok: true, userId: uid, badges }, 200, headers);
+}
+function handleBadgeCatalog(env, headers) {
+  return json({ special: SPECIAL_BADGES }, 200, headers);
 }
 async function handleBoxState(request, env, headers) {
   const gate = await requireSession(request, env, headers);
@@ -3835,6 +3866,8 @@ export default {
     if (p === "/api/pshop") return handlePShopState(request, env, headers);
     if (p === "/api/pshop/buy") return request.method === "POST" ? handlePShopBuy(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/pshop/equip") return request.method === "POST" ? handlePShopEquip(request, env, headers) : json({ error: "method" }, 405);
+    if (p === "/api/admin/badge") return request.method === "POST" ? handleAdminBadge(request, env, headers) : json({ error: "method" }, 405);
+    if (p === "/api/badges") return handleBadgeCatalog(env, headers);
     if (p === "/api/projects") return handleProjectsState(request, env, headers);
     if (p === "/api/projects/buy") return request.method === "POST" ? handleProjectsBuy(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/projects/claim") return request.method === "POST" ? handleProjectsClaim(request, env, headers) : json({ error: "method" }, 405);
