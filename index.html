@@ -1318,7 +1318,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.58";
+const BUILD="2026-12-20.59";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -4763,12 +4763,17 @@ function pfIntro(data){
 }
 function pfApplyBg(bg){
   var id=(bg&&bg.id)||"";
-  var nodes=[document.querySelector("#view .card"),document.getElementById("pfShow")];
-  nodes.forEach(function(el){
-    if(!el) return;
-    el.className=String(el.className||"").replace(/\bpfbg-bg_\d+\b/g,"").replace(/\s+/g," ").trim();
-    if(id){ el.classList.add("pfbg"); el.classList.add("pfbg-"+id); }
-  });
+  function apply(){
+    var av=document.querySelector("#view .ava");
+    var head=(av&&av.closest)?av.closest(".card"):null;
+    var nodes=[head,document.querySelector("#view .card"),document.getElementById("pfShow")];
+    nodes.forEach(function(el){
+      if(!el) return;
+      el.className=String(el.className||"").replace(/\bpfbg-bg_\d+\b/g,"").replace(/\s+/g," ").trim();
+      if(id){ el.classList.add("pfbg"); el.classList.add("pfbg-"+id); }
+    });
+  }
+  apply(); setTimeout(apply,350); setTimeout(apply,1200);
 }
 function pfApplyFrame(frame){
   var img=document.querySelector("#view .ava");
