@@ -1318,7 +1318,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.73";
+const BUILD="2026-12-20.74";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -7582,7 +7582,10 @@ async function projDecide(id, action, btn){
   }
   S.projects = d;
   const mw = $("modalWrap"); if (mw) mw.classList.remove("on");
-  const msg = action==="reinvest" ? "أعدت الاستثمار — +٢٥ صحة و+١٥٪ دخل لسبعة أيام."
+  const msg = action==="ch_fix" ? (d.result==="solved" ? "حلّيتها بالدفع — +٤ شهرة و+٥ صحة." : "تم.")
+    : action==="ch_work" ? (d.result==="solved" ? "اشتغلت عليها ونجحت — +٤ شهرة و+٥ صحة." : "ما نجحت — -٢٥ صحة، -٨ شهرة، والدخل -٢٠٪ ثلاثة أيام.")
+    : action==="ch_ignore" ? "تجاهلتها — -٢٠ صحة، -١٠ شهرة، والدخل -٢٠٪ ثلاثة أيام."
+    : action==="reinvest" ? "أعدت الاستثمار — +٢٥ صحة و+١٥٪ دخل لسبعة أيام."
     : action==="push" ? "ضغطت أكثر — +٤٠٪ دخل لثلاثة أيام، والصحة نزلت ١٥."
     : action==="rest" ? "راحة — +٣٠ صحة، والدخل توقف اليوم."
     : action==="sell" ? ("انباع — وصلتك "+fmt(d.gained||0)+" دايموند.")
@@ -7687,6 +7690,10 @@ function bindProjects(){
   };
   document.querySelectorAll("[data-proj-act]").forEach(b => b.addEventListener("click", () => {
     openProjSheet(b.getAttribute("data-proj-act"));
+  }));
+  document.querySelectorAll("#view [data-pdec]").forEach(b => b.addEventListener("click", () => {
+    const parts = String(b.getAttribute("data-pdec")||"").split(":");
+    projDecide(parts[0], parts[1], b);
   }));
   document.querySelectorAll("[data-proj-buy]").forEach(b => b.addEventListener("click", async () => {
     const id = b.getAttribute("data-proj-buy");
