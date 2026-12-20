@@ -535,6 +535,10 @@
     .cmd-word{flex:1 1 100%;width:100%}
   }
 .prob{display:inline-block;font-size:9px;font-weight:900;letter-spacing:.5px;color:#0b0f0d;background:linear-gradient(180deg,#ffd97a,#e0a92b);padding:1px 5px;border-radius:5px;margin-inline-start:6px;vertical-align:middle}
+.pfem{display:inline-flex;align-items:center;margin-inline-end:5px;vertical-align:-2px}
+.pfem svg{display:block}
+.pfnm-gold{background:linear-gradient(90deg,#ffe9a8,#e3b23c 60%,#ffe9a8);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:900}
+.pfcrown{display:inline-flex;align-items:center;margin-inline-start:5px;color:#f2c94c;vertical-align:-1px}
 
 #unsavedBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));display:none;gap:8px;align-items:center;padding:8px 10px;border-radius:14px;background:rgba(16,20,18,.97);border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(0,0,0,.5);z-index:950;max-width:calc(100vw - 24px);flex-wrap:wrap;justify-content:center}
 #unsavedBar.on{display:flex}
@@ -1318,7 +1322,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.92";
+const BUILD="2026-12-20.93";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 // لو النسخة اللي على السيرفر أحدث من اللي بالذاكرة، نعيد التحميل مرة وحدة بالنسخة الجديدة
 (function buildFreshness(){
@@ -5380,7 +5384,7 @@ function viewTop(){
     const val=(r.value!=null?r.value:r.diamonds)||0;
     const unit=topUnit(type);
     const inner=`<div class="rank ${cls}">${r.rank}</div>${ava}
-      <div class="rname">${r.name}${r.partner?`<span class="prob" style="background:linear-gradient(90deg,#ffd35c,#b98a1f);color:#1a1400" title="شريك">شريك</span>`:""}${r.premium?`<span class="prob" title="${t("premium_active")}">PRO</span>`:""}</div>
+      <div class="rname">${r.partner?`<span class="pfem" title="شريك">${pfBadgeSVG("partner",14)}</span>`:""}<span class="${r.premium?"pfnm-gold":""}">${r.name}</span>${r.premium?`<span class="pfcrown" title="${t("premium_active")}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 18h18M4 8l4 4 4-6 4 6 4-4v8H4z"/></svg></span>`:""}</div>
       <div class="rval">${type==="diamonds"?'<span class="diamond"></span>':""}${fmt(val)}${unit?" "+unit:""}</div>`;
     return r.id?`<a class="card row" href="#/u/${esc(r.id)}" style="text-decoration:none;color:inherit">${inner}</a>`:`<div class="card row">${inner}</div>`;
   }).join("");
