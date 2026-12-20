@@ -1318,7 +1318,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.90";
+const BUILD="2026-12-20.91";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 // لو النسخة اللي على السيرفر أحدث من اللي بالذاكرة، نعيد التحميل مرة وحدة بالنسخة الجديدة
 (function buildFreshness(){
@@ -5380,7 +5380,7 @@ function viewTop(){
     const val=(r.value!=null?r.value:r.diamonds)||0;
     const unit=topUnit(type);
     const inner=`<div class="rank ${cls}">${r.rank}</div>${ava}
-      <div class="rname">${r.name}${r.premium?`<span class="prob" title="${t("premium_active")}">PRO</span>`:""}</div>
+      <div class="rname">${r.name}${r.partner?`<span class="prob" style="background:linear-gradient(90deg,#ffd35c,#b98a1f);color:#1a1400" title="شريك">شريك</span>`:""}${r.premium?`<span class="prob" title="${t("premium_active")}">PRO</span>`:""}</div>
       <div class="rval">${type==="diamonds"?'<span class="diamond"></span>':""}${fmt(val)}${unit?" "+unit:""}</div>`;
     return r.id?`<a class="card row" href="#/u/${esc(r.id)}" style="text-decoration:none;color:inherit">${inner}</a>`:`<div class="card row">${inner}</div>`;
   }).join("");
@@ -7734,7 +7734,7 @@ function viewInvest(){
       </div>
     </div>`).join("")}
     <div style="font-size:11px;color:var(--muted);margin-bottom:10px">عمولة البيع ${fmt(mk.feePct||2)}٪ · الحد الأقصى للأصل الواحد ${fmt(mk.capPct||20)}٪ من صافي ثروتك.</div>`;
-  const hot = (S.hot||[]).length ? `<div style="font-size:12.5px;font-weight:800;margin:4px 0 8px">الرائج</div><div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:8px">${(S.hot||[]).map(h=>`<div class="card pad" style="min-width:150px;border-right:3px solid #ffd35c"><b style="font-size:13px">${esc(h.name)}</b><div style="font-size:11px;color:var(--muted);margin-top:3px">${esc(h.ownerName||h.owner)}</div><div style="font-size:11px;color:#ffd35c;margin-top:6px">شهرة ${fmt(h.fame)}٪ · ${pfDia()}${fmt(h.perDay)} يوميًا</div></div>`).join("")}</div>` : "";
+  const hot = (S.hot||[]).length ? `<div style="font-size:12.5px;font-weight:800;margin:4px 0 8px">الرائج</div><div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:8px">${(S.hot||[]).map(h=>`<div class="card pad" style="min-width:150px;border-right:3px solid #ffd35c"><b style="font-size:13px">${esc(h.name)}</b><div style="font-size:11px;color:var(--muted);margin-top:3px">${esc(h.ownerName||h.owner)}${h.partner?`<span class="tag" style="color:#ffd35c;border-color:rgba(255,211,92,.6);font-size:9.5px;margin-inline-start:5px">شريك</span>`:""}</div><div style="font-size:11px;color:#ffd35c;margin-top:6px">شهرة ${fmt(h.fame)}٪ · ${pfDia()}${fmt(h.perDay)} يوميًا</div></div>`).join("")}</div>` : "";
   return head + hot + market + `<div style="font-size:12.5px;font-weight:800;margin:12px 0 8px">عروض استثمار</div>` + rows + myShares + partners + mine + offs;
 }
 async function loadInvest(){
