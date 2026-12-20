@@ -716,6 +716,52 @@ async function handleDevRole(request, env, headers) {
 async function kvSet(env, id, value) {
   await env.DB.prepare("INSERT INTO progress_kv (id, body) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body").bind(id, JSON.stringify(value)).run();
 }
+async function handleRemindersSync(request, env) {
+  const key = env.BACKEND_KEY || "";
+  if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400); }
+  const gid = String(body.guildId || "");
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400);
+  const items = Array.isArray(body.items) ? body.items.slice(0, 500).map((x) => ({ id: Number((x && x.id) || 0), userId: String((x && x.userId) || ""), channelId: String((x && x.channelId) || ""), text: String((x && x.text) || "").slice(0, 400), at: Number((x && x.at) || 0) })).filter((x) => x.id) : [];
+  await kvSet(env, "reminders_" + gid, items);
+  return json({ ok: true, count: items.length });
+}
+async function handleRemindersGet(request, env, headers) {
+  const gate = await requireSession(request, env, headers);
+  if (gate.err) return gate.err;
+  const gid = String(new URL(request.url).searchParams.get("guild") || "");
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  const __g = await canManageGuildDiag(env, gate.session, gid);
+  if (!__g.ok) return json({ error: "forbidden", why: __g.diag }, 403, headers);
+  const items = await kvGet(env, "reminders_" + gid, []);
+  return json({ guild: gid, reminders: Array.isArray(items) ? items : [] }, 200, headers);
+}
+async function handleRemindersSave(request, env, headers) {
+  const gate = await requireSession(request, env, headers);
+  if (gate.err) return gate.err;
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const gid = String(body.guild || "");
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  const __g = await canManageGuildDiag(env, gate.session, gid);
+  if (!__g.ok) return json({ error: "forbidden", why: __g.diag }, 403, headers);
+  const action = String(body.action || "add");
+  if (action === "del") {
+    const rid = Number(body.id) || 0;
+    if (!rid) return json({ error: "bad_id" }, 400, headers);
+    const rr = await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at) VALUES ('remind_del', ?, 'pending', ?, ?)").bind(JSON.stringify({ guildId: gid, id: rid }), gate.session.discord_id, Date.now()).run();
+    return json({ ok: true, id: rr.meta ? rr.meta.last_row_id : null }, 200, headers);
+  }
+  const text = String(body.text || "").trim().slice(0, 400);
+  const minutes = Math.max(1, Math.min(43200, Number(body.minutes) || 0));
+  const channelId = String(body.channelId || "");
+  if (!text) return json({ error: "bad_text" }, 400, headers);
+  if (!/^\d{5,25}$/.test(channelId)) return json({ error: "bad_channel" }, 400, headers);
+  const at = Date.now() + minutes * 60000;
+  const rr2 = await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at) VALUES ('remind_add', ?, 'pending', ?, ?)").bind(JSON.stringify({ guildId: gid, userId: gate.session.discord_id, channelId, text, at }), gate.session.discord_id, Date.now()).run();
+  return json({ ok: true, id: rr2.meta ? rr2.meta.last_row_id : null, at }, 200, headers);
+}
 async function handleTagsSync(request, env) {
   const key = env.BACKEND_KEY || "";
   if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
@@ -3503,6 +3549,8 @@ export default {
     if (p === "/api/mod/sync") return request.method === "POST" ? handleModSync(request, env) : json({ error: "method" }, 405);
     if (p === "/api/tags/sync") return request.method === "POST" ? handleTagsSync(request, env) : json({ error: "method" }, 405);
     if (p === "/api/tags") return request.method === "POST" ? handleTagsSave(request, env, headers) : handleTagsGet(request, env, headers);
+    if (p === "/api/reminders/sync") return request.method === "POST" ? handleRemindersSync(request, env) : json({ error: "method" }, 405);
+    if (p === "/api/reminders") return request.method === "POST" ? handleRemindersSave(request, env, headers) : handleRemindersGet(request, env, headers);
     if (p === "/api/mod/settings") return handleModSettings(request, env, headers);
     if (p === "/api/mod/cases") return handleModCases(request, env, headers);
     if (p === "/api/mod/save") return handleModSave(request, env, headers);
