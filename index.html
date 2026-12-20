@@ -1217,7 +1217,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.3";
+const BUILD="2026-12-20.4";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -2668,7 +2668,7 @@ function viewMod(){
     const cgNames=Object.keys(cg.commands||{});
     const cgRows=cgNames.length?cgNames.map(n=>{
       const c=cg.commands[n]||{};
-      return `<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #101a10"><b style="font-size:12px;min-width:120px">/${n}</b><label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" data-cg-on="${n}" ${c.enabled!==false?"checked":""}> مفعّل</label><span style="font-size:11px;color:var(--muted);margin-inline-start:auto">رتب مسموحة ${(c.allowRoles||[]).length} · ممنوعة ${(c.denyRoles||[]).length} · قنوات ${(c.allowChannels||[]).length+(c.denyChannels||[]).length}</span></div>`;
+      return `<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #101a10"><b style="font-size:12px;min-width:120px">/${n}</b><label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" data-cg-on="${n}" ${c.enabled!==false?"checked":""}> مفعّل</label><span style="font-size:11px;color:var(--muted);margin-inline-start:auto">رتب مسموحة ${(c.allowRoles||[]).length} · ممنوعة ${(c.denyRoles||[]).length} · قنوات ${(c.allowChannels||[]).length+(c.denyChannels||[]).length}</span><button class="btn btn-ghost sm" data-cg-ren="${n}" title="تعديل الاسم">✎</button><button class="btn btn-ghost sm" data-cg-del="${n}" title="حذف">🗑</button></div>`;
     }).join(""):`<div class="sub" style="font-size:12px">ما فيه أوامر مخصصة بعد — كل الأوامر شغالة بالإعداد الافتراضي.</div>`;
     return `
   <section class="card pad" style="margin-bottom:12px">
@@ -2765,6 +2765,20 @@ function bindMod(){
   ["arOn","arAgeOn","arRateOn","arAutoban","elOn"].forEach(function(id){ const e2=$(id); if(e2&&!e2.dataset.touchBound){ e2.dataset.touchBound="1"; e2.addEventListener("change",function(){ e2.dataset.touched="1"; }); } });
   const cgAddBtn=$("cgAdd");
   if(cgAddBtn&&!cgAddBtn.dataset.bound){ cgAddBtn.dataset.bound="1"; cgAddBtn.addEventListener("click",function(ev){ ev.preventDefault(); const inp=$("cgNew"); const nm=(inp&&inp.value||"").trim().replace(/^\//,"").toLowerCase().replace(/[^\p{L}\p{N}_-]/gu,"").slice(0,32); if(!nm){ toast("اكتب اسم الأمر أولاً",true); return; } const list=$("cgList"); if(list&&!list.querySelector('[data-cg-on="'+nm+'"]')){ const row=document.createElement("div"); row.style.cssText="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #101a10"; row.innerHTML='<b style="font-size:12px;min-width:120px">/'+nm+'</b><label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" data-cg-on="'+nm+'" checked> مفعّل</label><span style="font-size:11px;color:var(--muted);margin-inline-start:auto">جارٍ الحفظ…</span>'; list.prepend(row); } if(inp) inp.value=""; toast("أُضيف /"+nm+" — جارٍ الحفظ"); const sb=$("modSave"); if(sb){ sb.click(); } else { toast("زر الحفظ غير موجود في الصفحة",true); } }); }
+  const cgListEl=$("cgList");
+  if(cgListEl&&!cgListEl.dataset.bound){ cgListEl.dataset.bound="1"; cgListEl.addEventListener("click",function(ev){
+      const del=ev.target.closest("[data-cg-del]");
+      const ren=ev.target.closest("[data-cg-ren]");
+      const gid2=S.protGuild||"";
+      const reload=function(){ setTimeout(function(){ loadMod().then(function(){ if(currentRoute==="mod"){ $("view").innerHTML=viewMod(); bindMod(); } }); },900); };
+      if(del){ const nm=del.dataset.cgDel; if(!confirm("حذف الأمر /"+nm+"؟")) return; toast("جارٍ حذف /"+nm);
+        api("/api/mod/save",{method:"POST",body:JSON.stringify({guild:gid2,patch:{cmdguard:{remove:[nm]}}})}).then(function(){ toast("تم حذف /"+nm); reload(); }).catch(function(){ toast("فشل الحذف",true); }); return; }
+      if(ren){ const nm=ren.dataset.cgRen; const raw=prompt("الاسم الجديد للأمر (بدون /)", nm); if(!raw) return;
+        const clean=String(raw).trim().replace(/^\//,"").toLowerCase().replace(/[^\p{L}\p{N}_-]/gu,"").slice(0,32);
+        if(!clean){ toast("اسم غير صالح",true); return; } if(clean===nm){ return; }
+        const cmds={}; cmds[clean]={enabled:true};
+        api("/api/mod/save",{method:"POST",body:JSON.stringify({guild:gid2,patch:{cmdguard:{commands:cmds,remove:[nm]}}})}).then(function(){ toast("تم تعديل الاسم إلى /"+clean); reload(); }).catch(function(){ toast("فشل التعديل",true); }); return; }
+    }); }
   const btn=$("modSave");
   if(btn) btn.addEventListener("click", async ()=>{
     const gid=S.protGuild||""; if(!gid) return;
