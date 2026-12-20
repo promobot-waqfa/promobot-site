@@ -1230,7 +1230,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.7";
+const BUILD="2026-12-20.8";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -6679,7 +6679,8 @@ render();
     var v=q("view"); if(!v) return null;
     var btns=Array.prototype.slice.call(v.querySelectorAll("button")).filter(function(b){
       if(b.disabled || b.offsetParent===null) return false;
-      if(b.id==="ubMirror" || b.getAttribute("data-ub-mirror")==="1") return false;
+      if(b.hasAttribute && b.hasAttribute("data-ub-mirror")) return false;
+      if(b.id && b.id.indexOf("ubMirror")===0) return false;
       if(b.id && /save/i.test(b.id)) return true;
       var tx=(b.textContent||"").trim();
       return /^(حفظ|توفير|save)/i.test(tx);
