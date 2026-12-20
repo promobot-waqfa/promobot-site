@@ -625,6 +625,7 @@ input[type="checkbox"]{width:18px;height:18px;min-width:18px;min-height:18px;acc
   </div>
   <div class="nav-sub hidden" id="storeSub">
     <a class="nav-item" data-nav href="#/store" id="navStoreAll"></a>
+    <a class="nav-item" data-nav href="#/discovery" id="navDiscovery">الديسكفري</a>
     <a class="nav-item" data-nav href="#/store/purchases" id="navStorePurchases"></a>
     <a class="nav-item" data-nav href="#/store/my" id="navStoreMy"></a>
     <a class="nav-item" data-nav href="#/store/apply" id="navStoreApply"></a>
@@ -1230,7 +1231,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.18";
+const BUILD="2026-12-20.19";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -2280,6 +2281,73 @@ function taxPct(){
   const r=Number(S.storeRate||0);
   return (r*100).toFixed(0);
 }
+function viewDiscovery(){
+  const head=`<div class="head"><div><h2>الديسكفري</h2><p>سيرفرات PromoBot — الترتيب بالدايموند، والظهور اختياري بالكامل.</p></div></div>`;
+  const list=S.discovery||[];
+  const mine=(S.guilds||[]).find(g=>String(g.id)===String(S.protGuild))||null;
+  const cards=list.length? list.map((x,i)=>`<section class="card pad fade" style="margin-bottom:10px">
+    <div style="display:flex;gap:10px;align-items:center">
+      ${x.icon?`<img src="${esc(x.icon)}" alt="" style="width:44px;height:44px;border-radius:12px;object-fit:cover" />`:`<div style="width:44px;height:44px;border-radius:12px;background:#0d1a12;border:1px solid var(--line)"></div>`}
+      <div style="min-width:0;flex:1">
+        <div style="display:flex;align-items:center;gap:6px"><b style="font-size:14px">${esc(x.name||"سيرفر")}</b>${x.verified?`<span title="موثّق" style="color:var(--neon);display:inline-flex"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></span>`:""}</div>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:3px">${esc(x.tagline||"")}</div>
+      </div>
+      <div style="text-align:center;min-width:52px"><div style="font-size:15px;font-weight:800;color:var(--gold)">${fmt(x.score||0)}</div><div style="font-size:10px;color:var(--muted)">نقطة</div></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <span style="font-size:11px;color:var(--muted)">المركز ${i+1}</span>
+      ${x.invite?`<a class="btn btn-ghost sm" href="${esc(x.invite)}" target="_blank" rel="noopener" style="width:auto;margin-inline-start:auto">انضم</a>`:""}
+    </div>
+  </section>`).join("") : `<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px;margin:0">ما فيه سيرفرات منشورة بعد — كن أول واحد.</p></div>`;
+  const mineCard=S.protGuild? `<section class="card pad" style="margin-bottom:12px">
+    <b style="font-size:14px">سيرفري في الديسكفري</b>
+    <div style="font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.9">الظهور اختياري: ما ينشر شيء إلا لما تضغط «نشر». رابط الدعوة تختاره أنت — ما ننشئه ولا نجيبه من مكان ثاني.</div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">
+      <div style="flex:2;min-width:160px"><div class="lbl">جملة تعريفية</div><input class="inp" id="dcTag" maxlength="120" placeholder="سيرفر للتعلم والبرمجة"></div>
+      <div style="flex:2;min-width:160px"><div class="lbl">رابط الدعوة (اختياري)</div><input class="inp" id="dcInv" maxlength="120" placeholder="https://discord.gg/xxxx"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <button class="btn btn-primary sm" type="button" id="dcPublish" style="width:auto">نشر سيرفري</button>
+      <button class="btn btn-ghost sm" type="button" id="dcDelist" style="width:auto">إزالة من القائمة</button>
+      <button class="btn btn-ghost sm" type="button" id="dcBoost" style="width:auto">رفع الترتيب (50 دايموند للنقطة)</button>
+    </div>
+    <div id="dcMsg" style="font-size:11.5px;color:var(--muted);margin-top:8px"></div>
+  </section>`:"";
+  return head+mineCard+list.length?`<div>${cards}</div>`:`<div>${cards}</div>`;
+}
+async function loadDiscovery(){
+  try{ const r=await api("/api/discovery"); if(r.ok&&r.data&&Array.isArray(r.data.servers)) S.discovery=r.data.servers; }catch(_){}
+}
+function bindDiscovery(){
+  const msg=(t)=>{ const m=$("dcMsg"); if(m) m.textContent=t; };
+  const pub=$("dcPublish");
+  if(pub) pub.onclick=async()=>{
+    pub.disabled=true; msg("جارٍ النشر…");
+    const r=await api("/api/discovery",{method:"POST",body:JSON.stringify({guild:S.protGuild,tagline:($("dcTag")||{}).value||"",invite:($("dcInv")||{}).value||""})});
+    pub.disabled=false;
+    if(!r.ok){ msg(r.status===403?"ما تملك صلاحية الإدارة في هذا السيرفر.":(r.data&&r.data.error==="bad_invite"?"رابط الدعوة غير صحيح (discord.gg/…).":"فشل النشر ("+r.status+")")); return; }
+    msg("تم النشر — سيرفرك ظهر في القائمة.");
+    await loadDiscovery(); $("view").innerHTML=viewDiscovery(); bindDiscovery();
+  };
+  const del=$("dcDelist");
+  if(del) del.onclick=async()=>{
+    del.disabled=true; msg("جارٍ الإزالة…");
+    const r=await api("/api/discovery",{method:"POST",body:JSON.stringify({guild:S.protGuild,delist:true})});
+    del.disabled=false;
+    msg(r.ok?"تمت الإزالة من القائمة.":"فشل الإزالة ("+r.status+")");
+    if(r.ok){ await loadDiscovery(); $("view").innerHTML=viewDiscovery(); bindDiscovery(); }
+  };
+  const bo=$("dcBoost");
+  if(bo) bo.onclick=async()=>{
+    bo.disabled=true; msg("جارٍ رفع الترتيب…");
+    const r=await api("/api/discovery/boost",{method:"POST",body:JSON.stringify({guild:S.protGuild,points:1})});
+    bo.disabled=false;
+    if(!r.ok){ msg(r.status===402?"ما عندك دايموند كافي (50 للنقطة).":(r.data&&r.data.error==="not_listed"?"انشر سيرفرك أول.":"فشل ("+r.status+")")); return; }
+    msg("تم — صار لك نقطة إضافية. رصيدك: "+fmt((r.data&&r.data.diamonds)||0));
+    await loadMe(true).catch(()=>{}); await loadDiscovery(); $("view").innerHTML=viewDiscovery(); bindDiscovery();
+  };
+}
+
 function viewStore(){
   const head=`<div class="head"><div><h2>${t("store_title")}</h2><p>${t("store_sub")}</p></div><span class="count">${fmt((S.store||[]).length)}</span></div>`;
   if(!S.me) return head+`<div class="card empty">${t("needs_login")}</div>`;
@@ -3870,7 +3938,7 @@ function viewFeat(){
       <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="sbOn" ${sb.on?"checked":""}> تشغيل</label>
       <div style="flex:2;min-width:160px"><label class="lbl">القناة</label><select class="inp" id="sbCh"><option value="">-</option>${featChs(sb.channel)}</select></div>
       <div style="flex:1;min-width:110px"><label class="lbl">أقل تفاعلات</label><input class="inp" id="sbMin" type="number" min="1" value="${sb.min||3}"></div>
-      <div style="flex:1;min-width:150px"><label class="lbl">إيموجي التفاعل</label><input class="inp" id="sbEmoji" value="${sb.emoji==="🔥"?"نار":(sb.emoji==="promobot_star"?"نجمة التطبيق":"نجمة")}" placeholder="نجمة أو promobot_star"></div>
+      <div style="flex:1;min-width:150px"><label class="lbl">إيموجي التفاعل</label><input class="inp" id="sbEmoji" value="${esc(sb.emoji||"⭐")}" placeholder="نجمة أو promobot_star"></div>
     </div>
     <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
       <button class="btn btn-ghost sm" type="button" data-sb-emoji="⭐">نجمة</button>
@@ -4011,13 +4079,13 @@ function bindFeat(){
     toast("تم تعبئة أسئلة القالب — احفظ لتطبيقه");
   });
   document.querySelectorAll("[data-sb-emoji]").forEach(b=>b.addEventListener("click", ()=>{
-    const inp=$("sbEmoji"); if(inp){ inp.value=(b.dataset.sbEmoji==="🔥"?"نار":(b.dataset.sbEmoji==="promobot_star"?"نجمة التطبيق":"نجمة")); toast("تم اختيار الإيموجي — احفظ لتطبيقه"); }
+    const inp=$("sbEmoji"); if(inp){ inp.value=b.dataset.sbEmoji; toast("تم اختيار الإيموجي — احفظ لتطبيقه"); }
   }));
   const btn=$("featSave");
   if(btn) btn.addEventListener("click", async ()=>{
     const gid=S.protGuild||""; if(!gid) return;
     const patch={
-      starboard:{on:$("sbOn").checked,channel:$("sbCh").value||"",min:Number($("sbMin").value||3),emoji:(function(){var v=(($("sbEmoji")||{}).value||"").trim();var m={"نجمة":"⭐","نار":"🔥","نجمة التطبيق":"promobot_star"};return m[v]||v||"⭐";})()},
+      starboard:{on:$("sbOn").checked,channel:$("sbCh").value||"",min:Number($("sbMin").value||3),emoji:(($("sbEmoji")||{}).value||"").trim()||"⭐"},
       suggestions:{on:$("sgOn").checked,channel:$("sgCh").value||""},
       invites:{on:$("ivOn").checked,channel:$("ivCh").value||""},
       counter:{on:$("ctOn").checked,channel:$("ctCh").value||"",format:$("ctFmt").value||"الأعضاء: {n}"},
@@ -6211,6 +6279,13 @@ async function render(){
       try{ const {data}=await api("/api/protect/"+gid); S.prot=data; }catch(e){ S.prot=null; }
       if(currentRoute==="protection") $("view").innerHTML=viewProtection();
     }
+    return;
+  }
+  if(hash==="/discovery"){
+    currentRoute="discovery"; markNav("store");
+    $("view").innerHTML=viewDiscovery();
+    await loadDiscovery();
+    if(currentRoute==="discovery"){ $("view").innerHTML=viewDiscovery(); bindDiscovery(); }
     return;
   }
   if(hash==="/store"){
