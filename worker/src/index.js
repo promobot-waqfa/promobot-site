@@ -732,6 +732,71 @@ const BOX_TABLE = [
 async function boxReady(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS mystery (discord_id TEXT PRIMARY KEY, last_at INTEGER, badge TEXT)").run();
 }
+const PROFILE_ITEMS = [{"id":"car_v1","cat":"car","name":"نبضة","price":75,"tier":"common","anim":"drive"},{"id":"car_v2","cat":"car","name":"سهم","price":150,"tier":"common","anim":"drive"},{"id":"car_v3","cat":"car","name":"غيمة","price":420,"tier":"uncommon","anim":"drive"},{"id":"car_v4","cat":"car","name":"شهاب","price":900,"tier":"rare","anim":"drive"},{"id":"car_v5","cat":"car","name":"فهد","price":2000,"tier":"epic","anim":"drive"},{"id":"car_v6","cat":"car","name":"تاج","price":4200,"tier":"legend","anim":"drive"},{"id":"frame_1","cat":"frame","name":"إطار نحاسي","price":80,"tier":"common","anim":""},{"id":"frame_2","cat":"frame","name":"إطار فضي","price":260,"tier":"uncommon","anim":""},{"id":"frame_3","cat":"frame","name":"إطار ذهبي","price":700,"tier":"rare","anim":""},{"id":"frame_4","cat":"frame","name":"إطار نيون","price":1800,"tier":"epic","anim":"glow"},{"id":"frame_5","cat":"frame","name":"إطار ملكي","price":3800,"tier":"legend","anim":"glow"},{"id":"bg_1","cat":"bg","name":"غروب","price":90,"tier":"common","anim":""},{"id":"bg_2","cat":"bg","name":"مدينة","price":300,"tier":"uncommon","anim":""},{"id":"bg_3","cat":"bg","name":"فضاء","price":820,"tier":"rare","anim":""},{"id":"bg_4","cat":"bg","name":"عاصفة","price":1900,"tier":"epic","anim":"particles"},{"id":"fx_1","cat":"fx","name":"لمعة","price":110,"tier":"common","anim":""},{"id":"fx_2","cat":"fx","name":"جزيئات","price":520,"tier":"rare","anim":"particles"},{"id":"fx_3","cat":"fx","name":"هالة","price":1600,"tier":"epic","anim":"glow"},{"id":"badge_1","cat":"badge","name":"مؤسس","price":200,"tier":"uncommon","anim":""},{"id":"badge_2","cat":"badge","name":"أسطورة","price":1200,"tier":"rare","anim":""},{"id":"badge_3","cat":"badge","name":"نجم","price":3000,"tier":"legend","anim":""}];
+const TIER_AR = { common: "عادي", uncommon: "غير شائع", rare: "نادر", epic: "ملحمي", legend: "أسطوري" };
+async function shopReady(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS profile_items (discord_id TEXT, item_id TEXT, at INTEGER, PRIMARY KEY (discord_id, item_id))").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS profile_equip (discord_id TEXT, slot TEXT, item_id TEXT, PRIMARY KEY (discord_id, slot))").run();
+}
+async function handleShopState(request, env, headers) {
+  const gate = await requireSession(request, env, headers);
+  if (gate.err) return gate.err;
+  try { await shopReady(env); } catch (_) {}
+  const uid = String(gate.session.discord_id);
+  const owned = await env.DB.prepare("SELECT item_id FROM profile_items WHERE discord_id = ?").bind(uid).all();
+  const eq = await env.DB.prepare("SELECT slot, item_id FROM profile_equip WHERE discord_id = ?").bind(uid).all();
+  const bal = await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(uid).first();
+  return json({ items: PROFILE_ITEMS.map((x) => ({ id: x.id, cat: x.cat, name: x.name, price: x.price, tier: x.tier, tierAr: TIER_AR[x.tier] || x.tier, anim: x.anim })), owned: (owned.results || []).map((r) => r.item_id), equipped: Object.fromEntries((eq.results || []).map((r) => [r.slot, r.item_id])), diamonds: bal ? Number(bal.diamonds) : 0 }, 200, headers);
+}
+async function handleShopBuy(request, env, headers) {
+  const gate = await requireSession(request, env, headers);
+  if (gate.err) return gate.err;
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const it = PROFILE_ITEMS.find((x) => x.id === String(body.itemId || ""));
+  if (!it) return json({ error: "bad_item" }, 400, headers);
+  try { await shopReady(env); } catch (_) {}
+  const uid = String(gate.session.discord_id);
+  const have = await env.DB.prepare("SELECT item_id FROM profile_items WHERE discord_id = ? AND item_id = ?").bind(uid, it.id).first();
+  if (have) return json({ error: "owned" }, 409, headers);
+  const upd = await env.DB.prepare("UPDATE balances SET diamonds = diamonds - ? WHERE discord_id = ? AND diamonds >= ?").bind(it.price, uid, it.price).run();
+  const changed = upd.meta ? Number(upd.meta.changes || 0) : 0;
+  if (!changed) return json({ error: "not_enough", price: it.price }, 402, headers);
+  await env.DB.prepare("INSERT INTO profile_items (discord_id, item_id, at) VALUES (?,?,?)").bind(uid, it.id, Date.now()).run();
+  const bal = await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(uid).first();
+  return json({ ok: true, itemId: it.id, name: it.name, price: it.price, diamonds: bal ? Number(bal.diamonds) : null }, 200, headers);
+}
+async function handleShopEquip(request, env, headers) {
+  const gate = await requireSession(request, env, headers);
+  if (gate.err) return gate.err;
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const uid = String(gate.session.discord_id);
+  const itemId = String(body.itemId || "");
+  try { await shopReady(env); } catch (_) {}
+  if (!itemId) {
+    const slot = String(body.slot || "");
+    if (!slot) return json({ error: "bad_slot" }, 400, headers);
+    await env.DB.prepare("DELETE FROM profile_equip WHERE discord_id = ? AND slot = ?").bind(uid, slot).run();
+    return json({ ok: true, slot, itemId: null }, 200, headers);
+  }
+  const it = PROFILE_ITEMS.find((x) => x.id === itemId);
+  if (!it) return json({ error: "bad_item" }, 400, headers);
+  const have = await env.DB.prepare("SELECT item_id FROM profile_items WHERE discord_id = ? AND item_id = ?").bind(uid, it.id).first();
+  if (!have) return json({ error: "not_owned" }, 403, headers);
+  await env.DB.prepare("INSERT INTO profile_equip (discord_id, slot, item_id) VALUES (?,?,?) ON CONFLICT(discord_id, slot) DO UPDATE SET item_id=excluded.item_id").bind(uid, it.cat, it.id).run();
+  return json({ ok: true, slot: it.cat, itemId: it.id }, 200, headers);
+}
+async function handleProfilePublic(request, env, headers) {
+  const uid = String(new URL(request.url).searchParams.get("id") || "").replace(/\D/g, "");
+  if (!/^\d{5,25}$/.test(uid)) return json({ error: "bad_id" }, 400, headers);
+  try { await shopReady(env); } catch (_) {}
+  const eq = await env.DB.prepare("SELECT slot, item_id FROM profile_equip WHERE discord_id = ?").bind(uid).all();
+  const cnt = await env.DB.prepare("SELECT COUNT(*) AS n FROM profile_items WHERE discord_id = ?").bind(uid).first();
+  const equipped = {};
+  for (const r of (eq.results || [])) { const it = PROFILE_ITEMS.find((x) => x.id === r.item_id); if (it) equipped[r.slot] = { id: it.id, name: it.name, tier: it.tier, anim: it.anim }; }
+  return json({ id: uid, equipped, collection: cnt ? Number(cnt.n) : 0 }, 200, headers);
+}
 async function handleBoxState(request, env, headers) {
   const gate = await requireSession(request, env, headers);
   if (gate.err) return gate.err;
@@ -3667,6 +3732,10 @@ export default {
     if (p === "/api/discovery/verify") return request.method === "POST" ? handleDiscoveryVerify(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/box") return handleBoxState(request, env, headers);
     if (p === "/api/box/buy") return request.method === "POST" ? handleBoxBuy(request, env, headers) : json({ error: "method" }, 405);
+    if (p === "/api/shop") return handleShopState(request, env, headers);
+    if (p === "/api/shop/buy") return request.method === "POST" ? handleShopBuy(request, env, headers) : json({ error: "method" }, 405);
+    if (p === "/api/shop/equip") return request.method === "POST" ? handleShopEquip(request, env, headers) : json({ error: "method" }, 405);
+    if (p === "/api/profile") return handleProfilePublic(request, env, headers);
     if (p === "/api/mod/settings") return handleModSettings(request, env, headers);
     if (p === "/api/mod/cases") return handleModCases(request, env, headers);
     if (p === "/api/mod/save") return handleModSave(request, env, headers);
