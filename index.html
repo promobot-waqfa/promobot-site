@@ -1233,7 +1233,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.24";
+const BUILD="2026-12-20.25";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -2336,7 +2336,7 @@ function viewShopD(){
 async function loadShopState(){
   try{ const r=await api("/api/pshop"); if(r.ok&&r.data) S.shop=r.data; }catch(_){}
 }
-function bindShopD(){
+function bindShopStore(){
   document.querySelectorAll("[data-buy]").forEach(b=>b.addEventListener("click",async()=>{
     const id=b.getAttribute("data-buy"); const m=document.querySelector(`[data-msg="${id}"]`);
     b.disabled=true; if(m) m.textContent="جارٍ الشراء…";
@@ -2344,7 +2344,7 @@ function bindShopD(){
     if(!r.ok){ b.disabled=false; if(m) m.textContent=(r.status===402?"ما عندك دايموند كافي.":(r.status===409?"تملكه أصلًا.":"فشل ("+r.status+")")); return; }
     if(m) m.textContent="تم الشراء — رصيدك "+fmt((r.data&&r.data.diamonds)||0);
     await loadMe(true).catch(()=>{}); await loadShopState();
-    if(currentRoute==="shopd"){ $("view").innerHTML=viewShopD(); bindShopD(); }
+    $("view").innerHTML=viewShopD(); bindShopStore();
   }));
   document.querySelectorAll("[data-box]").forEach(b=>b.addEventListener("click",async()=>{
     const m=document.getElementById("boxMsg"); b.disabled=true; if(m) m.textContent="جارٍ الفتح…";
@@ -2360,7 +2360,7 @@ function bindShopD(){
     const r=await api("/api/pshop/equip",{method:"POST",body:JSON.stringify({itemId:id})});
     if(!r.ok){ b.disabled=false; if(m) m.textContent="فشل ("+r.status+")"; return; }
     await loadShopState();
-    if(currentRoute==="shopd"){ $("view").innerHTML=viewShopD(); bindShopD(); }
+    $("view").innerHTML=viewShopD(); bindShopStore();
   }));
 }
 
@@ -2376,7 +2376,7 @@ function bindShopD(){
     const d=r.data||{};
     if(m) m.textContent="مبارك — "+d.reward+" · رصيدك الآن "+fmt(d.diamonds||0);
     await loadMe(true).catch(()=>{}); await loadBox();
-    setTimeout(()=>{ if(currentRoute==="shopd"){ $("view").innerHTML=viewShopD(); bindShopD(); } },2500);
+    setTimeout(()=>{ $("view").innerHTML=viewShopD(); bindShopStore(); },2500);
   };
 }
 
@@ -6416,7 +6416,8 @@ async function render(){
     currentRoute="shopd"; markNav("store");
     $("view").innerHTML=viewShopD();
     await loadShopState();
-    if(currentRoute==="shopd"){ $("view").innerHTML=viewShopD(); bindShopD(); }
+    bindShopStore();
+    $("view").innerHTML=viewShopD(); bindShopStore();
     return;
   }
   if(hash==="/store"){
