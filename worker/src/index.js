@@ -973,6 +973,7 @@ async function projState(env, uid) {
   const now = Date.now();
   const today = projDay(now);
   const rows = await env.DB.prepare("SELECT type, bought_at, last_paid_at, health, health_day, stopped_at, lost, sold, boost_pct, boost_until, paused_day, decided_day, decisions, fame, challenge_kind, challenge_at, income_mod, income_mod_until, ach_clean, ach_income, income_total, streak FROM projects WHERE discord_id = ?").bind(uid).all();
+  const partnerMult = (await isPartner(env, uid)) ? 1.1 : 1;
   const owned = rows.results || [];
   const byType = {}; for (const r of owned) byType[r.type] = r;
   let perDay = 0, worth = 0, pending = 0, active = 0;
@@ -996,7 +997,7 @@ async function projState(env, uid) {
     const fameMult = projFameMult(fame);
     const modPct = (Number(o.income_mod_until) > now) ? (Number(o.income_mod) || 0) : 0;
     const boom = (boomType(now) === it.id) ? 1.5 : 1;
-    const eff = Math.max(1, Math.round(it.perDay * (1 + boostPct / 100) * fameMult * (1 + modPct / 100) * boom));
+    const eff = Math.max(1, Math.round(it.perDay * (1 + boostPct / 100) * fameMult * (1 + modPct / 100) * boom * partnerMult));
     const chKind = o.challenge_kind || null;
     const chAt = Number(o.challenge_at) || 0;
     const chLeft = chKind && chAt ? Math.max(0, Math.ceil((chAt + CH_WINDOW_MS - now) / 3600000)) : 0;
@@ -1637,7 +1638,7 @@ async function handleHotProjects(request, env, headers) {
     const it = PROJ_CATALOG.find((x) => x.id === r.type);
     if (!it) continue;
     const nm = await publicName(env, r.discord_id);
-    out.push({ owner: r.discord_id, ownerName: nm.name, type: r.type, name: it.name, fame: Number(r.fame) || 0, health: Number(r.health) || 0, perDay: Math.round(Number(it.perDay) * projFameMult(r.fame)) });
+    out.push({ owner: r.discord_id, ownerName: nm.name, type: r.type, name: it.name, fame: Number(r.fame) || 0, health: Number(r.health) || 0, partner: await isPartner(env, r.discord_id), perDay: Math.round(Number(it.perDay) * projFameMult(r.fame)) });
   }
   return json({ hot: out.slice(0, 5) }, 200, headers);
 }
@@ -1727,6 +1728,9 @@ async function handlePShopBuy(request, env, headers) {
       if (couponPct > 0) price = Math.max(1, Math.round(listPrice * (100 - couponPct) / 100));
     }
   } catch (_) {}
+  // خصم الشريك ١٠٪ على أي شراء بالدايموند — يُقرأ وقت الشراء من الشارة
+  const partnerDiscount = (await isPartner(env, uid)) ? 10 : 0;
+  if (partnerDiscount) price = Math.max(1, Math.round(price * (100 - partnerDiscount) / 100));
   let couponCode = "";
   let couponError = null;
   const reqCode = String((body && body.couponCode) || "").trim().toUpperCase().slice(0, 32);
@@ -1844,6 +1848,13 @@ async function partnerRevoke(env, uid) {
   return { ok: true };
 }
 // الدفعة الأسبوعية: تعتمد على تاريخ مخزّن، فما تضيع ولا تتكرر لو البوت أو الوركر أعاد التشغيل
+async function isPartner(env, uid) {
+  try {
+    await partnersReady(env);
+    const row = await env.DB.prepare("SELECT active FROM partners WHERE discord_id = ?").bind(String(uid)).first();
+    return !!(row && Number(row.active));
+  } catch (_) { return false; }
+}
 async function partnerWeekly(env, uid) {
   try {
     await partnersReady(env);
@@ -2877,11 +2888,17 @@ async function handleTop(request, env, headers) {
     const pr = await env.DB.prepare("SELECT discord_id FROM premium WHERE expires_at > ?").bind(Date.now()).all();
     premiumIds = new Set(((pr && pr.results) || []).map((x) => String(x.discord_id)));
   } catch (_) {}
+  let partnerIds = new Set();
+  try {
+    const pr2 = await env.DB.prepare("SELECT discord_id FROM partners WHERE active = 1").all();
+    partnerIds = new Set(((pr2 && pr2.results) || []).map((x) => String(x.discord_id)));
+  } catch (_) {}
   const top = rows.map((r, i) => ({
     rank: i + 1,
     id: r.id,
     value: r.value,
     diamonds: r.value,
+    partner: partnerIds.has(String(r.id)),
     name: (names[i] && names[i].name) || `#${String(r.id).slice(-4)}`,
     avatar: (names[i] && names[i].avatar) || null,
     premium: premiumIds.has(String(r.id)),
