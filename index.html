@@ -539,11 +539,22 @@
 #unsavedBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));display:none;gap:8px;align-items:center;padding:8px 10px;border-radius:14px;background:rgba(16,20,18,.97);border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(0,0,0,.5);z-index:950;max-width:calc(100vw - 24px);flex-wrap:wrap;justify-content:center}
 #unsavedBar.on{display:flex}
 #unsavedBar .ub-txt{font-size:12px;color:#cfd8d3;padding-inline:4px}
-body.ub-open{padding-bottom:86px}
-@media (max-width:420px){#unsavedBar{bottom:calc(8px + env(safe-area-inset-bottom,0px));width:calc(100vw - 16px);justify-content:space-between}}
+body.ub-open{padding-bottom:96px}
+@media (max-width:640px){#unsavedBar{bottom:calc(76px + env(safe-area-inset-bottom,0px));width:calc(100vw - 16px);justify-content:space-between;padding:10px}
+  #unsavedBar .btn{min-height:44px;padding:0 14px;font-size:13px}
+  #unsavedBar .ub-txt{flex:1 1 100%;text-align:center;font-size:12px;margin-bottom:2px}}
+@media (max-width:420px){#unsavedBar{bottom:calc(72px + env(safe-area-inset-bottom,0px))}}
 
 #unsavedBar .ub-busy{opacity:.7;pointer-events:none}
-.ub-toast{position:fixed;left:50%;transform:translateX(-50%) translateY(-8px);top:16px;background:rgba(20,26,23,.97);color:#e8f5ee;border:1px solid rgba(90,220,150,.5);padding:9px 14px;border-radius:12px;font-size:13px;z-index:960;opacity:0;transition:opacity .18s,transform .18s;box-shadow:0 8px 24px rgba(0,0,0,.45);max-width:calc(100vw - 24px)}
+#unsavedBar.ub-saving{border-color:rgba(255,204,0,.55)}
+#unsavedBar.ub-ok{border-color:rgba(90,220,150,.65);background:rgba(14,32,22,.98)}
+#unsavedBar.ub-err{border-color:rgba(255,120,120,.7);background:rgba(38,16,16,.98)}
+#unsavedBar.ub-saving #ubTxt{color:#ffe08a}
+#unsavedBar.ub-ok #ubTxt{color:#8ef0b4;font-weight:700}
+#unsavedBar.ub-err #ubTxt{color:#ffb3b3}
+.ub-toast{position:fixed;left:50%;transform:translateX(-50%) translateY(8px);top:auto;bottom:calc(150px + env(safe-area-inset-bottom,0px));background:rgba(20,26,23,.97);color:#e8f5ee;border:1px solid rgba(90,220,150,.5);padding:9px 14px;border-radius:12px;font-size:13px;z-index:960;opacity:0;transition:opacity .18s,transform .18s;box-shadow:0 8px 24px rgba(0,0,0,.45);max-width:calc(100vw - 24px);text-align:center}
+input[type="checkbox"]{width:18px;height:18px;min-width:18px;min-height:18px;accent-color:#22c55e;cursor:pointer}
+@media (max-width:640px){input[type="checkbox"]{width:24px;height:24px;min-width:24px;min-height:24px} td input[type="checkbox"],li input[type="checkbox"]{margin:10px} body{touch-action:manipulation}}
 .ub-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .ub-toast.err{border-color:rgba(255,120,120,.6);color:#ffdede}
 
@@ -1217,7 +1228,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.4";
+const BUILD="2026-12-20.5";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -2814,12 +2825,11 @@ function bindMod(){
       const {data}=await api("/api/mod/save",{method:"POST",body:JSON.stringify({guild:gid,patch})});
       let jobRow=null;
       if(data&&data.id){
-        for(let i=0;i<25;i++){ await new Promise(r=>setTimeout(r,1000)); const st=await api("/api/admin/jobs"); jobRow=((st.data&&st.data.jobs)||[]).find(x=>x.id===data.id)||null; if(jobRow&&(jobRow.status==="done"||jobRow.status==="failed")){ break; } }
+        for(let i=0;i<45;i++){ await new Promise(r=>setTimeout(r,1000)); const st=await api("/api/admin/jobs"); jobRow=((st.data&&st.data.jobs)||[]).find(x=>String(x.id)===String(data.id))||null; if(jobRow&&(jobRow.status==="done"||jobRow.status==="failed")){ break; } }
       }
-      if(jobRow&&jobRow.status==="failed"){ toast("فشل الحفظ: "+((jobRow.error)||"خطأ من البوت"),true); }
-      else if(jobRow&&jobRow.status==="done"){ toast(t("saved")); }
-      else { toast("الحفظ في الطريق — البوت يطبّق التعديل خلال ثوانٍ"); }
-      await loadMod(); if(currentRoute==="mod"){ $("view").innerHTML=viewMod(); bindMod(); }
+      if(jobRow&&jobRow.status==="done"){
+        toast(t("saved"));
+        await loadMod(); if(currentRoute==="mod"){ $("view").innerHTML=viewMod(); bindMod(); }}
     }catch(e){ toast(t("err_generic"),true); }
     btn.disabled=false; btn.textContent=old;
   });
@@ -6658,10 +6668,10 @@ takeToken();
 applyLang();
 render();
 
-/* ---- شريط التغييرات غير المحفوظة ---- */
+/* ---- شريط التغييرات غير المحفوظة: حالات واضحة (جارٍ الحفظ / تم الحفظ / فشل + إعادة المحاولة) ---- */
 (function(){
   if(window.__ubBar) return; window.__ubBar=1;
-  var bar=null, dirty=false, lastHash=location.hash, autoTimer=null, lastAuto=0;
+  var bar=null, dirty=false, state="idle", lastHash=location.hash, autoTimer=null, okTimer=null, errMsg="";
   function q(id){ return document.getElementById(id); }
   function findSaveBtn(){
     var v=q("view"); if(!v) return null;
@@ -6690,7 +6700,12 @@ render();
     if(bar) return bar;
     bar=document.createElement("div");
     bar.id="unsavedBar";
-    bar.innerHTML='<span class="ub-txt">تغييرات غير محفوظة</span><button class="btn btn-ghost sm" id="ubReset" type="button">إعادة التعديلات</button><button class="btn btn-primary sm" id="ubSave" type="button">حفظ التعديلات</button>';
+    bar.setAttribute("role","status");
+    bar.setAttribute("aria-live","polite");
+    bar.innerHTML='<span class="ub-txt" id="ubTxt">تغييرات غير محفوظة</span>'+
+      '<button class="btn btn-ghost sm" id="ubRetry" type="button">إعادة المحاولة</button>'+
+      '<button class="btn btn-ghost sm" id="ubReset" type="button">إعادة التعديلات</button>'+
+      '<button class="btn btn-primary sm" id="ubSave" type="button">حفظ التعديلات</button>';
     document.body.appendChild(bar);
     return bar;
   }
@@ -6700,7 +6715,7 @@ render();
     t.textContent=msg;
     document.body.appendChild(t);
     requestAnimationFrame(function(){ t.classList.add("show"); });
-    setTimeout(function(){ t.classList.remove("show"); setTimeout(function(){ if(t.parentNode) t.parentNode.removeChild(t); },250); }, 2400);
+    setTimeout(function(){ t.classList.remove("show"); setTimeout(function(){ if(t.parentNode) t.parentNode.removeChild(t); },250); }, 3200);
   }
   function shake(){
     var b=build();
@@ -6711,11 +6726,29 @@ render();
   }
   function sync(){
     var b=build();
-    var show = dirty && !!findSaveBtn();
+    var show = (state!=="idle") || (dirty && !!findSaveBtn());
     b.classList.toggle("on", show);
     document.body.classList.toggle("ub-open", show);
+    b.classList.toggle("ub-saving", state==="saving");
+    b.classList.toggle("ub-ok", state==="ok");
+    b.classList.toggle("ub-err", state==="err");
+    var txt=q("ubTxt"), sv=q("ubSave"), rt=q("ubRetry"), rs=q("ubReset");
+    if(!txt||!sv) return;
+    if(state==="saving"){ txt.textContent="جارٍ الحفظ…"; sv.style.display="none"; rt.style.display="none"; rs.style.display="none"; }
+    else if(state==="ok"){ txt.textContent="تم الحفظ ✓"; sv.style.display="none"; rt.style.display="none"; rs.style.display="none"; }
+    else if(state==="err"){ txt.textContent=errMsg||"فشل الحفظ"; sv.style.display="none"; rt.style.display=""; rs.style.display=""; }
+    else { txt.textContent="تغييرات غير محفوظة"; sv.style.display=""; rt.style.display="none"; rs.style.display=""; }
   }
-  function clear(){ dirty=false; sync(); }
+  function setState(s,msg){
+    clearTimeout(okTimer);
+    state=s;
+    if(s==="err") errMsg=msg||"فشل الحفظ";
+    if(s==="saving") errMsg="";
+    if(s==="ok"){
+      okTimer=setTimeout(function(){ dirty=false; state="idle"; sync(); }, 3000);
+    }
+    sync();
+  }
   function markAuto(){
     var seq0=window.__ubSaveSeq||0;
     clearTimeout(autoTimer);
@@ -6724,57 +6757,90 @@ render();
     }, 1500);
   }
   function mark(){
-    if(findSaveBtn()){ dirty=true; sync(); return; }
+    if(state==="saving") return;
+    if(findSaveBtn()){ dirty=true; if(state==="ok") state="idle"; sync(); return; }
     setTimeout(function(){
-      if(findSaveBtn()){ dirty=true; sync(); } else { markAuto(); }
+      if(findSaveBtn()){ dirty=true; if(state==="ok") state="idle"; sync(); } else { markAuto(); }
     }, 80);
   }
   function rerender(){ try{ window.dispatchEvent(new HashChangeEvent("hashchange")); }catch(e){ location.hash=location.hash; } }
   function doReset(){
-    if(!dirty) return;
-    clear();
+    if(!dirty && state==="idle") return;
+    dirty=false; clearTimeout(okTimer); state="idle"; errMsg="";
+    sync();
     rerender();
   }
-  function waitSave(seq0, ms){
-    return new Promise(function(res){
-      var t0=Date.now();
-      (function poll(){
-        var last=window.__ubLast;
-        if(last && last.seq>seq0) return res(last);
-        if(Date.now()-t0>ms) return res(null);
-        setTimeout(poll,150);
+  function token(){ try{ return localStorage.getItem("promobot_token")||""; }catch(e){ return ""; } }
+  function pollJob(id, ms){
+    var t0=Date.now();
+    return new Promise(function(resolve){
+      (async function loop(){
+        while(Date.now()-t0<ms){
+          try{
+            var r=await fetch(API+"/api/admin/jobs",{headers:{Authorization:"Bearer "+token()}});
+            var j=await r.json();
+            var row=((j&&j.jobs)||[]).filter(function(x){ return String(x.id)===String(id); })[0];
+            if(row && (row.status==="done"||row.status==="failed")) return resolve(row);
+          }catch(e){}
+          await new Promise(function(r2){ setTimeout(r2,1200); });
+        }
+        resolve(null);
       })();
     });
   }
   function doSave(){
+    if(state==="saving") return;
     var target=findSaveBtn();
-    if(!target) return;
-    if(target.getAttribute("data-ubbusy")==="1") return;
-    target.setAttribute("data-ubbusy","1");
-    var old=target.textContent;
+    if(!target){ setState("err","ما لقيت زر الحفظ في هذه الصفحة — حدّث الصفحة وجرّب"); return; }
+    setState("saving");
     var seq0=window.__ubSaveSeq||0;
     try{ target.click(); }catch(e){}
-    setTimeout(function(){ if(target.getAttribute("data-ubbusy")==="1"){ target.disabled=true; target.classList.add("ub-busy"); target.textContent="جارٍ الحفظ…"; } }, 0);
-    waitSave(seq0, 25000).then(function(r){
-      target.disabled=false; target.classList.remove("ub-busy"); target.textContent=old; target.removeAttribute("data-ubbusy");
-      if(r && r.ok){ toast("تم الحفظ"); clear(); }
-      else if(r && !r.ok){ toast("فشل الحفظ: "+(r.msg||"خطأ من السيرفر"), "err"); }
-      else if(!(window.__ubSaveSeq||0)>0 || (window.__ubSaveSeq||0)===seq0){ toast("ما تأكد إرسال الحفظ — حدّث الصفحة وتأكد من القيمة", "ok"); }
-      else { toast("الحفظ ما تأكد بعد — البوت يطبّق التعديل خلال ثوانٍ، حدّث الصفحة بعد لحظات", "ok"); }
-    });
+    var t0=Date.now();
+    (function waitReq(){
+      var last=window.__ubLast;
+      if(last && last.seq>seq0){
+        if(!last.ok){ setState("err","السيرفر رفض الحفظ ("+(last.status||"شبكة")+")"+(last.msg?" — "+last.msg:"")); return; }
+        if(!last.jobId){ setState("ok"); return; }
+        pollJob(last.jobId, 75000).then(function(j){
+          if(j && j.status==="done") setState("ok");
+          else if(j && j.status==="failed") setState("err","البوت رجع خطأ: "+(j.error||"غير معروف"));
+          else setState("err","البوت ما أكمل الحفظ خلال ٧٥ ثانية — تعديلاتك باقية على الشاشة، جرّب إعادة المحاولة");
+        });
+        return;
+      }
+      if(Date.now()-t0>15000){ setState("err","ما وصل الطلب للسيرفر — تحقق من الاتصال وجرّب"); return; }
+      setTimeout(waitReq,200);
+    })();
   }
   document.addEventListener("click", function(ev){
     if(!ev || !ev.isTrusted) return;
     var t=ev.target;
     if(!t || !t.closest) return;
-    if(t.closest("[data-nocfg],#tkFilters,.tk-actions,.filters,.nav,.sidebar,header,nav")) return;
+    if(t.closest("[data-nocfg],#tkFilters,.tk-actions,.filters,.nav,.sidebar,header,nav,#unsavedBar")) return;
     if(t.closest("[data-val],[data-on],.chip,[role=option],[role=switch],[data-pick],.seg,.pill,.swatch")) mark();
+  }, true);
+  /* مساحة لمس أكبر: الضغط على الخلية كاملة يفعّل/يلغي مربع الاختيار */
+  document.addEventListener("click", function(ev){
+    var t=ev.target;
+    if(!t || !t.closest) return;
+    if(t.id==="ubSave"||t.id==="ubRetry"||t.id==="ubReset") return;
+    var td=t.closest("td,li,.el-row");
+    if(!td) return;
+    var boxes=td.querySelectorAll('input[type="checkbox"]');
+    if(boxes.length!==1) return;
+    var box=boxes[0];
+    if(t===box) return;
+    if(td.querySelector("select,input:not([type=checkbox]),button,a,textarea")) return;
+    box.checked=!box.checked;
+    try{ box.dispatchEvent(new Event("change",{bubbles:true})); }catch(e){}
+    mark();
   }, true);
   document.addEventListener("input", function(ev){ if(ev && ev.isTrusted && isCfgField(ev.target)) mark(); }, true);
   document.addEventListener("change", function(ev){ if(ev && ev.isTrusted && isCfgField(ev.target)) mark(); }, true);
   document.addEventListener("click", function(ev){
     var t=ev.target;
     if(t && t.id==="ubReset"){ ev.preventDefault(); doReset(); return; }
+    if(t && t.id==="ubRetry"){ ev.preventDefault(); doSave(); return; }
     if(t && t.id==="ubSave"){ ev.preventDefault(); doSave(); return; }
     if(dirty){
       var a=t && t.closest ? t.closest('a[href^="#/"]') : null;
@@ -6802,11 +6868,16 @@ render();
     var p=of.apply(this,arguments);
     if(isSave){
       p.then(function(res){
-        var bump=function(msg){ window.__ubSaveSeq++; window.__ubLast={seq:window.__ubSaveSeq, ok:res.ok, msg:msg||("HTTP "+res.status)}; };
-        if(res.ok){ try{ clear(); }catch(_){} }
-        try{ res.clone().json().then(function(j){ bump(j&&(j.error||j.reason||j.message)); }).catch(function(){ bump(); }); }
-        catch(e){ bump(); }
-      }).catch(function(){ window.__ubSaveSeq++; window.__ubLast={seq:window.__ubSaveSeq, ok:false, msg:"network"}; });
+        var rec={seq:(window.__ubSaveSeq||0)+1, ok:res.ok, status:res.status, jobId:null, msg:null};
+        var done=function(){ window.__ubSaveSeq=rec.seq; window.__ubLast=rec; };
+        try{
+          res.clone().json().then(function(j){
+            rec.jobId=(j&&(j.id||j.job||j.jobId))||null;
+            rec.msg=(j&&(j.error||j.reason||j.message))||null;
+            done();
+          }).catch(done);
+        }catch(e){ done(); }
+      }).catch(function(){ window.__ubSaveSeq=(window.__ubSaveSeq||0)+1; window.__ubLast={seq:window.__ubSaveSeq, ok:false, status:0, msg:"network"}; });
     }
     return p;
   };
