@@ -1247,7 +1247,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.46";
+const BUILD="2026-12-20.47";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -7264,7 +7264,7 @@ function installEconNav(){
   const anchor = sub && sub.parentNode ? sub : null;
   if (!disc || !shop || !anchor) return;
   const g = document.createElement("div");
-  g.className = "nav-group";
+  g.className = "nav-sub";
   g.id = "navEconGroup";
   const h = document.createElement("div");
   h.className = "nav-group-h";
@@ -7277,8 +7277,11 @@ function installEconNav(){
   pr.className = "nav-item"; pr.href = "#/projects"; pr.id = "navProjects";
   pr.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V8l5-3 5 3v13"/><path d="M15 21V11l4-2v12"/></svg><span>المشاريع</span><small>دخل يومي بالدايموند</small>';
   g.appendChild(pr);
-  const me = document.getElementById("navProfile") || Array.from(document.querySelectorAll('.nav-item[href^="#/u/"], .nav-item[href="#/profile"]'))[0];
-  if (me) g.appendChild(me);
+  const uid = (S.me && (S.me.id || S.me.discord_id)) || "1583046401917583542";
+  const mine = document.createElement("a");
+  mine.className = "nav-item"; mine.id = "navMyProfile"; mine.href = "#/u/" + uid;
+  mine.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>بروفايلي</span><small>معروضاتك وثروتك</small>';
+  g.appendChild(mine);
   anchor.parentNode.insertBefore(g, anchor);
 }
 document.addEventListener("click", function(e){
