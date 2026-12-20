@@ -1318,8 +1318,20 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.84";
+const BUILD="2026-12-20.85";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
+// لو النسخة اللي على السيرفر أحدث من اللي بالذاكرة، نعيد التحميل مرة وحدة بالنسخة الجديدة
+(function buildFreshness(){
+  try{
+    fetch(API+"/api/build",{cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
+      if(!d||!d.build||d.build===BUILD) return;
+      if(sessionStorage.getItem("pf_build_reload")===d.build) return;
+      sessionStorage.setItem("pf_build_reload",d.build);
+      var u=new URL(location.href); u.searchParams.set("c",d.build);
+      location.replace(u.toString());
+    }).catch(function(){});
+  }catch(_){}
+})();
 async function api(path, opts={}){
   const tk=token();
   const headers=Object.assign({"content-type":"application/json"},opts.headers||{});
@@ -5023,7 +5035,8 @@ function viewProfile(){
       ${p.avatar?`<img class="ava" style="width:64px;height:64px" src="${esc(p.avatar)}" alt="" />`:`<div class="ava" style="width:64px;height:64px"></div>`}
       <div style="min-width:0;flex:1">
         <div style="font-weight:800;font-size:19px;${nameStyle}">${esc(p.name)}</div>
-        <div style="color:var(--muted);font-size:12.5px;direction:ltr;text-align:start">ID ${esc(p.id)}</div>
+        <div id="pfNameBadges" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;min-height:0">${badges||""}</div>
+        <div style="color:var(--muted);font-size:12.5px;direction:ltr;text-align:start;margin-top:6px">ID ${esc(p.id)}</div>
         <div style="margin-top:7px;display:flex;gap:6px;flex-wrap:wrap">${badges||`<span class="tag muted">${t("pf_nobadge")}</span>`}</div>
       </div>
     </div>
