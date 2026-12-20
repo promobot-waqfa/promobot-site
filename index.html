@@ -1318,7 +1318,7 @@ function toast(msg, err){
 const token=()=>localStorage.getItem(TOKEN_KEY);
 function clearToken(){ localStorage.removeItem(TOKEN_KEY); }
 
-const BUILD="2026-12-20.68";
+const BUILD="2026-12-20.69";
 try{ console.log("PromoBot site build", BUILD); setTimeout(function(){ var bt=document.getElementById("buildTag"); if(bt) bt.textContent=BUILD; },0); }catch(_){}
 async function api(path, opts={}){
   const tk=token();
@@ -4704,7 +4704,7 @@ function pfCarSVG(id){
   const raw = PF_CARS[id] || PF_CARS.car_v1;
   return raw.replace('width="480" height="160"','width="100%" height="auto"').replace(/id="w"/g,'id="w_'+id+'"').replace(/id="cb"/g,'id="cb_'+id+'"').replace(/href="#w"/g,'href="#w_'+id+'"').replace(/url\(#cb\)/g,'url(#cb_'+id+')');
 }
-function pfDia(n){return '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" style="vertical-align:-2px;margin-inline-end:3px" aria-hidden="true"><path d="M6 3h12l3 6-9 12L3 9z"/><path d="M3 9h18M9 3l-3 6 6 12 6-12-3-6"/></svg>';}
+function pfDia(n){return '<span class="diamond" aria-hidden="true"></span>';}
 function pfTier(t){const M={"common":["عادي","#8b95a1",""],"uncommon":["غير شائع","#2ecc71","t-uncommon"],"rare":["نادر","#3498db","t-rare"],"epic":["ملحمي","#9b59b6","t-epic"],"legend":["أسطوري","#f1c40f","t-legend"]};return M[t]||M.common;}
 function pfCase(slot,item,label,minPrice){
   if(!item){ return `<a href="#/shopd" class="pfcase" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:104px;text-decoration:none;color:inherit;border-style:dashed;border-color:rgba(255,255,255,.14)"><span style="font-size:20px;color:var(--muted);line-height:1">+</span><span style="font-size:12px;color:var(--muted);margin-top:6px">أضف ${label}</span>${minPrice?`<span style="font-size:11px;color:var(--gold);margin-top:4px">من ${fmt(minPrice)} دايموند</span>`:""}</a>`; }
