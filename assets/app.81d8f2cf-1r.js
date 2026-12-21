@@ -809,6 +809,43 @@ function featDefs(){
       mock:`<div class="mk-bars"><i style="--h:38%"></i><i style="--h:66%"></i><i style="--h:52%"></i><i style="--h:88%"></i><i style="--h:61%"></i></div><div class="mk-line">${t("mock_dash")}</div>`}
   };
 }
+function fcardMove(e,el){
+  try{
+    if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var r=el.getBoundingClientRect(); if(!r.width||!r.height) return;
+    var px=(e.clientX-r.left)/r.width, py=(e.clientY-r.top)/r.height;
+    el.style.setProperty('--mx',(px*100).toFixed(1)+'%');
+    el.style.setProperty('--my',(py*100).toFixed(1)+'%');
+    el.style.setProperty('--ry',((px-0.5)*7).toFixed(2)+'deg');
+    el.style.setProperty('--rx',((0.5-py)*7).toFixed(2)+'deg');
+    el.classList.add('lit');
+  }catch(_){}
+}
+function fcardDown(el){ el.classList.add('press'); }
+function fcardUp(el){ el.classList.remove('press'); }
+function fcardOut(el){
+  el.classList.remove('lit','press');
+  el.style.setProperty('--rx','0deg'); el.style.setProperty('--ry','0deg');
+}
+function initFeatCards(){
+  try{
+    var g=document.querySelector('.feat-grid'); if(!g||g.getAttribute('data-ready')) return;
+    g.setAttribute('data-ready','1');
+    var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(rm){ g.classList.add('in'); return; }
+    g.classList.add('pre');
+    if('IntersectionObserver' in window){
+      var io=new IntersectionObserver(function(es){
+        es.forEach(function(en){ if(en.isIntersecting){ g.classList.add('in'); io.disconnect(); } });
+      },{threshold:0.12});
+      io.observe(g);
+    } else { g.classList.add('in'); }
+  }catch(_){ var g2=document.querySelector('.feat-grid'); if(g2) g2.classList.add('in'); }
+}
+try{
+  new MutationObserver(initFeatCards).observe(document.documentElement,{childList:true,subtree:true});
+}catch(_){}
+if(document.readyState!=='loading') setTimeout(initFeatCards,0); else document.addEventListener('DOMContentLoaded',initFeatCards);
 function featOpen(k){
   const P=document.getElementById("featPanel"); if(!P) return;
   const d=featDefs()[k]; if(!d) return;
@@ -860,9 +897,9 @@ function viewLanding(){
     <div class="head"><div><h2>${t("top_servers")}</h2><p>${t("land_top_sub")}</p></div></div>
     <div class="mq" dir="ltr"><div class="mq-track">${guilds.map(card).join("")}<span aria-hidden="true" style="display:contents">${guilds.map(card).join("")}</span></div></div>`:"";
   const defs=featDefs();
-  const feats=Object.keys(defs).map(function(k){
+  const feats=Object.keys(defs).map(function(k,i){
     const d=defs[k];
-    return `<div class="fcard" role="button" tabindex="0" data-feat="${k}" aria-expanded="false" aria-controls="featPanel"><span class="ico">${SVG[d.ico]||""}</span><h4>${t(d.t)}</h4><p>${t(d.s)}</p><span class="fmore">${t("f_more")}${SVG.chevron}</span></div>`;
+    return `<div class="fcard" role="button" tabindex="0" data-feat="${k}" aria-expanded="false" aria-controls="featPanel" style="--i:${i}" onpointermove="fcardMove(event,this)" onpointerdown="fcardDown(this)" onpointerup="fcardUp(this)" onpointerleave="fcardOut(this)" onpointercancel="fcardOut(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();featOpen('${k}')}"><span class="ico">${SVG[d.ico]||""}</span><h4>${t(d.t)}</h4><p>${t(d.s)}</p><span class="fmore">${t("f_more")}${SVG.chevron}</span></div>`;
   }).join("");
   return `
   <div class="land fade">
@@ -1880,3 +1917,5 @@ function viewDiscovery(){
 async function loadDiscovery(){
   try{ const r=await api("/api/discovery"); if(r.ok&&r.data&&Array.isArray(r.data.servers)) S.discovery=r.data.servers; }catch(_){}
 }
+
+try{(function(){var css='/* === interactive feature cards (v1222) === */\n.fcard{position:relative;overflow:hidden;transform:translateZ(0);\n  transition:transform .34s cubic-bezier(.2,.8,.2,1),box-shadow .34s ease,border-color .34s ease;\n  will-change:transform}\n.fcard>*{position:relative;z-index:2}\n.fcard::after{content:"";position:absolute;inset:-1px;z-index:1;pointer-events:none;\n  background:radial-gradient(220px circle at var(--mx,50%) var(--my,50%),rgba(0,255,94,.18),transparent 62%);\n  opacity:0;transition:opacity .28s ease}\n.fcard.lit::after{opacity:1}\n.fcard.press{transform:scale(.985)}\n.fcard.on{border-color:rgba(0,255,94,.55)}\n.fcard .ico,.fcard h4,.fcard p,.fcard .fmore{transform:translateZ(0)}\n@media (hover:hover) and (pointer:fine){\n  .fcard:hover{transform:translateY(-4px);box-shadow:0 20px 42px -24px rgba(0,255,94,.6);border-color:rgba(0,255,94,.42)}\n}\n.feat-grid.pre .fcard{opacity:0;transform:translateY(16px) scale(.985)}\n.feat-grid.in .fcard{opacity:1;transform:none;\n  transition:opacity .5s ease,transform .55s cubic-bezier(.2,.8,.2,1);\n  transition-delay:calc(var(--i,0) * 70ms)}\n.fpanel.in .mk i{animation:mkbar .9s cubic-bezier(.2,.8,.2,1) both}\n@keyframes mkbar{from{transform:scaleY(.2);opacity:.3}to{transform:none;opacity:1}}\n@media (prefers-reduced-motion:reduce){\n  .fcard,.feat-grid.pre .fcard,.feat-grid.in .fcard{opacity:1!important;transform:none!important;transition:none!important;animation:none!important}\n  .fcard::after{display:none!important}\n  .fpanel.in .mk i{animation:none!important}\n}\n';if(!document.getElementById('featx')){var st=document.createElement('style');st.id='featx';st.textContent=css;document.head.appendChild(st);}})();}catch(_){}
