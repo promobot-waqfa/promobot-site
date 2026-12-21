@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>سياسة الاسترداد — PromoBot | Refund Policy</title>
+<meta name="description" content="سياسة استرداد PromoBot: الخدمة مجانية، البريميوم بالدايموند، ومتى نرجّع المال. PromoBot refund policy in Arabic and English." />
+<meta name="robots" content="index,follow" />
+<meta name="theme-color" content="#000000" />
+<link rel="icon" href="assets/favicon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" />
+<style>
+  :root{
+    color-scheme: dark;
+    --neon:#00ff5e; --neon-2:#00c94a; --neon-soft:rgba(0,255,94,.14);
+    --ink:#000; --panel:#060a06; --panel-2:#0a110b;
+    --line:rgba(0,255,94,.16); --line-2:rgba(255,255,255,.07);
+    --text:#eafff0; --muted:#7e9a88; --gold:#ffd35c;
+    --r:20px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;max-width:100%;overflow-x:hidden}
+  body{
+    background:var(--ink); color:var(--text); min-height:100vh;
+    font-family:"IBM Plex Sans Arabic","Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif;
+    line-height:1.9; -webkit-font-smoothing:antialiased;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background:
+      radial-gradient(720px 440px at 50% -8%, rgba(0,255,94,.17), transparent 70%),
+      radial-gradient(520px 380px at 100% 105%, rgba(0,255,94,.07), transparent 70%);
+  }
+  body::after{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.35;
+    background-image:linear-gradient(rgba(0,255,94,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,94,.045) 1px,transparent 1px);
+    background-size:44px 44px;
+    -webkit-mask-image:radial-gradient(circle at 50% 0%,#000 0%,transparent 72%);
+    mask-image:radial-gradient(circle at 50% 0%,#000 0%,transparent 72%);
+  }
+  a{color:var(--neon);text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  .topbar{
+    position:sticky; top:0; z-index:30; display:flex; align-items:center; gap:12px;
+    padding:12px 18px; background:rgba(0,0,0,.78); backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line-2);
+  }
+  .brand{display:inline-flex; align-items:center; gap:10px; text-decoration:none; color:var(--text)}
+  .brand img{width:28px; height:28px; object-fit:contain; filter:drop-shadow(0 0 10px rgba(0,255,94,.45))}
+  .brand b{font-size:17px; letter-spacing:.2px; font-weight:800}
+  .brand b i{color:var(--neon); font-style:normal}
+  .top-actions{margin-inline-start:auto; display:flex; align-items:center; gap:8px}
+  .icon-btn{
+    display:inline-flex; align-items:center; gap:7px; height:38px; padding:0 13px;
+    border-radius:12px; border:1px solid var(--line-2); background:rgba(255,255,255,.03);
+    color:var(--text); font:inherit; font-size:12.5px; font-weight:600; cursor:pointer;
+  }
+  .icon-btn:hover{border-color:var(--line); background:var(--neon-soft); text-decoration:none}
+  .icon-btn svg{width:16px;height:16px}
+  .icon-btn.accent{color:#001b09; background:linear-gradient(180deg,var(--neon),var(--neon-2)); border-color:rgba(0,255,94,.55)}
+  .icon-btn.accent:hover{filter:brightness(1.06)}
+  #langBtn{min-width:74px; justify-content:center}
+
+  .wrap{position:relative; z-index:1; max-width:1080px; margin:0 auto; padding:0 18px 60px}
+  .hero{padding:44px 0 24px; max-width:800px}
+  .kicker{
+    display:inline-flex; align-items:center; gap:7px; font-size:10.5px; font-weight:700;
+    letter-spacing:.1em; text-transform:uppercase; color:var(--neon);
+    background:var(--neon-soft); border:1px solid var(--line); border-radius:999px; padding:5px 12px;
+  }
+  .kicker .dot{width:6px;height:6px;border-radius:50%;background:var(--neon);box-shadow:0 0 10px var(--neon)}
+  h1{font-size:clamp(27px,4.2vw,42px); line-height:1.25; margin:16px 0 8px; letter-spacing:-.4px; font-weight:700}
+  .updated{font-size:12.5px; color:var(--muted); margin:0}
+  .lede{margin:14px 0 0; font-size:13.8px; color:#c9e3d3; max-width:720px}
+
+  .layout{display:grid; grid-template-columns:248px 1fr; gap:26px; align-items:start; margin-top:8px}
+  @media (max-width:900px){ .layout{grid-template-columns:1fr} .toc{display:none} }
+  .toc{
+    position:sticky; top:78px; border:1px solid var(--line-2); border-radius:var(--r);
+    background:rgba(6,10,6,.62); padding:14px;
+  }
+  .toc b{display:block; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted)}
+  .toc ol{list-style:none; margin:10px 0 0; padding:0; counter-reset:t}
+  .toc li{counter-increment:t; margin:1px 0}
+  .toc a{display:flex; gap:8px; align-items:baseline; font-size:12.3px; color:#b9d3c3; padding:6px 8px; border-radius:10px; text-decoration:none}
+  .toc a::before{content:counter(t); font-size:10px; font-weight:700; color:var(--neon); opacity:.85; min-width:13px}
+  .toc a:hover{background:var(--neon-soft); color:#fff; text-decoration:none}
+
+  .card{
+    background:linear-gradient(180deg,var(--panel-2),var(--panel));
+    border:1px solid var(--line-2); border-radius:var(--r);
+    padding:19px 20px 17px; margin:0 0 12px; scroll-margin-top:82px;
+  }
+  .card h2{font-size:15px; line-height:1.5; margin:0 0 9px; display:flex; gap:9px; align-items:baseline; font-weight:700}
+  .card h2 i{
+    font-style:normal; font-size:10.5px; font-weight:800; color:var(--neon);
+    background:var(--neon-soft); border:1px solid var(--line); border-radius:8px; padding:2px 7px; flex:0 0 auto;
+  }
+  .card p{margin:0 0 9px; font-size:12.9px; color:#d7ece0; line-height:1.95}
+  .card p:last-child{margin-bottom:0}
+  .card ul{margin:0; padding-inline-start:19px; font-size:12.9px; color:#d7ece0}
+  .card li{margin:5px 0}
+  .card li b{color:#fff}
+  .card.note{border-color:rgba(255,211,92,.3); background:linear-gradient(180deg,rgba(255,211,92,.05),var(--panel))}
+  .card.note h2 i{color:var(--gold); background:rgba(255,211,92,.12); border-color:rgba(255,211,92,.32)}
+
+  .cta{display:flex; flex-wrap:wrap; gap:10px; margin-top:18px}
+  .cta a{
+    display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:700;
+    border-radius:14px; padding:11px 18px; color:#001b09;
+    background:linear-gradient(180deg,var(--neon),var(--neon-2)); border:1px solid rgba(0,255,94,.5);
+  }
+  .cta a.ghost{color:var(--text); background:transparent; border-color:var(--line)}
+  .cta a:hover{text-decoration:none; filter:brightness(1.05)}
+
+  footer{
+    margin-top:26px; padding-top:18px; border-top:1px solid var(--line-2);
+    display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; font-size:12px; color:var(--muted);
+  }
+  footer a{color:#b9d3c3}
+  footer a:hover{color:var(--neon); text-decoration:none}
+  footer .sep{opacity:.35}
+
+  .lang-en{direction:ltr; text-align:left}
+  .js .lang-en{display:none}
+  .js.en .lang-ar{display:none}
+  .js.en .lang-en{display:block}
+  .js.en .card h2{flex-direction:row}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html" aria-label="PromoBot">
+    <img src="assets/logo.png" alt="PromoBot" />
+    <b>PromoBot</b>
+  </a>
+  <div class="top-actions">
+    <a class="icon-btn" href="index.html" aria-label="الموقع / Site">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+    </a>
+    <a class="icon-btn accent" href="https://discord.gg/f79FVyQSFj" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.3 4.5A19.8 19.8 0 0 0 15.4 3l-.3.6a14.7 14.7 0 0 1 4.3 1.5 15.4 15.4 0 0 0-12.8 0A14.7 14.7 0 0 1 10.9 3.6L10.6 3a19.8 19.8 0 0 0-4.9 1.5C2.3 9.4 1.5 14.2 1.9 18.9A19.9 19.9 0 0 0 7.9 22l.7-1.2c-.6-.2-1.2-.5-1.7-.9l.4-.3a14.2 14.2 0 0 0 11.4 0l.4.3c-.5.4-1.1.7-1.7.9l.7 1.2a19.9 19.9 0 0 0 6-3.1c.5-5.5-.7-10.2-3.8-14.4ZM8.7 16.3c-1.1 0-2-1-2-2.3s.9-2.3 2-2.3 2 1 2 2.3-.9 2.3-2 2.3Zm6.6 0c-1.1 0-2-1-2-2.3s.9-2.3 2-2.3 2 1 2 2.3-.9 2.3-2 2.3Z"/></svg>
+      Discord
+    </a>
+    <button class="icon-btn" id="langBtn" type="button">English</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="lang-ar">
+    <section class="hero">
+      <span class="kicker"><span class="dot"></span>PromoBot · Legal</span>
+      <h1>سياسة الاسترداد</h1>
+      <p class="updated">آخر تحديث: ٢١ ديسمبر ٢٠٢٦</p>
+      <p class="lede">هذه السياسة تشرح متى نرجّع المال أو الدايموند. الوضع الحالي: الخدمة مجانية والبريميوم بالدايموند.</p>
+    </section>
+    <div class="layout">
+      <aside class="toc"><b>المحتوى</b><ol><li><a href="#ar-1">من نحن</a></li><li><a href="#ar-2">الخدمة مجانية حالياً</a></li><li><a href="#ar-3">البريميوم بالدايموند</a></li><li><a href="#ar-4">لو أضفنا خططاً مدفوعة لاحقاً</a></li><li><a href="#ar-5">الاشتراكات المتجددة</a></li><li><a href="#ar-6">الأخطاء التقنية</a></li><li><a href="#ar-7">كيف تطلب استرداداً</a></li><li><a href="#ar-8">تغييرات هذه السياسة</a></li></ol></aside>
+      <article>
+        <section class="sec" id="ar-1"><h2>1 من نحن</h2><p>يُقدَّم PromoBot من <b>محمد أحمد</b>، شخص فردي يعمل لحسابه (متاجر فردي)، وليس شركة. التواصل: <a href="mailto:promobotsupport@gmail.com">promobotsupport@gmail.com</a> أو سيرفر الدعم.</p></section><section class="sec" id="ar-2"><h2>2 الخدمة مجانية حالياً</h2><p>استخدام PromoBot ولوحة التحكم مجاني. لا نطلب منك أي مبلغ، ولا توجد بطاقة ولا اشتراك مدفوع في الوقت الحالي.</p></section><section class="sec" id="ar-3"><h2>3 البريميوم بالدايموند</h2><p>البريميوم يُفتح حالياً بالدايموند داخل البوت. الدايموند يُكسب من استخدام البوت (اليومي، التحويلات، المكافآت) ولا يُشترى بمال، وليس له قيمة نقدية ولا يمكن استبداله أو صرفه.</p></section><section class="sec" id="ar-4"><h2>4 لو أضفنا خططاً مدفوعة لاحقاً</h2><p>إذا أطلقنا خططاً مدفوعة، ستُعالج المدفوعات عبر مزوّد دفع مسجّل (Paddle) بالنيابة عننا. في تلك الحالة يُحق لك طلب استرداد كامل خلال ١٤ يوماً من أول عملية شراء إذا لم تكن قد استخدمت الميزات المدفوعة استخداماً جوهرياً.</p></section><section class="sec" id="ar-5"><h2>5 الاشتراكات المتجددة</h2><p>أي اشتراك مدفوع يمكن إلغاؤه في أي وقت من لوحة الحساب. الإلغاء يوقف التجديد، ويظل الاشتراك فعّالاً حتى نهاية الفترة المدفوعة، ولا يوجد استرداد جزئي عن الأيام المتبقية.</p></section><section class="sec" id="ar-6"><h2>6 الأخطاء التقنية</h2><p>إذا خُصم منك دايموند أو مبلغ ولم تحصل على الشي المطلوب بسبب خلل تقني، نرجّع لك تلقائياً أو نعالجها يدوياً خلال ٣ أيام عمل بعد التحقق.</p></section><section class="sec" id="ar-7"><h2>7 كيف تطلب استرداداً</h2><p>راسلنا على <a href="mailto:promobotsupport@gmail.com">promobotsupport@gmail.com</a> أو افتح تذكرة في سيرفر الدعم، واذكر معرّف ديسكورد ووقت العملية ورقمها إن وُجد. نرد خلال ٣ أيام عمل.</p></section><section class="sec" id="ar-8"><h2>8 تغييرات هذه السياسة</h2><p>قد نحدّث هذه السياسة، وسنغيّر تاريخ آخر تحديث أعلاه. التغييرات الجوهرية نعلنها في سيرفر الدعم قبل تطبيقها.</p></section>
+        <footer><a href="index.html">الموقع</a><span class="sep">·</span><a href="terms.html">شروط الاستخدام</a><span class="sep">·</span><a href="privacy.html">سياسة الخصوصية</a><span class="sep">·</span><span>© 2026 PromoBot</span></footer>
+      </article>
+    </div>
+  </div>
+
+  <div class="lang-en">
+    <section class="hero">
+      <span class="kicker"><span class="dot"></span>PromoBot · Legal</span>
+      <h1>Refund Policy</h1>
+      <p class="updated">Last updated: December 21, 2026</p>
+      <p class="lede">This policy explains when we refund money or diamonds. Current situation: the service is free and premium is bought with diamonds.</p>
+    </section>
+    <div class="layout">
+      <aside class="toc"><b>Contents</b><ol><li><a href="#en-1">Who we are</a></li><li><a href="#en-2">The service is free today</a></li><li><a href="#en-3">Premium is bought with diamonds</a></li><li><a href="#en-4">If we add paid plans later</a></li><li><a href="#en-5">Recurring subscriptions</a></li><li><a href="#en-6">Technical errors</a></li><li><a href="#en-7">How to request a refund</a></li><li><a href="#en-8">Changes to this policy</a></li></ol></aside>
+      <article>
+        <section class="sec" id="en-1"><h2>1 Who we are</h2><p>PromoBot is provided by <b>Mohammed Ahmed</b>, an individual sole trader, not a company. Contact: <a href="mailto:promobotsupport@gmail.com">promobotsupport@gmail.com</a> or the support server.</p></section><section class="sec" id="en-2"><h2>2 The service is free today</h2><p>Using PromoBot and its dashboard is free. We do not ask you for any payment, and there is no card or paid subscription at this time.</p></section><section class="sec" id="en-3"><h2>3 Premium is bought with diamonds</h2><p>Premium is currently unlocked with diamonds inside the bot. Diamonds are earned by using the bot (daily, transfers, rewards), they cannot be bought with money, they have no cash value, and they cannot be cashed out or exchanged.</p></section><section class="sec" id="en-4"><h2>4 If we add paid plans later</h2><p>If we launch paid plans, payments will be processed by a registered payment provider (Paddle) on our behalf. In that case you may request a full refund within 14 days of your first purchase, provided you have not made substantial use of the paid features.</p></section><section class="sec" id="en-5"><h2>5 Recurring subscriptions</h2><p>Any paid subscription can be cancelled at any time from the dashboard. Cancelling stops the renewal and the subscription stays active until the end of the paid period; there is no partial refund for the remaining days.</p></section><section class="sec" id="en-6"><h2>6 Technical errors</h2><p>If diamonds or money were charged and you did not receive what you paid for because of a technical fault, we refund it automatically or handle it manually within 3 business days after verification.</p></section><section class="sec" id="en-7"><h2>7 How to request a refund</h2><p>Email <a href="mailto:promobotsupport@gmail.com">promobotsupport@gmail.com</a> or open a ticket in the support server, and include your Discord ID, the time of the transaction and its reference if you have one. We reply within 3 business days.</p></section><section class="sec" id="en-8"><h2>8 Changes to this policy</h2><p>We may update this policy and will change the date above. Material changes are announced in the support server before they take effect.</p></section>
+        <footer><a href="index.html">Site</a><span class="sep">·</span><a href="terms.html">Terms of Service</a><span class="sep">·</span><a href="privacy.html">Privacy Policy</a><span class="sep">·</span><span>© 2026 PromoBot</span></footer>
+      </article>
+    </div>
+  </div>
+
+</main></main>
+
+<script>
+(function(){
+  var h=document.documentElement, b=document.getElementById("langBtn");
+  h.classList.add("js");
+  function apply(l){
+    var en = l === "en";
+    h.classList.toggle("en", en);
+    h.setAttribute("lang", en ? "en" : "ar");
+    h.setAttribute("dir", en ? "ltr" : "rtl");
+    b.textContent = en ? "العربية" : "English";
+    b.setAttribute("aria-label", en ? "التبديل إلى العربية" : "Switch to English");
+  }
+  var saved = "ar";
+  try { saved = localStorage.getItem("promobot_lang") || "ar"; } catch(e){}
+  apply(saved === "en" ? "en" : "ar");
+  b.addEventListener("click", function(){
+    var next = h.classList.contains("en") ? "ar" : "en";
+    apply(next);
+    try { localStorage.setItem("promobot_lang", next); } catch(e){}
+  });
+})();
+</script>
+</body>
+</html>
