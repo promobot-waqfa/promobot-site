@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="cache-control" content="no-cache, no-store, must-revalidate" />
+<meta http-equiv="pragma" content="no-cache" />
+<title>PromoBot</title>
+<meta name="theme-color" content="#000000" />
+<link rel="icon" href="/assets/favicon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Changa:wght@400;500;600;700&family=Cairo:wght@400;600;700&family=Almarai:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" />
+
+
+
+
+
+
+
+
+
+
+<link rel="stylesheet" href="/assets/app.6464c690.css">
+<link rel="stylesheet" href="/assets/theme.css">
+</head>
+<body>
+<script>(function(){try{var m=location.pathname.match(/^\/(en|ar)(\/|$)/);var l=m?m[1]:(localStorage.getItem("promobot_lang")||"ar");document.documentElement.lang=l;document.documentElement.dir=l==="en"?"ltr":"rtl";}catch(e){}})();</script>
+<div class="wrap">
+  <header class="topbar">
+    <button class="burger" id="burger" aria-label="menu"><span></span></button>
+    <a class="brand" href="#/"><img src="/assets/cars/logo.webp" alt="" />PromoBot</a>
+    <nav class="hnav" id="hNav">
+      <a href="#/cmds" id="hCmds">Commands</a>
+      <a href="#/docs" id="hDocs">Docs</a>
+      <a href="#/pricing" id="hPricing">Pricing</a>
+      <a href="https://discord.gg/f79FVyQSFj" target="_blank" rel="noopener" id="hContact">Contact</a>
+    </nav>
+    <div class="spacer"></div>
+    <div class="lang-wrap" id="langWrap">
+      <button class="lang-pill" id="langPill" aria-haspopup="menu" aria-expanded="false">
+        <span class="fl" id="langFlag">🇸🇦</span><span id="langName">العربية</span>
+        <svg class="chev" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="lang-menu hidden" id="langMenu" role="menu">
+        <button class="lang-item" type="button" data-lang="ar" role="menuitem"><span class="fl">🇸🇦</span><span class="nm">العربية</span><span class="ck">✓</span></button>
+        <button class="lang-item" type="button" data-lang="en" role="menuitem"><span class="fl">🇬🇧</span><span class="nm">English</span><span class="ck">✓</span></button>
+      </div>
+    </div>
+    <button class="top-btn hidden" id="mailBtn" aria-label="mail"></button>
+    <a class="top-btn hidden" id="loginTop" href="#login"></a>
+    <a class="top-btn add-bot" href="https://discord.com/oauth2/authorize?client_id=1331885689821990942&scope=bot%20applications.commands&permissions=1099914538071" target="_blank" rel="noopener" id="addBotBtn">add</a>
+    <img class="top-avatar hidden" id="topAvatar" alt="" role="button" tabindex="0" aria-haspopup="menu" aria-expanded="false" />
+    <div class="avatar-menu hidden" id="avatarMenu" role="menu">
+      <a class="am-item" id="menuProfile" role="menuitem" href="#/"></a>
+      <button class="am-item danger" id="menuLogout" role="menuitem" type="button"></button>
+      <a class="am-item" id="menuSupport" role="menuitem" href="https://discord.gg/f79FVyQSFj" target="_blank" rel="noopener"></a>
+    </div>
+  </header>
+
+  <main id="view"></main>
+  <div class="foot" id="foot"></div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<nav class="drawer" id="drawer">
+  <div class="drawer-head">
+    <img id="drawerLogo" src="/assets/cars/logo.webp" alt="" />
+    <div><b id="drawerTitle">PromoBot</b><small id="drawerSub">Dashboard</small></div>
+    <span id="buildTag" style="margin-inline-start:auto;font-size:10px;color:var(--muted);opacity:.75"></span>
+  </div>
+  <div class="nav-sec" id="navSecServer" data-ar="السيرفر" data-en="Server">السيرفر</div>
+  <a class="nav-item" data-nav href="#/" id="navHome"></a>
+  <a class="nav-item" data-nav href="#/servers" id="navServers"></a>
+  <a class="nav-item" data-nav href="#/transfers" id="navTransfers"></a>
+  <div class="nav-sec" id="navSecMembers" data-ar="الأعضاء والخبرة" data-en="Members and progress">الأعضاء والخبرة</div>
+  <a class="nav-item" data-nav href="#/top" id="navTop"></a>
+  <a class="nav-item" data-nav href="#/analytics" id="navAnalytics"></a>
+  <a class="nav-item" data-nav href="#/ranks" id="navRanks"></a>
+  <a class="nav-item" data-nav href="#/shop" id="navShop"></a>
+  <a class="nav-item" data-nav href="#/premium" id="navPremium"></a>
+  <div class="nav-sec" id="navSecProt" data-ar="الحماية والإشراف" data-en="Protection and moderation">الحماية والإشراف</div>
+  <a class="nav-item" data-nav href="#/mod" id="navMod"></a>
+  <a class="nav-item hidden" data-nav href="#/protection" id="navProtect"></a>
+  <a class="nav-item hidden" data-nav href="#/protection" id="navLog"></a>
+  <div class="nav-sec" id="navSecFeat" data-ar="المميزات" data-en="Features">المميزات</div>
+  <div class="nav-group">
+    <a class="nav-item" data-nav href="#/feat" id="navFeat"></a>
+    <button class="nav-caret" data-caret="featSub" aria-label="features"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 15 6-6 6 6"/></svg></button>
+  </div>
+  <div class="nav-sub hidden" id="featSub">
+    <a class="nav-item" data-nav href="#/feat/starboard" id="navFeatSb"></a>
+    <a class="nav-item" data-nav href="#/feat/suggestions" id="navFeatSg"></a>
+    <a class="nav-item" data-nav href="#/feat/invites" id="navFeatIv"></a>
+    <a class="nav-item" data-nav href="#/feat/counter" id="navFeatCt"></a>
+    <a class="nav-item" data-nav href="#/feat/tempvoice" id="navFeatTv"></a>
+    <a class="nav-item" data-nav href="#/feat/social" id="navFeatSo"></a>
+  </div>
+  <div class="nav-group">
+    <a class="nav-item" data-nav href="#/store" id="navStore"></a>
+    <button class="nav-caret" id="storeCaret" aria-label="store menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 15 6-6 6 6"/></svg></button>
+  </div>
+  <div class="nav-sub hidden" id="storeSub">
+    <a class="nav-item" data-nav href="#/store" id="navStoreAll"></a>
+    <a class="nav-item" data-nav href="#/discovery" id="navDiscovery"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span>الديسكفري</span><small>سيرفرات PromoBot</small></a>
+    <a class="nav-item" data-nav href="#/shopd" id="navShopD"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12l3 6-9 12L3 9z"/><path d="M3 9h18M9 3l-3 6 6 12 6-12-3-6"/></svg><span>متجر الدايموند</span><small>معروضات البروفايل</small></a>
+    <a class="nav-item" data-nav href="#/store/purchases" id="navStorePurchases"></a>
+    <a class="nav-item" data-nav href="#/store/my" id="navStoreMy"></a>
+    <a class="nav-item" data-nav href="#/store/apply" id="navStoreApply"></a>
+  </div>
+  <div class="nav-group">
+    <a class="nav-item" data-nav href="#/tickets" id="navTickets"></a>
+    <button class="nav-caret" id="ticketsCaret" aria-label="tickets menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 15 6-6 6 6"/></svg></button>
+  </div>
+  <div class="nav-sub hidden" id="ticketsSub">
+    <a class="nav-item" data-nav href="#/tickets" id="navTicketsMine"></a>
+    <a class="nav-item hidden" data-nav href="#/admin/tickets" id="navTicketsAdmin"></a>
+  </div>
+  <div class="nav-group">
+    <a class="nav-item" data-nav href="#/forms" id="navForms"></a>
+    <button class="nav-caret" id="formsCaret" aria-label="forms menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 15 6-6 6 6"/></svg></button>
+  </div>
+  <div class="nav-sub hidden" id="formsSub">
+    <a class="nav-item" data-nav href="#/forms" id="navFormsAll"></a>
+    <a class="nav-item" data-nav href="#/forms/questions" id="navFormsQs"></a>
+    <a class="nav-item" data-nav href="#/forms/templates" id="navFormsTpl"></a>
+    <a class="nav-item" data-nav href="#/forms/conditions" id="navFormsCond"></a>
+    <a class="nav-item" data-nav href="#/forms/responses" id="navFormsResp"></a>
+    <a class="nav-item" data-nav href="#/forms/export" id="navFormsExp"></a>
+  </div>
+  <div class="nav-sec" id="navSecSettings" data-ar="السيرفر والإعدادات" data-en="Server and settings">السيرفر والإعدادات</div>
+  <a class="nav-item" data-nav href="#/control" id="navControl"></a>
+  <a class="nav-item" data-nav href="#/cmds" id="navCmds"></a>
+  <a class="nav-item" data-nav href="#/embed" id="navEmbed"></a>
+  <a class="nav-item" data-nav href="#/redeem" id="navRedeem"></a>
+  <a class="nav-item hidden gold" data-nav href="#/manage" id="navManage"></a>
+  <a class="nav-item hidden" data-nav href="#/admin" id="navAdmin"></a>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;padding:12px 4px 0;margin-top:10px;border-top:1px solid var(--line-2)">
+    <a class="top-btn" href="#/docs" id="footDocs" style="font-size:11.5px;padding:7px 10px"></a>
+    <a class="top-btn" href="#/compare" id="footCmp" style="font-size:11.5px;padding:7px 10px"></a>
+    <a class="top-btn" href="#/changelog" id="footLog" style="font-size:11.5px;padding:7px 10px"></a>
+    <a class="top-btn" href="/terms" id="footTerms" style="font-size:11.5px;padding:7px 10px"></a>
+    <a class="top-btn" href="/privacy" id="footPrivacy" style="font-size:11.5px;padding:7px 10px"></a>
+  </div>
+  <div class="drawer-foot">
+    <a class="lang-btn" id="supportBtn" href="https://discord.gg/f79FVyQSFj" target="_blank" rel="noopener"></a>
+    <button class="lang-btn" id="langBtn"></button>
+    <button class="lang-btn hidden" id="logoutBtn" style="color:#ff9b9b;border-color:rgba(255,93,93,.25)"></button>
+  </div>
+</nav>
+
+<div class="modal-wrap" id="modalWrap"><div class="modal card" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="/assets/app.210a80bf.js"></script>
+
+<script id="pfBadgeAdminJS">
+function pfBadgeAdminHTML(){
+  return '<section class="card pad" id="pfBadgeAdmin" style="margin-bottom:12px">'
+   +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap"><b style="font-size:13.5px">شارات خاصة (إدارة)</b><span style="font-size:11px;color:var(--muted)">لا تُباع في المتجر — تُمنح يدويًا</span></div>'
+   +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
+   +'<input id="bgrUser" placeholder="آيدي العضو" inputmode="numeric" style="flex:1;min-width:150px;background:#0b120d;border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--text);font-size:12.5px">'
+   +'<select id="bgrBadge" style="background:#0b120d;border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--text);font-size:12.5px"></select>'
+   +'</div>'
+   +'<div style="display:flex;gap:8px;margin-top:9px"><button class="btn" onclick="pfBadgeAct(\'grant\')">منح الشارة</button><button class="btn ghost" onclick="pfBadgeAct(\'remove\')">إزالة</button></div>'
+   +'<div id="bgrOut" style="font-size:12px;color:var(--muted);margin-top:9px"></div>'
+   +'<div id="bgrHave" style="margin-top:10px"></div>'
+   +'</section>'
+   +'<section class="card pad" id="pfPartnerMsg" style="margin-bottom:12px">'
+   +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap"><b style="font-size:13.5px">رسالة للشراكات</b><span style="font-size:11px;color:var(--muted)">توصل لبريد كل حامل شريك في الموقع</span></div>'
+   +'<input id="pmSubject" placeholder="الموضوع" maxlength="120" style="width:100%;background:#0b120d;border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--text);font-size:12.5px">'
+   +'<textarea id="pmBody" placeholder="نص الرسالة" maxlength="2000" rows="4" style="width:100%;margin-top:8px;background:#0b120d;border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--text);font-size:12.5px"></textarea>'
+   +'<div style="display:flex;gap:8px;margin-top:9px;align-items:center"><button class="btn" onclick="pfPartnerSend()">إرسال للشراكات</button><span id="pmOut" style="font-size:12px;color:var(--muted)"></span></div>'
+   +'</section>'
+   +'<section class="card pad" id="pfProjAdmin" style="margin-bottom:12px">'
+   +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap"><b style="font-size:13.5px">أدوات المشاريع (إدارة)</b><span style="font-size:11px;color:var(--muted)">منح مشروع أو تعديل شهرته</span></div>'
+   +'<input id="paUser" placeholder="آيدي العضو" inputmode="numeric" style="width:100%;background:#0b120d;border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--text);font-size:12.5px">'
+   +'<select id="paType" style="width:100%;margin-top:8px;background:#0b120d;border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--text);font-size:12.5px"></select>'
+   +'<div style="display:flex;gap:8px;margin-top:9px;flex-wrap:wrap;align-items:center">'
+   +'<button class="btn" onclick="pfAdminGrant()">منح المشروع</button>'
+   +'<input id="paFame" placeholder="الشهرة" inputmode="numeric" style="width:110px;background:#0b120d;border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--text);font-size:12.5px">'
+   +'<select id="paMode" style="background:#0b120d;border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--text);font-size:12.5px"><option value="set">تعيين</option><option value="boost">زيادة</option></select>'
+   +'<button class="btn" onclick="pfAdminFame()">تطبيق الشهرة</button>'
+   +'</div>'
+   +'<div id="paOut" style="font-size:12px;color:var(--muted);margin-top:9px"></div>'
+   +'</section>';
+}
+async function pfAdminCatalog(){
+  try{
+    var sel=document.getElementById("paType"); if(!sel||sel.options.length) return;
+    var r=await api("/api/projects");
+    var items=(r.ok&&r.data&&r.data.items)||[];
+    sel.innerHTML=items.map(function(x){return '<option value="'+x.id+'">'+x.name+'</option>';}).join("");
+  }catch(_){}
+}
+async function pfAdminGrant(){
+  var out=document.getElementById("paOut");
+  var uid=((document.getElementById("paUser")||{}).value||"").trim();
+  var type=((document.getElementById("paType")||{}).value||"");
+  if(!uid||!type){ if(out) out.textContent="حدد العضو والمشروع."; return; }
+  if(out) out.textContent="جارٍ المنح…";
+  var r=await api("/api/admin/grant-project",{method:"POST",body:JSON.stringify({userId:uid,type:type})});
+  if(!r.ok){ if(out) out.textContent="فشل ("+r.status+")"; return; }
+  var d=r.data||{};
+  if(out) out.textContent="تم منح «"+(d.name||type)+"» — دخله اليومي "+(d.perDay||0)+" دايموند، شهرته "+(d.fame||0)+".";
+}
+async function pfAdminFame(){
+  var out=document.getElementById("paOut");
+  var uid=((document.getElementById("paUser")||{}).value||"").trim();
+  var type=((document.getElementById("paType")||{}).value||"");
+  var amount=Number(((document.getElementById("paFame")||{}).value||"0"))||0;
+  var mode=((document.getElementById("paMode")||{}).value||"set");
+  if(!uid||!type||!amount){ if(out) out.textContent="حدد العضو والمشروع وقيمة الشهرة."; return; }
+  if(out) out.textContent="جارٍ التعديل…";
+  var r=await api("/api/admin/set-fame",{method:"POST",body:JSON.stringify({userId:uid,type:type,amount:amount,mode:mode})});
+  if(!r.ok){ if(out) out.textContent="فشل ("+r.status+")"; return; }
+  var d=r.data||{};
+  if(out) out.textContent="الشهرة "+(d.before||0)+" ← "+(d.fame||0)+" — الدخل اليومي صار "+(d.perDay||0)+" دايموند"+(d.partner?" (شريك +١٠٪)":"")+".";
+}
+async function pfPartnerSend(){
+  var out=document.getElementById("pmOut");
+  var subject=((document.getElementById("pmSubject")||{}).value||"").trim();
+  var body=((document.getElementById("pmBody")||{}).value||"").trim();
+  if(!subject||!body){ if(out) out.textContent="اكتب الموضوع والنص."; return; }
+  if(out) out.textContent="جارٍ الإرسال…";
+  try{
+    var r=await api("/api/admin/partner-broadcast",{method:"POST",body:JSON.stringify({subject:subject,body:body})});
+    if(!r.ok){ if(out) out.textContent="فشل ("+r.status+")"; return; }
+    if(out) out.textContent="وصلت لـ "+((r.data&&r.data.sent)||0)+" شريك من "+((r.data&&r.data.partners)||0)+".";
+    document.getElementById("pmSubject").value=""; document.getElementById("pmBody").value="";
+  }catch(e){ if(out) out.textContent="فشل الإرسال"; }
+}
+async function pfBadgeCatalog(){
+  try{ var r=await fetch(API+"/api/badges"); var j=await r.json();
+    var sel=document.getElementById("bgrBadge"); if(!sel) return;
+    sel.innerHTML=(j.special||[]).map(function(b){return '<option value="'+b.id+'">'+b.name+'</option>';}).join("");
+  }catch(_){}
+}
+async function pfBadgeAct(action){
+  var uid=(document.getElementById("bgrUser")||{}).value||"";
+  var bid=(document.getElementById("bgrBadge")||{}).value||"";
+  var out=document.getElementById("bgrOut");
+  uid=uid.replace(/\D/g,"");
+  if(!uid){ if(out) out.textContent="اكتب آيدي العضو أولًا."; return; }
+  if(out) out.textContent="جارٍ التنفيذ…";
+  var r=await api("/api/admin/badge",{method:"POST",body:JSON.stringify({userId:uid,badgeId:bid,action:action})});
+  if(r&&r.ok){ if(out) out.textContent=(action==="grant"?"تم منح الشارة.":"تم إزالة الشارة.")+" ("+uid+")"; }
+  else { if(out) out.textContent="فشل: "+((r&&r.data&&r.data.error)||(r&&r.status)||"خطأ"); }
+  try{ var p=await (await fetch(API+"/api/profile?id="+uid)).json(); var h=document.getElementById("bgrHave");
+    if(h) h.innerHTML='<div style="font-size:11px;color:var(--muted);margin-bottom:6px">شارات هذا العضو الآن</div>'+pfBadgeStrip(p.badges||[]);
+  }catch(_){}
+}
+(function(){
+  var orig=window.viewAdmin;
+  if(typeof orig!=="function") return;
+  window.viewAdmin=function(){ var html=orig.apply(this,arguments); setTimeout(function(){ pfBadgeCatalog(); try{ pfAdminCatalog(); }catch(_){} },50); return pfBadgeAdminHTML()+html; };
+})();
+</script>
+</body>
+</html>
