@@ -5238,23 +5238,6 @@ export default {
     if (p === "/api/sync-transfers") return request.method === "POST" ? handleSyncTransfers(request, env) : json({ error: "method" }, 405);
     if (p === "/setup-schema") return handleSetupSchema(request, env);
     if (p === "/health") return json({ ok: true });
-    if (p === "/api/diag") {
-      const out = { ok: false };
-      try { const r = await env.DB.prepare("SELECT 1 AS x").first(); out.select = r ? "ok" : "empty"; out.ok = true; } catch (e) { out.err = String(e && e.message ? e.message : e).slice(0, 300); }
-      try { const t = await env.DB.prepare("SELECT COUNT(*) AS n FROM stats").first(); out.stats_rows = t ? Number(t.n) : null; } catch (e) { out.err2 = String(e && e.message ? e.message : e).slice(0, 200); }
-      try { const b = await env.DB.prepare("SELECT body FROM stats WHERE id = 'bot'").first(); out.bot_stats = b ? String(b.body).slice(0, 200) : null; } catch (e) { out.err3 = String(e && e.message ? e.message : e).slice(0, 160); }
-      try { const m = await env.DB.prepare("SELECT COUNT(*) AS n FROM mail WHERE discord_id = '1583046401917583542'").first(); out.qa_mail_rows = m ? Number(m.n) : null; } catch (e) { out.err4 = String(e && e.message ? e.message : e).slice(0, 160); }
-      try {
-        const stamp = "diag-" + Date.now();
-        await env.DB.prepare("INSERT INTO stats (id, body) VALUES ('diag_selftest', ?) ON CONFLICT(id) DO UPDATE SET body = excluded.body").bind(stamp).run();
-        const back = await env.DB.prepare("SELECT body FROM stats WHERE id = 'diag_selftest'").first();
-        out.write_test = back && String(back.body) === stamp ? "ok" : "mismatch";
-        await env.DB.prepare("DELETE FROM stats WHERE id = 'diag_selftest'").run();
-        const gone = await env.DB.prepare("SELECT body FROM stats WHERE id = 'diag_selftest'").first();
-        out.write_cleanup = gone ? "left_over" : "clean";
-      } catch (e) { out.write_test = "fail"; out.err5 = String(e && e.message ? e.message : e).slice(0, 200); }
-      return json(out, 200);
-    }
     return new Response("PromoBot API is running. The site is at " + (siteUrl(env) || "/") + "\n", {
       status: 200,
       headers: { "content-type": "text/plain; charset=utf-8" },
