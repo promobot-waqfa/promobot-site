@@ -172,6 +172,11 @@ html[dir="rtl"] .lg-back svg{transform:scaleX(-1)}
 .fx-ico svg{width:16px;height:16px}
 .fx-card b{display:block;font-size:12.5px;font-weight:800;margin-bottom:3px;line-height:1.5}
 .fx-card span{display:block;font-size:11.5px;color:var(--muted);line-height:1.65}
+.fx-card.wide{grid-column:1/-1;border-color:rgba(0,227,86,.26);
+  background:linear-gradient(180deg,rgba(0,227,86,.10),rgba(255,255,255,.014))}
+.fx-card.wide .fx-ico{width:34px;height:34px;border-radius:11px}
+.fx-card.wide b{font-size:14px}
+.fx-card.wide span{font-size:12px}
 @media (max-width:380px){.fx-grid{gap:8px}.fx-card{padding:11px 10px}.fx-card b{font-size:12px}.fx-card span{font-size:11px}}
 
 @media (prefers-reduced-motion:reduce){
@@ -253,6 +258,18 @@ html[dir="rtl"] .lg-back svg{transform:scaleX(-1)}
     <h2><span data-l="ar">وش يسوي البوت</span><span data-l="en">What the bot does</span></h2>
     <p class="fx-sub"><span data-l="ar">هذي كلها شغالة اليوم، وتديرها من الموقع بعد ما تسجّل.</span><span data-l="en">All of this works today, and you run it from the site once you sign in.</span></p>
     <div class="fx-grid">
+      <div class="fx-card wide">
+        <div class="fx-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3c-2.6 3.2-2.6 14.8 0 18M12 3c2.6 3.2 2.6 14.8 0 18"/></svg></div>
+        <b><span data-l="ar">اكتشاف السيرفرات</span><span data-l="en">Server discovery</span></b>
+        <span data-l="ar">قائمة سيرفرات حية بأعضاءها وروابط الانضمام، وترتيب عام للسيرفرات. تلقى سيرفرك هناك ويوصلك أعضاء جدد.</span>
+        <span data-l="en">A live server list with member counts and join links, plus a public ranking. Your server gets found, and new members arrive.</span>
+      </div>
+      <div class="fx-card">
+        <div class="fx-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 14.5 15.5 7M6.5 9.5 4.8 11.2a3.4 3.4 0 0 0 4.8 4.8l1.7-1.7M17.5 14.5l1.7-1.7a3.4 3.4 0 0 0-4.8-4.8l-1.7 1.7"/></svg></div>
+        <b><span data-l="ar">عضوية شريك</span><span data-l="en">Partner membership</span></b>
+        <span data-l="ar">بريميوم ١٤ يوم، دايموند أسبوعي، كوبون شهري باسمك، خصم ١٠٪ في المتجر، وشعار شريك في المتصدرين.</span>
+        <span data-l="en">14 days of premium, weekly diamonds, a monthly coupon in your name, 10% off the store, and a partner badge on the leaderboard.</span>
+      </div>
       <div class="fx-card">
         <div class="fx-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.2A2.2 2.2 0 0 1 6.2 5h11.6A2.2 2.2 0 0 1 20 7.2v2.3a2.5 2.5 0 0 0 0 5v2.3A2.2 2.2 0 0 1 17.8 19H6.2A2.2 2.2 0 0 1 4 16.8v-2.3a2.5 2.5 0 0 0 0-5z"/></svg></div>
         <b><span data-l="ar">تذاكر الدعم</span><span data-l="en">Support tickets</span></b>
