@@ -1,0 +1,26 @@
+/* === interactive feature cards (v1222) === */
+.fcard{position:relative;overflow:hidden;transform:translateZ(0);
+  transition:transform .34s cubic-bezier(.2,.8,.2,1),box-shadow .34s ease,border-color .34s ease;
+  will-change:transform}
+.fcard>*{position:relative;z-index:2}
+.fcard::after{content:"";position:absolute;inset:-1px;z-index:1;pointer-events:none;
+  background:radial-gradient(220px circle at var(--mx,50%) var(--my,50%),rgba(0,255,94,.18),transparent 62%);
+  opacity:0;transition:opacity .28s ease}
+.fcard.lit::after{opacity:1}
+.fcard.press{transform:scale(.985)}
+.fcard.on{border-color:rgba(0,255,94,.55)}
+.fcard .ico,.fcard h4,.fcard p,.fcard .fmore{transform:translateZ(0)}
+@media (hover:hover) and (pointer:fine){
+  .fcard:hover{transform:translateY(-4px);box-shadow:0 20px 42px -24px rgba(0,255,94,.6);border-color:rgba(0,255,94,.42)}
+}
+.feat-grid.pre .fcard{opacity:0;transform:translateY(16px) scale(.985)}
+.feat-grid.in .fcard{opacity:1;transform:none;
+  transition:opacity .5s ease,transform .55s cubic-bezier(.2,.8,.2,1);
+  transition-delay:calc(var(--i,0) * 70ms)}
+.fpanel.in .mk i{animation:mkbar .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes mkbar{from{transform:scaleY(.2);opacity:.3}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){
+  .fcard,.feat-grid.pre .fcard,.feat-grid.in .fcard{opacity:1!important;transform:none!important;transition:none!important;animation:none!important}
+  .fcard::after{display:none!important}
+  .fpanel.in .mk i{animation:none!important}
+}
