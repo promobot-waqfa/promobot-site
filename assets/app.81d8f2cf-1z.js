@@ -108,7 +108,7 @@ const I18N = {
     emb_title:"إرسال إمبد", emb_sub:"أنشئ إمبدات جاهزة وأرسلها متى شئت، بدون ما تلمس إعدادات الترحيب.",
     emb_new:"إمبد جديد", emb_name:"اسم الإمبد (لك فقط)", emb_name_ph:"مثال: إعلان", emb_save_new:"حفظ الإمبد",
     emb_saved:"الإمبدات المحفوظة", emb_none:"ما فيه إمبدات محفوظة بعد.", emb_delete:"حذف", emb_channel:"القناة",
-    cmds_title:"تعديل الأوامر", guild_target_short:"يُحفظ على", guild_target_choose:"السيرفر المستهدف", guild_target_switched:"تم التبديل إلى", cmds_sub:"عدّل النسخة النصية لأي أمر: كلمة أو اختصار تحت بريفكس واحد. أوامر السلاش تبقى كما هي.",
+    cmds_title:"تعديل الأوامر", guild_target_short:"يُحفظ على", guild_target_choose:"السيرفر المستهدف", guild_target_switched:"تم التبديل إلى", cmds_state_saving:"جارٍ الحفظ على", cmds_state_saved:"تم الحفظ على", cmds_state_failed:"فشل الحفظ", cmds_state_pending:"في الانتظار — البوت ما نفّذ الطلب بعد", cmds_sub:"عدّل النسخة النصية لأي أمر: كلمة أو اختصار تحت بريفكس واحد. أوامر السلاش تبقى كما هي.",
     cmds_prefix_title:"البريفكس الموحّد", cmds_prefix:"بريفكس كل الاختصارات", cmds_how_body:"اختر بريفكس واحد (مثل !). بعدها أي أمر تكتبه بكلمته أو باختصاره يعمل في الشات: !ban @user. اللي تكتبه في خانة الكلمة يخص النسخة النصية فقط، وأمر السلاش يبقى /ban. «بدون بريفكس» يجعل الأمر النصي يعمل بكلمته فقط. اترك البريفكس فارغاً لإيقاف النسخة النصية كلها.",
     cmds_count:"عدد الأوامر", cmds_empty:"لا توجد أوامر بعد. انتظر مزامنة البوت.",
     cmd_word:"كلمة النسخة النصية", cmd_noprefix:"بدون بريفكس", cmd_enabled:"مفعّل", cmd_disabled:"معطّل",
@@ -351,7 +351,7 @@ const I18N = {
     emb_title:"Send embed", emb_sub:"Build ready embeds and send them any time, without touching the welcome settings.",
     emb_new:"New embed", emb_name:"Embed name (for you)", emb_name_ph:"e.g. Announcement", emb_save_new:"Save embed",
     emb_saved:"Saved embeds", emb_none:"No saved embeds yet.", emb_delete:"Delete", emb_channel:"Channel",
-    cmds_title:"Edit commands", guild_target_short:"Saving to", guild_target_choose:"Target server", guild_target_switched:"Switched to", cmds_sub:"Edit the text version of any command: a word or shortcut under one prefix. Slash commands stay as they are.",
+    cmds_title:"Edit commands", guild_target_short:"Saving to", guild_target_choose:"Target server", guild_target_switched:"Switched to", cmds_state_saving:"Saving to", cmds_state_saved:"Saved to", cmds_state_failed:"Save failed", cmds_state_pending:"Queued — the bot has not applied it yet", cmds_sub:"Edit the text version of any command: a word or shortcut under one prefix. Slash commands stay as they are.",
     cmds_prefix_title:"One shared prefix", cmds_prefix:"Prefix for every shortcut", cmds_how_body:"Pick one prefix (like !). Any command then works in chat by its word or shortcut: !ban @user. What you type in the word field only affects the text version; the slash command stays /ban. \"No prefix\" makes the text command work with just its word. Leave the prefix empty to turn text commands off.",
     cmds_count:"Commands", cmds_empty:"No commands yet. Wait for the bot to sync.",
     cmd_word:"Text version word", cmd_noprefix:"No prefix", cmd_enabled:"Enabled", cmd_disabled:"Disabled",
@@ -1263,16 +1263,46 @@ function cmdCatLabel(cat){
   const map={Currency:"العملة",General:"عام",Modarator:"الإدارة",Premium:"بريميوم"};
   return map[cat]||cat||"أخرى";
 }
+function cmdState(kind, text){
+  S.cmdState={kind:kind,text:text};
+  paintCmdState();
+}
+function paintCmdState(){
+  const el=$("cmdSaveState");
+  if(!el) return;
+  const st=S.cmdState||null;
+  if(!st){ el.style.display="none"; el.textContent=""; return; }
+  el.style.display="block";
+  el.textContent=st.text;
+  el.style.color = st.kind==="ok" ? "var(--neon)" : st.kind==="err" ? "#ff6b6b" : st.kind==="wait" ? "var(--gold)" : "var(--muted)";
+}
 function guildTargetName(){
   const gid=String(S.protGuild||"");
   if(!gid) return "";
   const g=(S.guilds||[]).find(function(x){return String(x.id)===gid;});
-  return (g&&g.name)||gid;
+  if(g&&g.name) return g.name;
+  if(!S.guilds) return "";
+  return gid;
+}
+function guildTargetLoading(){
+  if(!S.protGuild || S.guilds) return false;
+  if(!window.__gtLoad){
+    window.__gtLoad=1;
+    try{ loadGuilds().then(function(){ if(typeof render==="function") render(); }).catch(function(){}); }catch(e){}
+  }
+  return true;
 }
 function guildTargetChip(){
   const gid=String(S.protGuild||"");
   if(!gid) return "";
-  return `<span class="gtarget" title="${esc(gid)}" style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:5px 10px;max-width:100%;flex:0 0 auto"><span style="width:6px;height:6px;border-radius:50%;background:var(--neon);flex:0 0 auto"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:44vw">${esc(t("guild_target_short"))}: <b style="color:var(--neon)">${esc(guildTargetName())}</b></span></span>`;
+  const dot='<span style="width:6px;height:6px;border-radius:50%;background:var(--neon);flex:0 0 auto"></span>';
+  const box='display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:5px 10px;max-width:100%;flex:0 0 auto';
+  const nm=guildTargetName();
+  if(!nm){
+    guildTargetLoading();
+    return '<span class="gtarget" title="'+esc(gid)+'" style="'+box+'">'+dot+'<span style="display:inline-block;width:72px;height:9px;border-radius:4px;background:rgba(255,255,255,.14)"></span></span>';
+  }
+  return '<span class="gtarget" title="'+esc(gid)+'" style="'+box+'">'+dot+'<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:44vw">'+esc(t("guild_target_short"))+': <b style="color:var(--neon)">'+esc(nm)+'</b></span></span>';
 }
 function guildTargetSelect(id){
   const list=(S.guilds||[]).filter(function(g){return g&&g.id;});
@@ -1329,7 +1359,7 @@ function viewCmds(){
     <b style="font-size:14px">${t("cmds_settings")}</b>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 0">
       <label class="lbl" style="margin:0">${esc(t("guild_target_choose"))}</label>
-      ${guildTargetSelect("cmdGuild")||`<b style="font-size:12px;color:var(--neon)">${esc(guildTargetName())}</b>`}
+      ${guildTargetSelect("cmdGuild")||`<b style="font-size:12px;color:var(--neon)">${esc(guildTargetName())||"\u2026"}</b>`}
     </div>
     <div class="cmds-pref">
       <div class="cmds-pref-f"><label class="lbl">${t("cmds_prefix")}</label><input class="inp" id="cmdPrefix" maxlength="3" value="${esc(pre)}" placeholder="!" style="margin:0" /></div>
@@ -1345,7 +1375,8 @@ function viewCmds(){
     <span class="cmds-count">${t("cmds_count")}: ${list.length}</span>
   </div>
   ${list.length?groups:`<div class="card empty">${t("cmds_empty")}</div>`}
-  <div class="cmds-save" style="flex-wrap:wrap;gap:8px"><span style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);margin-inline-end:auto;min-width:0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t("guild_target_short"))}: <b style="color:var(--neon)">${esc(guildTargetName())}</b></span></span><button class="btn btn-primary" id="cmdSave">${t("save_btn")}</button></div>`;
+  <div class="cmds-save" style="flex-wrap:wrap;gap:8px"><span style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);margin-inline-end:auto;min-width:0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t("guild_target_short"))}: <b style="color:var(--neon)">${esc(guildTargetName())||"\u2026"}</b></span></span><button class="btn btn-primary" id="cmdSave">${t("save_btn")}</button></div>
+  <div id="cmdSaveState" style="display:none;font-size:11.5px;margin:8px 2px 0;text-align:center"></div>`;
 }
 function cmdsWarn(msg){
   const w=$("cmdPrefixWarn");
@@ -1368,13 +1399,20 @@ async function cmdsSave(){
   const commands=cmdsCollect();
   const bad=Object.entries(commands).find(([,v])=>String(v.alias||"").includes("/"));
   if(bad){ cmdsWarn(t("cmds_no_slash_word")); return false; }
-  const {ok,data}=await api("/api/commands?guildId="+encodeURIComponent(S.protGuild),{method:"POST",body:JSON.stringify({overrides:{prefix:preVal,commands}})});
-  if(!ok){ toast(t("err_generic")+" ("+((data&&data.error)||"")+")",true); return false; }
-  toast(t("saved"));
-  await new Promise(r=>setTimeout(r,4000));
+  const gid=String(S.protGuild||"");
+  const gname=guildTargetName()||gid;
+  cmdState("run", t("cmds_state_saving")+" "+gname);
+  const {ok,data}=await api("/api/commands?guildId="+encodeURIComponent(gid),{method:"POST",body:JSON.stringify({overrides:{prefix:preVal,commands}})});
+  if(!ok){ cmdState("err", t("cmds_state_failed")+" ("+((data&&data.error)||"")+")"); toast(t("err_generic")+" ("+((data&&data.error)||"")+")",true); return false; }
+  const jobId=(data&&(data.job||data.id))||null;
+  const j=jobId?await waitJob(jobId,15000):null;
+  const st=(j&&j.status)||"";
+  if(st==="done"){ cmdState("ok", t("cmds_state_saved")+" "+gname); toast(t("cmds_state_saved")+" "+gname); }
+  else if(st && st!=="pending" && st!=="running"){ cmdState("err", t("cmds_state_failed")+": "+((j&&j.error)||st)); toast(t("cmds_state_failed"),true); }
+  else { cmdState("wait", t("cmds_state_pending")+" \u00b7 "+gname); toast(t("cmds_state_pending")); }
   await loadCmds();
   if(currentRoute==="cmds"){ $("view").innerHTML=viewCmds(); bindCmds(); }
-  return true;
+  return st==="done";
 }
 function bindCmds(){
   const save=$("cmdSave");
@@ -1383,7 +1421,7 @@ function bindCmds(){
     gsel.addEventListener("change", async ()=>{
       const v=gsel.value||"";
       if(!v || v===S.protGuild) return;
-      saveGuild(v); S.cmds=null;
+      saveGuild(v); S.cmds=null; S.cmdState=null;
       $("view").innerHTML=viewCmds();
       await loadCmds();
       if(currentRoute==="cmds"){ $("view").innerHTML=viewCmds(); bindCmds(); }
@@ -1391,6 +1429,7 @@ function bindCmds(){
     });
   }
   if(!S.guilds){ loadGuilds().then(()=>{ if(currentRoute==="cmds"){ $("view").innerHTML=viewCmds(); bindCmds(); } }).catch(()=>{}); }
+  paintCmdState();
   if(!save) return;
   const pre=$("cmdPrefix");
   if(pre) pre.addEventListener("input", ()=>{
