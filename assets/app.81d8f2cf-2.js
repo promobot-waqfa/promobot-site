@@ -323,7 +323,7 @@ function modRuleRow(key,label,st,extra,dis){
 const EVLOG_EVENTS=[{"k": "ban", "n": "حظر عضو", "c": "#ff4d4d"}, {"k": "unban", "n": "فك حظر", "c": "#00ff5e"}, {"k": "kick", "n": "طرد عضو", "c": "#ffa040"}, {"k": "timeout", "n": "تايم أوت", "c": "#ffcc00"}, {"k": "channelCreate", "n": "إنشاء قناة", "c": "#3ba7ff"}, {"k": "channelDelete", "n": "حذف قناة", "c": "#ff6b6b"}, {"k": "channelUpdate", "n": "تعديل قناة", "c": "#7dd3fc"}, {"k": "roleCreate", "n": "إنشاء رتبة", "c": "#a78bfa"}, {"k": "roleDelete", "n": "حذف رتبة", "c": "#f87171"}, {"k": "roleUpdate", "n": "تعديل رتبة", "c": "#c4b5fd"}, {"k": "roleGiven", "n": "إعطاء رتبة", "c": "#8b5cf6"}, {"k": "roleRemoved", "n": "سحب رتبة", "c": "#ef4444"}, {"k": "messageDelete", "n": "حذف رسالة", "c": "#ff5d5d"}, {"k": "messageEdit", "n": "تعديل رسالة", "c": "#ffb020"}, {"k": "messageBulk", "n": "حذف جماعي للرسائل", "c": "#dc2626"}, {"k": "memberJoin", "n": "دخول عضو", "c": "#00ff5e"}, {"k": "memberLeave", "n": "خروج عضو", "c": "#ff5d5d"}, {"k": "nickname", "n": "تغيير كنية", "c": "#7dd3fc"}, {"k": "modCommand", "n": "استخدام أمر إشراف", "c": "#2b6cff"}, {"k": "inviteCreate", "n": "إنشاء دعوة", "c": "#22d3ee"}, {"k": "voiceState", "n": "الحالة الصوتية", "c": "#38bdf8"}, {"k": "emojiCreate", "n": "إنشاء إيموجي", "c": "#34d399"}, {"k": "emojiDelete", "n": "حذف إيموجي", "c": "#fb7185"}, {"k": "emojiUpdate", "n": "تعديل إيموجي", "c": "#a3e635"}, {"k": "threadCreate", "n": "إنشاء ثريد", "c": "#60a5fa"}, {"k": "threadDelete", "n": "حذف ثريد", "c": "#f472b6"}];
 function viewMod(){
   const gid=S.protGuild||"";
-  const head=`<div class="head"><div><h2>${t("nav_mod")}</h2><p>${t("mod_sub")}</p></div></div>`;
+  const head=`<div class="head"><div><h2>${t("nav_mod")}</h2><p>${t("mod_sub")}</p></div>${guildTargetChip()}</div>`;
   if(!token()) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px">${t("needs_login")}</p><a class="btn btn-primary" href="${API}/auth?prompt=consent">${t("relogin")}</a></div>`;
   if(!gid) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px;margin:0 0 12px">${t("pick_from_servers")}</p><a class="btn btn-primary" href="#/servers">${t("nav_servers")}</a></div>`;
   const picker="";
@@ -993,7 +993,7 @@ function fmExportHTML(){
 
 function viewForms(tab){
   tab=tab||"forms";
-  const head=`<div class="head"><div><h2>${t("nav_forms")}</h2><p>كل شي عن الاستمارات في مكان واحد: الإنشاء، الأسئلة، الشروط، القوالب، الردود، والتصدير.</p></div></div>`;
+  const head=`<div class="head"><div><h2>${t("nav_forms")}</h2><p>كل شي عن الاستمارات في مكان واحد: الإنشاء، الأسئلة، الشروط، القوالب، الردود، والتصدير.</p></div>${guildTargetChip()}</div>`;
   if(!token()) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px">${t("needs_login")}</p><a class="btn btn-primary" href="${API}/auth?prompt=consent">${t("relogin")}</a></div>`;
   const gid=S.protGuild||"";
   const bar=fmGuildBar()+fmTabsBar(tab);
@@ -1606,7 +1606,7 @@ function viewFeat(){
   const fmType=S.fmType||"application";
   const fm=fmAll[fmType]||{on:false,title:"",questions:[],channel:"",review:"",role:"",acceptMsg:"",rejectMsg:""};
   const gid=S.protGuild||"";
-  const head=`<div class="head"><div><h2>${t("nav_feat")}</h2><p>${t("feat_sub")}</p></div></div>`;
+  const head=`<div class="head"><div><h2>${t("nav_feat")}</h2><p>${t("feat_sub")}</p></div>${guildTargetChip()}</div>`;
   if(!token()) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px">${t("needs_login")}</p><a class="btn btn-primary" href="${API}/auth?prompt=consent">${t("relogin")}</a></div>`;
   if(!gid) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px;margin:0 0 12px">${t("pick_from_servers")}</p><a class="btn btn-primary" href="#/servers">${t("nav_servers")}</a></div>`;
   const picker="";
@@ -1805,7 +1805,7 @@ function bindFeat(){
 function viewProtection(){
   const me=S.me||{}; const active=!!(me.premium&&me.premium.active);
   const gid=S.protGuild||"";
-  const head=`<div class="head"><div><h2>${t("prot_title")}</h2><p>${t("prot_how")}</p></div></div>`;
+  const head=`<div class="head"><div><h2>${t("prot_title")}</h2><p>${t("prot_how")}</p></div>${guildTargetChip()}</div>`;
   if(!active){
     return head+`
     <section class="card pad gold-card fade" style="text-align:center">
