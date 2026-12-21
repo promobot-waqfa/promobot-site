@@ -7,10 +7,10 @@
 <meta http-equiv="pragma" content="no-cache" />
 <title>PromoBot</title>
 <meta name="theme-color" content="#000000" />
-<link rel="icon" href="assets/favicon.png" />
+<link rel="icon" href="/assets/favicon.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Changa:wght@400;500;600;700&family=Cairo:wght@400;600;700&family=Almarai:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" />
 
 
 
@@ -21,18 +21,35 @@
 
 
 
-<link rel="stylesheet" href="assets/app.6464c690.css">
+<link rel="stylesheet" href="/assets/app.6464c690.css">
+<link rel="stylesheet" href="/assets/theme.css">
 </head>
 <body>
+<script>(function(){try{var m=location.pathname.match(/^\/(en|ar)(\/|$)/);var l=m?m[1]:(localStorage.getItem("promobot_lang")||"ar");document.documentElement.lang=l;document.documentElement.dir=l==="en"?"ltr":"rtl";}catch(e){}})();</script>
 <div class="wrap">
   <header class="topbar">
     <button class="burger" id="burger" aria-label="menu"><span></span></button>
-    <a class="brand" href="#/"><img src="assets/cars/logo.webp" alt="" />PromoBot</a>
+    <a class="brand" href="#/"><img src="/assets/cars/logo.webp" alt="" />PromoBot</a>
+    <nav class="hnav" id="hNav">
+      <a href="#/cmds" id="hCmds">Commands</a>
+      <a href="#/docs" id="hDocs">Docs</a>
+      <a href="#/pricing" id="hPricing">Pricing</a>
+      <a href="https://discord.gg/f79FVyQSFj" target="_blank" rel="noopener" id="hContact">Contact</a>
+    </nav>
     <div class="spacer"></div>
-    <button class="top-btn" id="langTop" aria-label="language" title="العربية / English">EN</button>
-    <a class="top-btn add-bot" href="https://discord.com/oauth2/authorize?client_id=1331885689821990942&scope=bot%20applications.commands&permissions=1099914538071" target="_blank" rel="noopener" id="addBotBtn">add</a>
+    <div class="lang-wrap" id="langWrap">
+      <button class="lang-pill" id="langPill" aria-haspopup="menu" aria-expanded="false">
+        <span class="fl" id="langFlag">🇸🇦</span><span id="langName">العربية</span>
+        <svg class="chev" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="lang-menu hidden" id="langMenu" role="menu">
+        <button class="lang-item" type="button" data-lang="ar" role="menuitem"><span class="fl">🇸🇦</span><span class="nm">العربية</span><span class="ck">✓</span></button>
+        <button class="lang-item" type="button" data-lang="en" role="menuitem"><span class="fl">🇬🇧</span><span class="nm">English</span><span class="ck">✓</span></button>
+      </div>
+    </div>
     <button class="top-btn hidden" id="mailBtn" aria-label="mail"></button>
     <a class="top-btn hidden" id="loginTop" href="#login"></a>
+    <a class="top-btn add-bot" href="https://discord.com/oauth2/authorize?client_id=1331885689821990942&scope=bot%20applications.commands&permissions=1099914538071" target="_blank" rel="noopener" id="addBotBtn">add</a>
     <img class="top-avatar hidden" id="topAvatar" alt="" role="button" tabindex="0" aria-haspopup="menu" aria-expanded="false" />
     <div class="avatar-menu hidden" id="avatarMenu" role="menu">
       <a class="am-item" id="menuProfile" role="menuitem" href="#/"></a>
@@ -48,7 +65,7 @@
 <div class="scrim" id="scrim"></div>
 <nav class="drawer" id="drawer">
   <div class="drawer-head">
-    <img id="drawerLogo" src="assets/cars/logo.webp" alt="" />
+    <img id="drawerLogo" src="/assets/cars/logo.webp" alt="" />
     <div><b id="drawerTitle">PromoBot</b><small id="drawerSub">Dashboard</small></div>
     <span id="buildTag" style="margin-inline-start:auto;font-size:10px;color:var(--muted);opacity:.75"></span>
   </div>
@@ -135,7 +152,7 @@
 <div class="modal-wrap" id="modalWrap"><div class="modal card" id="modal"></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="assets/app.51f51267.js"></script>
+<script src="/assets/app.210a80bf.js"></script>
 
 <script id="pfBadgeAdminJS">
 function pfBadgeAdminHTML(){
