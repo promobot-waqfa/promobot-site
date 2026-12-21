@@ -35,6 +35,6 @@ function forms(){var c=chBy(/استمار|form/i);if(!c)return;var mk=c.querySel
  function nextQ(){i=(i+1)%QS.length;a.innerHTML="";j=0;q.textContent=T("سؤال "+(i+1)+" · نص","Question "+(i+1)+" · text")+" — "+T(QS[i][0],QS[i][1])}
  function addA(){var row=document.createElement("div");row.className="fx-a";row.innerHTML='<span>'+AS[j%3][0]+'</span><b>'+AS[j%3][1]+'</b>';a.appendChild(row);j++;if(a.children.length>2)setTimeout(nextQ,1200)}
  nextQ();setTimeout(addA,600);setInterval(addA,2400)}
-function go(){css();disc();forms()}
+function go(){css();forms()}
 var i=0,iv=setInterval(function(){i++;go();if(i>25)clearInterval(iv)},700);setTimeout(go,1200);
 })();
