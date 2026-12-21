@@ -108,7 +108,7 @@ const I18N = {
     emb_title:"إرسال إمبد", emb_sub:"أنشئ إمبدات جاهزة وأرسلها متى شئت، بدون ما تلمس إعدادات الترحيب.",
     emb_new:"إمبد جديد", emb_name:"اسم الإمبد (لك فقط)", emb_name_ph:"مثال: إعلان", emb_save_new:"حفظ الإمبد",
     emb_saved:"الإمبدات المحفوظة", emb_none:"ما فيه إمبدات محفوظة بعد.", emb_delete:"حذف", emb_channel:"القناة",
-    cmds_title:"تعديل الأوامر", cmds_sub:"عدّل النسخة النصية لأي أمر: كلمة أو اختصار تحت بريفكس واحد. أوامر السلاش تبقى كما هي.",
+    cmds_title:"تعديل الأوامر", guild_target_short:"يُحفظ على", guild_target_choose:"السيرفر المستهدف", guild_target_switched:"تم التبديل إلى", cmds_sub:"عدّل النسخة النصية لأي أمر: كلمة أو اختصار تحت بريفكس واحد. أوامر السلاش تبقى كما هي.",
     cmds_prefix_title:"البريفكس الموحّد", cmds_prefix:"بريفكس كل الاختصارات", cmds_how_body:"اختر بريفكس واحد (مثل !). بعدها أي أمر تكتبه بكلمته أو باختصاره يعمل في الشات: !ban @user. اللي تكتبه في خانة الكلمة يخص النسخة النصية فقط، وأمر السلاش يبقى /ban. «بدون بريفكس» يجعل الأمر النصي يعمل بكلمته فقط. اترك البريفكس فارغاً لإيقاف النسخة النصية كلها.",
     cmds_count:"عدد الأوامر", cmds_empty:"لا توجد أوامر بعد. انتظر مزامنة البوت.",
     cmd_word:"كلمة النسخة النصية", cmd_noprefix:"بدون بريفكس", cmd_enabled:"مفعّل", cmd_disabled:"معطّل",
@@ -351,7 +351,7 @@ const I18N = {
     emb_title:"Send embed", emb_sub:"Build ready embeds and send them any time, without touching the welcome settings.",
     emb_new:"New embed", emb_name:"Embed name (for you)", emb_name_ph:"e.g. Announcement", emb_save_new:"Save embed",
     emb_saved:"Saved embeds", emb_none:"No saved embeds yet.", emb_delete:"Delete", emb_channel:"Channel",
-    cmds_title:"Edit commands", cmds_sub:"Edit the text version of any command: a word or shortcut under one prefix. Slash commands stay as they are.",
+    cmds_title:"Edit commands", guild_target_short:"Saving to", guild_target_choose:"Target server", guild_target_switched:"Switched to", cmds_sub:"Edit the text version of any command: a word or shortcut under one prefix. Slash commands stay as they are.",
     cmds_prefix_title:"One shared prefix", cmds_prefix:"Prefix for every shortcut", cmds_how_body:"Pick one prefix (like !). Any command then works in chat by its word or shortcut: !ban @user. What you type in the word field only affects the text version; the slash command stays /ban. \"No prefix\" makes the text command work with just its word. Leave the prefix empty to turn text commands off.",
     cmds_count:"Commands", cmds_empty:"No commands yet. Wait for the bot to sync.",
     cmd_word:"Text version word", cmd_noprefix:"No prefix", cmd_enabled:"Enabled", cmd_disabled:"Disabled",
@@ -1117,7 +1117,7 @@ function readDraft(idPrefix){
   return { channelId:v(idPrefix+"Channel")||null, title:v(idPrefix+"Title"), desc:v(idPrefix+"Desc"), color:v(idPrefix+"Color")||"#00ff5e", image:v(idPrefix+"Image")||null, thumb:v(idPrefix+"Thumb")||null, footer:v(idPrefix+"Footer") };
 }
 function viewEmbed(){
-  const head=`<div class="head"><div><h2>${t("emb_title")}</h2><p>${t("emb_sub")}</p></div></div>`;
+  const head=`<div class="head"><div><h2>${t("emb_title")}</h2><p>${t("emb_sub")}</p></div>${guildTargetChip()}</div>`;
   if(!S.me) return head+`<div class="card empty">${t("needs_login")}</div>`;
   if(!S.protGuild) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px;margin:0 0 12px">${t("tickets_pick_server")}</p><a class="btn btn-primary" href="#/servers">${t("nav_servers")}</a></div>`;
   if(S.ctlErr) return head+`<div class="card empty" style="text-align:center;padding:22px">
@@ -1200,6 +1200,24 @@ function cmdCatLabel(cat){
   const map={Currency:"العملة",General:"عام",Modarator:"الإدارة",Premium:"بريميوم"};
   return map[cat]||cat||"أخرى";
 }
+function guildTargetName(){
+  const gid=String(S.protGuild||"");
+  if(!gid) return "";
+  const g=(S.guilds||[]).find(function(x){return String(x.id)===gid;});
+  return (g&&g.name)||gid;
+}
+function guildTargetChip(){
+  const gid=String(S.protGuild||"");
+  if(!gid) return "";
+  return `<span class="gtarget" title="${esc(gid)}" style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:5px 10px;max-width:100%;flex:0 0 auto"><span style="width:6px;height:6px;border-radius:50%;background:var(--neon);flex:0 0 auto"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:44vw">${esc(t("guild_target_short"))}: <b style="color:var(--neon)">${esc(guildTargetName())}</b></span></span>`;
+}
+function guildTargetSelect(id){
+  const list=(S.guilds||[]).filter(function(g){return g&&g.id;});
+  if(!list.length) return "";
+  const cur=String(S.protGuild||"");
+  const opts=list.map(function(g){return `<option value="${esc(g.id)}"${String(g.id)===cur?" selected":""}>${esc(g.name||g.id)}</option>`;}).join("");
+  return `<select class="inp" id="${id}" style="margin:0;max-width:240px;font-size:12px">${opts}</select>`;
+}
 function cmdRow(c){
   const ov=((S.cmds&&S.cmds.overrides&&S.cmds.overrides.commands)||{})[c.original]||{};
   const on=c.enabled!==false;
@@ -1217,7 +1235,7 @@ function cmdRow(c){
   </div>`;
 }
 function viewCmds(){
-  const head=`<div class="head"><div><h2>${t("cmds_title")}</h2><p>${t("cmds_sub")}</p></div></div>`;
+  const head=`<div class="head"><div><h2>${t("cmds_title")}</h2><p>${t("cmds_sub")}</p></div>${guildTargetChip()}</div>`;
   if(!S.me) return head+`<div class="card empty">${t("needs_login")}</div>`;
   if(!S.protGuild) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px;margin:0 0 12px">${t("tickets_pick_server")}</p><a class="btn btn-primary" href="#/servers">${t("nav_servers")}</a></div>`;
   if(!S.cmds) return head+'<div class="list"><div class="skel" style="height:240px"></div></div>';
@@ -1246,6 +1264,10 @@ function viewCmds(){
   return head+`
   <section class="card pad fade" style="margin-bottom:12px">
     <b style="font-size:14px">${t("cmds_settings")}</b>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 0">
+      <label class="lbl" style="margin:0">${esc(t("guild_target_choose"))}</label>
+      ${guildTargetSelect("cmdGuild")||`<b style="font-size:12px;color:var(--neon)">${esc(guildTargetName())}</b>`}
+    </div>
     <div class="cmds-pref">
       <div class="cmds-pref-f"><label class="lbl">${t("cmds_prefix")}</label><input class="inp" id="cmdPrefix" maxlength="3" value="${esc(pre)}" placeholder="!" style="margin:0" /></div>
       <button class="btn btn-primary" id="cmdPrefixUpdate">${t("cmds_update")}</button>
@@ -1260,7 +1282,7 @@ function viewCmds(){
     <span class="cmds-count">${t("cmds_count")}: ${list.length}</span>
   </div>
   ${list.length?groups:`<div class="card empty">${t("cmds_empty")}</div>`}
-  <div class="cmds-save"><button class="btn btn-primary" id="cmdSave">${t("save_btn")}</button></div>`;
+  <div class="cmds-save" style="flex-wrap:wrap;gap:8px"><span style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);margin-inline-end:auto;min-width:0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t("guild_target_short"))}: <b style="color:var(--neon)">${esc(guildTargetName())}</b></span></span><button class="btn btn-primary" id="cmdSave">${t("save_btn")}</button></div>`;
 }
 function cmdsWarn(msg){
   const w=$("cmdPrefixWarn");
@@ -1293,6 +1315,19 @@ async function cmdsSave(){
 }
 function bindCmds(){
   const save=$("cmdSave");
+  const gsel=$("cmdGuild");
+  if(gsel){
+    gsel.addEventListener("change", async ()=>{
+      const v=gsel.value||"";
+      if(!v || v===S.protGuild) return;
+      saveGuild(v); S.cmds=null;
+      $("view").innerHTML=viewCmds();
+      await loadCmds();
+      if(currentRoute==="cmds"){ $("view").innerHTML=viewCmds(); bindCmds(); }
+      toast(t("guild_target_switched")+": "+guildTargetName());
+    });
+  }
+  if(!S.guilds){ loadGuilds().then(()=>{ if(currentRoute==="cmds"){ $("view").innerHTML=viewCmds(); bindCmds(); } }).catch(()=>{}); }
   if(!save) return;
   const pre=$("cmdPrefix");
   if(pre) pre.addEventListener("input", ()=>{
@@ -1338,7 +1373,7 @@ async function loadCmds(){
   }catch(e){ if(S.protGuild===gid) S.cmds=S.cmds||{list:[],overrides:{}}; }
 }
 function viewControl(){
-  const head=`<div class="head"><div><h2>${t("ctl_title_page")}</h2><p>${t("ctl_sub")}</p></div></div>`;
+  const head=`<div class="head"><div><h2>${t("ctl_title_page")}</h2><p>${t("ctl_sub")}</p></div>${guildTargetChip()}</div>`;
   if(!S.me) return head+`<div class="card empty">${t("needs_login")}</div>`;
   if(!S.protGuild) return head+`<div class="card empty" style="text-align:center"><p style="color:var(--muted);font-size:13px;margin:0 0 12px">${t("tickets_pick_server")}</p><a class="btn btn-primary" href="#/servers">${t("nav_servers")}</a></div>`;
   if(!S.ctl) return head+'<div class="list"><div class="skel" style="height:240px"></div></div>';
