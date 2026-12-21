@@ -20,7 +20,7 @@ function discLoop(){chs().forEach(function(c){if(!/ديسكفري|discover/i.tes
  var rows=mk.querySelectorAll(":scope > *");if(rows.length<3)return;mk.setAttribute("data-d5","1");if(rm())return;
  var n=rows.length,i=0;setInterval(function(){var el=rows[i++%n];el.style.transition="opacity .4s ease,transform .4s ease";el.style.opacity="0";el.style.transform="translateY(6px)";
   setTimeout(function(){el.style.opacity="1";el.style.transform="none"},380)},1700)})}
-function go(){css();formsLoop();discLoop()}
+function go(){css();formsLoop()}
 var i=0,iv=setInterval(function(){i++;go();if(i>40)clearInterval(iv)},600);setTimeout(go,1200);
 window.addEventListener("hashchange",function(){setTimeout(go,700)});
 })();
