@@ -6,5 +6,5 @@ function fix(){var els=[].slice.call(document.querySelectorAll("div,span,b,stron
   var p=e.parentElement;if(!p)continue;var pt=(p.innerText||"");
   if(!/slash|command|أمر|أوامر/i.test(pt))continue;
   e.textContent=EN()?"99+":"٩٩+";e.setAttribute("data-stat","1")}}
-fix();setTimeout(fix,800);setTimeout(fix,2000);setInterval(fix,3000);
+fix();setTimeout(fix,800);setTimeout(fix,2000);
 })();
