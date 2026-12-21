@@ -514,3 +514,27 @@ body.lp-sticky-open{padding-bottom:70px}
   .lp-how-step,.lp-ch{opacity:1!important;transform:none!important;transition:none!important}
   .lp-sticky{transition:none!important}
 }
+
+/* === homepage chapter motion (v1222) === */
+.lp-ch{transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s ease}
+.lp-ch .mk{transition:box-shadow .35s ease,transform .35s cubic-bezier(.2,.8,.2,1)}
+@media (hover:hover) and (pointer:fine){
+  .lp-ch:hover{transform:translateY(-6px);box-shadow:0 24px 50px -30px rgba(0,255,94,.55)}
+  .lp-ch:hover .mk{box-shadow:0 0 0 1px rgba(0,255,94,.35),0 18px 40px -28px rgba(0,255,94,.5);transform:translateY(-2px)}
+  .lp-ch:active{transform:scale(.992)}
+  .fcard:hover{transform:translateY(-4px);box-shadow:0 20px 42px -24px rgba(0,255,94,.6);border-color:rgba(0,255,94,.42)}
+  .fcard:active{transform:scale(.99)}
+}
+@supports (animation-timeline: view()){
+  @media (prefers-reduced-motion: no-preference){
+    .lp-ch{animation:lpChIn both;animation-timeline:view();animation-range:entry 8% cover 34%}
+    @keyframes lpChIn{from{opacity:.12;transform:translateY(28px) scale(.985)}to{opacity:1;transform:none}}
+    .lp-ch .mk{animation:lpMkIn both;animation-timeline:view();animation-range:entry 4% cover 30%}
+    @keyframes lpMkIn{from{opacity:.15;transform:translateY(20px)}to{opacity:1;transform:none}}
+    .fcard{animation:lpChIn both;animation-timeline:view();animation-range:entry 8% cover 34%}
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  .lp-ch,.lp-ch .mk,.fcard{animation:none!important;transform:none!important}
+  .lp-ch:hover,.lp-ch:active,.fcard:hover,.fcard:active{transform:none!important}
+}
