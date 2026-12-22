@@ -2,6 +2,7 @@ name = "promobot"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 
+
 # Public site (GitHub Pages). Comma-separate more origins if needed.
 [vars]
 SITE_URL = "https://promobot.bot.cd"
@@ -9,7 +10,9 @@ BACKEND_URL = "http://78.154.103.10:17765"
 # تطبيق PromoBot نفسه (نفس CLIENT_ID في .env)
 CLIENT_ID = "1331885689821990942"
 
+
 [[d1_databases]]
 binding = "DB"
 database_name = "promobot"
 database_id = "a955fc3f-cb6a-49b5-85c1-1ffbcf1866e6"
+# redeploy to restore routes and workers.dev binding
