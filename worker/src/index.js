@@ -3655,7 +3655,7 @@ async function handleFeatTicketConfig(request, env, headers) {
   const gid = String(u.searchParams.get("guild") || "");
   if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
   if (!(await canManageGuild(env, session, gid))) return json({ error: "forbidden" }, 403, headers);
-  const cfg = await tConfig(env);
+  const cfg = await tConfig(env, gid);
   return json({ config: cfg }, 200, headers);
 }
 
