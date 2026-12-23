@@ -3,7 +3,7 @@
   if (window.__pbWelcomeDm) return;
   window.__pbWelcomeDm = 1;
 
-  var DM_DEFAULT = 'أهلًا {user.name} 👋\nنوّرت {server}! إذا احتجت أي شي، فريقنا موجود.';
+  var DM_DEFAULT = 'أهلًا {user.displayname} 👋\nنوّرت {server}! إذا احتجت أي شي، فريقنا موجود.';
 
   function EN(){ try { return document.documentElement.lang === 'en'; } catch(e){ return false; } }
   function T(a,b){ return EN() ? b : a; }
