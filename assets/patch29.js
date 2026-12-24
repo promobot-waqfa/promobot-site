@@ -426,6 +426,12 @@
           if(html.indexOf('lp-sticky')>-1 && html.indexOf('lp-faq')<0){
             html=html.replace('<div class="lp-sticky"', landFaq()+'<div class="lp-sticky"');
           }
+          /* a visitor with no session must never see "see commands": that page needs a session.
+             Rewritten inside the render so the wrong label can never paint, not even for a frame. */
+          if(!isIn()){
+            html=html.replace(/<a class="btn-lp ghost" href="#\/cmds">[^<]*<\/a>/,
+              '<a class="btn-lp ghost" href="#/pricing">'+T('الأسعار','Pricing')+'</a>');
+          }
         }catch(_){}
         return html;
       };
