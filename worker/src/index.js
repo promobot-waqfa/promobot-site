@@ -4387,6 +4387,7 @@ function tpToConfig(p, gid) {
     })),
     maxOpen: Number(s.maxOpen) || 3, cooldownSec: Number(s.cooldownSec) || 0, autoCloseHours: Number(s.autoCloseHours) || 0,
     logChannelId: s.logChannelId || null, archiveChannelId: s.archiveChannelId || null, namePattern: s.namePattern || "ticket-{number}-{user}-{staff}",
+    ratingsChannelId: s.ratingsChannelId || null, ratingDmOn: s.ratingDmOn !== false, ratingReasonOn: s.ratingReasonOn !== false,
     blacklist: s.blacklist || [], quickReplies: s.quickReplies || [],
     welcome: (p.welcome && p.welcome.text) || "", welcomeOn: !!(p.welcome && p.welcome.on),
     pingRoles: p.pingRoles || { on: false, roleIds: [] },
