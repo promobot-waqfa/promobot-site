@@ -558,6 +558,38 @@
     ['ما فيه تذاكر للتصدير','There are no tickets to export'],
     ['اكتب نص تجربة','Write some test text'],
     ['تم الحذف','Deleted']
+
+    ['تم تعبئة أسئلة القالب — احفظ لتطبيقه','Template questions filled — save to apply'],
+    ['احذف رسالة قديمة أول عشان تضيف رسالة جديدة','Delete an old message first to add a new one'],
+    ['احذف رد قديم أول عشان تضيف رد جديد','Delete an old reply first to add a new one'],
+    ['تعذّر تنفيذ القرار — تحقق من الاتصال.','The action failed — check your connection.'],
+    ['تم اختيار الإيموجي — احفظ لتطبيقه','Emoji picked — save to apply'],
+    ['اختر القناة واكتب عنوان أو وصف','Pick a channel and write a title or description'],
+    ['انلغى العرض — القطعة باقية عندك','The offer was cancelled — the item stays yours'],
+    ['ارفع ٣ دلائل على الأقل، أو اجمع ١٠ Rep','Upload at least 3 proofs, or earn 10 Rep'],
+    ['الحد الأقصى ٢٠٠ كلمة للسيرفر','The limit is 200 words per server'],
+    ['أكملت ٧ أيام — لك صندوق غامض مجاني!','Seven days done — you get a free mystery box!'],
+    ['زر الحفظ غير موجود في الصفحة','The save button is not on the page'],
+    ['تعذّر إضافة النوع: ','Could not add the type: '],
+    ['ما قدرنا نلغي العرض (','We could not cancel the offer ('],
+    ['الكود لازم ٣ أحرف على الأقل','The code needs at least 3 characters'],
+    ['تم تعديل الاسم إلى /','Renamed to /'],
+    ['الحد ٤٠ حرفًا للكلمة','The limit is 40 characters'],
+    ['انضاف السؤال — احفظ','Question added — save it'],
+    ['انحفظت المدة: ','Duration saved: '],
+    ['ما قدرت أجيب الأرشيف','Could not load the archive'],
+    ['ما تحقق الهدف بعد.','Goal not reached yet.'],
+    ['تم التقييم — ','Rated — '],
+    ['آيدي غير صالح','That ID is not valid'],
+    ['أعلى خصم نسبة ٩٠٪','Maximum discount is 90%'],
+    ['تم — صار عندك ','Done — you now have '],
+    ['هدية مفاجأة: +','Surprise gift: +'],
+    ['انرسل الإيمبد','Embed sent'],
+    ['انحذف الكوبون','Coupon deleted'],
+    ['انصنع الكوبون ','Coupon created '],
+    ['جارٍ حذف /','Deleting /'],
+    ['تم حذف /','Deleted /'],
+    ['أُضيف /','Added /']
   ].sort(function(a,b){ return b[0].length-a[0].length; });
 
   function fixText(node){
@@ -598,6 +630,72 @@
   setTimeout(function(){ try{ fixTree(document.body); }catch(_){} }, 600);
   setTimeout(function(){ try{ fixTree(document.body); }catch(_){} }, 1800);
 
+
+  /* ---------- language pill: always show the language you switch TO ---------- */
+  function fixLangPill(){
+    try{
+      var n=document.getElementById('langName'), f=document.getElementById('langFlag');
+      if(!n||!f) return;
+      var en=EN();
+      n.textContent = en ? 'العربية' : 'English';
+      f.textContent = en ? '🇸🇦' : '🇬🇧';
+    }catch(_){}
+  }
+
+  /* ---------- landing: product shot + why strip ---------- */
+  function heroShot(){
+    return '<section class="lp-shot">'
+      +'<figure class="lp-shot-frame">'
+        +'<img src="/assets/bot-panel.png?v=4" alt="'+esc(T('لوحة التذاكر داخل ديسكورد','The ticket panel inside Discord'))+'" loading="lazy">'
+        +'<figcaption>'+esc(T('هذا شكل لوحة التذاكر في سيرفرك — نفس الشي تشوفه من الموقع.','This is the ticket panel in your server, the same thing you manage from the site.'))+'</figcaption>'
+      +'</figure>'
+      +'<div class="lp-shot-side">'
+        +'<div class="lp-shot-k">'+esc(T('من أول دقيقة','From the first minute'))+'</div>'
+        +'<ul class="lp-shot-list">'
+          +'<li>'+I.check+esc(T('تضيف البوت وتختار سيرفرك','Add the bot and pick your server'))+'</li>'
+          +'<li>'+I.check+esc(T('تسجل دخول وتلقى سيرفراتك جاهزة','Sign in and your servers are already there'))+'</li>'
+          +'<li>'+I.check+esc(T('تفتح التذاكر والاستمارات والمتجر بضغطة','Turn on tickets, forms and the store with one click'))+'</li>'
+        +'</ul>'
+        +'<a class="btn-lp primary" style="width:auto" href="'+PROMO_INVITE+'" target="_blank" rel="noopener">'+esc(T('أضف البوت لسيرفري','Add it to my server'))+'</a>'
+      +'</div>'
+      +'</section>';
+  }
+  function whyStrip(){
+    var cards=[
+      [I.star, T('عربي أولاً','Arabic first'), T('الأوامر والقوائم والرسائل عربية، والموقع عربي وإنجليزي.','Commands, menus and messages are Arabic, and the site runs in Arabic and English.')],
+      [I.roles, T('كل شي من الموقع','Everything from the site'), T('تذاكر، استمارات، إمبدات، رتب، متجر — بدون حفظ أوامر.','Tickets, forms, embeds, roles, the store — no command syntax to memorise.')],
+      [I.bolt, T('بدون بطاقة','No card'), T('البريميوم بالدايموند اللي تجمعه من البوت نفسه، وبدون تجديد تلقائي.','Premium is paid with diamonds you earn in the bot, and it never auto-renews.')],
+      [I.shield, T('بياناتك عندك','Your data stays yours'), T('نسخ احتياطي واستعادة من لوحة السيرفر، وحذف بياناتك لو طلبت.','Backup and restore from the server panel, and deletion if you ask for it.')]
+    ];
+    return '<section class="lp-why"><div class="lp-sec-head" style="margin-bottom:22px">'
+      +'<div class="lp-eyebrow2">'+esc(T('ليش PromoBot','Why PromoBot'))+'</div>'
+      +'<h2 class="lp-h2">'+esc(T('بوت واحد بدل خمسة','One bot instead of five'))+'</h2></div>'
+      +'<div class="lp-why-grid">'+cards.map(function(c){
+        return '<div class="lp-why-card"><span class="ico">'+c[0]+'</span><b>'+esc(c[1])+'</b><p>'+esc(c[2])+'</p></div>';
+      }).join('')+'</div></section>';
+  }
+
+  function installLanding(){
+    var orig=window.viewLandingV2;
+    if(typeof orig==='function' && !orig.__pb29b){
+      var f=function(){
+        var html=orig.apply(this,arguments);
+        try{
+          html=fixNotes(html);
+          if(html.indexOf('pr-foot')>-1 && html.indexOf('lp-dia-strip')<0){
+            html=html.replace('<div class="pr-foot">', priceStrip()+'<div class="pr-foot">');
+          }
+          if(html.indexOf('lp-faq')<0) html=html.replace('<div class="lp-sticky"', landFaq()+'<div class="lp-sticky"');
+          if(html.indexOf('lp-shot')<0 && html.indexOf('<section class="lp-how"')>-1){
+            html=html.replace('<section class="lp-how"', heroShot()+whyStrip()+'<section class="lp-how"');
+          }
+        }catch(_){}
+        return html;
+      };
+      f.__pb29b=1; window.viewLandingV2=f;
+    }
+  }
+
   /* ---------- install ---------- */
   function revealFix(){
     try{
@@ -609,6 +707,8 @@
     window.viewPremiumCompare=viewPremiumCompare;
     wrapLanding();
     wrapServers();
+    installLanding();
+    fixLangPill();
   }catch(_){}
 
   document.addEventListener('click', function(e){
@@ -629,6 +729,8 @@
       try{ if(typeof openConfirm==='function' && id) openConfirm(id); }catch(_){}
     }
   });
-  setTimeout(revealFix, 700);
+  setTimeout(function(){ revealFix(); fixLangPill(); }, 700);
+  window.addEventListener('hashchange', function(){ setTimeout(fixLangPill, 120); });
+  try{ var _al=window.applyLang; if(typeof _al==='function' && !_al.__pb29){ var _w=function(){ var r=_al.apply(this,arguments); try{ fixLangPill(); }catch(_){} return r; }; _w.__pb29=1; window.applyLang=_w; } }catch(_){}
   setTimeout(function(){ try{ wrapLanding(); wrapServers(); }catch(_){} }, 0);
 })();
