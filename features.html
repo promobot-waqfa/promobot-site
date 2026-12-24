@@ -28,6 +28,18 @@
     border:1px solid var(--line);font-size:12.5px;font-weight:700}
   .pill:hover{background:rgba(255,255,255,.05)}
   .add{background:var(--accent);color:#04150b;border:0;box-shadow:0 10px 28px rgba(0,227,86,.28)}
+  .ic{width:36px;height:36px;padding:0;flex:0 0 auto}
+  .ic svg{width:16px;height:16px;display:block}
+  .hlinks{display:flex;align-items:center;gap:16px;font-size:12.5px;font-weight:700;color:#a9a9b4}
+  .hlinks a:hover{color:#fff}
+  .menuBtn{display:none;background:none;color:#e9e9ef;font:inherit;cursor:pointer}
+  #menu{position:absolute;inset-inline-end:16px;top:58px;z-index:40;min-width:196px;padding:8px;border-radius:16px;
+    border:1px solid var(--line);background:#0d0d15;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+  #menu a{display:block;padding:11px 12px;border-radius:11px;font-size:13.5px;font-weight:700}
+  #menu a:hover{background:rgba(255,255,255,.06)}
+  #menu .sep{height:1px;margin:6px 4px;background:var(--line)}
+  @media (max-width:760px){ .hlinks{display:none} }
+  @media (max-width:560px){ .menuBtn{display:inline-flex;align-items:center;justify-content:center} #addBtn{display:none} header{position:relative} }
 
   .hero{padding:26px 0 10px}
   .eyebrow{font-size:10.5px;letter-spacing:2.4px;color:var(--accent);font-weight:800}
@@ -75,9 +87,25 @@
   <header>
     <a class="brand" href="/"><img src="/assets/cars/logo.webp" alt="" />PromoBot</a>
     <div class="grow"></div>
+    <nav class="hlinks" id="hlinks">
+      <a href="/features" id="nFeat">الميزات</a>
+      <a href="/#/pricing" id="nPrice">الأسعار</a>
+      <a href="https://discord.gg/f79FVyQSFj" target="_blank" rel="noopener" id="nSup">الدعم</a>
+    </nav>
+    <a class="pill ic" id="signBtn" href="/login/" aria-label="تسجيل الدخول بديسكورد"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg></a>
     <a class="pill" id="langBtn" href="/features?lang=en">English</a>
     <a class="pill add" id="addBtn" href="https://discord.com/oauth2/authorize?client_id=1331885689821990942&scope=bot%20applications.commands&permissions=1099914538071" target="_blank" rel="noopener">أضف البوت</a>
+    <button class="pill ic menuBtn" id="menuBtn" aria-label="القائمة" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </header>
+  <div id="menu" hidden>
+    <a href="/" id="mHome">الرئيسية</a>
+    <a href="/features" id="mFeat">كل الميزات</a>
+    <a href="/#/pricing" id="mPrice">الأسعار</a>
+    <a href="https://discord.gg/f79FVyQSFj" target="_blank" rel="noopener" id="mSup">الدعم</a>
+    <div class="sep"></div>
+    <a href="/login/" id="mSign">تسجيل الدخول بديسكورد</a>
+    <a href="https://discord.com/oauth2/authorize?client_id=1331885689821990942&scope=bot%20applications.commands&permissions=1099914538071" target="_blank" rel="noopener" id="mAdd">أضف البوت</a>
+  </div>
 
   <section class="hero">
     <div class="eyebrow" id="eyebrow">كل شي في بوت واحد</div>
@@ -218,6 +246,22 @@
   document.getElementById('langBtn').textContent = T.lang;
   document.getElementById('langBtn').href = '/features?lang=' + (EN ? 'ar' : 'en');
   document.getElementById('addBtn').textContent = T.add;
+  document.getElementById('nFeat').textContent = EN ? 'Features' : 'الميزات';
+  document.getElementById('nPrice').textContent = EN ? 'Pricing' : 'الأسعار';
+  document.getElementById('nSup').textContent = EN ? 'Support' : 'الدعم';
+  document.getElementById('mHome').textContent = EN ? 'Home' : 'الرئيسية';
+  document.getElementById('mFeat').textContent = EN ? 'All features' : 'كل الميزات';
+  document.getElementById('mPrice').textContent = EN ? 'Pricing' : 'الأسعار';
+  document.getElementById('mSup').textContent = EN ? 'Support' : 'الدعم';
+  document.getElementById('mSign').textContent = EN ? 'Sign in with Discord' : 'تسجيل الدخول بديسكورد';
+  document.getElementById('mAdd').textContent = EN ? 'Add to Discord' : 'أضف البوت';
+  document.getElementById('signBtn').setAttribute('aria-label', EN ? 'Sign in with Discord' : 'تسجيل الدخول بديسكورد');
+  document.getElementById('menuBtn').setAttribute('aria-label', EN ? 'Menu' : 'القائمة');
+  var mb=document.getElementById('menuBtn'), mm=document.getElementById('menu');
+  function closeMenu(){ mm.hidden=true; mb.setAttribute('aria-expanded','false'); }
+  mb.addEventListener('click', function(e){ e.stopPropagation(); var open=mm.hidden; mm.hidden=!open; mb.setAttribute('aria-expanded', open?'true':'false'); });
+  document.addEventListener('click', function(e){ if(!mm.hidden && !mm.contains(e.target) && e.target!==mb) closeMenu(); });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') closeMenu(); });
   document.title = EN ? 'All PromoBot features' : 'كل ميزات PromoBot';
 
   var html='';
