@@ -33,33 +33,118 @@
   .msg.err{display:block;background:rgba(255,93,93,.08);border:1px solid rgba(255,93,93,.35)}
   .foot{margin-top:18px;font-size:12px;color:var(--muted);text-align:center}
   .hide{display:none}
+  .brand .sp{flex:1}
+  #langBtn{padding:7px 12px;font-size:12px;border-radius:9px}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="brand"><span class="dot"></span><b>PromoBot</b></div>
+  <div class="brand"><span class="dot"></span><b>PromoBot</b><span class="sp"></span><button class="btn btn-ghost" id="langBtn" type="button">English</button></div>
   <div class="card">
-    <h1 id="title">جاري التحميل…</h1>
-    <p class="sub" id="sub">استمارة عامة — ما نعرض أي بيانات أعضاء هنا.</p>
+    <h1 id="title"></h1>
+    <p class="sub" id="sub"></p>
     <form id="form" class="hide" novalidate>
       <div id="fields"></div>
       <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap">
-        <button class="btn" id="send" type="submit">إرسال الاستمارة</button>
-        <a class="btn btn-ghost" href="./">الموقع</a>
+        <button class="btn" id="send" type="submit"></button>
+        <a class="btn btn-ghost" href="./" id="siteLink"></a>
       </div>
     </form>
     <div id="login" class="hide">
-      <p class="note">لازم تسجل دخول بديسكورد قبل الإرسال (عشان نعرف منو قدّم ونقدر نرد عليك في الخاص).</p>
-      <a class="btn" id="loginBtn" href="#">تسجيل الدخول بديسكورد</a>
-      <p class="note">بعد ما تسجل، ارجع لنفس رابط الاستمارة.</p>
+      <p class="note" id="loginNote"></p>
+      <a class="btn" id="loginBtn" href="#"></a>
+      <p class="note" id="loginNote2"></p>
     </div>
     <div class="msg" id="msg"></div>
   </div>
-  <div class="foot">PromoBot — نظام الاستمارات</div>
+  <div class="foot" id="foot"></div>
 </div>
 <script>
 const API = "https://promobot.mohammed3032011q.workers.dev";
 const TOKEN_KEY = "promobot_token";
+
+const LANG_KEY = "promobot_lang";
+const qlang = (qs.get("lang") || "").trim();
+let LANG = (qlang === "en" || qlang === "ar") ? qlang : (function(){ try { return localStorage.getItem(LANG_KEY) || "ar"; } catch(_) { return "ar"; } })();
+const STR = {
+  ar: {
+    loading:"جاري التحميل…",
+    sub_default:"استمارة عامة — ما نعرض أي بيانات أعضاء هنا.",
+    send:"إرسال الاستمارة", sending:"جاري الإرسال…", site:"الموقع",
+    login_note:"لازم تسجل دخول بديسكورد قبل الإرسال (عشان نعرف منو قدّم ونقدر نرد عليك في الخاص).",
+    login_btn:"تسجيل الدخول بديسكورد",
+    login_note2:"بعد ما تسجل، ارجع لنفس رابط الاستمارة.",
+    foot:"PromoBot — نظام الاستمارات",
+    optional:"(اختياري)", choose:"— اختر —", yes:"نعم", no:"لا",
+    file_note:"هذا السؤال يحتاج ملفات: بعد الإرسال ينفتح لك ثريد في السيرفر ترفع فيه الملفات.",
+    multi_note:"تقدر تختار أكثر من خيار.", num_note:"أرقام فقط.",
+    bad_link:"رابط غير صحيح", bad_link_sub:"الرابط لازم يحتوي g و t.",
+    form_off:"هذي الاستمارة مغلقة", form_off_sub:"الإدارة وقّفت هذا النوع حالياً.",
+    load_fail:"ما قدرت أحمّل الاستمارة", load_fail_sub:"جرّب تحديث الصفحة.",
+    form_default:"استمارة", count:"{n} أسئلة — الحقول المعلّمة بـ * إلزامية.",
+    conn_err:"خطأ في الاتصال", need_login:"سجل دخول أولاً.", check:"تحقق من: ",
+    sent:"تم إرسال استمارتك (#{id}). بتوصلك النتيجة في الخاص.",
+    queued:"الطلب وصل ونحن نعالجه — بتوصلك النتيجة في الخاص.",
+    fail_generic:"ما قدرنا نستلم الاستمارة. جرّب مرة ثانية.",
+    err_no_session:"جلستك انتهت — سجل دخول من جديد.",
+    err_rate:"وصلت الحد الأقصى للإرسال هذي الساعة. جرّب بعد شوي.",
+    err_form_off:"الاستمارة مغلقة حالياً.",
+    err_long:"أحد الحقول طويل جداً.",
+    err_many:"عدد الحقول أكبر من المسموح.",
+    err_dup:"أرسلت نفس الاستمارة قبل شوي — انتظر قبل ما تعيد.",
+    err_open:"عندك استمارة مفتوحة، انتظر قرارها.",
+    err_member:"لازم تكون عضو في السيرفر عشان تقدم.",
+    err_exec:"ما قدرنا ننفّذ الطلب.", conn_try:"خطأ في الاتصال. جرّب مرة ثانية.",
+    numbers_only:"(أرقام فقط)", too_long:"(طويل جداً)"
+  },
+  en: {
+    loading:"Loading…",
+    sub_default:"Public form — no member data is shown here.",
+    send:"Send form", sending:"Sending…", site:"Site",
+    login_note:"Sign in with Discord before sending, so we know who applied and can reply in DMs.",
+    login_btn:"Sign in with Discord",
+    login_note2:"After signing in, come back to this same form link.",
+    foot:"PromoBot — Forms",
+    optional:"(optional)", choose:"— Choose —", yes:"Yes", no:"No",
+    file_note:"This question needs files: after sending, a thread opens in the server where you upload them.",
+    multi_note:"You can pick more than one option.", num_note:"Numbers only.",
+    bad_link:"Invalid link", bad_link_sub:"The link must include g and t.",
+    form_off:"This form is closed", form_off_sub:"The admins turned this type off.",
+    load_fail:"Could not load the form", load_fail_sub:"Try refreshing the page.",
+    form_default:"Form", count:"{n} questions — fields marked * are required.",
+    conn_err:"Connection error", need_login:"Sign in first.", check:"Check: ",
+    sent:"Your form was sent (#{id}). The result arrives in your DMs.",
+    queued:"The request arrived and is being processed — the result arrives in your DMs.",
+    fail_generic:"We could not take the form. Try again.",
+    err_no_session:"Your session ended — sign in again.",
+    err_rate:"You reached the hourly limit. Try again in a bit.",
+    err_form_off:"This form is closed right now.",
+    err_long:"One of the fields is too long.",
+    err_many:"More fields than allowed.",
+    err_dup:"You sent the same form recently — wait before sending again.",
+    err_open:"You already have an open form waiting for a decision.",
+    err_member:"You must be a member of the server to apply.",
+    err_exec:"We could not complete the request.", conn_try:"Connection error. Try again.",
+    numbers_only:"(numbers only)", too_long:"(too long)"
+  }
+};
+function t(k){ const d = STR[LANG] || STR.ar; return (d[k] != null ? d[k] : (STR.ar[k] != null ? STR.ar[k] : k)); }
+function tf(k, map){ let s = t(k); Object.keys(map || {}).forEach(function(x){ s = s.split("{" + x + "}").join(map[x]); }); return s; }
+function applyLang(){
+  document.documentElement.lang = LANG;
+  document.documentElement.dir = LANG === "en" ? "ltr" : "rtl";
+  const set = function(id, v){ const el = $(id); if (el) el.textContent = v; };
+  if (!CFG && !$("title").dataset.set) set("title", t("loading"));
+  set("send", t("send"));
+  set("siteLink", t("site"));
+  set("loginNote", t("login_note"));
+  set("loginNote2", t("login_note2"));
+  set("loginBtn", t("login_btn"));
+  set("foot", t("foot"));
+  const lb = $("langBtn"); if (lb) lb.textContent = LANG === "en" ? "العربية" : "English";
+  try { localStorage.setItem(LANG_KEY, LANG); } catch(_) {}
+}
+
 const qs = new URLSearchParams(location.search);
 const G = (qs.get("g") || "").trim();
 const T = (qs.get("t") || "").trim();
@@ -84,7 +169,7 @@ function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => (
 function fieldEl(q, i) {
   const wrap = document.createElement("div");
   const lab = document.createElement("label");
-  lab.innerHTML = esc(q.q) + (q.req ? ' <span class="req">*</span>' : ' <span style="color:#6d7a74">(اختياري)</span>');
+  lab.innerHTML = esc(q.q) + (q.req ? ' <span class="req">*</span>' : ' <span style="color:#6d7a74">' + esc(t("optional")) + '</span>');
   wrap.appendChild(lab);
   let input;
   if (q.t === "long") { input = document.createElement("textarea"); }
@@ -108,21 +193,21 @@ function fieldEl(q, i) {
     input = document.createElement("select");
     if (q.t === "multi") input.multiple = true;
     const o0 = document.createElement("option");
-    o0.value = ""; o0.textContent = "— اختر —";
+    o0.value = ""; o0.textContent = t("choose");
     if (q.t !== "multi") input.appendChild(o0);
     (q.opts || []).forEach((o) => { const op = document.createElement("option"); op.value = o; op.textContent = o; input.appendChild(op); });
   } else if (q.t === "bool") {
     input = document.createElement("select");
-    ["", "نعم", "لا"].forEach((v) => { const op = document.createElement("option"); op.value = v; op.textContent = v || "— اختر —"; input.appendChild(op); });
+    ["", t("yes"), t("no")].forEach((v) => { const op = document.createElement("option"); op.value = v; op.textContent = v || t("choose"); input.appendChild(op); });
   } else if (q.t === "number") {
     input = document.createElement("input"); input.type = "text"; input.inputMode = "numeric";
   } else if (q.t === "scale") {
     input = document.createElement("select");
-    ["", "1", "2", "3", "4", "5"].forEach((v) => { const op = document.createElement("option"); op.value = v; op.textContent = v ? v + " / 5" : "— اختر —"; input.appendChild(op); });
+    ["", "1", "2", "3", "4", "5"].forEach((v) => { const op = document.createElement("option"); op.value = v; op.textContent = v ? v + " / 5" : t("choose"); input.appendChild(op); });
   } else if (q.t === "file") {
     input = document.createElement("div");
     input.className = "note";
-    input.textContent = "هذا السؤال يحتاج ملفات: بعد الإرسال ينفتح لك ثريد في السيرفر ترفع فيه الملفات.";
+    input.textContent = t("file_note");
     input.dataset.file = "1";
   } else {
     input = document.createElement("input"); input.type = "text";
@@ -131,8 +216,8 @@ function fieldEl(q, i) {
   input.dataset.qtype = q.t;
   if (q.t === "file") { wrap.appendChild(input); return { wrap, input: null }; }
   wrap.appendChild(input);
-  if (q.t === "multi") { const n = document.createElement("div"); n.className = "note"; n.textContent = "تقدر تختار أكثر من خيار."; wrap.appendChild(n); }
-  if (q.t === "number") { const n = document.createElement("div"); n.className = "note"; n.textContent = "أرقام فقط."; wrap.appendChild(n); }
+  if (q.t === "multi") { const n = document.createElement("div"); n.className = "note"; n.textContent = t("multi_note"); wrap.appendChild(n); }
+  if (q.t === "number") { const n = document.createElement("div"); n.className = "note"; n.textContent = t("num_note"); wrap.appendChild(n); }
   return { wrap, input };
 }
 
@@ -140,18 +225,20 @@ let CFG = null;
 let FIELDS = [];
 
 async function load() {
-  if (!G || !T) { $("title").textContent = "رابط غير صحيح"; $("sub").textContent = "الرابط لازم يحتوي g و t."; return; }
+  if (!G || !T) { $("title").textContent = t("bad_link"); $("title").dataset.set = "1"; $("sub").textContent = t("bad_link_sub"); return; }
   try {
     const r = await fetch(API + "/api/forms/public?guild=" + encodeURIComponent(G) + "&type=" + encodeURIComponent(T));
     const d = await r.json();
     if (!r.ok || d.error) {
-      $("title").textContent = d.error === "form_off" ? "هذي الاستمارة مغلقة" : "ما قدرت أحمّل الاستمارة";
-      $("sub").textContent = d.error === "form_off" ? "الإدارة وقّفت هذا النوع حالياً." : "جرّب تحديث الصفحة.";
+      $("title").textContent = d.error === "form_off" ? t("form_off") : t("load_fail");
+      $("title").dataset.set = "1";
+      $("sub").textContent = d.error === "form_off" ? t("form_off_sub") : t("load_fail_sub");
       return;
     }
     CFG = d;
-    $("title").textContent = d.title || "استمارة";
-    $("sub").textContent = (d.questions || []).length + " أسئلة — الحقول المعلّمة بـ * إلزامية.";
+    $("title").textContent = d.title || t("form_default");
+    $("title").dataset.set = "1";
+    $("sub").textContent = tf("count", { n: (d.questions || []).length });
     const box = $("fields");
     box.innerHTML = "";
     FIELDS = [];
@@ -167,8 +254,9 @@ async function load() {
     }
     $("loginBtn").href = API + "/auth";
   } catch (e) {
-    $("title").textContent = "خطأ في الاتصال";
-    $("sub").textContent = "جرّب تحديث الصفحة.";
+    $("title").textContent = t("conn_err");
+    $("title").dataset.set = "1";
+    $("sub").textContent = t("load_fail_sub");
   }
 }
 
@@ -182,8 +270,8 @@ function collect() {
     if (q.t === "multi") v = [...input.querySelectorAll("input[type=checkbox]")].filter((c) => c.checked).map((c) => c.value).join(" / ");
     else v = String(input.value || "").trim();
     if (q.req && !v) errors.push(q.q);
-    if (q.t === "number" && v && !/^-?\d+([.,]\d+)?$/.test(v)) errors.push(q.q + " (أرقام فقط)");
-    if (v.length > 900) errors.push(q.q + " (طويل جداً)");
+    if (q.t === "number" && v && !/^-?\d+([.,]\d+)?$/.test(v)) errors.push(q.q + " " + t("numbers_only"));
+    if (v.length > 900) errors.push(q.q + " " + t("too_long"));
     out.push(v);
   }
   return { answers: out, errors };
@@ -191,11 +279,11 @@ function collect() {
 
 $("form").addEventListener("submit", async (ev) => {
   ev.preventDefault();
-  if (!token()) { showMsg("سجل دخول أولاً.", false); return; }
+  if (!token()) { showMsg(t("need_login"), false); return; }
   const { answers, errors } = collect();
-  if (errors.length) { showMsg("تحقق من: " + errors.join(" · "), false); return; }
+  if (errors.length) { showMsg(t("check") + errors.join(" · "), false); return; }
   $("send").disabled = true;
-  $("send").textContent = "جاري الإرسال…";
+  $("send").textContent = t("sending");
   showMsg("", true);
   $("msg").className = "msg";
   try {
@@ -207,14 +295,14 @@ $("form").addEventListener("submit", async (ev) => {
     const d = await r.json().catch(() => ({}));
     if (!r.ok || !d.ok) {
       const map = {
-        no_session: "جلستك انتهت — سجل دخول من جديد.",
-        rate_limited: "وصلت الحد الأقصى للإرسال هذي الساعة. جرّب بعد شوي.",
-        form_off: "الاستمارة مغلقة حالياً.",
-        too_long: "أحد الحقول طويل جداً.",
-        too_many: "عدد الحقول أكبر من المسموح."
+        no_session: t("err_no_session"),
+        rate_limited: t("err_rate"),
+        form_off: t("err_form_off"),
+        too_long: t("err_long"),
+        too_many: t("err_many")
       };
-      showMsg(map[d.error] || "ما قدرنا نستلم الاستمارة. جرّب مرة ثانية.", false);
-      $("send").disabled = false; $("send").textContent = "إرسال الاستمارة";
+      showMsg(map[d.error] || t("fail_generic"), false);
+      $("send").disabled = false; $("send").textContent = t("send");
       return;
     }
     // ننتظر البوت ينفّذ المهمة
@@ -226,25 +314,27 @@ $("form").addEventListener("submit", async (ev) => {
       if (jd && jd.status && jd.status !== "pending") { done = jd; break; }
     }
     if (done && done.status === "done") {
-      showMsg("تم إرسال استمارتك (#" + ((done.result && done.result.id) || "") + "). بتوصلك النتيجة في الخاص.", true);
+      showMsg(tf("sent", { id: ((done.result && done.result.id) || "") }), true);
       $("form").reset();
     } else if (done && done.status === "error") {
       const err = String(done.error || "");
       const map2 = {
-        duplicate: "أرسلت نفس الاستمارة قبل شوي — انتظر قبل ما تعيد.",
-        too_many_open: "عندك استمارة مفتوحة، انتظر قرارها.",
-        not_member: "لازم تكون عضو في السيرفر عشان تقدم."
+        duplicate: t("err_dup"),
+        too_many_open: t("err_open"),
+        not_member: t("err_member")
       };
-      showMsg(map2[err] || err || "ما قدرنا ننفّذ الطلب.", false);
+      showMsg(map2[err] || err || t("err_exec"), false);
     } else {
-      showMsg("الطلب وصل ونحن نعالجه — بتوصلك النتيجة في الخاص.", true);
+      showMsg(t("queued"), true);
     }
   } catch (e) {
-    showMsg("خطأ في الاتصال. جرّب مرة ثانية.", false);
+    showMsg(t("conn_try"), false);
   }
-  $("send").disabled = false; $("send").textContent = "إرسال الاستمارة";
+  $("send").disabled = false; $("send").textContent = t("send");
 });
 
+applyLang();
+$("langBtn").addEventListener("click", function(){ LANG = LANG === "en" ? "ar" : "en"; applyLang(); if (CFG) { const box = $("fields"); box.innerHTML = ""; FIELDS = []; (CFG.questions || []).forEach(function(q, i){ const r = fieldEl(q, i); box.appendChild(r.wrap); FIELDS.push({ q: q, input: r.input }); }); $("sub").textContent = tf("count", { n: (CFG.questions || []).length }); } });
 load();
 </script>
 </body>
