@@ -63,6 +63,12 @@
 const API = "https://promobot.mohammed3032011q.workers.dev";
 const TOKEN_KEY = "promobot_token";
 
+
+const qs = new URLSearchParams(location.search);
+const G = (qs.get("g") || "").trim();
+const T = (qs.get("t") || "").trim();
+const $ = (id) => document.getElementById(id);
+const token = () => { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch (_) { return ""; } };
 const LANG_KEY = "promobot_lang";
 const qlang = (qs.get("lang") || "").trim();
 let LANG = (qlang === "en" || qlang === "ar") ? qlang : (function(){ try { return localStorage.getItem(LANG_KEY) || "ar"; } catch(_) { return "ar"; } })();
@@ -145,11 +151,6 @@ function applyLang(){
   try { localStorage.setItem(LANG_KEY, LANG); } catch(_) {}
 }
 
-const qs = new URLSearchParams(location.search);
-const G = (qs.get("g") || "").trim();
-const T = (qs.get("t") || "").trim();
-const $ = (id) => document.getElementById(id);
-const token = () => { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch (_) { return ""; } };
 
 // لو رجع من OAuth على نفس الصفحة
 if (location.hash) {
