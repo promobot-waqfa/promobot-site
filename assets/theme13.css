@@ -204,3 +204,24 @@
   #loginTop svg{margin:0 !important;width:16px !important;height:16px !important}
   .top-avatar{flex:0 0 auto}
 }
+
+/* ---------- logged-out drawer ---------- */
+/* A visitor with no session gets the public nav instead of dashboard items that lead nowhere. */
+body.pb-out #drawer .nav-sec,
+body.pb-out #drawer .nav-item,
+body.pb-out #drawer .nav-group,
+body.pb-out #drawer .nav-sub,
+body.pb-out #drawer .nav-caret,
+body.pb-out #drawer .drawer-foot #logoutBtn{display:none !important}
+body.pb-out #drawerSub::after{content:""}
+.pb-pub{display:flex;flex-direction:column;gap:2px;padding:6px 0 4px}
+.pb-pub-link{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;font-size:14px;font-weight:600;
+  color:#e6e6ea;text-decoration:none;border:1px solid transparent}
+.pb-pub-link:hover{background:rgba(255,255,255,.045);border-color:rgba(255,255,255,.07)}
+.pb-pub-cta{display:flex;flex-direction:column;gap:8px;padding:14px 4px 6px;margin-top:8px;border-top:1px solid rgba(255,255,255,.07)}
+.pb-pub-add{display:flex;align-items:center;justify-content:center;height:44px;border-radius:12px;
+  background:var(--accent);color:#04150b;font-weight:800;font-size:14px;text-decoration:none;
+  box-shadow:0 8px 26px rgba(0,227,86,.28)}
+.pb-pub-signin{display:flex;align-items:center;justify-content:center;height:42px;border-radius:12px;
+  border:1px solid rgba(255,255,255,.12);color:#e6e6ea;font-weight:600;font-size:13.5px;text-decoration:none}
+.pb-pub-signin:hover{background:rgba(255,255,255,.04)}
