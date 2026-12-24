@@ -645,23 +645,15 @@
       var en=EN();
       n.textContent = en ? 'العربية' : 'English';
       f.textContent = en ? '🇸🇦' : '🇬🇧';
-      /* On phones the language pill was squeezed to an unreadable stub (flag glyph missing on some
-         systems, text clipped). The drawer already carries a language button, so on a phone the pill
-         is hidden and that button is the control. Inline + !important beats the app's own rules. */
-      try{
-        var wrap=document.getElementById('langWrap');
-        if(wrap){
-          if(window.innerWidth<=560) wrap.style.setProperty('display','none','important');
-          else wrap.style.removeProperty('display');
-        }
-      }catch(_){}
+      /* The emoji flag renders as an empty box on some systems, so the phone pill shows a short
+         text label instead: the language you would switch to. The drawer button stays as well. */
       /* the flag glyph does not render on every system, so on phones the pill shows a short code instead */
       var code=document.getElementById('pbLangCode');
       if(!code){
         var pill=document.querySelector('.lang-pill');
         if(pill){ code=document.createElement('span'); code.id='pbLangCode'; code.className='pb-lang-code'; pill.appendChild(code); }
       }
-      if(code) code.textContent = en ? 'EN' : 'ع';
+      if(code) code.textContent = en ? 'عربي' : 'EN';
     }catch(_){}
   }
 
