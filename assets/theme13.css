@@ -181,3 +181,26 @@
   border:1px solid rgba(0,227,86,.2);color:var(--accent);margin-bottom:10px}
 .lp-why-card b{display:block;font-size:13.5px;margin-bottom:6px}
 .lp-why-card p{margin:0;font-size:12px;line-height:1.8;color:var(--muted)}
+
+/* ---------- public server cards: no join button ---------- */
+/* The card is the link. The green "دخول" chip inside it was a second button on every card. */
+.ps-card .ps-go{display:none !important}
+
+/* ---------- phone header ---------- */
+/* At 320-560px the bar used to squeeze the brand name to nothing while the sign-in
+   button kept its full label. Keep the brand, shrink the two controls to icons. */
+@media (max-width:560px){
+  .topbar{flex-wrap:nowrap}
+  .topbar .spacer{display:none}
+  .brand{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap}
+  .brand img{flex:0 0 auto}
+  #langWrap{flex:0 0 auto}
+  #langName{display:none}
+  .lang-pill{padding:0 9px;height:36px;gap:4px}
+  .lang-pill .chev{display:none}
+  #loginTop{flex:0 0 auto;width:36px;height:36px;min-width:36px;padding:0 !important;
+    border-radius:12px;justify-content:center;overflow:visible;max-width:none}
+  #loginTop span{display:none}
+  #loginTop svg{margin:0 !important;width:16px !important;height:16px !important}
+  .top-avatar{flex:0 0 auto}
+}
