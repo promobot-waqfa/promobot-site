@@ -211,7 +211,12 @@
       '.pb-asm.play .hl{animation:asmPulse 1.2s ease .9s 2}',
       '@keyframes asmIn{to{opacity:1;transform:none}}',
       '@keyframes asmPulse{0%,100%{box-shadow:0 0 0 0 rgba(0,227,86,0)}50%{box-shadow:0 0 0 4px rgba(0,227,86,.18)}}',
-      '@media (prefers-reduced-motion:reduce){.pb-asm .step{opacity:1;transform:none;animation:none!important}.pb-asm .hl{animation:none!important}}'
+      '@media (prefers-reduced-motion:reduce){.pb-asm .step{opacity:1;transform:none;animation:none!important}.pb-asm .hl{animation:none!important}}',
+      '.pb-asm-head{text-align:center;margin-bottom:16px}',
+      '.pb-asm-k{font-size:10.5px;letter-spacing:2.4px;font-weight:800;color:#00E356}',
+      '.pb-asm-h{font-size:clamp(19px,4.8vw,26px);line-height:1.35;letter-spacing:-.4px;margin:8px 0 0}',
+      '.pb-asm-wrap{max-width:520px;margin:0 auto}',
+      '.pb-asm-cap{max-width:460px;margin:12px auto 0;text-align:center;font-size:11.5px;line-height:1.9;color:#8f8f9c}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -237,18 +242,35 @@
 
   function mountAsm(){
     try{
-      var frame=document.querySelector('.lp-shot-frame');
-      if(!frame) return;
       var cur=document.getElementById('pbAsm');
       if(cur && cur.getAttribute('data-lang')===lang()) return;
+      var host=document.querySelector('.lp-shot-frame');
+      if(!host){
+        /* the landing no longer renders the static panel shot, so the live window gets its own band
+           under the numbers: a real product moment in the scroll instead of a picture of one */
+        var band=document.getElementById('pbAsmBand');
+        if(!band){
+          var anchor=document.getElementById('pbProof')||document.getElementById('pbShow')||document.getElementById('lpHow');
+          if(!anchor||!anchor.parentNode) return;
+          band=document.createElement('section');
+          band.id='pbAsmBand'; band.className='lp-sec';
+          band.innerHTML='<div class="pb-asm-head"><div class="pb-asm-k">'+T('من أول ضغطة','From the first click')+'</div>'
+            +'<h2 class="pb-asm-h">'+T('هذا اللي يشوفه عضوك داخل سيرفرك','This is what your member sees inside your server')+'</h2></div>'
+            +'<div class="pb-asm-wrap"></div>'
+            +'<div class="pb-asm-cap">'+T('لوحة حقيقية: العضو يفتح تذكرة، فريقك يستلمها، والتقييم ينحفظ، كله من نفس البوت.','The real panel: a member opens a ticket, your team picks it up, and the rating is saved, all from the same bot.')+'</div>';
+          anchor.parentNode.insertBefore(band, anchor.nextSibling);
+        }
+        host=band.querySelector('.pb-asm-wrap');
+      }
+      if(!host) return;
       asmStyle();
-      var holder=frame.querySelector('img');
+      var holder=host.querySelector('img');
       if(holder){ holder.style.display='none'; }
       if(cur){ cur.parentNode.removeChild(cur); }
       var d=document.createElement('div');
       d.innerHTML=asmHTML();
       var node=d.firstChild;
-      frame.insertBefore(node, frame.firstChild);
+      host.insertBefore(node, host.firstChild);
       var play=function(){ node.classList.add('play'); };
       if('IntersectionObserver' in window){
         var io=new IntersectionObserver(function(es){
