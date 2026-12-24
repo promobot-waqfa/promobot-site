@@ -696,6 +696,107 @@
     }
   }
 
+
+  /* ---------- manage subscription page ---------- */
+  var PM={state:null, quote:null, loading:false};
+  function pmActive(){ var st=PM.state; if(st&&st.premium) return !!st.premium.active; return premActive(); }
+  function pmUntil(){ var st=PM.state; if(st&&st.premium&&st.premium.expires_at) return Number(st.premium.expires_at); return premUntil(); }
+  function pmLast(){ return (PM.state&&PM.state.last_purchase)||null; }
+  function ownedServers(){
+    var g=st().guilds||[]; var n=0;
+    g.forEach(function(x){ if(x && x.owner && x.has_bot) n++; });
+    return n;
+  }
+  function loadManage(){
+    if(PM.loading) return Promise.resolve();
+    PM.loading=true;
+    var jobs=[
+      api("/api/premium/state").then(function(r){ if(r&&r.ok&&r.data) PM.state=r.data; }).catch(function(){}),
+      api("/api/premium/refund-quote").then(function(r){ if(r&&r.ok&&r.data) PM.quote=r.data; }).catch(function(){})
+    ];
+    return Promise.all(jobs).then(function(){
+      PM.loading=false;
+      try{ if((location.hash||"").indexOf("/manage")===0){ var v=document.getElementById("view"); if(v) v.innerHTML=viewManage(); } }catch(_){}
+    });
+  }
+  function pmStatusCard(){
+    var active=pmActive(), until=pmUntil(), left=daysLeft(until), last=pmLast();
+    var chip=active
+      ? '<span class="pv-badge on">'+I.crown+T('اشتراك نشط','Active')+'</span>'
+      : '<span class="pv-badge off">'+I.crown+T('بدون اشتراك','No subscription')+'</span>';
+    var planLine='';
+    if(last&&last.plan&&PLAN_DAYS[last.plan]){
+      var d=PLAN_DAYS[last.plan];
+      var start=Number(last.created_at)||0;
+      planLine='<div class="pv-note" style="margin-top:8px">'
+        +T('الباقة: '+d+' يوم','Plan: '+d+' days')
+        +(start?' · '+T('بدأت '+dt(start),'started '+dt(start)):'')
+        +'</div>';
+    }
+    var sub = active
+      ? '<div class="pv-status-sub">'+T('ينتهي في','Ends')+' <b>'+dt(until)+'</b> · '+T('باقي','')+' <b>'+num(left)+'</b> '+T('يوم','days')+'</div>'+planLine
+      : '<div class="pv-status-sub">'+T('ما عندك اشتراك نشط. تقدر تشترك بالدايموند من الباقات تحت.','No active subscription. You can start one with diamonds from the plans below.')+'</div>';
+    var servers='';
+    if(active){
+      var n=ownedServers();
+      servers='<div class="pv-note" style="margin-top:10px">'+(n>0
+        ? T('المزايا مفتوحة في '+num(n)+' سيرفر تملكها.','The perks are open on '+num(n)+' servers you own.')
+        : T('المزايا تفتح في كل سيرفر تملكه.','The perks unlock on every server you own.'))+'</div>';
+    }
+    return '<section class="pv-status'+(active?'':' off')+'">'
+      +'<div class="pv-status-row"><div class="pv-status-l">'+chip+sub+servers+'</div>'
+      +'<div class="pv-bal"><div class="k">'+T('رصيدك','Your balance')+'</div><div class="v"><span class="diamond"></span>'+num(balance())+'</div></div>'
+      +'</div></section>';
+  }
+  var PLAN_DAYS={'1w':7,'1m':30,'3m':90,'1y':365};
+  function pmExtend(){
+    return '<div class="pv-sec-title"><span class="bar"></span>'+T('تمدید الاشتراك','Extend your subscription')
+      +'<span class="hint">'+T('الأيام تنضاف على تاريخ الانتهاء الحالي','Days are added to your current end date')+'</span></div>'
+      +'<div class="pv-plans">'+planCards()+'</div>';
+  }
+  function pmHistory(){
+    var last=pmLast();
+    if(!last) return '<div class="pv-note">'+T('ما فيه عمليات شراء مسجلة على هذا الحساب.','No purchases are recorded on this account.')+'</div>';
+    var d=PLAN_DAYS[last.plan]||null;
+    return '<div class="pv-tbl-wrap"><table class="pv-tbl"><tbody>'
+      +'<tr class="row"><td>'+T('الباقة','Plan')+'</td><td class="c prem">'+(d?num(d)+' '+T('يوم','days'):esc(String(last.plan||'—')))+'</td></tr>'
+      +'<tr class="row"><td>'+T('المدفوع','Paid')+'</td><td class="c prem">'+num(last.price)+' '+T('دايموند','diamonds')+'</td></tr>'
+      +'<tr class="row"><td>'+T('التاريخ','Date')+'</td><td class="c prem">'+dt(last.created_at)+'</td></tr>'
+      +'<tr class="row"><td>'+T('ينتهي','Ends')+'</td><td class="c prem">'+dt(last.expires_at)+'</td></tr>'
+      +'</tbody></table></div>'
+      +'<div class="pv-note" style="margin-top:8px">'+T('هذي آخر عملية شراء مسجلة. السجل الكامل يحتاج إضافة من البوت.','This is the last recorded purchase. A full history needs a bot-side endpoint.')+'</div>';
+  }
+  function pmCancel(){
+    var q=PM.quote, active=pmActive();
+    if(!active) return '';
+    if(q&&q.eligible&&Number(q.amount)>0){
+      return '<div class="pv-sec-title"><span class="bar"></span>'+T('إلغاء واسترداد','Cancel and refund')+'</div>'
+        +'<section class="card pad"><div class="kv"><span>'+T('الأيام المتبقية','Days left')+'</span><b>'+num(q.days_left)+'</b></div>'
+        +'<div class="kv"><span>'+T('الاسترداد المتاح','Refund available')+'</span><b class="ok">'+num(q.amount)+'<span class="diamond"></span></b></div>'
+        +'<div style="margin-top:14px"><button class="btn btn-ghost" id="cancelSubBtn" style="border-color:rgba(255,93,93,.4);color:#ff9b9b;width:auto">'+T('إلغاء الاشتراك واسترداد المتبقي','Cancel and refund the rest')+'</button></div>'
+        +'<div class="pv-note" style="margin-top:8px">'+T('الإلغاء يوقف البريميوم فوراً ويرجع لك الدايموند المتبقي.','Cancelling stops premium immediately and returns the remaining diamonds.')+'</div></section>';
+    }
+    return '<div class="pv-sec-title"><span class="bar"></span>'+T('إلغاء واسترداد','Cancel and refund')+'</div>'
+      +'<section class="card pad"><div class="pv-note">'
+      +T('اشتراكك نشط، لكن الاسترداد غير متاح له: ما فيه عملية شراء مسجلة يترجع منها. تقدر تخليه ينتهي في تاريخه.','Your subscription is active, but it has no refundable purchase on record. You can let it run to its end date.')
+      +'</div></section>';
+  }
+  function viewManage(){
+    var head='<div class="pv-hero"><div class="head" style="margin:0"><div><h2>'+T('إدارة الاشتراك','Manage subscription')+'</h2>'
+      +'<p>'+T('حالتك، تمديد، استرداد، وآخر عملية — كله من هنا.','Your status, extending, refunds and your last purchase, all here.')+'</p></div></div>'
+      +'<div class="pv-chips"><span class="pv-chip">'+I.check+T('بدون تجديد تلقائي','No auto-renew')+'</span><span class="pv-chip">'+I.check+T('بالدايموند','Diamonds')+'</span></div></div>';
+    var cta = pmActive()
+      ? '<div class="pv-status-cta"><a class="btn btn-ghost" href="#/premium" style="width:auto;padding:11px 20px;text-decoration:none">'+T('تفاصيل البريميوم','Premium details')+'</a></div>'
+      : '<div class="pv-status-cta"><a class="btn btn-primary" href="#/premium" style="width:auto;padding:11px 20px;text-decoration:none">'+T('شوف الباقات','See the plans')+'</a></div>';
+    return head
+      +pmStatusCard()+cta
+      +pmExtend()
+      +'<div class="pv-sec-title"><span class="bar"></span>'+T('آخر عملية','Last purchase')+'</div>'
+      +pmHistory()
+      +pmCancel()
+      +'<div class="pv-note" style="margin-top:14px"><a href="#/premium">'+T('شنو يفتح البريميوم؟','What does premium unlock?')+'</a> · <a href="/refund">'+T('سياسة الاسترداد','Refund policy')+'</a></div>';
+  }
+
   /* ---------- install ---------- */
   function revealFix(){
     try{
@@ -708,6 +809,7 @@
     wrapLanding();
     wrapServers();
     installLanding();
+    window.viewManage=viewManage;
     fixLangPill();
   }catch(_){}
 
@@ -730,7 +832,8 @@
     }
   });
   setTimeout(function(){ revealFix(); fixLangPill(); }, 700);
-  window.addEventListener('hashchange', function(){ setTimeout(fixLangPill, 120); });
+  window.addEventListener('hashchange', function(){ setTimeout(fixLangPill, 120); if((location.hash||'').indexOf('/manage')===0) setTimeout(loadManage, 60); });
+  setTimeout(function(){ if((location.hash||'').indexOf('/manage')===0) loadManage(); }, 200);
   try{ var _al=window.applyLang; if(typeof _al==='function' && !_al.__pb29){ var _w=function(){ var r=_al.apply(this,arguments); try{ fixLangPill(); }catch(_){} return r; }; _w.__pb29=1; window.applyLang=_w; } }catch(_){}
   setTimeout(function(){ try{ wrapLanding(); wrapServers(); }catch(_){} }, 0);
 })();
