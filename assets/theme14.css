@@ -104,3 +104,24 @@
   .pb-discord{max-width:560px}
   .pb-side{margin-top:0}
 }
+
+/* phone: the language pill keeps the flag only, so the bar stays one line */
+@media (max-width:560px){
+  #langWrap #langName{display:none !important}
+  #langFlag,.lang-pill .chev{display:none !important}
+  .pb-lang-code{display:inline-flex;align-items:center;justify-content:center;min-width:20px;font-size:13px;font-weight:800;letter-spacing:.3px;color:#e8e8ee}
+  #langWrap .lang-pill{height:36px !important;min-height:36px;padding:0 10px !important;border-radius:12px;gap:0}
+  /* the mock keeps real text sizes on a phone instead of shrinking to fit */
+  .pb-et{font-size:15px}
+  .pb-ed{font-size:13.5px;line-height:1.85}
+  .pb-f .k{font-size:11.5px}
+  .pb-f .v{font-size:13px}
+  .pb-btn{font-size:12.5px;padding:9px 12px}
+  .pb-row .tx{font-size:12.5px}
+  .pb-row .rt{font-size:11.5px}
+  .pb-cap{font-size:11.5px;line-height:1.8}
+  .lang-pill{min-width:0}
+  #pbShow{padding-top:26px}
+}
+
+.pb-lang-code{display:none}
