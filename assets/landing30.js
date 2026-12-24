@@ -348,6 +348,14 @@
         fin.id='pbFinal'; fin.className='pb-final'; fin.innerHTML=finalHTML();
         lp.appendChild(fin);
       }
+      /* the panel section can end up above or below the product showcase depending on which
+         injection lands first, so pin it: the window always sits directly under the hero */
+      try{
+        var shot=document.querySelector('.lp-shot'), hero=document.querySelector('.lp-hero');
+        if(shot && hero && hero.parentNode && hero.nextElementSibling!==shot){
+          hero.parentNode.insertBefore(shot, hero.nextSibling);
+        }
+      }catch(_){}
       mountAsm();
     }catch(_){}
   }
