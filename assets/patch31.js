@@ -111,12 +111,12 @@
       +   '<span style="font-size:11.5px;color:var(--muted)">' + T('مقيّد: ', 'restricted: ') + restricted + ' / ' + (ST.list || []).length + '</span>'
       + '</div>'
       + '<p style="color:var(--muted);font-size:11.5px;line-height:1.8;margin:8px 0 0">'
-      +   T('اختر لكل أمر أو قسم مين يقدر يستخدمه: رتب وقنوات. الأعضاء اللي ما عندهم رتبة مسموحة أو اللي في قناة ممنوعة ما يشوفون الأمر في ديسكورد، والبوت يرفضه بعد لو وصل بأي طريقة. الإدارة الكاملة تتخطى القيود.',
-          'Pick who may use each command or category: roles and channels. Members without an allowed role, or in a blocked channel, do not see the command in Discord, and the bot refuses it anyway. Administrators bypass every rule.')
+      +   T('اختر لكل أمر أو قسم مين يقدر يستخدمه: رتب وقنوات. البوت يرفض الأمر على الأعضاء اللي ما عندهم رتبة مسموحة أو اللي في قناة ممنوعة. ملاحظة مهمة: أوامر البوت مسجّلة عالمياً، وديسكورد ما يسمح للبوت يخفيها عن عضو معيّن، فالأمر يظهر للكل لكن ما ينفّذ إلا للي مسموح له. الإدارة الكاملة تتخطى القيود.',
+          'Pick who may use each command or category: roles and channels. The bot refuses the command for members without an allowed role, or in a blocked channel. Important: bot commands are registered globally and Discord does not let a bot hide them per member, so everyone still sees the command, but only allowed members can run it. Administrators bypass every rule.')
       + '</p>'
       + '<div class="cp-cats">' + (body || '<div style="font-size:12px;color:var(--muted)">' + T('لا توجد أوامر بعد', 'No commands yet') + '</div>') + '</div>'
       + '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px">'
-      +   '<button class="btn btn-primary" id="cpSave">' + T('حفظ الصلاحيات ومزامنتها', 'Save and sync') + '</button>'
+      +   '<button class="btn btn-primary" id="cpSave">' + T('حفظ الصلاحيات', 'Save permissions') + '</button>'
       +   '<span id="cpState" style="font-size:11.5px;color:var(--muted)"></span>'
       + '</div>'
       + '</section>';
