@@ -90,6 +90,12 @@
 .pv-perk .vals .p{color:var(--accent);border:1px solid rgba(0,227,86,.28);background:rgba(0,227,86,.08);border-radius:999px;padding:3px 8px;font-weight:700}
 
 /* ---------- comparison table ---------- */
+/* the app's global CSS turns table rows into flex boxes; keep the comparison a real table */
+.pv-tbl{display:table}
+.pv-tbl>thead{display:table-header-group}
+.pv-tbl>tbody{display:table-row-group}
+.pv-tbl tr{display:table-row}
+.pv-tbl th,.pv-tbl td{display:table-cell}
 .pv-tbl-wrap{border-radius:var(--r-lg);border:1px solid rgba(255,255,255,.085);background:var(--panel);overflow:hidden}
 .pv-tbl{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}
 .pv-tbl thead th{font-size:11px;letter-spacing:.3px;text-transform:uppercase;color:#8b8b95;font-weight:700;
