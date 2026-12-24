@@ -1,0 +1,154 @@
+/* PromoBot — design layer 13
+   Premium product page, grouped comparison, FAQ, landing polish.
+   Identity: --accent #00E356, --gold #FFD35C, --ink #08080F, panels #0b0b12. */
+
+/* ---------- shared ---------- */
+.pv-sec-title{display:flex;align-items:center;gap:9px;font-weight:800;font-size:15px;margin:22px 0 11px}
+.pv-sec-title .bar{width:3px;height:16px;border-radius:2px;background:var(--accent);box-shadow:0 0 12px rgba(0,227,86,.55)}
+.pv-sec-title .hint{font-weight:500;font-size:11.5px;color:var(--muted);margin-inline-start:auto;text-align:end}
+.pv-note{font-size:11.5px;color:var(--muted);line-height:1.9}
+.pv-note a{color:#cfcfd6}
+.pv-ico{width:15px;height:15px;flex:0 0 auto}
+.pv-ok{color:var(--accent)}
+.pv-no{color:#71717a}
+
+/* ---------- premium hero ---------- */
+.pv-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.pv-chips{display:flex;gap:6px;flex-wrap:wrap}
+.pv-chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#c9c9d1;
+  border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.025);border-radius:999px;padding:5px 10px}
+
+/* ---------- status ---------- */
+.pv-status{border-radius:var(--r-lg);border:1px solid rgba(255,255,255,.09);padding:16px 18px;margin-bottom:14px;
+  background:linear-gradient(120deg,rgba(0,227,86,.09),rgba(11,11,18,.65) 55%,rgba(11,11,18,.9))}
+.pv-status.off{background:linear-gradient(120deg,rgba(255,255,255,.045),rgba(11,11,18,.9))}
+.pv-status-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.pv-status-l{min-width:0}
+.pv-badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;border-radius:999px;padding:6px 11px}
+.pv-badge.on{color:#04150b;background:var(--accent);box-shadow:0 6px 22px rgba(0,227,86,.28)}
+.pv-badge.off{color:#c9c9d1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+.pv-status-sub{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.8}
+.pv-status-sub b{color:#fff}
+.pv-bal{margin-inline-start:auto;text-align:end}
+.pv-bal .k{font-size:11px;color:var(--muted)}
+.pv-bal .v{font-size:22px;font-weight:800;margin-top:3px;display:flex;align-items:center;gap:7px;justify-content:flex-end}
+.pv-bal .v .diamond{width:.7em;height:.7em}
+.pv-need{font-size:11px;color:var(--gold);margin-top:5px}
+.pv-status-cta{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+
+/* ---------- free vs premium ---------- */
+.pv-duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:6px}
+@media (max-width:760px){.pv-duo{grid-template-columns:1fr}}
+.pv-card{border-radius:var(--r-lg);border:1px solid rgba(255,255,255,.085);background:var(--panel);padding:18px}
+.pv-card.prem{border-color:rgba(255,211,92,.32);
+  background:linear-gradient(180deg,rgba(255,211,92,.07),rgba(11,11,18,.92) 62%)}
+.pv-card-top{display:flex;align-items:center;gap:9px}
+.pv-card-top b{font-size:15px}
+.pv-card-top .tag{margin-inline-start:auto}
+.pv-card-sub{font-size:11.5px;color:var(--muted);margin-top:5px}
+.pv-card-price{font-size:24px;font-weight:800;margin-top:12px;display:flex;align-items:baseline;gap:6px}
+.pv-card-price small{font-size:11.5px;font-weight:600;color:var(--muted)}
+.pv-card.prem .pv-card-price{color:var(--gold)}
+.pv-list{list-style:none;margin:13px 0 0;padding:0;display:grid;gap:9px}
+.pv-list li{display:flex;gap:8px;font-size:12.5px;line-height:1.65;color:#d7d7dd}
+.pv-list li .pv-ico{margin-top:2px}
+.pv-card .btn{width:100%;justify-content:center;margin-top:15px}
+
+/* ---------- plans ---------- */
+.pv-plans{display:grid;grid-template-columns:repeat(4,1fr);gap:11px}
+@media (max-width:980px){.pv-plans{grid-template-columns:1fr 1fr}}
+@media (max-width:420px){.pv-plans{grid-template-columns:1fr}}
+.pv-plan{position:relative;border-radius:var(--r-lg);border:1px solid rgba(255,255,255,.09);background:var(--panel);
+  padding:18px 16px 16px;cursor:pointer;transition:transform .16s ease,border-color .2s ease,box-shadow .2s ease,background .2s ease}
+.pv-plan:hover{transform:translateY(-3px);border-color:rgba(0,227,86,.42);box-shadow:0 18px 44px rgba(0,227,86,.12)}
+.pv-plan.best{border-color:rgba(0,227,86,.5);background:linear-gradient(180deg,rgba(0,227,86,.08),rgba(11,11,18,.95) 60%)}
+.pv-plan .pv-tag{position:absolute;top:-10px;inset-inline-start:14px;font-size:10px;font-weight:800;letter-spacing:.2px;
+  padding:4px 9px;border-radius:999px;background:var(--accent);color:#04150b}
+.pv-plan .pv-tag.gold{background:var(--gold);color:#231a00}
+.pv-plan .pv-days{font-size:12.5px;color:#c9c9d1;font-weight:700}
+.pv-plan .pv-amount{display:flex;align-items:center;gap:7px;font-size:26px;font-weight:800;margin-top:9px;line-height:1}
+.pv-plan .pv-amount .diamond{width:.62em;height:.62em}
+.pv-plan .pv-perday{font-size:11px;color:var(--muted);margin-top:8px}
+.pv-plan .pv-save{display:inline-block;font-size:10.5px;font-weight:800;color:var(--accent);
+  background:rgba(0,227,86,.1);border:1px solid rgba(0,227,86,.22);border-radius:999px;padding:3px 8px;margin-top:9px}
+.pv-plan .pv-pick{font-size:11px;color:#8b8b95;margin-top:10px;display:flex;align-items:center;gap:5px}
+.pv-plan:hover .pv-pick{color:var(--accent)}
+
+/* ---------- perks ---------- */
+.pv-perks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:980px){.pv-perks{grid-template-columns:1fr 1fr}}
+@media (max-width:600px){.pv-perks{grid-template-columns:1fr}}
+.pv-perk{border-radius:var(--r);border:1px solid rgba(255,255,255,.075);background:var(--panel);padding:14px}
+.pv-perk .top{display:flex;align-items:center;gap:8px}
+.pv-perk .top .ico{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;
+  background:rgba(0,227,86,.1);color:var(--accent);border:1px solid rgba(0,227,86,.18)}
+.pv-perk b{font-size:12.5px}
+.pv-perk p{font-size:11.5px;color:var(--muted);line-height:1.8;margin:8px 0 0}
+.pv-perk .vals{display:flex;align-items:center;gap:7px;font-size:10.5px;margin-top:10px;flex-wrap:wrap}
+.pv-perk .vals .f{color:#8b8b95;border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:3px 8px}
+.pv-perk .vals .p{color:var(--accent);border:1px solid rgba(0,227,86,.28);background:rgba(0,227,86,.08);border-radius:999px;padding:3px 8px;font-weight:700}
+
+/* ---------- comparison table ---------- */
+.pv-tbl-wrap{border-radius:var(--r-lg);border:1px solid rgba(255,255,255,.085);background:var(--panel);overflow:hidden}
+.pv-tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.pv-tbl thead th{font-size:11px;letter-spacing:.3px;text-transform:uppercase;color:#8b8b95;font-weight:700;
+  padding:13px 14px;text-align:start;border-bottom:1px solid rgba(255,255,255,.08)}
+.pv-tbl thead th.c{text-align:center;width:120px}
+.pv-tbl thead th.c.prem{color:var(--gold)}
+.pv-tbl tr.grp td{padding:11px 14px 8px;font-size:11px;font-weight:800;color:var(--accent);
+  background:rgba(0,227,86,.045);border-top:1px solid rgba(255,255,255,.06);letter-spacing:.2px}
+.pv-tbl tbody tr.row td{padding:10px 14px;border-top:1px solid rgba(255,255,255,.05);color:#d7d7dd}
+.pv-tbl tbody tr.row td.c{text-align:center;color:#8b8b95}
+.pv-tbl tbody tr.row td.c.prem{color:#fff;font-weight:700}
+.pv-tbl tbody tr.row:hover td{background:rgba(255,255,255,.017)}
+.pv-tbl .pill{display:inline-block;font-size:10.5px;padding:2px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.1);color:#a1a1aa}
+.pv-tbl .pill.on{border-color:rgba(0,227,86,.3);background:rgba(0,227,86,.09);color:var(--accent);font-weight:700}
+
+/* ---------- diamonds path ---------- */
+.pv-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:980px){.pv-steps{grid-template-columns:1fr 1fr}}
+@media (max-width:520px){.pv-steps{grid-template-columns:1fr}}
+.pv-step{border-radius:var(--r);border:1px solid rgba(255,255,255,.075);background:var(--panel);padding:14px}
+.pv-step .n{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:11px;font-weight:900;
+  background:rgba(255,211,92,.12);color:var(--gold);border:1px solid rgba(255,211,92,.25)}
+.pv-step b{display:block;font-size:12.5px;margin-top:9px}
+.pv-step p{font-size:11.5px;color:var(--muted);line-height:1.8;margin:6px 0 0}
+.pv-step a{display:inline-flex;margin-top:9px;font-size:11.5px;color:var(--accent);text-decoration:none}
+.pv-step a:hover{text-decoration:underline}
+
+/* ---------- faq ---------- */
+.pv-faq{display:grid;gap:8px}
+.pv-faq details{border-radius:var(--r);border:1px solid rgba(255,255,255,.08);background:var(--panel);padding:0 14px}
+.pv-faq details[open]{border-color:rgba(0,227,86,.22);background:linear-gradient(180deg,rgba(0,227,86,.045),var(--panel) 40%)}
+.pv-faq summary{cursor:pointer;list-style:none;padding:13px 0;font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:9px}
+.pv-faq summary::-webkit-details-marker{display:none}
+.pv-faq summary::after{content:"+";margin-inline-start:auto;color:var(--muted);font-weight:700;font-size:15px;line-height:1}
+.pv-faq details[open] summary::after{content:"–";color:var(--accent)}
+.pv-faq .a{font-size:12px;color:var(--muted);line-height:1.95;padding:0 0 14px}
+.pv-faq .a a{color:#cfcfd6}
+
+/* ---------- landing polish ---------- */
+.lp-how-step,.lp-ch{opacity:1}
+.lp-how-step{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(11,11,18,.72))}
+.lp-how-step b{color:#fff}
+.lp-how-step span{color:#a9a9b3}
+.lp-hero{padding-top:52px}
+.lp-sec-head .lp-lead{color:#a9a9b3}
+.lp-faq{max-width:860px;margin:0 auto}
+.lp-dia-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:16px 0 6px}
+@media (max-width:760px){.lp-dia-strip{grid-template-columns:1fr 1fr}}
+.lp-dia-cell{border:1px solid rgba(255,255,255,.08);border-radius:14px;background:rgba(255,255,255,.022);padding:12px 10px;text-align:center}
+.lp-dia-cell b{display:block;font-size:16px;color:#fff}
+.lp-dia-cell span{display:block;font-size:11px;color:var(--muted);margin-top:4px}
+.lp-dia-note{font-size:11.5px;color:var(--muted);text-align:center;margin:8px 0 0}
+
+/* ---------- small screens ---------- */
+@media (max-width:640px){
+  .pv-status{padding:14px}
+  .pv-bal{margin-inline-start:0;text-align:start;width:100%}
+  .pv-bal .v{justify-content:flex-start}
+  .pv-tbl{font-size:11.5px}
+  .pv-tbl thead th.c{width:74px}
+  .pv-tbl tbody tr.row td,.pv-tbl tbody tr.row td.c{padding:9px 8px}
+  .pv-tbl tr.grp td{padding:9px 8px 6px}
+}
