@@ -80,7 +80,7 @@
   </header>
 
   <section class="hero">
-    <div class="eyebrow" data-ar="كل شي في بوت واحد" data-en="Everything in one bot">كل شي في بوت واحد</div>
+    <div class="eyebrow" id="eyebrow">كل شي في بوت واحد</div>
     <h1 id="h1"></h1>
     <p class="lead" id="lead"></p>
   </section>
@@ -202,6 +202,7 @@
     ]}
   ];
 
+  document.getElementById('eyebrow').textContent = EN ? 'Everything in one bot' : 'كل شي في بوت واحد';
   document.getElementById('h1').innerHTML = T.h1;
   document.getElementById('lead').textContent = T.lead;
   document.getElementById('noteH').textContent = T.noteH;
