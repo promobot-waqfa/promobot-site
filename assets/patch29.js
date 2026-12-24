@@ -639,6 +639,13 @@
       var en=EN();
       n.textContent = en ? 'العربية' : 'English';
       f.textContent = en ? '🇸🇦' : '🇬🇧';
+      /* the flag glyph does not render on every system, so on phones the pill shows a short code instead */
+      var code=document.getElementById('pbLangCode');
+      if(!code){
+        var pill=document.querySelector('.lang-pill');
+        if(pill){ code=document.createElement('span'); code.id='pbLangCode'; code.className='pb-lang-code'; pill.appendChild(code); }
+      }
+      if(code) code.textContent = en ? 'EN' : 'ع';
     }catch(_){}
   }
 
