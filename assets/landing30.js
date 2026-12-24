@@ -192,8 +192,10 @@
         var sec=document.createElement('section');
         sec.className='lp-sec'; sec.id='pbShow';
         sec.innerHTML=sectionHTML();
-        var pricing=document.getElementById('lpPricing');
-        if(pricing&&pricing.parentNode) pricing.parentNode.insertBefore(sec,pricing); else lp.appendChild(sec);
+        /* the product goes high on the page: right after the hero, before the how-it-works strip */
+        var how=document.getElementById('lpHow');
+        if(how&&how.parentNode) how.parentNode.insertBefore(sec,how);
+        else { var pricing=document.getElementById('lpPricing'); if(pricing&&pricing.parentNode) pricing.parentNode.insertBefore(sec,pricing); else lp.appendChild(sec); }
         bind();
       }
       if(!document.getElementById('pbProof')){
