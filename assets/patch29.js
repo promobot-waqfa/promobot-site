@@ -716,7 +716,7 @@
     ];
     return Promise.all(jobs).then(function(){
       PM.loading=false;
-      try{ if((location.hash||"").indexOf("/manage")===0){ var v=document.getElementById("view"); if(v) v.innerHTML=viewManage(); } }catch(_){}
+      try{ if((location.hash||"").indexOf("/manage")>-1){ var v=document.getElementById("view"); if(v) v.innerHTML=viewManage(); } }catch(_){}
     });
   }
   function pmStatusCard(){
@@ -756,15 +756,14 @@
   }
   function pmHistory(){
     var last=pmLast();
-    if(!last) return '<div class="pv-note">'+T('ما فيه عمليات شراء مسجلة على هذا الحساب.','No purchases are recorded on this account.')+'</div>';
+    if(!last) return '';
     var d=PLAN_DAYS[last.plan]||null;
-    return '<div class="pv-tbl-wrap"><table class="pv-tbl"><tbody>'
-      +'<tr class="row"><td>'+T('الباقة','Plan')+'</td><td class="c prem">'+(d?num(d)+' '+T('يوم','days'):esc(String(last.plan||'—')))+'</td></tr>'
-      +'<tr class="row"><td>'+T('المدفوع','Paid')+'</td><td class="c prem">'+num(last.price)+' '+T('دايموند','diamonds')+'</td></tr>'
-      +'<tr class="row"><td>'+T('التاريخ','Date')+'</td><td class="c prem">'+dt(last.created_at)+'</td></tr>'
-      +'<tr class="row"><td>'+T('ينتهي','Ends')+'</td><td class="c prem">'+dt(last.expires_at)+'</td></tr>'
-      +'</tbody></table></div>'
-      +'<div class="pv-note" style="margin-top:8px">'+T('هذي آخر عملية شراء مسجلة. السجل الكامل يحتاج إضافة من البوت.','This is the last recorded purchase. A full history needs a bot-side endpoint.')+'</div>';
+    return '<div class="pv-note" style="margin-top:2px">'
+      + T('آخر عملية: ','Last purchase: ')
+      + (d?num(d)+' '+T('يوم','days'):esc(String(last.plan||'—')))
+      + ' · ' + num(last.price) + ' ' + T('دايموند','diamonds')
+      + (last.created_at?(' · '+dt(last.created_at)):'')
+      + '</div>';
   }
   function pmCancel(){
     var q=PM.quote, active=pmActive();
@@ -791,10 +790,9 @@
     return head
       +pmStatusCard()+cta
       +pmExtend()
-      +'<div class="pv-sec-title"><span class="bar"></span>'+T('آخر عملية','Last purchase')+'</div>'
-      +pmHistory()
+      +(pmLast()?('<div class="pv-sec-title"><span class="bar"></span>'+T('آخر عملية','Last purchase')+'</div>'+pmHistory()):'')
       +pmCancel()
-      +'<div class="pv-note" style="margin-top:14px"><a href="#/premium">'+T('شنو يفتح البريميوم؟','What does premium unlock?')+'</a> · <a href="/refund">'+T('سياسة الاسترداد','Refund policy')+'</a></div>';
+      +'<div class="pv-note" style="margin-top:14px"><a href="/refund">'+T('سياسة الاسترداد','Refund policy')+'</a></div>';
   }
 
   /* ---------- install ---------- */
@@ -832,8 +830,8 @@
     }
   });
   setTimeout(function(){ revealFix(); fixLangPill(); }, 700);
-  window.addEventListener('hashchange', function(){ setTimeout(fixLangPill, 120); if((location.hash||'').indexOf('/manage')===0) setTimeout(loadManage, 60); });
-  setTimeout(function(){ if((location.hash||'').indexOf('/manage')===0) loadManage(); }, 200);
+  window.addEventListener('hashchange', function(){ setTimeout(fixLangPill, 120); if((location.hash||'').indexOf('/manage')>-1) setTimeout(loadManage, 60); });
+  setTimeout(function(){ if((location.hash||'').indexOf('/manage')>-1) loadManage(); }, 200);
   try{ var _al=window.applyLang; if(typeof _al==='function' && !_al.__pb29){ var _w=function(){ var r=_al.apply(this,arguments); try{ fixLangPill(); }catch(_){} return r; }; _w.__pb29=1; window.applyLang=_w; } }catch(_){}
   setTimeout(function(){ try{ wrapLanding(); wrapServers(); }catch(_){} }, 0);
 })();
