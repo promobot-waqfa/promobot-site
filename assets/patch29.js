@@ -795,6 +795,26 @@
       +'<div class="pv-note" style="margin-top:14px"><a href="/refund">'+T('سياسة الاسترداد','Refund policy')+'</a></div>';
   }
 
+  /* ---------- solid numbers ----------
+     The hero stat numbers counted up from zero on every visit (a requestAnimationFrame loop in the app).
+     He wants them solid: they render once and stay. The reveal classes are kept so nothing else changes. */
+  (function solidNumbers(){
+    var orig=window.bindLandingFx;
+    function revealOnly(){
+      try{ document.querySelectorAll('.lp-how-step,.lp-ch').forEach(function(el){ el.classList.add('in'); }); }catch(_){}
+    }
+    if(typeof orig==='function' && !orig.__pb29solid){
+      var f=function(){ revealOnly(); };
+      f.__pb29solid=1;
+      window.bindLandingFx=f;
+    }
+    /* the compact header hides the sign-in label; give the button a name for screen readers */
+    try{
+      var lt=document.getElementById('loginTop');
+      if(lt && !lt.getAttribute('aria-label')) lt.setAttribute('aria-label', T('تسجيل الدخول بديسكورد','Sign in with Discord'));
+    }catch(_){}
+  })();
+
   /* ---------- build label ----------
      The footer/drawer used to print a build date that was hardcoded inside an old app bundle
      ("2026-12-20.96"). Nothing on the site or the API ever updates it, so it printed a stale date.
