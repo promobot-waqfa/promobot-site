@@ -35,6 +35,7 @@
 .pv-bal .v .diamond{width:.7em;height:.7em}
 .pv-need{font-size:11px;color:var(--gold);margin-top:5px}
 .pv-status-cta{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+.pv-status-cta .btn{width:auto;padding:11px 22px;min-height:0}
 
 /* ---------- free vs premium ---------- */
 .pv-duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:6px}
@@ -44,7 +45,7 @@
   background:linear-gradient(180deg,rgba(255,211,92,.07),rgba(11,11,18,.92) 62%)}
 .pv-card-top{display:flex;align-items:center;gap:9px}
 .pv-card-top b{font-size:15px}
-.pv-card-top .tag{margin-inline-start:auto}
+.pv-card-top .tag{margin-inline-start:auto;font-size:10.5px}
 .pv-card-sub{font-size:11.5px;color:var(--muted);margin-top:5px}
 .pv-card-price{font-size:24px;font-weight:800;margin-top:12px;display:flex;align-items:baseline;gap:6px}
 .pv-card-price small{font-size:11.5px;font-weight:600;color:var(--muted)}
@@ -90,10 +91,11 @@
 
 /* ---------- comparison table ---------- */
 .pv-tbl-wrap{border-radius:var(--r-lg);border:1px solid rgba(255,255,255,.085);background:var(--panel);overflow:hidden}
-.pv-tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.pv-tbl{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}
 .pv-tbl thead th{font-size:11px;letter-spacing:.3px;text-transform:uppercase;color:#8b8b95;font-weight:700;
   padding:13px 14px;text-align:start;border-bottom:1px solid rgba(255,255,255,.08)}
-.pv-tbl thead th.c{text-align:center;width:120px}
+.pv-tbl thead th.c{text-align:center;width:132px}
+.pv-tbl tbody td.c{width:132px}
 .pv-tbl thead th.c.prem{color:var(--gold)}
 .pv-tbl tr.grp td{padding:11px 14px 8px;font-size:11px;font-weight:800;color:var(--accent);
   background:rgba(0,227,86,.045);border-top:1px solid rgba(255,255,255,.06);letter-spacing:.2px}
