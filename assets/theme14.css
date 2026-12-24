@@ -256,3 +256,29 @@
   .lp-cta .btn-lp{order:0 !important}
   .lp-cta .btn-lp.primary{order:-1 !important}
 }
+
+/* ---------- signature pass ---------- */
+
+/* every hero action: one stack, label dead centre, same height */
+.lp-cta .btn-lp{display:inline-flex;align-items:center;justify-content:center;text-align:center;
+  padding-inline:22px;line-height:1;gap:8px}
+@media (max-width:560px){
+  .lp-cta .btn-lp{width:100%;padding-inline:16px;justify-content:center}
+  .lp-cta .btn-lp svg{margin-inline-end:0}
+}
+
+/* depth: panels catch a little light instead of sitting flat on black */
+.lp-stat,.lp-ch,.lp-how-step,.pb-stage{box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.lp-stat::after,.lp-ch::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,0) 42%);opacity:.7}
+.lp-stat,.lp-ch{position:relative;overflow:hidden}
+
+/* focus states that match the identity */
+a:focus-visible,button:focus-visible,.btn-lp:focus-visible,.pb-tab:focus-visible{
+  outline:2px solid rgba(0,227,86,.75);outline-offset:3px;border-radius:12px}
+
+/* transitions everywhere interactive, but never on layout */
+.lp a,.lp button,.lp .lp-ch,.lp .pb-tab{transition:background .2s ease,border-color .2s ease,color .2s ease,transform .2s ease,box-shadow .2s ease}
+@media (prefers-reduced-motion:reduce){
+  .lp *,.pb-*{animation:none !important;transition:none !important}
+}
