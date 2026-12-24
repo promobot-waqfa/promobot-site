@@ -115,7 +115,7 @@
     return '<section class="card pad fade" id="cpCard" style="margin-bottom:12px">'
       + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
       +   '<b style="font-size:14px">' + T('صلاحيات الأوامر', 'Command permissions') + '</b>'
-      +   '<span style="font-size:11.5px;color:var(--muted)">' + T('مقيّد: ', 'restricted: ') + restricted + ' / ' + (ST.list || []).length + '</span>'
+      +   '<span id="cpCount" style="font-size:11.5px;color:var(--muted)">' + T('مقيّد: ', 'restricted: ') + restricted + ' / ' + (ST.list || []).length + '</span>'
       + '</div>'
       + '<p style="color:var(--muted);font-size:11.5px;line-height:1.8;margin:8px 0 0">'
       +   T('اختر لكل أمر أو قسم مين يقدر يستخدمه: رتب وقنوات. البوت يرفض الأمر على الأعضاء اللي ما عندهم رتبة مسموحة أو اللي في قناة ممنوعة. ملاحظة مهمة: أوامر البوت مسجّلة عالمياً، وديسكورد ما يسمح للبوت يخفيها عن عضو معيّن، فالأمر يظهر للكل لكن ما ينفّذ إلا للي مسموح له. الإدارة الكاملة تتخطى القيود.',
@@ -231,41 +231,61 @@
     return p;
   }
 
+  function restrictedCount(perms) {
+    var p = perms || { categories: {}, commands: {} };
+    var cmds = p.commands || {};
+    var n = 0;
+    (ST.list || []).forEach(function (c) {
+      var key = norm(c.original || c.name);
+      var e = cmds[key] || {};
+      if ((e.allowRoles && e.allowRoles.length) || (e.allowChannels && e.allowChannels.length) || e.enabled === false) n++;
+    });
+    return n;
+  }
+
+  function updateCount() {
+    var el = document.getElementById('cpCount');
+    if (!el) return;
+    el.textContent = T('مقيّد: ', 'restricted: ') + restrictedCount(ST.perms) + ' / ' + (ST.list || []).length;
+  }
+
+  // الحفظ فوري في الواجهة: نطبّق التغيير محلياً ونقول «محفوظ · يتطبّق خلال ثوانٍ»،
+  // ثم نتأكد بهدوء من نتيجة المهمة على البوت. إذا فشل الإرسال نرجع للحالة السابقة.
   async function save() {
     var g = gid();
     if (!g || ST.busy) return;
+    var perms = collect();
+    var before = ST.perms ? JSON.parse(JSON.stringify(ST.perms)) : null;
+    ST.perms = perms;
+    updateCount();
+    setState(T('محفوظ · يتطبّق خلال ثوانٍ', 'Saved · applying in seconds'));
     ST.busy = true;
     var btn = document.getElementById('cpSave');
     if (btn) btn.disabled = true;
-    setState(T('جارٍ الحفظ…', 'Saving…'));
     try {
-      var perms = collect();
-      var r = await api('/api/cmdperms?guildId=' + encodeURIComponent(g), { method: 'POST', body: JSON.stringify({ perms: perms }) });
+      var r = await api('/api/cmdperms?guildId=' + encodeURIComponent(g) + '&_=' + Date.now(), { method: 'POST', body: JSON.stringify({ perms: perms }) });
       if (!r.ok) {
-        setState(T('فشل الحفظ', 'Save failed') + ': ' + ((r.data && r.data.error) || r.status), true);
+        ST.perms = before;
+        updateCount();
+        setState(T('لم يُحفظ — أعد المحاولة', 'Not saved — retry') + ': ' + ((r.data && r.data.error) || r.status), true);
         return;
       }
+      if (btn) btn.disabled = false;
       var jobId = r.data && (r.data.job || r.data.id);
       if (jobId && typeof waitJob === 'function') {
-        var j = await waitJob(jobId, 25000);
-        var st = (j && j.status) || '';
-        if (st === 'done') {
-          var res = null;
-          try { res = j && j.result ? (typeof j.result === 'string' ? JSON.parse(j.result) : j.result) : null; } catch (_) { res = null; }
-          var syncTxt = res && res.sync ? (' · ' + T('مزامنة ديسكورد', 'Discord sync') + ': ' + res.sync.applied + '/' + res.sync.total) : '';
-          var warn = res && res.syncError ? (' · ' + T('تعذّرت المزامنة', 'sync failed') + ': ' + res.syncError) : '';
-          setState(T('تم الحفظ', 'Saved') + syncTxt + warn, !!warn);
-          ST.perms = (res && res.config) ? res.config : perms;
-        } else if (st && st !== 'pending' && st !== 'running') {
-          setState(T('فشل الحفظ', 'Save failed') + ': ' + ((j && j.error) || st), true);
-        } else {
-          setState(T('في الانتظار… البوت بينفّذ الحفظ', 'Pending — the bot is applying it'), false);
-        }
+        waitJob(jobId, 45000).then(function (j) {
+          var st = (j && j.status) || '';
+          if (st === 'done') setState(T('محفوظ · تم التطبيق ✓', 'Saved · applied ✓'));
+          else if (st && st !== 'pending' && st !== 'running') setState(T('حُفظت القواعد لكن البوت ما طبّقها — أعد المحاولة', 'Rules saved but the bot did not apply them — retry'), true);
+          else setState(T('محفوظ · لسا يتطبّق', 'Saved · still applying'));
+        }).catch(function () {});
       } else {
-        setState(T('تم الإرسال', 'Sent'));
+        setState(T('محفوظ', 'Saved'));
       }
     } catch (e) {
-      setState(T('خطأ في الاتصال', 'Connection error') + ': ' + (e && e.message), true);
+      ST.perms = before;
+      updateCount();
+      setState(T('تعذّر الحفظ', 'Save failed') + ': ' + (e && e.message), true);
     } finally {
       ST.busy = false;
       if (btn) btn.disabled = false;
