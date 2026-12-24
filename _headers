@@ -4,6 +4,15 @@
 /index.html
   Cache-Control: no-cache, no-store, must-revalidate
 
+/ar/*
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/en/*
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/*.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
 /form.html
   Cache-Control: no-cache, must-revalidate
 
