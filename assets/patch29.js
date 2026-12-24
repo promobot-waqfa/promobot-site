@@ -846,7 +846,7 @@
     try{
       var inv=(document.querySelector('.lp-cta .btn-lp.primary')||{}).href||'#';
       var hc=document.getElementById('hCmds'), hd=document.getElementById('hDocs');
-      if(hc){ hc.textContent=T('المميزات','Features'); hc.setAttribute('href','#lpHow'); hc.setAttribute('data-pv-scroll','lpHow'); hc.removeAttribute('data-nav'); }
+      if(hc){ hc.textContent=T('كل الميزات','All features'); hc.setAttribute('href','/features'); hc.removeAttribute('data-pv-scroll'); hc.removeAttribute('data-nav'); }
       /* the docs page needs a session, and the bar already carries Pricing: hide it for a visitor */
       if(hd){ hd.style.display='none'; }
       /* the hero's third button used to open the command list, which needs a session */
@@ -861,7 +861,7 @@
     box.className='pb-pub';
     box.innerHTML=
       '<a class="pb-pub-link" href="#/">'+T('الرئيسية','Home')+'</a>'
-      +'<a class="pb-pub-link" href="#lpHow" data-pv-scroll="lpHow">'+T('المميزات','Features')+'</a>'
+      +'<a class="pb-pub-link" href="/features">'+T('كل الميزات','All features')+'</a>'
       +'<a class="pb-pub-link" href="#/pricing">'+T('الأسعار','Pricing')+'</a>'
       +'<a class="pb-pub-link" href="#lpPricing" data-pv-scroll="lpPricing">'+T('الباقات','Plans')+'</a>'
       +'<a class="pb-pub-link" href="https://discord.gg/f79FVyQSFj" target="_blank" rel="noopener">'+T('الدعم','Support')+'</a>'
