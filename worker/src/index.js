@@ -3433,6 +3433,57 @@ async function handlePremiumTransferState(request, env, headers) {
   return json({ transfer: row || null }, 200, headers);
 }
 
+// البوت يسحب الطلبات المعلّقة (بمفتاح الخادم) وينفّذها ذرّياً على مخزونه، ثم يؤكّد
+async function handlePremiumTransferPending(request, env) {
+  const key = env.BACKEND_KEY || "";
+  if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
+  let rows;
+  try {
+    rows = await env.DB.prepare(
+      "SELECT id, sender_id, receiver_id, days, sender_expiry_after, receiver_expiry_after, created_at FROM premium_transfers WHERE state = 'pending' ORDER BY created_at LIMIT 10"
+    ).all();
+  } catch (e) {
+    return json({ error: "no_table", detail: String((e && e.message) || e).slice(0, 120) }, 500);
+  }
+  const list = ((rows && rows.results) || []).map((r) => ({
+    id: r.id,
+    sender_id: r.sender_id,
+    receiver_id: r.receiver_id,
+    days: r.days,
+    sender_expires_at: r.sender_expiry_after,
+    receiver_expires_at: r.receiver_expiry_after,
+    created_at: r.created_at,
+  }));
+  return json({ transfers: list });
+}
+
+async function handlePremiumTransferDone(request, env) {
+  const key = env.BACKEND_KEY || "";
+  if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400); }
+  const id = Number(body && body.id);
+  if (!Number.isFinite(id)) return json({ error: "bad_input" }, 400);
+  const row = await env.DB.prepare(
+    "SELECT id, sender_id, receiver_id, days, receiver_expiry_after, state FROM premium_transfers WHERE id = ?"
+  ).bind(id).first();
+  if (!row) return json({ error: "not_found" }, 404);
+  const now = Date.now();
+  if (body.ok) {
+    const senderExp = Number.isFinite(Number(body.sender_expires_at)) ? Math.trunc(Number(body.sender_expires_at)) : now;
+    const recvExp = Number.isFinite(Number(body.receiver_expires_at)) ? Math.trunc(Number(body.receiver_expires_at)) : (Number(row.receiver_expiry_after) || now);
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO premium (discord_id, expires_at) VALUES (?, ?) ON CONFLICT(discord_id) DO UPDATE SET expires_at = ?").bind(String(row.sender_id), senderExp, senderExp),
+      env.DB.prepare("INSERT INTO premium (discord_id, expires_at) VALUES (?, ?) ON CONFLICT(discord_id) DO UPDATE SET expires_at = ?").bind(String(row.receiver_id), recvExp, recvExp),
+      env.DB.prepare("UPDATE premium_transfers SET state = 'applied', reason = NULL, applied_at = ? WHERE id = ?").bind(now, id),
+    ]);
+    return json({ ok: true, state: "applied" });
+  }
+  const reason = String((body && body.error) || "failed").slice(0, 120);
+  await env.DB.prepare("UPDATE premium_transfers SET state = 'rejected', reason = ?, applied_at = ? WHERE id = ?").bind(reason, now, id).run();
+  return json({ ok: true, state: "rejected" });
+}
+
 async function handleRefundQuote(request, env, headers) {
   const session = await getSession(request, env);
   if (!session) return json({ error: "no_session" }, 401, headers);
@@ -4210,6 +4261,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS purchases (id INTEGER PRIMARY KEY AUTOINCREMENT, discord_id TEXT NOT NULL, plan TEXT NOT NULL, created_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS purchase_log (id INTEGER PRIMARY KEY AUTOINCREMENT, discord_id TEXT NOT NULL, plan TEXT NOT NULL, price INTEGER NOT NULL, expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS transfers (id INTEGER PRIMARY KEY AUTOINCREMENT, discord_id TEXT NOT NULL, ts INTEGER NOT NULL, kind TEXT, counterparty TEXT, amount INTEGER, reason TEXT)`,
+  `CREATE TABLE IF NOT EXISTS premium_transfers (id INTEGER PRIMARY KEY AUTOINCREMENT, sender_id TEXT NOT NULL, receiver_id TEXT NOT NULL, days INTEGER NOT NULL, sender_expiry_before INTEGER NOT NULL, sender_expiry_after INTEGER NOT NULL, receiver_expiry_before INTEGER NOT NULL, receiver_expiry_after INTEGER NOT NULL, state TEXT NOT NULL DEFAULT 'pending', reason TEXT, created_at INTEGER NOT NULL, applied_at INTEGER)`,
+  `CREATE INDEX IF NOT EXISTS idx_premium_transfers_sender ON premium_transfers(sender_id, created_at)`,
   `CREATE TABLE IF NOT EXISTS protected_guilds (guild_id TEXT PRIMARY KEY, owner_id TEXT)`,
   `CREATE TABLE IF NOT EXISTS dailies (discord_id TEXT PRIMARY KEY, last_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS public_guilds (guild_id TEXT PRIMARY KEY, name TEXT, icon TEXT, members INTEGER NOT NULL DEFAULT 0)`,
@@ -5332,6 +5385,8 @@ export default {
     if (p === "/api/premium/transfer/preview") return handlePremiumTransferPreview(request, env, headers);
     if (p === "/api/premium/transfer") return request.method === "POST" ? handlePremiumTransferCreate(request, env, headers) : json({ error: "method" }, 405, headers);
     if (p === "/api/premium/transfer/state") return handlePremiumTransferState(request, env, headers);
+    if (p === "/api/premium/transfer/pending") return handlePremiumTransferPending(request, env);
+    if (p === "/api/premium/transfer/done") return request.method === "POST" ? handlePremiumTransferDone(request, env) : json({ error: "method" }, 405);
     if (p === "/api/premium/refund") return request.method === "POST" ? handleRefundCreate(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/premium/refunds/pending") return handleRefundsPending(request, env);
     if (p === "/api/premium/refunds/done") return handleRefundDone(request, env);
