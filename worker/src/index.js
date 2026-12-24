@@ -3318,25 +3318,119 @@ async function refundQuote(env, id) {
   const expiry = await readPremium(env, id);
   const now = Date.now();
   if (!expiry || expiry <= now) return { eligible: false, reason: "not_active", amount: 0, days_left: 0 };
-  const last = await env.DB.prepare(
-    "SELECT plan, price FROM purchase_log WHERE discord_id = ? ORDER BY id DESC LIMIT 1"
-  ).bind(id).first();
-  const plan = PLANS[last && last.plan] || null;
-  // المبلغ المدفوع فعلاً (بعد خصم القسيمة) هو الأساس، مو سعر الخطة الكتالوجي
-  const logged = last ? Number(last.price) : 0;
-  const price = logged > 0 ? logged : (plan ? plan.price : 0);
-  const days = plan ? plan.days : 30;
-  const daysLeft = Math.max(0, Math.ceil((expiry - now) / DAY_MS));
-  const rate = days > 0 ? price / days : 0;
-  let amount = Math.round(daysLeft * rate);
+  // القاعدة: الاسترداد يُحسب من سجل الشراء نفسه، تنازلياً، ولا يتجاوز المدفوع فعلاً.
+  let last = null;
   try {
-    const spent = await env.DB.prepare("SELECT COALESCE(SUM(price),0) AS s FROM purchase_log WHERE discord_id = ?").bind(id).first();
-    const done = await env.DB.prepare("SELECT COALESCE(SUM(amount),0) AS s FROM refund_log WHERE discord_id = ?").bind(id).first();
-    const cap = Math.max(0, Number(spent ? spent.s : 0) - Number(done ? done.s : 0));
-    if (cap > 0) amount = Math.min(amount, cap);
-  } catch (_) {}
+    last = await env.DB.prepare(
+      "SELECT plan, price, expires_at, created_at FROM purchase_log WHERE discord_id = ? ORDER BY id DESC LIMIT 1"
+    ).bind(id).first();
+  } catch (_) { last = null; }
+  // ما فيه سجل شراء = ما فيه استرداد. لا تخمين.
+  if (!last) return { eligible: false, reason: "no_purchase", amount: 0, days_left: 0, expires_at: expiry };
+  const plan = PLANS[last.plan] || null;
+  const paid = Math.max(0, Math.floor(Number(last.price) || 0));
+  const days = plan ? Number(plan.days) : 0;
+  if (!paid || !days) return { eligible: false, reason: "no_purchase", amount: 0, days_left: 0, expires_at: expiry };
+  const daysLeft = Math.max(0, Math.ceil((expiry - now) / DAY_MS));
+  // المتبقي من هذه الباقة نفسها فقط: ما يزيد عن مدتها جاء من تمديد أو منحة، وما يُردّ عليه.
+  const refundableDays = Math.min(daysLeft, days);
+  const rate = paid / days;
+  let amount = Math.floor(refundableDays * rate);
+  // سقف صلب: المدفوع لهذه العملية، ثم المدفوع كله ناقص ما رُدّ سابقاً.
+  amount = Math.min(amount, paid);
+  let spent = 0;
+  try {
+    const r = await env.DB.prepare("SELECT COALESCE(SUM(price),0) AS s FROM purchase_log WHERE discord_id = ?").bind(id).first();
+    spent = Math.max(0, Math.floor(Number(r && r.s) || 0));
+  } catch (_) { spent = paid; }
+  let done = 0;
+  try {
+    const r2 = await env.DB.prepare("SELECT COALESCE(SUM(amount),0) AS s FROM refund_log WHERE discord_id = ?").bind(id).first();
+    done = Math.max(0, Math.floor(Number(r2 && r2.s) || 0));
+  } catch (_) { done = 0; }
+  amount = Math.min(amount, Math.max(0, spent - done));
   if (amount < 0) amount = 0;
-  return { eligible: amount > 0, amount, days_left: daysLeft, price, days, expires_at: expiry, plan: last ? last.plan : null };
+  return { eligible: amount > 0, amount, days_left: daysLeft, refundable_days: refundableDays, price: paid, days, expires_at: expiry, plan: last.plan, reason: amount > 0 ? null : "nothing_refundable" };
+}
+
+// تحقق من حساب ديسكورد بالآيدي قبل أي تحويل (اسم + صورة)
+async function lookupDiscordUser(env, id) {
+  try {
+    const res = await fetch(`https://discord.com/api/v10/users/${id}`, {
+      headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
+    });
+    if (!res.ok) return null;
+    const u = await res.json();
+    return { id: u.id, username: u.username, display_name: u.global_name || u.username, avatar_url: avatarUrl(u.id, u.avatar, 128) };
+  } catch (_) { return null; }
+}
+
+// ===== تحويل البريميوم: الموقع يتحقق ويضع الطلب في الطابور، والبوت ينفّذه ذرّياً =====
+async function handlePremiumTransferPreview(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const sender = String(session.discord_id);
+  const url = new URL(request.url);
+  const rid = String(url.searchParams.get("to") || "").trim();
+  if (!/^[0-9]{5,25}$/.test(rid)) return json({ error: "bad_target" }, 400, headers);
+  if (rid === sender) return json({ error: "same_user" }, 400, headers);
+  const expiry = await readPremium(env, sender);
+  const now = Date.now();
+  if (!expiry || expiry <= now) return json({ error: "not_active" }, 200, headers);
+  const daysLeft = Math.max(0, Math.ceil((expiry - now) / DAY_MS));
+  if (daysLeft < 1) return json({ error: "nothing_left" }, 200, headers);
+  let target = null;
+  try { target = await lookupDiscordUser(env, rid); } catch (_) {}
+  if (!target) return json({ error: "target_not_found" }, 200, headers);
+  const theirExpiry = await readPremium(env, rid);
+  if (theirExpiry > now) return json({ error: "receiver_has_premium", receiver_expires_at: theirExpiry }, 200, headers);
+  return json({
+    ok: true,
+    receiver: { id: rid, username: target.username || null, display_name: target.display_name || null, avatar_url: target.avatar_url || null },
+    days: daysLeft,
+    sender_expires_at: expiry,
+    receiver_expires_at: now + daysLeft * DAY_MS,
+    warning: "transfer_irreversible",
+  }, 200, headers);
+}
+
+async function handlePremiumTransferCreate(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const sender = String(session.discord_id);
+  const rid = String((body && body.to) || "").trim();
+  const confirmDays = Math.trunc(Number(body && body.days) || 0);
+  if (!/^[0-9]{5,25}$/.test(rid)) return json({ error: "bad_target" }, 400, headers);
+  if (rid === sender) return json({ error: "same_user" }, 400, headers);
+  const expiry = await readPremium(env, sender);
+  const now = Date.now();
+  if (!expiry || expiry <= now) return json({ error: "not_active" }, 200, headers);
+  const daysLeft = Math.max(0, Math.ceil((expiry - now) / DAY_MS));
+  if (daysLeft < 1) return json({ error: "nothing_left" }, 200, headers);
+  if (confirmDays !== daysLeft) return json({ error: "days_changed", days: daysLeft }, 409, headers);
+  const theirExpiry = await readPremium(env, rid);
+  if (theirExpiry > now) return json({ error: "receiver_has_premium", receiver_expires_at: theirExpiry }, 200, headers);
+  // طلب واحد معلّق لكل مرسل
+  try {
+    const open = await env.DB.prepare("SELECT id FROM premium_transfers WHERE sender_id = ? AND state = 'pending'").bind(sender).first();
+    if (open) return json({ error: "already_pending", id: open.id }, 200, headers);
+  } catch (_) {}
+  const row = await env.DB.prepare(
+    "INSERT INTO premium_transfers (sender_id, receiver_id, days, sender_expiry_before, sender_expiry_after, receiver_expiry_before, receiver_expiry_after, state, created_at) VALUES (?,?,?,?,?,?,?, 'pending', ?)"
+  ).bind(sender, rid, daysLeft, expiry, now, Math.max(0, theirExpiry || 0), now + daysLeft * DAY_MS, now).run();
+  return json({ ok: true, queued: true, id: row.meta ? row.meta.last_row_id : null, days: daysLeft, receiver_id: rid }, 200, headers);
+}
+
+async function handlePremiumTransferState(request, env, headers) {
+  const session = await getSession(request, env);
+  if (!session) return json({ error: "no_session" }, 401, headers);
+  const id = String(session.discord_id);
+  const row = await env.DB.prepare(
+    "SELECT id, receiver_id, days, state, reason, created_at, applied_at FROM premium_transfers WHERE sender_id = ? ORDER BY id DESC LIMIT 1"
+  ).bind(id).first();
+  return json({ transfer: row || null }, 200, headers);
 }
 
 async function handleRefundQuote(request, env, headers) {
@@ -5235,6 +5329,9 @@ export default {
     if (p === "/api/premium/coupon-redeem") return request.method === "POST" ? handlePremiumCouponRedeem(request, env, headers) : json({ error: "method" }, 405, headers);
     if (p === "/api/premium/state") return handlePremiumState(request, env, headers);
     if (p === "/api/premium/refund-quote") return handleRefundQuote(request, env, headers);
+    if (p === "/api/premium/transfer/preview") return handlePremiumTransferPreview(request, env, headers);
+    if (p === "/api/premium/transfer") return request.method === "POST" ? handlePremiumTransferCreate(request, env, headers) : json({ error: "method" }, 405, headers);
+    if (p === "/api/premium/transfer/state") return handlePremiumTransferState(request, env, headers);
     if (p === "/api/premium/refund") return request.method === "POST" ? handleRefundCreate(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/premium/refunds/pending") return handleRefundsPending(request, env);
     if (p === "/api/premium/refunds/done") return handleRefundDone(request, env);
