@@ -171,6 +171,96 @@
       +'</div>';
   }
 
+
+  /* ---------- the signature: a Discord ticket that assembles itself ----------
+     A still screenshot of a panel is inert. This is the same panel, built out of HTML,
+     opening a ticket, getting a staff reply and closing with a rating, in order, once,
+     when it comes into view. No images, no timers driving layout, and it sits still
+     under prefers-reduced-motion. */
+  function asmStyle(){
+    if(document.getElementById('pb-asm-css')) return;
+    var st=document.createElement('style'); st.id='pb-asm-css';
+    st.textContent=[
+      '.pb-asm{border:1px solid rgba(255,255,255,.09);border-radius:16px;overflow:hidden;background:#0d0d15;box-shadow:0 22px 60px rgba(0,0,0,.55)}',
+      '.pb-asm-bar{display:flex;align-items:center;gap:6px;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.02)}',
+      '.pb-asm-bar i{width:8px;height:8px;border-radius:50%;background:#2b2b36;display:block}',
+      '.pb-asm-bar b{margin-inline-start:8px;font-size:12px;font-weight:700;color:#c9c9d2}',
+      '.pb-asm-body{padding:14px 12px 16px;display:flex;flex-direction:column;gap:11px}',
+      '.pb-asm-msg{display:flex;gap:9px;align-items:flex-start}',
+      '.pb-asm .av{width:28px;height:28px;border-radius:9px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:#04150b;background:linear-gradient(160deg,#00E356,#0bbf52)}',
+      '.pb-asm .av.s{background:#2b2b38;color:#cfcfda}',
+      '.pb-asm .nm{font-size:12px;font-weight:800;color:#ececf2;display:flex;align-items:center;gap:6px;line-height:1.4}',
+      '.pb-asm .tag{font-size:8.5px;font-weight:800;letter-spacing:.4px;padding:2px 5px;border-radius:5px;background:#16301f;color:#7ef0a5}',
+      '.pb-asm .tag.st{background:#26263a;color:#b9b9ff}',
+      '.pb-asm .em{margin-top:6px;border-inline-start:3px solid #00E356;border-radius:10px;background:rgba(255,255,255,.035);padding:10px 11px}',
+      '.pb-asm .em-t{font-size:13px;font-weight:800;color:#fff}',
+      '.pb-asm .em-d{font-size:11.5px;color:#a7a7b3;line-height:1.75;margin-top:3px}',
+      '.pb-asm .em-b{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}',
+      '.pb-asm .em-b span{font-size:11px;font-weight:700;padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.09);background:#12121b;color:#dcdce4}',
+      '.pb-asm .em-b .hl{border-color:rgba(0,227,86,.55);color:#8bf0b0}',
+      '.pb-asm .line{display:flex;align-items:center;gap:8px;font-size:11.5px;color:#9a9aa5;padding-inline-start:37px;flex-wrap:wrap}',
+      '.pb-asm .ch{font-size:11px;font-weight:800;color:#8bf0b0;background:rgba(0,227,86,.1);border:1px solid rgba(0,227,86,.28);border-radius:7px;padding:2px 7px}',
+      '.pb-asm .ok{font-size:11px;font-weight:800;color:#8bf0b0;background:rgba(0,227,86,.1);border:1px solid rgba(0,227,86,.3);border-radius:7px;padding:2px 7px}',
+      '.pb-asm .stars{color:#FFD35C;letter-spacing:2px;font-size:11px}',
+      '.pb-asm .tx{font-size:12px;color:#c9c9d2;margin-top:2px;line-height:1.7}',
+      '.pb-asm .step{opacity:0;transform:translateY(7px)}',
+      '.pb-asm.play .step{animation:asmIn .5s cubic-bezier(.22,.61,.36,1) forwards}',
+      '.pb-asm.play .s1{animation-delay:.05s}.pb-asm.play .s2{animation-delay:.5s}',
+      '.pb-asm.play .s3{animation-delay:1.05s}.pb-asm.play .s4{animation-delay:1.6s}',
+      '.pb-asm.play .s5{animation-delay:2.15s}.pb-asm.play .s6{animation-delay:2.7s}',
+      '.pb-asm.play .hl{animation:asmPulse 1.2s ease .9s 2}',
+      '@keyframes asmIn{to{opacity:1;transform:none}}',
+      '@keyframes asmPulse{0%,100%{box-shadow:0 0 0 0 rgba(0,227,86,0)}50%{box-shadow:0 0 0 4px rgba(0,227,86,.18)}}',
+      '@media (prefers-reduced-motion:reduce){.pb-asm .step{opacity:1;transform:none;animation:none!important}.pb-asm .hl{animation:none!important}}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  function asmHTML(){
+    return '<div class="pb-asm" id="pbAsm" data-lang="'+lang()+'">'
+      +'<div class="pb-asm-bar"><i></i><i></i><i></i><b># '+T('الدعم','support')+'</b></div>'
+      +'<div class="pb-asm-body">'
+        +'<div class="pb-asm-msg step s1"><span class="av">P</span><div style="min-width:0">'
+          +'<div class="nm">PromoBot <span class="tag">BOT</span></div>'
+          +'<div class="em"><div class="em-t">'+T('افتح تذكرة','Open a ticket')+'</div>'
+            +'<div class="em-d">'+T('اختر نوع المشكلة، ويوصلك فريق الدعم في قناة خاصة.','Pick what you need, and support reaches you in a private channel.')+'</div>'
+            +'<div class="em-b"><span>'+T('دعم عام','General')+'</span><span class="hl">'+T('مشكلة شراء','Purchase issue')+'</span><span>'+T('استفسار','Question')+'</span></div>'
+          +'</div></div></div>'
+        +'<div class="line step s3"><span class="ch">#ticket-0142</span> '+T('أُنشئت قناة خاصة للتذكرة','A private channel was created')+'</div>'
+        +'<div class="pb-asm-msg step s4"><span class="av s">'+T('س','S')+'</span><div style="min-width:0">'
+          +'<div class="nm">'+T('سارة','Sara')+' <span class="tag st">STAFF</span></div>'
+          +'<div class="tx">'+T('وصلتني مشكلتك، أطّلع على الطلب الحين.','Got it, I am looking at the order now.')+'</div>'
+        +'</div></div>'
+        +'<div class="line step s6"><span class="ok">'+T('مغلقة','Closed')+'</span><span class="stars">★★★★★</span>'+T('تقييم 5/5','Rated 5/5')+'</div>'
+      +'</div></div>';
+  }
+
+  function mountAsm(){
+    try{
+      var frame=document.querySelector('.lp-shot-frame');
+      if(!frame) return;
+      var cur=document.getElementById('pbAsm');
+      if(cur && cur.getAttribute('data-lang')===lang()) return;
+      asmStyle();
+      var holder=frame.querySelector('img');
+      if(holder){ holder.style.display='none'; }
+      if(cur){ cur.parentNode.removeChild(cur); }
+      var d=document.createElement('div');
+      d.innerHTML=asmHTML();
+      var node=d.firstChild;
+      frame.insertBefore(node, frame.firstChild);
+      var play=function(){ node.classList.add('play'); };
+      if('IntersectionObserver' in window){
+        var io=new IntersectionObserver(function(es){
+          for(var i=0;i<es.length;i++){ if(es[i].isIntersecting){ play(); io.disconnect(); } }
+        },{threshold:.35});
+        io.observe(node);
+        /* if it is already on screen when the page paints, start it now rather than waiting */
+        setTimeout(function(){ var r=node.getBoundingClientRect(); if(r.top < (window.innerHeight||800) && r.bottom>0) play(); },900);
+      } else { play(); }
+    }catch(_){}
+  }
+
   function bind(){
     var tabs=document.querySelectorAll('[data-pb-tab]');
     for(var i=0;i<tabs.length;i++){
@@ -210,6 +300,7 @@
         fin.id='pbFinal'; fin.className='pb-final'; fin.innerHTML=finalHTML();
         lp.appendChild(fin);
       }
+      mountAsm();
     }catch(_){}
   }
 
