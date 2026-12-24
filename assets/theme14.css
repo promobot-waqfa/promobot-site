@@ -236,3 +236,23 @@
   .lp .lp-sec{padding-top:38px}
   .lp .lp-sec+.lp-sec{padding-top:42px}
 }
+
+/* phone: the primary action is always the first thing under the headline */
+@media (max-width:560px){
+  .lp-cta{display:flex;flex-direction:column}
+  .lp-cta .btn-lp.primary{order:-1}
+}
+
+/* product card: same product language as the rest of the page */
+.pb-card{background:linear-gradient(160deg,rgba(0,227,86,.10),rgba(255,255,255,.015) 42%,rgba(255,255,255,.006));border-color:rgba(0,227,86,.22)}
+.pb-card-price{font-size:17px;letter-spacing:-.3px}
+.pb-card-price .diamond{width:.66em;height:.66em;box-shadow:0 0 10px rgba(0,227,86,.5)}
+.pb-card-buy{padding:8px 18px;font-size:12.5px;border-radius:10px}
+.pb-card-name{font-size:14px;letter-spacing:-.2px}
+
+/* the primary action is first under the headline on a phone, whatever the app's own ordering */
+@media (max-width:560px){
+  .lp-cta .btn-lp.primary{order:-1 !important}
+  .lp-cta .btn-lp{order:0 !important}
+  .lp-cta .btn-lp.primary{order:-1 !important}
+}
