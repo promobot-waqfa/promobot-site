@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>كل ميزات PromoBot · All PromoBot features</title>
+<meta name="description" content="قائمة كاملة بميزات PromoBot: تذاكر، استمارات، حماية، إشراف، متجر واقتصاد، مستويات، قنوات صوت مؤقتة، ترحيب ومغادرة، إمبدات، أكواد خصم، ملفات وشارات، اكتشاف سيرفرات." />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="كل ميزات PromoBot" />
+<meta property="og:description" content="تذاكر، استمارات، حماية، متجر واقتصاد، مستويات، قنوات مؤقتة، ترحيب، إمبدات وأكثر — في بوت واحد." />
+<meta property="og:image" content="https://promobot.bot.cd/assets/og-promobot-442f4b7f.png" />
+<meta name="theme-color" content="#08080F" />
+<link rel="icon" href="/assets/favicon.png" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Changa:wght@400;500;600;700&family=Cairo:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" />
+<style>
+  :root{--accent:#00E356;--gold:#FFD35C;--ink:#08080F;--panel:#0b0b12;--line:rgba(255,255,255,.09);--muted:#9a9aa5}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--ink);color:#e9e9ef;font-family:Changa,Cairo,system-ui,-apple-system,Segoe UI,sans-serif;
+    -webkit-font-smoothing:antialiased;line-height:1.7}
+  html[lang="en"] body{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1000px;margin:0 auto;padding:0 16px 64px}
+  header{display:flex;align-items:center;gap:10px;padding:14px 0 6px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:16px}
+  .brand img{width:26px;height:26px}
+  .grow{flex:1}
+  .pill{display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 12px;border-radius:12px;
+    border:1px solid var(--line);font-size:12.5px;font-weight:700}
+  .pill:hover{background:rgba(255,255,255,.05)}
+  .add{background:var(--accent);color:#04150b;border:0;box-shadow:0 10px 28px rgba(0,227,86,.28)}
+
+  .hero{padding:26px 0 10px}
+  .eyebrow{font-size:10.5px;letter-spacing:2.4px;color:var(--accent);font-weight:800}
+  h1{font-size:clamp(26px,7vw,44px);line-height:1.18;letter-spacing:-.6px;margin:10px 0 0}
+  h1 em{font-style:normal;color:var(--accent)}
+  .lead{color:var(--muted);font-size:clamp(13px,3.5vw,15px);max-width:620px;margin:12px 0 0;line-height:1.95}
+
+  .grp{margin-top:34px}
+  .grp-h{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .grp-h .bar{width:3px;height:18px;border-radius:2px;background:var(--accent);box-shadow:0 0 12px rgba(0,227,86,.6)}
+  .grp-h h2{font-size:16px;margin:0;letter-spacing:-.2px}
+  .grp-h span{margin-inline-start:auto;font-size:11px;color:#7a7a86}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+  .card{position:relative;border:1px solid var(--line);border-radius:16px;padding:15px 16px;overflow:hidden;
+    background:linear-gradient(180deg,rgba(255,255,255,.032),rgba(255,255,255,.008))}
+  .card::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+    background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,0) 40%)}
+  .card b{display:block;font-size:14px;letter-spacing:-.2px;margin-bottom:5px}
+  .card p{margin:0;font-size:12.5px;color:#a9a9b4;line-height:1.85}
+  .card i{display:inline-block;margin-top:9px;font-style:normal;font-size:11px;color:var(--gold);
+    border:1px solid rgba(255,211,92,.3);background:rgba(255,211,92,.07);border-radius:999px;padding:3px 9px}
+  .note{margin-top:30px;border:1px solid rgba(0,227,86,.25);border-radius:18px;padding:20px;text-align:center;
+    background:radial-gradient(110% 140% at 50% 0%,rgba(0,227,86,.14),rgba(8,8,15,.9) 62%)}
+  .note h3{margin:0 0 8px;font-size:clamp(18px,4.6vw,24px);letter-spacing:-.3px}
+  .note p{margin:0 auto;max-width:460px;font-size:12.5px;color:#a9a9b4;line-height:1.9}
+  .note .row{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+  .note a{display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 22px;border-radius:13px;font-weight:800;font-size:13.5px}
+  .note .a1{background:var(--accent);color:#04150b;box-shadow:0 10px 30px rgba(0,227,86,.3)}
+  .note .a2{border:1px solid rgba(255,255,255,.14)}
+  footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);font-size:11.5px;color:#7a7a86;display:flex;gap:12px;flex-wrap:wrap}
+  @media (max-width:560px){
+    .grid{grid-template-columns:1fr}
+    .hero{padding-top:16px}
+    .note .row{flex-direction:column}
+    .note a{width:100%}
+  }
+  @media (prefers-reduced-motion:no-preference){
+    .card{animation:up .45s cubic-bezier(.22,.61,.36,1) both}
+    @keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="/"><img src="/assets/cars/logo.webp" alt="" />PromoBot</a>
+    <div class="grow"></div>
+    <a class="pill" id="langBtn" href="/features?lang=en">English</a>
+    <a class="pill add" id="addBtn" href="https://discord.com/oauth2/authorize?client_id=1331885689821990942&scope=bot%20applications.commands&permissions=1099914538071" target="_blank" rel="noopener">أضف البوت</a>
+  </header>
+
+  <section class="hero">
+    <div class="eyebrow" data-ar="كل شي في بوت واحد" data-en="Everything in one bot">كل شي في بوت واحد</div>
+    <h1 id="h1"></h1>
+    <p class="lead" id="lead"></p>
+  </section>
+
+  <div id="groups"></div>
+
+  <section class="note">
+    <h3 id="noteH"></h3>
+    <p id="noteP"></p>
+    <div class="row">
+      <a class="a1" id="noteAdd" href="https://discord.com/oauth2/authorize?client_id=1331885689821990942&scope=bot%20applications.commands&permissions=1099914538071" target="_blank" rel="noopener"></a>
+      <a class="a2" id="notePlans" href="/pricing"></a>
+      <a class="a2" id="noteSupport" href="https://discord.gg/f79FVyQSFj" target="_blank" rel="noopener"></a>
+    </div>
+  </section>
+
+  <footer>
+    <a href="/" id="fHome"></a>
+    <a href="/pricing" id="fPlans"></a>
+    <a href="/terms" id="fTerms"></a>
+    <a href="/privacy" id="fPrivacy"></a>
+    <a href="/refund" id="fRefund"></a>
+  </footer>
+</div>
+
+<script>
+(function(){
+  var EN = /(?:^|[?&])lang=en(?:&|$)/.test(location.search);
+  document.documentElement.lang = EN ? 'en' : 'ar';
+  document.documentElement.dir = EN ? 'ltr' : 'rtl';
+
+  var T = {
+    h1: EN ? 'Every feature, <em>one bot</em>.' : 'كل ميزاتنا، <em>في بوت واحد</em>.',
+    lead: EN
+      ? 'This is the full list, grouped the way you would actually use it. Each card says what it does and the one detail that makes it worth having.'
+      : 'هذه القائمة الكاملة، مرتبة بالطريقة اللي تستخدمها فعلاً. كل بطاقة تقول وش تسوي، والتفصيلة اللي تخليها تستاهل.',
+    noteH: EN ? 'Add it, then set it up from the site.' : 'أضفه، وجهّزه من الموقع.',
+    noteP: EN ? 'Sign in with Discord and every section below is in front of you — no commands to memorise.'
+              : 'سجّل دخول بديسكورد وكل قسم تحت قدامك — بدون أوامر تحفظها.',
+    add: EN ? 'Add to Discord' : 'أضف البوت',
+    plans: EN ? 'See the plans' : 'شوف الباقات',
+    support: EN ? 'Support server' : 'سيرفر الدعم',
+    home: EN ? 'Home' : 'الرئيسية',
+    terms: EN ? 'Terms' : 'الشروط',
+    privacy: EN ? 'Privacy' : 'الخصوصية',
+    refund: EN ? 'Refund policy' : 'سياسة الاسترداد',
+    lang: EN ? 'العربية' : 'English'
+  };
+
+  /* groups → features. Only things the bot and the dashboard actually do. */
+  var G = [
+    { t: EN?'Support and people':'الدعم والأعضاء', n:EN?'tickets · forms':'تذاكر · استمارات', f:[
+      { t:EN?'Tickets':'التذاكر', d:EN?'A button panel inside your server. Members open a ticket without typing a command, staff claim it, and the ticket is rated after it closes.'
+        :'لوحة أزرار داخل سيرفرك. العضو يفتح تذكرة بدون أمر، الفريق يستلمها، وتُقيّم بعد الإغلاق.', i:EN?'priority + rating':'أولوية وتقييم' },
+      { t:EN?'Ticket log and export':'سجل التذاكر والتصدير', d:EN?'Every ticket is kept with its transcript, and you can export the lot.'
+        :'كل تذكرة محفوظة مع محتواها، وتقدر تصدّرها كلها.', i:EN?'CSV export':'تصدير CSV' },
+      { t:EN?'Forms and applications':'الاستمارات والتقديمات', d:EN?'Ask questions of every type — short text, long text, one choice, many, yes/no, number, rating, file upload — with conditions before sending.'
+        :'أسئلة من كل نوع — نص قصير، نص طويل، اختيار واحد، متعدد، نعم/لا، رقم، تقييم، ورفع ملف — مع شروط قبل الإرسال.', i:EN?'8 question types':'٨ أنواع أسئلة' },
+      { t:EN?'Templates and responses':'القوالب والردود', d:EN?'Save a form as a template, then read and export the responses per form.'
+        :'احفظ الاستمارة كقالب، واقرأ الردود وصدّرها لكل استمارة.', i:EN?'reusable':'قابلة لإعادة الاستخدام' },
+      { t:EN?'Welcome and leave':'الترحيب والمغادرة', d:EN?'An embed when someone joins and when someone leaves, with {user} and {server} filled in for you, and a DM option.'
+        :'إمبد عند الدخول وعند المغادرة، مع {user} و {server} تنبدل تلقائياً، وخيار رسالة خاصة.', i:EN?'live preview':'معاينة مباشرة' },
+      { t:EN?'Auto roles':'الرتب التلقائية', d:EN?'Give members and bots their roles the moment they join.'
+        :'يعطي الأعضاء والبوتات رتبهم أول ما يدخلون.', i:'' }
+    ]},
+    { t: EN?'Protection and moderation':'الحماية والإشراف', n:EN?'always on':'شغّالة دائماً', f:[
+      { t:EN?'Word filter':'فلتر الكلمات', d:EN?'Blocked words and phrases, with per-category thresholds instead of one blunt switch.'
+        :'كلمات وعبارات محظورة، بحدود لكل نوع بدل مفتاح واحد.', i:'' },
+      { t:EN?'Anti-spam and anti-raid':'مكافحة السبام والغزو', d:EN?'Lockdown when joins spike, spam heuristics, and a log of every action taken.'
+        :'قفل عند ارتفاع الدخول المفاجئ، وكشف السبام، وسجل لكل إجراء.', i:EN?'automatic':'تلقائي' },
+      { t:EN?'Warnings and cases':'التحذيرات والحالات', d:EN?'Warn, track points per member, and keep a case history staff can read.'
+        :'حذّر، تابع نقاط كل عضو، واحفظ سجل حالات يقرأه الفريق.', i:'' },
+      { t:EN?'Audit log':'سجل التدقيق', d:EN?'Every moderation action written down with who did it and why.'
+        :'كل إجراء إشرافي مكتوب: مين سواه وليش.', i:'' }
+    ]},
+    { t: EN?'Store and economy':'المتجر والاقتصاد', n:EN?'diamonds':'دايموند', f:[
+      { t:EN?'Diamond balance':'رصيد الدايموند', d:EN?'Diamonds come from /daily and from being active, and every balance is visible on the site.'
+        :'الدايموند يجي من /daily ومن نشاطك، ورصيدك يبان في الموقع.', i:'' },
+      { t:EN?'Diamond store':'متجر الدايموند', d:EN?'Spend diamonds on things that show on your profile — titles, frames, badges — so others see them.'
+        :'اصرف الدايموند على أشياء تبان في بروفايلك — ألقاب، إطارات، شارات — ويشوفها غيرك.', i:'' },
+      { t:EN?'Server store':'متجر السيرفر', d:EN?'Trusted sellers list products; a product disappears the moment it is sold.'
+        :'بائعون معتمدون يعرضون منتجاتهم، والمنتج يختفي أول ما ينباع.', i:EN?'sold once':'يُباع مرة واحدة' },
+      { t:EN?'Coupons':'أكواد الخصم', d:EN?'Create discount codes and redeem them against a purchase.'
+        :'أنشئ أكواد خصم واستخدمها على الشراء.', i:'' },
+      { t:EN?'Trusted sellers':'البائعون المعتمدون', d:EN?'Approval by reputation or by proof, with recorded deals between members.'
+        :'اعتماد بالسمعة أو بالدليل، مع صفقات موثّقة بين الأعضاء.', i:'' }
+    ]},
+    { t: EN?'Growth and community':'النمو والمجتمع', n:EN?'levels · discovery':'مستويات · اكتشاف', f:[
+      { t:EN?'Levels and XP':'المستويات والخبرة', d:EN?'XP from messages and voice, weekly and all-time leaderboards, and role rewards at each level.'
+        :'خبرة من الرسائل والصوت، ترتيب أسبوعي وكل وقتي، ومكافآت رتب عند كل مستوى.', i:'' },
+      { t:EN?'Server discovery':'اكتشاف السيرفرات', d:EN?'Your server listed on the site with its real member count, so new people find it.'
+        :'سيرفرك معروض في الموقع بعدد أعضائه الحقيقي، فيلقاك ناس جدد.', i:EN?'on the site':'في الموقع' },
+      { t:EN?'Starboard':'الستار بورد', d:EN?'Pin the messages your members react to most into a channel of their own.'
+        :'ثبّت الرسائل اللي يتفاعل معها أعضاؤك أكثر في قناة خاصة.', i:'' },
+      { t:EN?'Suggestions':'الاقتراحات', d:EN?'Members post ideas and the server votes on them.'
+        :'الأعضاء يقترحون والسيرفر يصوّت.', i:'' },
+      { t:EN?'Invites':'الدعوات', d:EN?'Track who invited whom and what each invite brought in.'
+        :'تابع مين دخل من دعوة مين وكم جابت كل دعوة.', i:'' }
+    ]},
+    { t: EN?'Voice and server setup':'الصوت وإعداد السيرفر', n:EN?'temp channels':'قنوات مؤقتة', f:[
+      { t:EN?'Temporary voice channels':'القنوات الصوتية المؤقتة', d:EN?'A member joins the hub and gets their own voice room, which is deleted when the last person leaves.'
+        :'العضو يدخل القناة الأم وتنفتح له غرفة صوت خاصة، وتنحذف أول ما يطلع آخر واحد.', i:EN?'auto clean-up':'حذف تلقائي' },
+      { t:EN?'Embeds':'الإمبدات', d:EN?'Build an embed with a title, description, colour, image, thumbnail and footer, then send it to a channel — with a live preview before you send.'
+        :'جهّز إمبد بعنوان ووصف ولون وصورة ومصغّر وتذييل، وأرسله لقناة — مع معاينة مباشرة قبل الإرسال.', i:EN?'live preview':'معاينة مباشرة' },
+      { t:EN?'Auto messages':'الرسائل التلقائية', d:EN?'Scheduled and automatic messages that go out without anyone typing them.'
+        :'رسائل مجدولة وتلقائية تنزل بدون أحد يكتبها.', i:'' },
+      { t:EN?'Commands and prefixes':'الأوامر والبادئات', d:EN?'Turn commands on or off, rename them, and set the prefix — per server, from the site.'
+        :'شغّل الأمر أو أوقفه، غيّر اسمه، وحدد البادئة — لكل سيرفر من الموقع.', i:EN?'per server':'لكل سيرفر' }
+    ]},
+    { t: EN?'Your account and profile':'حسابك وملفك', n:EN?'site + bot':'الموقع والبوت', f:[
+      { t:EN?'Profile and badges':'الملف والشارات', d:EN?'A public profile on the site with your badges, level and what you own.'
+        :'ملف عام في الموقع بشاراتك ومستواك واللي تملكه.', i:'' },
+      { t:EN?'Premium':'البريميوم', d:EN?'Paid once in diamonds for a set number of days, on your account — it opens the perks on every server you own, with no auto-renew.'
+        :'تدفع مرة بالدايموند لمدة تحددها، على حسابك — وتفتح المزايا في كل سيرفر تملكه، بدون تجديد تلقائي.', i:EN?'no auto-renew':'بدون تجديد تلقائي' },
+      { t:EN?'Analytics':'التحليلات', d:EN?'Member growth, busiest hours and most used commands, read from your server data.'
+        :'نمو الأعضاء، أنشط الساعات، وأكثر الأوامر — من بيانات سيرفرك.', i:'' },
+      { t:EN?'Partner program':'برنامج الشركاء', d:EN?'Partners get their own badge and a share of what their referrals bring.'
+        :'الشركاء لهم شارة خاصة ونصيب من اللي يجيبونه.', i:'' }
+    ]}
+  ];
+
+  document.getElementById('h1').innerHTML = T.h1;
+  document.getElementById('lead').textContent = T.lead;
+  document.getElementById('noteH').textContent = T.noteH;
+  document.getElementById('noteP').textContent = T.noteP;
+  document.getElementById('noteAdd').textContent = T.add;
+  document.getElementById('notePlans').textContent = T.plans;
+  document.getElementById('noteSupport').textContent = T.support;
+  document.getElementById('fHome').textContent = T.home;
+  document.getElementById('fPlans').textContent = T.plans;
+  document.getElementById('fTerms').textContent = T.terms;
+  document.getElementById('fPrivacy').textContent = T.privacy;
+  document.getElementById('fRefund').textContent = T.refund;
+  document.getElementById('langBtn').textContent = T.lang;
+  document.getElementById('langBtn').href = '/features?lang=' + (EN ? 'ar' : 'en');
+  document.getElementById('addBtn').textContent = T.add;
+  document.title = EN ? 'All PromoBot features' : 'كل ميزات PromoBot';
+
+  var html='';
+  G.forEach(function(g){
+    html += '<section class="grp"><div class="grp-h"><span class="bar"></span><h2>'+g.t+'</h2>'
+      + (g.n?'<span>'+g.n+'</span>':'') + '</div><div class="grid">';
+    g.f.forEach(function(f){
+      html += '<article class="card"><b>'+f.t+'</b><p>'+f.d+'</p>'+(f.i?'<i>'+f.i+'</i>':'')+'</article>';
+    });
+    html += '</div></section>';
+  });
+  document.getElementById('groups').innerHTML = html;
+})();
+</script>
+</body>
+</html>
