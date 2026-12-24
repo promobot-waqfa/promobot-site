@@ -159,3 +159,25 @@
   .pv-tbl tbody tr.row td,.pv-tbl tbody tr.row td.c{padding:9px 8px}
   .pv-tbl tr.grp td{padding:9px 8px 6px}
 }
+
+/* ---------- landing: product shot + why strip ---------- */
+.lp-shot{max-width:1080px;margin:8px auto 0;padding:0 18px;display:grid;grid-template-columns:1.25fr .75fr;gap:18px;align-items:center}
+@media (max-width:900px){.lp-shot{grid-template-columns:1fr;gap:14px}}
+.lp-shot-frame{margin:0;border-radius:20px;border:1px solid rgba(255,255,255,.1);background:var(--panel);overflow:hidden;
+  box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(0,227,86,.08) inset}
+.lp-shot-frame img{display:block;width:100%;height:auto}
+.lp-shot-frame figcaption{padding:11px 14px;font-size:11.5px;color:var(--muted);border-top:1px solid rgba(255,255,255,.07)}
+.lp-shot-side{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.lp-shot-k{font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--accent)}
+.lp-shot-list{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.lp-shot-list li{display:flex;gap:8px;font-size:13px;line-height:1.7;color:#d7d7dd}
+.lp-shot-list .pv-ico{margin-top:3px}
+.lp-why{max-width:1080px;margin:38px auto 0;padding:0 18px}
+.lp-why-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:11px}
+@media (max-width:900px){.lp-why-grid{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.lp-why-grid{grid-template-columns:1fr}}
+.lp-why-card{border-radius:16px;border:1px solid rgba(255,255,255,.08);background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(11,11,18,.72));padding:16px}
+.lp-why-card .ico{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:rgba(0,227,86,.1);
+  border:1px solid rgba(0,227,86,.2);color:var(--accent);margin-bottom:10px}
+.lp-why-card b{display:block;font-size:13.5px;margin-bottom:6px}
+.lp-why-card p{margin:0;font-size:12px;line-height:1.8;color:var(--muted)}
