@@ -305,7 +305,7 @@ async function handleProgressSync(request, env) {
   let body;
   try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400); }
   const st = [];
-  const kv = (id, v) => st.push(env.DB.prepare("INSERT INTO progress_kv (id, body) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body").bind(id, JSON.stringify(v)));
+  const kv = (id, v) => st.push(env.DB.prepare("INSERT INTO progress_kv (id, body) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body WHERE progress_kv.body IS NOT excluded.body").bind(id, JSON.stringify(v)));
   if (body.season && typeof body.season === "object") kv("season", body.season);
   if (Array.isArray(body.hall)) kv("hall", body.hall);
   if (Array.isArray(body.shop)) kv("shop", body.shop);
@@ -314,7 +314,7 @@ async function handleProgressSync(request, env) {
   const names = body.names && typeof body.names === "object" ? body.names : {};
   for (const [id, v] of Object.entries(names)) {
     if (!/^\d{5,25}$/.test(id) || !v || typeof v !== "object") continue;
-    st.push(env.DB.prepare("INSERT INTO names (discord_id, name, avatar) VALUES (?,?,?) ON CONFLICT(discord_id) DO UPDATE SET name=excluded.name, avatar=excluded.avatar")
+    st.push(env.DB.prepare("INSERT INTO names (discord_id, name, avatar) VALUES (?,?,?) ON CONFLICT(discord_id) DO UPDATE SET name=excluded.name, avatar=excluded.avatar WHERE names.name IS NOT excluded.name OR names.avatar IS NOT excluded.avatar")
       .bind(id, String(v.n || "").slice(0, 80), String(v.a || "").slice(0, 300)));
   }
   const xp = body.xp && typeof body.xp === "object" ? body.xp : {};
@@ -322,22 +322,26 @@ async function handleProgressSync(request, env) {
   const ids = new Set([...Object.keys(xp), ...Object.keys(xpb)]);
   for (const id of ids) {
     if (!/^\d{5,25}$/.test(id)) continue;
-    st.push(env.DB.prepare("INSERT INTO user_xp (discord_id, total, balance) VALUES (?,?,?) ON CONFLICT(discord_id) DO UPDATE SET total=excluded.total, balance=excluded.balance")
+    st.push(env.DB.prepare("INSERT INTO user_xp (discord_id, total, balance) VALUES (?,?,?) ON CONFLICT(discord_id) DO UPDATE SET total=excluded.total, balance=excluded.balance WHERE user_xp.total IS NOT excluded.total OR user_xp.balance IS NOT excluded.balance")
       .bind(id, Math.trunc(Number(xp[id]) || 0), Math.trunc(Number(xpb[id]) || 0)));
   }
   const owned = body.owned && typeof body.owned === "object" ? body.owned : {};
   for (const [id, v] of Object.entries(owned)) {
     if (!/^\d{5,25}$/.test(id) || !v || typeof v !== "object") continue;
-    st.push(env.DB.prepare("INSERT INTO shop_owned (discord_id, body) VALUES (?,?) ON CONFLICT(discord_id) DO UPDATE SET body=excluded.body").bind(id, JSON.stringify(v)));
+    st.push(env.DB.prepare("INSERT INTO shop_owned (discord_id, body) VALUES (?,?) ON CONFLICT(discord_id) DO UPDATE SET body=excluded.body WHERE shop_owned.body IS NOT excluded.body").bind(id, JSON.stringify(v)));
   }
   const srep = body.srep && typeof body.srep === "object" ? body.srep : {};
   const sn = Number(body.season && body.season.n) || 1;
-  st.push(env.DB.prepare("DELETE FROM season_rep WHERE season = ?").bind(sn));
-  for (const [id, v] of Object.entries(srep)) {
-    if (!/^\d{5,25}$/.test(id)) continue;
-    const amt = Math.trunc(Number(v) || 0);
-    if (amt <= 0) continue;
-    st.push(env.DB.prepare("INSERT INTO season_rep (season, discord_id, amount) VALUES (?,?,?) ON CONFLICT(season, discord_id) DO UPDATE SET amount=excluded.amount").bind(sn, id, amt));
+  // فرق بدل مسح وإعادة كتابة: نحذف اللي انشال بس، ونكتب المتغير بس
+  const srepKeep = new Set(Object.entries(srep).filter(([id, v]) => /^\d{5,25}$/.test(id) && Math.trunc(Number(v) || 0) > 0).map(([id]) => id));
+  const srepStored = await env.DB.prepare("SELECT discord_id FROM season_rep WHERE season = ?").bind(sn).all();
+  for (const r of (srepStored && srepStored.results) || []) {
+    const oldId = String(r.discord_id);
+    if (!srepKeep.has(oldId)) st.push(env.DB.prepare("DELETE FROM season_rep WHERE season = ? AND discord_id = ?").bind(sn, oldId));
+  }
+  for (const id of srepKeep) {
+    const amt = Math.trunc(Number(srep[id]) || 0);
+    st.push(env.DB.prepare("INSERT INTO season_rep (season, discord_id, amount) VALUES (?,?,?) ON CONFLICT(season, discord_id) DO UPDATE SET amount=excluded.amount WHERE season_rep.amount IS NOT excluded.amount").bind(sn, id, amt));
   }
   // D1 يقبل دفعات كبيرة، نقسّمها لدفعات أصغر
   for (let i = 0; i < st.length; i += 60) await env.DB.batch(st.slice(i, i + 60));
@@ -472,7 +476,7 @@ async function handleFeatSync(request, env) {
   const st = [];
   for (const [gid, v] of Object.entries(settings)) {
     if (!/^\d{5,25}$/.test(gid)) continue;
-    st.push(env.DB.prepare("INSERT INTO feat_settings (guild_id, body) VALUES (?,?) ON CONFLICT(guild_id) DO UPDATE SET body=excluded.body").bind(gid, JSON.stringify(v)));
+    st.push(env.DB.prepare("INSERT INTO feat_settings (guild_id, body) VALUES (?,?) ON CONFLICT(guild_id) DO UPDATE SET body=excluded.body WHERE feat_settings.body IS NOT excluded.body").bind(gid, JSON.stringify(v)));
   }
   if (st.length) await env.DB.batch(st);
   return json({ ok: true, guilds: Object.keys(settings).length });
@@ -539,7 +543,7 @@ async function handlePermSync(request, env) {
   const now = Date.now();
   for (const [gid, row] of Object.entries(audit)) {
     if (!/^\d{5,25}$/.test(gid)) continue;
-    st.push(env.DB.prepare("INSERT INTO perm_audit (guild_id, body, updated_at) VALUES (?,?,?) ON CONFLICT(guild_id) DO UPDATE SET body=excluded.body, updated_at=excluded.updated_at").bind(gid, JSON.stringify(row), now));
+    st.push(env.DB.prepare("INSERT INTO perm_audit (guild_id, body, updated_at) VALUES (?,?,?) ON CONFLICT(guild_id) DO UPDATE SET body=excluded.body, updated_at=excluded.updated_at WHERE perm_audit.updated_at < excluded.updated_at - 3600000").bind(gid, JSON.stringify(row), now));
   }
   if (st.length) await env.DB.batch(st);
   return json({ ok: true, guilds: st.length }, 200);
@@ -2366,16 +2370,26 @@ async function handleModSync(request, env) {
   const settings = body.settings && typeof body.settings === "object" ? body.settings : {};
   for (const [gid, v] of Object.entries(settings)) {
     if (!/^\d{5,25}$/.test(gid)) continue;
-    st.push(env.DB.prepare("INSERT INTO mod_settings (guild_id, body) VALUES (?,?) ON CONFLICT(guild_id) DO UPDATE SET body=excluded.body").bind(gid, JSON.stringify(v)));
+    st.push(env.DB.prepare("INSERT INTO mod_settings (guild_id, body) VALUES (?,?) ON CONFLICT(guild_id) DO UPDATE SET body=excluded.body WHERE mod_settings.body IS NOT excluded.body").bind(gid, JSON.stringify(v)));
   }
   const cases = body.cases && typeof body.cases === "object" ? body.cases : {};
   for (const [gid, list] of Object.entries(cases)) {
     if (!/^\d{5,25}$/.test(gid) || !Array.isArray(list)) continue;
-    st.push(env.DB.prepare("DELETE FROM mod_cases WHERE guild_id = ?").bind(gid));
+    // فرق بدل إعادة كتابة كل الحالات: نقرأ المخزّن ونكتب الجديد/المتغير بس
+    const incoming = new Map();
     for (const c of list.slice(0, 500)) {
       const cid = Number(c && c.id);
       if (!Number.isFinite(cid)) continue;
-      st.push(env.DB.prepare("INSERT INTO mod_cases (guild_id, case_id, body) VALUES (?,?,?) ON CONFLICT(guild_id, case_id) DO UPDATE SET body=excluded.body").bind(gid, cid, JSON.stringify(c)));
+      incoming.set(cid, JSON.stringify(c));
+    }
+    const storedCases = await env.DB.prepare("SELECT case_id, body FROM mod_cases WHERE guild_id = ?").bind(gid).all();
+    const haveCases = new Map(((storedCases && storedCases.results) || []).map((r) => [Number(r.case_id), String(r.body)]));
+    for (const cid of haveCases.keys()) {
+      if (!incoming.has(cid)) st.push(env.DB.prepare("DELETE FROM mod_cases WHERE guild_id = ? AND case_id = ?").bind(gid, cid));
+    }
+    for (const [cid, bodyJson] of incoming) {
+      if (haveCases.get(cid) === bodyJson) continue;
+      st.push(env.DB.prepare("INSERT INTO mod_cases (guild_id, case_id, body) VALUES (?,?,?) ON CONFLICT(guild_id, case_id) DO UPDATE SET body=excluded.body WHERE mod_cases.body IS NOT excluded.body").bind(gid, cid, bodyJson));
     }
   }
   if (st.length) await env.DB.batch(st);
@@ -2587,6 +2601,12 @@ function escapeHtml(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
+// يقارن صفوف D1 المخزّنة بالصفوف الجديدة؛ true إذا ما فيه أي تغيير (نتفادى إعادة الكتابة)
+function rowsUnchanged(storedRows, newRows) {
+  const canon = (rows) => (rows || []).map((r) => (r || []).map((v) => (v === null || v === undefined ? "" : String(v))).join("\u0001")).sort().join("\u0002");
+  return canon(storedRows) === canon(newRows);
+}
+
 async function handleSync(request, env) {
   const key = env.BACKEND_KEY || "";
   if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403);
@@ -2607,7 +2627,7 @@ async function handleSync(request, env) {
         const vals = map(k, v);
         if (!vals) continue;
         const ph = vals.map(() => "?").join(",");
-        statements.push(env.DB.prepare(`INSERT INTO ${table} (${keyCol}, ${cols.join(",")}) VALUES (${ph}) ON CONFLICT(${keyCol}) DO UPDATE SET ${cols.map((c) => `${c}=excluded.${c}`).join(",")}`).bind(...vals));
+        statements.push(env.DB.prepare(`INSERT INTO ${table} (${keyCol}, ${cols.join(",")}) VALUES (${ph}) ON CONFLICT(${keyCol}) DO UPDATE SET ${cols.map((c) => `${c}=excluded.${c}`).join(",")} WHERE ${cols.map((c) => `${table}.${c} IS NOT excluded.${c}`).join(" OR ")}`).bind(...vals));
       }
     };
     const rm = (table, keyCol, ids) => {
@@ -2666,20 +2686,20 @@ async function handleSync(request, env) {
     if (d.tconfig) {
       for (const [id, v] of Object.entries(d.tconfig.set || {})) {
         if (!v || typeof v !== "object") continue;
-        storeStatements.push(env.DB.prepare("INSERT INTO ticket_config (id, body) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body").bind(String(id), JSON.stringify(v)));
+        storeStatements.push(env.DB.prepare("INSERT INTO ticket_config (id, body) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body WHERE ticket_config.body IS NOT excluded.body").bind(String(id), JSON.stringify(v)));
       }
     }
     if (d.control) {
       for (const [gid, v] of Object.entries(d.control.set || {})) {
         if (!/^\d{5,25}$/.test(gid) || !v || typeof v !== "object") continue;
-        storeStatements.push(env.DB.prepare("INSERT INTO control_settings (guild_id, body) VALUES (?,?) ON CONFLICT(guild_id) DO UPDATE SET body=excluded.body").bind(gid, JSON.stringify(v)));
+        storeStatements.push(env.DB.prepare("INSERT INTO control_settings (guild_id, body) VALUES (?,?) ON CONFLICT(guild_id) DO UPDATE SET body=excluded.body WHERE control_settings.body IS NOT excluded.body").bind(gid, JSON.stringify(v)));
       }
       for (const gid of d.control.del || []) storeStatements.push(env.DB.prepare("DELETE FROM control_settings WHERE guild_id = ?").bind(gid));
     }
     if (d.cmdmeta) {
       for (const [gid, v] of Object.entries((d.cmdmeta && d.cmdmeta.set) || {})) {
         if (!/^\d{5,25}$/.test(gid) || !v || typeof v !== "object") continue;
-        storeStatements.push(env.DB.prepare("INSERT INTO command_settings (id, body) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body").bind(gid, JSON.stringify(v)));
+        storeStatements.push(env.DB.prepare("INSERT INTO command_settings (id, body) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body WHERE command_settings.body IS NOT excluded.body").bind(gid, JSON.stringify(v)));
       }
     }
     // الأقسام الصغيرة (الحماية، الإحصاءات، الضريبة) تُطبق بالمسار الكامل أدناه
@@ -2737,7 +2757,7 @@ async function handleSync(request, env) {
   }
 
   if (body && body.tax) {
-    storeStatements.push(env.DB.prepare("INSERT INTO store_settings (id, value) VALUES ('tax', ?) ON CONFLICT(id) DO UPDATE SET value=excluded.value").bind(JSON.stringify(body.tax)));
+    storeStatements.push(env.DB.prepare("INSERT INTO store_settings (id, value) VALUES ('tax', ?) ON CONFLICT(id) DO UPDATE SET value=excluded.value WHERE store_settings.value IS NOT excluded.value").bind(JSON.stringify(body.tax)));
   }
 
   if (body && body.mail) {
@@ -2760,11 +2780,15 @@ async function handleSync(request, env) {
     const rows = body.protected_guilds
       .filter((g) => g && /^\d{5,25}$/.test(String(g.guild_id)))
       .map((g) => [String(g.guild_id), g.owner_id ? String(g.owner_id) : null]);
-    statements.push(env.DB.prepare("DELETE FROM protected_guilds"));
-    for (let i = 0; i < rows.length; i += 50) {
-      const chunk = rows.slice(i, i + 50);
-      const placeholders = chunk.map(() => "(?,?)").join(",");
-      statements.push(env.DB.prepare(`INSERT INTO protected_guilds (guild_id, owner_id) VALUES ${placeholders}`).bind(...chunk.flat()));
+    const stored = await env.DB.prepare("SELECT guild_id, owner_id FROM protected_guilds").all();
+    const have = ((stored && stored.results) || []).map((r) => [r.guild_id, r.owner_id]);
+    if (!rowsUnchanged(have, rows)) {
+      statements.push(env.DB.prepare("DELETE FROM protected_guilds"));
+      for (let i = 0; i < rows.length; i += 50) {
+        const chunk = rows.slice(i, i + 50);
+        const placeholders = chunk.map(() => "(?,?)").join(",");
+        statements.push(env.DB.prepare(`INSERT INTO protected_guilds (guild_id, owner_id) VALUES ${placeholders}`).bind(...chunk.flat()));
+      }
     }
   }
 
@@ -2784,11 +2808,15 @@ async function handleSync(request, env) {
     const rows = body.top_guilds
       .filter((g) => g && /^\d{5,25}$/.test(String(g.id)))
       .map((g) => [String(g.id), String(g.name || "Server").slice(0, 100), g.icon ? String(g.icon) : null, Math.trunc(Number(g.members) || 0)]);
-    statements.push(env.DB.prepare("DELETE FROM public_guilds"));
-    for (let i = 0; i < rows.length; i += 25) {
-      const chunk = rows.slice(i, i + 25);
-      const placeholders = chunk.map(() => "(?,?,?,?)").join(",");
-      statements.push(env.DB.prepare(`INSERT INTO public_guilds (guild_id, name, icon, members) VALUES ${placeholders}`).bind(...chunk.flat()));
+    const storedPub = await env.DB.prepare("SELECT guild_id, name, icon, members FROM public_guilds").all();
+    const havePub = ((storedPub && storedPub.results) || []).map((r) => [r.guild_id, r.name, r.icon, r.members]);
+    if (!rowsUnchanged(havePub, rows)) {
+      statements.push(env.DB.prepare("DELETE FROM public_guilds"));
+      for (let i = 0; i < rows.length; i += 25) {
+        const chunk = rows.slice(i, i + 25);
+        const placeholders = chunk.map(() => "(?,?,?,?)").join(",");
+        statements.push(env.DB.prepare(`INSERT INTO public_guilds (guild_id, name, icon, members) VALUES ${placeholders}`).bind(...chunk.flat()));
+      }
     }
   }
 
@@ -2796,17 +2824,21 @@ async function handleSync(request, env) {
     const rows = Object.entries(body.protect)
       .filter(([id, v]) => /^\d{5,25}$/.test(id) && v && typeof v === "object")
       .map(([id, v]) => [id, JSON.stringify(v)]);
-    statements.push(env.DB.prepare("DELETE FROM protect_state"));
-    for (let i = 0; i < rows.length; i += 50) {
-      const chunk = rows.slice(i, i + 50);
-      const placeholders = chunk.map(() => "(?,?)").join(",");
-      statements.push(env.DB.prepare(`INSERT INTO protect_state (guild_id, body) VALUES ${placeholders}`).bind(...chunk.flat()));
+    const storedProt = await env.DB.prepare("SELECT guild_id, body FROM protect_state").all();
+    const haveProt = ((storedProt && storedProt.results) || []).map((r) => [r.guild_id, r.body]);
+    if (!rowsUnchanged(haveProt, rows)) {
+      statements.push(env.DB.prepare("DELETE FROM protect_state"));
+      for (let i = 0; i < rows.length; i += 50) {
+        const chunk = rows.slice(i, i + 50);
+        const placeholders = chunk.map(() => "(?,?)").join(",");
+        statements.push(env.DB.prepare(`INSERT INTO protect_state (guild_id, body) VALUES ${placeholders}`).bind(...chunk.flat()));
+      }
     }
   }
 
   if (body && body.stats) {
     statements.push(
-      env.DB.prepare("INSERT INTO stats (id, body) VALUES ('bot', ?) ON CONFLICT(id) DO UPDATE SET body = ?")
+      env.DB.prepare("INSERT INTO stats (id, body) VALUES ('bot', ?) ON CONFLICT(id) DO UPDATE SET body = ? WHERE stats.body IS NOT excluded.body")
         .bind(JSON.stringify(body.stats), JSON.stringify(body.stats))
     );
   }
@@ -2829,7 +2861,7 @@ async function handleSyncTransfers(request, env) {
     return json({ error: "bad_json" }, 400);
   }
   const map = (body && body.transfers) || {};
-  const statements = [env.DB.prepare("DELETE FROM transfers")];
+  const statements = [];
   const rows = [];
   for (const [id, list] of Object.entries(map)) {
     if (!/^\d{5,25}$/.test(id) || !Array.isArray(list)) continue;
@@ -2845,6 +2877,10 @@ async function handleSyncTransfers(request, env) {
       ]);
     }
   }
+  const storedTr = await env.DB.prepare("SELECT discord_id, ts, kind, counterparty, amount, reason FROM transfers").all();
+  const haveTr = ((storedTr && storedTr.results) || []).map((r) => [r.discord_id, r.ts, r.kind, r.counterparty, r.amount, r.reason]);
+  if (rowsUnchanged(haveTr, rows)) return json({ ok: true, rows: rows.length, unchanged: true });
+  statements.push(env.DB.prepare("DELETE FROM transfers"));
   for (let i = 0; i < rows.length; i += 50) {
     const chunk = rows.slice(i, i + 50);
     const placeholders = chunk.map(() => "(?,?,?,?,?,?)").join(",");
