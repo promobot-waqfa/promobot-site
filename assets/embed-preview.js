@@ -8,19 +8,52 @@
   function val(id){ var e=document.getElementById(id); return e?String(e.value||"").trim():""; }
   function el(id){ return document.getElementById(id); }
 
-  /* each group is a message the bot actually sends, with the fields the page uses for it */
+  /* sample values so a template reads like the real thing instead of showing raw {user} tokens */
+  var SAMPLE={ '{user}':'محمد', '{member}':'محمد', '{server}':'PromoBot Community', '{guild}':'PromoBot Community', '{count}':'1,393' };
+  var SAMPLE_EN={ '{user}':'Mohammed', '{member}':'Mohammed', '{server}':'PromoBot Community', '{guild}':'PromoBot Community', '{count}':'1,393' };
+  function fill(text){
+    var out=String(text||''), used=false;
+    var map=(lang()==='en')?SAMPLE_EN:SAMPLE;
+    Object.keys(map).forEach(function(k){
+      if(out.indexOf(k)>-1){ used=true; out=out.split(k).join(map[k]); }
+    });
+    return { text:out, sample:used };
+  }
+
+  /* each group is a message (or a product card) the bot actually shows, with the fields the page uses */
   function groups(){
     return [
       { key:'embN', title:T('معاينة الإمبد','Embed preview') },
       { key:'ctlW', title:T('معاينة رسالة الترحيب','Welcome message preview') },
-      { key:'ctlL', title:T('معاينة رسالة المغادرة','Leave message preview') }
-    ].filter(function(g){ return !!el(g.key+'Title')||!!el(g.key+'Desc'); });
+      { key:'ctlL', title:T('معاينة رسالة المغادرة','Leave message preview') },
+      { key:'sp',   title:T('معاينة بطاقة المنتج','Product card preview'), card:true }
+    ].filter(function(g){ return g.card ? !!el(g.key+'Name') : (!!el(g.key+'Title')||!!el(g.key+'Desc')); });
+  }
+
+  function cardBody(g){
+    var name=val('spName'), desc=val('spDesc'), price=val('spPrice'), qty=val('spQty');
+    var empty=!name&&!desc&&!price;
+    return '<div class="pb-card">'
+      +'<div class="pb-card-top"><div class="pb-card-ico">'+(name?esc(name.slice(0,1)):'•')+'</div>'
+      +'<div class="pb-card-main"><div class="pb-card-name">'+(name?esc(name):'<span class="pb-emb-empty">'+T('اسم المنتج','Product name')+'</span>')+'</div>'
+      +(desc?'<div class="pb-card-desc">'+esc(desc)+'</div>':'')+'</div></div>'
+      +'<div class="pb-card-foot">'
+      +'<div class="pb-card-price">'+(price?esc(price)+'<span class="diamond"></span>':'—')+'</div>'
+      +'<div class="pb-card-qty">'+T('متوفر','Available')+': '+(qty?esc(qty):'—')+'</div>'
+      +'<span class="pb-card-buy">'+T('شراء','Buy')+'</span>'
+      +'</div>'
+      +(empty?'<div class="pb-emb-empty" style="margin-top:8px">'+T('عبّ الاسم والسعر ويطلع شكل البطاقة هنا.','Fill the name and the price and the card shows up here.')+'</div>':'')
+      +'</div>';
   }
 
   function body(g){
+    if(g.card) return cardBody(g);
     var k=g.key;
-    var title=val(k+'Title'), desc=val(k+'Desc'), color=val(k+'Color')||'#00E356';
-    var img=val(k+'Image'), th=val(k+'Thumb'), foot=val(k+'Footer');
+    var rawT=val(k+'Title'), rawD=val(k+'Desc'), rawF=val(k+'Footer');
+    var ft=fill(rawT), fd=fill(rawD), ff=fill(rawF);
+    var title=ft.text, desc=fd.text, foot=ff.text, color=val(k+'Color')||'#00E356';
+    var img=val(k+'Image'), th=val(k+'Thumb');
+    var sampled=ft.sample||fd.sample||ff.sample;
     var empty=!title&&!desc&&!img&&!foot;
     return '<div class="pb-emb" style="border-inline-start-color:'+esc(color)+'">'
       +'<div class="pb-emb-main">'
@@ -29,6 +62,7 @@
       +(img?'<div class="pb-emb-i"><img src="'+esc(img)+'" alt="" onerror="this.parentNode.style.display=\'none\'"></div>':'')
       +(foot?'<div class="pb-emb-f">'+esc(foot)+'</div>':'')
       +(empty?'<div class="pb-emb-empty">'+T('الحقول فاضية — اللي تكتبه هنا هو اللي يوصل للعضو.','The fields are empty. Whatever you type here is what the member gets.')+'</div>':'')
+      +(sampled?'<div class="pb-emb-sample">'+T('الأسماء هنا تجريبية — {user} و {server} تنبدل باسم العضو والسيرفر وقت الإرسال.','Names here are samples: {user} and {server} are replaced with the real member and server when it sends.')+'</div>':'')
       +'</div>'
       +(th?'<div class="pb-emb-th"><img src="'+esc(th)+'" alt="" onerror="this.parentNode.style.display=\'none\'"></div>':'')
       +'</div>';
@@ -92,7 +126,7 @@
       window.__pbPrevBound=1;
       var onEdit=function(e){
         var id=(e.target&&e.target.id)||'';
-        if(!/^(embN|ctlW|ctlL)/.test(id)) return;
+        if(!/^(embN|ctlW|ctlL|sp)/.test(id)) return;
         groups().forEach(render);
       };
       document.addEventListener('input',onEdit,true);
