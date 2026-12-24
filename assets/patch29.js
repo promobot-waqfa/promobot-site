@@ -795,6 +795,22 @@
       +'<div class="pv-note" style="margin-top:14px"><a href="/refund">'+T('سياسة الاسترداد','Refund policy')+'</a></div>';
   }
 
+  /* ---------- build label ----------
+     The footer/drawer used to print a build date that was hardcoded inside an old app bundle
+     ("2026-12-20.96"). Nothing on the site or the API ever updates it, so it printed a stale date.
+     We hide it instead of showing a wrong one. If a real version should be visible, paint it from
+     a value the deploy actually changes. */
+  (function hideBuildLabel(){
+    try{
+      var st=document.createElement('style');
+      st.id='pb29-build';
+      st.textContent='#buildFoot,#buildTag{display:none!important}';
+      document.head.appendChild(st);
+    }catch(_){}
+    function clear(){ ['buildFoot','buildTag'].forEach(function(id){ var el=document.getElementById(id); if(el) el.textContent=''; }); }
+    try{ clear(); setTimeout(clear,700); setTimeout(clear,3000); }catch(_){}
+  })();
+
   /* ---------- install ---------- */
   function revealFix(){
     try{
