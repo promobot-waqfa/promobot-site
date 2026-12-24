@@ -208,13 +208,14 @@
     var best=bestPlan();
     var from=best?num(Math.round(perDay(best))):'';
     var premCard='<div class="pv-card prem">'
-      +'<div class="pv-card-top"><b>'+T('البريميوم','Premium')+'</b><span class="tag" style="color:#231a00;background:var(--gold);border-color:transparent">'+T('كل شي في المجاني وأكثر','All of Free, plus')+'</span></div>'
+      +'<div class="pv-card-top"><b>'+T('البريميوم','Premium')+'</b></div>'
+      +'<div class="pv-card-sub" style="margin-top:8px"><span class="tag" style="color:#231a00;background:var(--gold);border-color:transparent">'+T('كل شي في المجاني وأكثر','All of Free, plus')+'</span></div>'
       +'<div class="pv-card-sub">'+T('مزايا تفتح على حسابك وكل سيرفر تملكه.','Perks that unlock on your account and every server you own.')+'</div>'
       +'<div class="pv-card-price">'+T('من ','From ')+from+' <small>'+T('دايموند باليوم','diamonds / day')+'</small></div>'
       +'<ul class="pv-list">'+premItems.map(li).join('')+'</ul>'
       +'<button class="btn btn-primary" data-pv-scroll="pvPlans">'+T('شوف الباقات','See the plans')+'</button>'
       +'</div>';
-    return '<div class="pv-duo">'+free+premCard+'</div>';
+    return '<div class="pv-duo">'+premCard+free+'</div>';
   }
 
   /* ---------- plans ---------- */
@@ -231,7 +232,7 @@
         short='<div class="pv-need" style="margin-top:8px">'+T('تحتاج '+num(price-b)+' دايموند','Need '+num(price-b)+' more')+'</div>';
       }
       var saveTxt = save>0
-        ? '<div class="pv-save">'+T('توفير '+save+'٪ مقابل باقة ٣٠ يوم','Save '+save+'% vs the 30-day plan')+'</div>'
+        ? '<div class="pv-save">'+T('توفير '+save+'٪ مقابل باقة 30 يوم','Save '+save+'% vs the 30-day plan')+'</div>'
         : (Number(p.days)===7?'<div class="pv-perday" style="margin-top:9px">'+T('أقصر مدة — جرّب قبل الالتزام','Shortest term — try it first')+'</div>':'' );
       return '<div class="pv-plan'+(isBest?' best':'')+'" data-plan="'+esc(p.id)+'" role="button" tabindex="0">'
         +tag
