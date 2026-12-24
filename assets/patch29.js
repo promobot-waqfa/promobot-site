@@ -261,6 +261,7 @@
 
   /* ---------- comparison ---------- */
   function compareTable(){
+    var cols='<colgroup><col><col width="132"><col width="132"></colgroup>';
     var head='<thead><tr><th></th><th class="c">'+T('مجاني','Free')+'</th><th class="c prem">'+T('بريميوم','Premium')+'</th></tr></thead>';
     var body=GROUPS.map(function(gr){
       var idx=EN()?1:0;
@@ -272,7 +273,7 @@
       }).join('');
       return '<tr class="grp"><td colspan="3">'+esc(gr.g[idx])+'</td></tr>'+rows;
     }).join('');
-    return '<div class="pv-tbl-wrap"><table class="pv-tbl">'+head+'<tbody>'+body+'</tbody></table></div>'
+    return '<div class="pv-tbl-wrap"><table class="pv-tbl">'+cols+head+'<tbody>'+body+'</tbody></table></div>'
       +'<div class="pv-note" style="margin-top:8px">'+T('الأرقام من إعدادات البوت نفسها.','These numbers come from the bot\'s own limits.')+'</div>';
   }
 
