@@ -223,7 +223,7 @@
       '@media (max-width:560px){',
         '.lp-hero .lp-eyebrow{display:none !important}',
         '.lp-hero{padding-top:8px}',
-        '.lp-hero .lp-dia-strip{margin:16px auto 0 !important;width:auto !important;max-width:100%;font-size:10.5px;letter-spacing:0}',
+        '.lp-hero .lv7{margin:16px auto 0 !important;width:auto !important;max-width:100%;font-size:10.5px;letter-spacing:0}',
         '.pb-asm{overflow:visible}',
         '.pb-asm-bar{border-radius:16px 16px 0 0}',
         '.pb-asm-body{border-radius:0 0 16px 16px;background:#0d0d15}',
@@ -354,7 +354,7 @@
       /* on a phone the live strip is the first line of the page in the smallest type on it, which
          buries the headline. It moves under the buttons instead, so the headline opens the page. */
       try{
-        var strip=document.querySelector('.lp-dia-strip'), cta=document.querySelector('.lp-hero .lp-cta');
+        var strip=document.querySelector('.lv7'), cta=document.querySelector('.lp-hero .lp-cta');
         if(strip && cta && window.innerWidth<=560 && cta.nextElementSibling!==strip){
           cta.parentNode.insertBefore(strip, cta.nextSibling);
         }
