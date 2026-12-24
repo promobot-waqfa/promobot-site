@@ -55,8 +55,13 @@
 
   function boot(){
     mount();
-    setTimeout(mount,400);
-    setTimeout(mount,1200);
+    /* the editor is rendered asynchronously and can arrive late, so keep trying briefly */
+    var tries=0;
+    var iv=setInterval(function(){
+      tries++;
+      mount();
+      if(document.getElementById('pbPrev')||tries>24) clearInterval(iv);
+    },600);
     try{
       var v=document.getElementById('view');
       if(v&&!v.__pbPrevObs){
