@@ -5,7 +5,7 @@
   if (window.__pbCmdPerms31) return;
   window.__pbCmdPerms31 = 1;
 
-  var ST = { gid: null, list: [], perms: null, assets: null, busy: false, loading: false };
+  var ST = { gid: null, list: [], perms: null, assets: null, busy: false, loading: false, failed: false, err: '' };
 
   function EN() {
     try { if (typeof LANG !== 'undefined' && LANG) return LANG === 'en'; } catch (e) {}
@@ -72,6 +72,13 @@
 
   function cardHTML() {
     if (!gid()) return '';
+    if (ST.failed && !ST.perms) {
+      return '<section class="card pad fade" id="cpCard" style="margin-bottom:12px">'
+        + '<b style="font-size:14px">' + T('صلاحيات الأوامر', 'Command permissions') + '</b>'
+        + '<p style="color:var(--gold);font-size:12px;margin:8px 0 0">' + T('تعذّر تحميل الصلاحيات.', 'Could not load permissions.') + ' <span style="opacity:.7">' + esc(ST.err || '') + '</span></p>'
+        + '<button class="btn" id="cpRetry" style="margin-top:10px">' + T('إعادة المحاولة', 'Retry') + '</button>'
+        + '</section>';
+    }
     if (ST.loading || !ST.perms) {
       return '<section class="card pad fade" id="cpCard" style="margin-bottom:12px"><b style="font-size:14px">' + T('صلاحيات الأوامر', 'Command permissions') + '</b>'
         + '<div class="skel" style="height:90px;margin-top:10px"></div></section>';
@@ -153,13 +160,17 @@
     if (!g) return;
     if (ST.loading) return;
     if (!force && ST.gid === g && ST.perms) return;
+    if (!force && ST.failed && ST.gid === g) return;
     ST.loading = true;
+    ST.failed = false;
+    ST.err = '';
     ST.gid = g;
     ST.perms = null;
     ST.list = [];
     repaint();
     try {
-      var r1 = await api('/api/cmdperms?guildId=' + encodeURIComponent(g));
+      var r1 = await api('/api/cmdperms?guildId=' + encodeURIComponent(g) + '&_=' + Date.now());
+      if (!r1.ok) throw new Error((r1.data && r1.data.error) || ('HTTP ' + r1.status));
       if (r1.ok && r1.data) {
         ST.perms = r1.data.perms || { bypassRoles: [], categories: {}, commands: {} };
         ST.list = Array.isArray(r1.data.list) ? r1.data.list : [];
@@ -167,6 +178,8 @@
       var r2 = await api('/api/control?guildId=' + encodeURIComponent(g) + '&assets=1');
       if (r2.ok && r2.data && r2.data.assets) ST.assets = r2.data.assets;
     } catch (e) {
+      ST.failed = true;
+      ST.err = (e && e.message) || '';
       try { toast(T('تعذّر تحميل الصلاحيات', 'Could not load permissions'), true); } catch (_) {}
     } finally {
       ST.loading = false;
@@ -269,7 +282,7 @@
         try { style(); } catch (e) {}
         try {
           var g = gid();
-          if (g && (ST.gid !== g || !ST.perms) && !ST.loading) setTimeout(function () { load(true); }, 30);
+          if (g && (ST.gid !== g || (!ST.perms && !ST.failed)) && !ST.loading) setTimeout(function () { load(true); }, 30);
         } catch (e) {}
         var head = '<div class="head"';
         var i = html.indexOf(head);
@@ -302,6 +315,7 @@
     var t = e && e.target;
     if (!t) return;
     if (t.id === 'cpSave' || (t.closest && t.closest('#cpSave'))) { e.preventDefault(); save(); return; }
+    if (t.id === 'cpRetry' || (t.closest && t.closest('#cpRetry'))) { e.preventDefault(); ST.failed = false; ST.gid = null; load(true); return; }
   }, true);
 
   try {
