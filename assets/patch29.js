@@ -815,6 +815,48 @@
     }catch(_){}
   })();
 
+  /* ---------- logged-out experience ----------
+     A visitor without a session used to get the dashboard's navigation, where most links
+     fell back to this same page. Public visitors now get their own nav, their own header
+     links, and one obvious action: add the bot, or sign in. */
+  function isIn(){ try{ return !!localStorage.getItem('promobot_token'); }catch(_){ return false; } }
+  function publicPaint(){
+    var out=!isIn();
+    try{ document.body.classList.toggle('pb-out', out); }catch(_){}
+    var drawer=document.getElementById('drawer');
+    if(!drawer) return;
+    var nav=document.getElementById('pbPubNav');
+    if(!out){ if(nav) nav.parentNode.removeChild(nav); return; }
+    /* header links: no link that lands back on this page */
+    try{
+      var inv=(document.querySelector('.lp-cta .btn-lp.primary')||{}).href||'#';
+      var hc=document.getElementById('hCmds'), hd=document.getElementById('hDocs');
+      if(hc){ hc.textContent=T('المميزات','Features'); hc.setAttribute('href','#lpHow'); hc.setAttribute('data-pv-scroll','lpHow'); hc.removeAttribute('data-nav'); }
+      if(hd){ hd.textContent=T('الأسعار','Pricing'); hd.setAttribute('href','#/pricing'); hd.removeAttribute('data-pv-scroll'); }
+      /* the hero's third button used to open the command list, which needs a session */
+      var alt=document.querySelector('.lp-cta a[href="#/cmds"]');
+      if(alt){ alt.setAttribute('href','#/pricing'); alt.textContent=T('الأسعار','Pricing'); }
+    }catch(_){}
+    if(nav) return;
+    var auth='';
+    try{ auth=(document.getElementById('loginTop')||{}).href||''; }catch(_){}
+    var box=document.createElement('div');
+    box.id='pbPubNav';
+    box.className='pb-pub';
+    box.innerHTML=
+      '<a class="pb-pub-link" href="#/">'+T('الرئيسية','Home')+'</a>'
+      +'<a class="pb-pub-link" href="#lpHow" data-pv-scroll="lpHow">'+T('المميزات','Features')+'</a>'
+      +'<a class="pb-pub-link" href="#/pricing">'+T('الأسعار','Pricing')+'</a>'
+      +'<a class="pb-pub-link" href="#lpPricing" data-pv-scroll="lpPricing">'+T('الباقات','Plans')+'</a>'
+      +'<a class="pb-pub-link" href="https://discord.gg/f79FVyQSFj" target="_blank" rel="noopener">'+T('الدعم','Support')+'</a>'
+      +'<div class="pb-pub-cta">'
+        +'<a class="pb-pub-add" href="'+((document.querySelector('.lp-cta .btn-lp.primary')||{}).href||'#')+'" target="_blank" rel="noopener">'+T('أضف البوت','Add to Discord')+'</a>'
+        +(auth?'<a class="pb-pub-signin" href="'+auth+'">'+T('تسجيل الدخول بديسكورد','Sign in with Discord')+'</a>':'')
+      +'</div>';
+    var firstSec=drawer.querySelector('.nav-sec');
+    if(firstSec) drawer.insertBefore(box, firstSec); else drawer.appendChild(box);
+  }
+
   /* ---------- build label ----------
      The footer/drawer used to print a build date that was hardcoded inside an old app bundle
      ("2026-12-20.96"). Nothing on the site or the API ever updates it, so it printed a stale date.
@@ -842,6 +884,7 @@
     window.viewPremiumCompare=viewPremiumCompare;
     wrapLanding();
     wrapServers();
+    publicPaint();
     installLanding();
     window.viewManage=viewManage;
     fixLangPill();
@@ -865,9 +908,9 @@
       try{ if(typeof openConfirm==='function' && id) openConfirm(id); }catch(_){}
     }
   });
-  setTimeout(function(){ revealFix(); fixLangPill(); }, 700);
-  window.addEventListener('hashchange', function(){ setTimeout(fixLangPill, 120); if((location.hash||'').indexOf('/manage')>-1) setTimeout(loadManage, 60); });
+  setTimeout(function(){ revealFix(); fixLangPill(); try{ publicPaint(); }catch(_){} }, 700);
+  window.addEventListener('hashchange', function(){ setTimeout(fixLangPill, 120); setTimeout(function(){ try{ publicPaint(); }catch(_){} }, 140); if((location.hash||'').indexOf('/manage')>-1) setTimeout(loadManage, 60); });
   setTimeout(function(){ if((location.hash||'').indexOf('/manage')>-1) loadManage(); }, 200);
-  try{ var _al=window.applyLang; if(typeof _al==='function' && !_al.__pb29){ var _w=function(){ var r=_al.apply(this,arguments); try{ fixLangPill(); }catch(_){} return r; }; _w.__pb29=1; window.applyLang=_w; } }catch(_){}
-  setTimeout(function(){ try{ wrapLanding(); wrapServers(); }catch(_){} }, 0);
+  try{ var _al=window.applyLang; if(typeof _al==='function' && !_al.__pb29){ var _w=function(){ var r=_al.apply(this,arguments); try{ fixLangPill(); publicPaint(); }catch(_){} return r; }; _w.__pb29=1; window.applyLang=_w; } }catch(_){}
+  setTimeout(function(){ try{ wrapLanding(); wrapServers(); publicPaint(); }catch(_){} }, 0);
 })();
