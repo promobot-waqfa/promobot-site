@@ -847,7 +847,8 @@
       var inv=(document.querySelector('.lp-cta .btn-lp.primary')||{}).href||'#';
       var hc=document.getElementById('hCmds'), hd=document.getElementById('hDocs');
       if(hc){ hc.textContent=T('المميزات','Features'); hc.setAttribute('href','#lpHow'); hc.setAttribute('data-pv-scroll','lpHow'); hc.removeAttribute('data-nav'); }
-      if(hd){ hd.textContent=T('الأسعار','Pricing'); hd.setAttribute('href','#/pricing'); hd.removeAttribute('data-pv-scroll'); }
+      /* the docs page needs a session, and the bar already carries Pricing: hide it for a visitor */
+      if(hd){ hd.style.display='none'; }
       /* the hero's third button used to open the command list, which needs a session */
       var alt=document.querySelector('.lp-cta a[href="#/cmds"]');
       if(alt){ alt.setAttribute('href','#/pricing'); alt.textContent=T('الأسعار','Pricing'); }
