@@ -45,10 +45,13 @@
       var wrap=document.createElement('div');
       wrap.innerHTML=panel();
       sec.parentNode.insertBefore(wrap.firstChild, sec);
-      ['embNTitle','embNDesc','embNColor','embNImage','embNThumb','embNFooter'].forEach(function(id){
-        var e=document.getElementById(id);
-        if(e){ e.addEventListener('input',render); e.addEventListener('change',render); }
-      });
+      /* one delegated listener: it survives the app re-rendering the form, and it also picks up
+         values the app writes into the fields itself (loading a saved embed, switching section) */
+      if(!window.__pbPrevBound){
+        window.__pbPrevBound=1;
+        document.addEventListener('input',function(e){ if(e.target&&/^embN/.test(e.target.id||'')) render(); },true);
+        document.addEventListener('change',function(e){ if(e.target&&/^embN/.test(e.target.id||'')) render(); },true);
+      }
       render();
     }catch(_){}
   }
@@ -66,8 +69,11 @@
       var v=document.getElementById('view');
       if(v&&!v.__pbPrevObs){
         var t=null;
-        v.__pbPrevObs=new MutationObserver(function(){ clearTimeout(t); t=setTimeout(mount,90); });
-        v.__pbPrevObs.observe(v,{childList:true});
+        v.__pbPrevObs=new MutationObserver(function(){
+          clearTimeout(t);
+          t=setTimeout(function(){ mount(); render(); },90);
+        });
+        v.__pbPrevObs.observe(v,{childList:true,subtree:true});
       }
     }catch(_){}
     window.addEventListener('hashchange',function(){ setTimeout(mount,150); });
