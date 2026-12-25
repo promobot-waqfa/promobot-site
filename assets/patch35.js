@@ -83,12 +83,12 @@
     var btn = document.getElementById("lgSave");
     if (!btn || btn.__pbBound) return;
     btn.__pbBound = 1;
-    btn.addEventListener("click", async function () {
+    btn.addEventListener("click", function () {
       var g = gid();
       if (!g) { toast(T("اختر سيرفر من «السيرفرات» أولاً", "Pick a server first"), true); return; }
-      var base = Object.assign({}, lg());
+      var prev = Object.assign({}, lg());
       var patch = {
-        logs: Object.assign({}, base, {
+        logs: Object.assign({}, prev, {
           on: !!(document.getElementById("lgOn") || {}).checked,
           channel: (document.getElementById("lgCh") || {}).value || "",
           msgEdit: !!(document.getElementById("lgEdit") || {}).checked,
@@ -97,26 +97,27 @@
           voice: !!(document.getElementById("lgVoice") || {}).checked
         })
       };
-      btn.disabled = true;
-      var old = btn.textContent;
-      btn.textContent = T("جارٍ الحفظ…", "Saving…");
-      setState("");
-      try {
-        var r = await api("/api/feat/save", { method: "POST", body: JSON.stringify({ guild: g, patch: patch }) });
-        if (!r.ok || (r.data && r.data.error)) {
-          setState(T("ما قدرنا نحفظ — تأكد إن عندك صلاحية إدارة السيرفر.", "Could not save — check your manage-server permission."), true);
-          btn.disabled = false; btn.textContent = old; return;
-        }
-        try { S.feat = S.feat || {}; S.feat.settings = Object.assign({}, S.feat.settings || {}, patch); } catch (e) {}
-        setState(T("انحفظ — البوت يطبّقه خلال لحظات.", "Saved — the bot applies it in a moment."));
-        var job = null;
-        if (r.data && r.data.id && typeof waitJob === "function") { try { job = await waitJob(r.data.id, 20000); } catch (e) {} }
-        if (job && job.status === "failed") setState(T("وصل الأمر للبوت لكن ما قدر يطبّقه. جرّب بعد شوي.", "The bot got the job but could not apply it. Try again shortly."), true);
-        else if (job && job.status === "done") setState(T("تم التطبيق على السيرفر.", "Applied on the server."));
-      } catch (e) {
-        setState(T("تعذّر الاتصال — جرّب مرة ثانية.", "Connection failed — try again."), true);
+      // ينطبق في الصفحة فوراً — الزر ما يتوقف وما ننتظر السيرفر
+      try { S.feat = S.feat || {}; S.feat.settings = Object.assign({}, S.feat.settings || {}, patch); } catch (e) {}
+      setState(T("انحفظ — البوت يطبّقه خلال لحظات.", "Saved — the bot applies it in a moment."));
+      function revert(code) {
+        try { S.feat = S.feat || {}; S.feat.settings = Object.assign({}, S.feat.settings || {}, { logs: prev }); } catch (e) {}
+        var m = { lgOn: !!prev.on, lgCh: prev.channel || "", lgEdit: prev.msgEdit !== false, lgDelete: prev.msgDelete !== false, lgRoles: !!prev.roles, lgVoice: !!prev.voice };
+        Object.keys(m).forEach(function (id) {
+          var el = document.getElementById(id);
+          if (!el) return;
+          if (el.type === "checkbox") el.checked = m[id]; else el.value = m[id];
+        });
+        setState((typeof window.pbErrMsg === "function") ? window.pbErrMsg(code) : T("ما قدرنا نحفظ — جرّب مرة ثانية.", "Could not save — try again."), true);
       }
-      btn.disabled = false; btn.textContent = old;
+      api("/api/feat/save", { method: "POST", body: JSON.stringify({ guild: g, patch: patch }) }).then(function (r) {
+        if (!r || !r.ok || (r.data && r.data.error)) { revert(r && r.data && r.data.error); return; }
+        if (r.data && r.data.id && typeof waitJob === "function") {
+          return Promise.resolve(waitJob(r.data.id, 20000)).then(function (job) {
+            if (job && job.status === "failed") setState(T("وصل الأمر للبوت لكن ما قدر يطبّقه. جرّب بعد شوي.", "The bot got the job but could not apply it. Try again shortly."), true);
+          }).catch(function () {});
+        }
+      }).catch(function () { revert("network"); });
     });
   }
 
