@@ -1,22 +1,15 @@
 /* PromoBot patch32 — عمق الدعوات (invites depth)
    يضيف لصفحة «المميزات» قسم الدعوات المتقدم: حد الدعوة الوهمية، تنبيه الريد، وإحصائيات النمو.
    ---------------------------------------------------------------------------------------------
-   عقد البيانات مع البوت (كله داخل feat_settings.inviteDepth — مفتاح مستقل عن invites حتى لا يمسحه
-   زر الحفظ الأصلي في الصفحة، لأن ذاك يعيد بناء invites كاملاً):
-     inviteDepth = {
-       fakeDays: 7,            // عمر حساب أقل من هذا = دعوة وهمية (0 = تعطيل الفحص)
-       raidCount: 10,          // عدد الدخولات
-       raidWindowMin: 2,       // خلال كم دقيقة
-       raidChannel: "123",     // قناة التنبيه (اختياري)
-       stats: {                // يرسلها البوت في نفس الـmirror (feat_sync)
-         updatedAt: 1700000000000,
-         joins:  {d1: 12, d7: 88, d30: 240},
-         leaves: {d1: 3,  d7: 20, d30: 61},
-         net:    {d1: 9,  d7: 68, d30: 179},
-         top: [{id:"123", name:"name", joins:24, fake:2, left:5}]   // أعلى 5
-       }
-     }
-   البوت يقرأ fakeDays/raidCount/raidWindowMin/raidChannel من نفس المفتاح عند تطبيق job نوعه feat_save.
+   مفاتيح البوت الحقيقية (setFeatures يرفض أي مفتاح غير معروف، فلا نكتب غير هذي):
+     invites   = { on, channel, fakeDays }                  // fakeDays هنا
+     antiNuke  = { on, log, maxBans, maxDeletes, raidJoins } // raidJoins + log هنا
+   الصفحة تدمج المفاتيح الموجودة قبل الحفظ (Object.assign) حتى لا تمسح on/channel/maxBans… إلخ.
+   أرقام النمو بيانات وقت تشغيل في قاعدة featdata عند البوت — الصفحة تقرأها ولا تكتبها أبداً.
+   تقرأها من أول مصدر متاح: invites.stats أو inviteStats أو stats.invites (حسب ما يرسله البوت في
+   الـmirror)، وإذا ما وصل شي تعرض سطراً هادئاً بدل أرقام وهمية.
+   الشكل المتوقع للإحصائيات:
+     { updatedAt, joins:{d1,d7,d30}, leaves:{d1,d7,d30}, net:{d1,d7,d30}, top:[{id,name,joins,fake,left}] }
 */
 (function () {
   if (window.__pbInvites32) return;
@@ -34,7 +27,15 @@
   }
   function gid() { try { return String(S.protGuild || ""); } catch (e) { return ""; } }
   function settings() { try { return ((S.feat || {}).settings || {}); } catch (e) { return {}; } }
-  function cfg() { var c = settings().inviteDepth; return (c && typeof c === "object") ? c : {}; }
+  function inv() { var c = settings().invites; return (c && typeof c === "object") ? c : {}; }
+  function an() { var c = settings().antiNuke; return (c && typeof c === "object") ? c : {}; }
+  function stats() {
+    var s = settings(), c = inv();
+    if (c.stats && typeof c.stats === "object") return c.stats;
+    if (s.inviteStats && typeof s.inviteStats === "object") return s.inviteStats;
+    if (s.stats && s.stats.invites && typeof s.stats.invites === "object") return s.stats.invites;
+    return null;
+  }
   function n(v) { try { return Number(v || 0).toLocaleString("en-US"); } catch (e) { return String(v || 0); } }
   function num(id, dflt) {
     var el = document.getElementById(id);
@@ -63,7 +64,7 @@
   }
 
   function statsHTML() {
-    var s = cfg().stats;
+    var s = stats();
     if (!s || typeof s !== "object") {
       return '<div style="font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.9">' +
         T("ما وصلت إحصائيات من البوت بعد. تظهر هنا تلقائياً بعد أول تحديث يرسله البوت.",
@@ -98,10 +99,9 @@
   }
 
   function sectionHTML() {
-    var c = cfg();
-    var fakeDays = c.fakeDays === undefined ? 7 : Number(c.fakeDays || 0);
-    var raidCount = c.raidCount === undefined ? 10 : Number(c.raidCount || 0);
-    var raidWin = c.raidWindowMin === undefined ? 2 : Number(c.raidWindowMin || 0);
+    var i = inv(), a = an();
+    var fakeDays = i.fakeDays === undefined ? 7 : Number(i.fakeDays || 0);
+    var raidJoins = a.raidJoins === undefined ? 0 : Number(a.raidJoins || 0);
     return '' +
       '<section class="card pad" id="secInvDepth" style="margin-bottom:12px">' +
       '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
@@ -116,15 +116,13 @@
       '<div style="flex:1;min-width:150px"><label class="lbl">' + T("عمر الحساب أقل من (يوم) = وهمية", "Account age under (days) = fake") + "</label>" +
       '<input class="inp" id="ivdFakeDays" type="number" min="0" max="365" value="' + fakeDays + '"></div>' +
       '<div style="flex:2;min-width:170px"><label class="lbl">' + T("قناة تنبيه الريد", "Raid alert channel") + "</label>" +
-      '<select class="inp" id="ivdRaidCh">' + chOpts(c.raidChannel) + "</select></div>" +
+      '<select class="inp" id="ivdRaidCh">' + chOpts(a.log) + "</select></div>" +
       "</div>" +
       '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:flex-end">' +
-      '<div style="flex:1;min-width:120px"><label class="lbl">' + T("عدد الدخولات", "Joins") + "</label>" +
-      '<input class="inp" id="ivdRaidCount" type="number" min="0" max="500" value="' + raidCount + '"></div>' +
-      '<div style="flex:1;min-width:120px"><label class="lbl">' + T("خلال (دقيقة)", "Within (minutes)") + "</label>" +
-      '<input class="inp" id="ivdRaidWin" type="number" min="1" max="60" value="' + raidWin + '"></div>' +
-      '<div style="flex:1;min-width:130px;font-size:11px;color:var(--muted);line-height:1.8;padding-bottom:8px">' +
-      T("صفر في عدد الدخولات = تنبيه الريد متوقف.", "Zero joins turns the raid alert off.") + "</div>" +
+      '<div style="flex:1;min-width:120px"><label class="lbl">' + T("عدد الدخولات في نافذة البوت", "Joins in the bot's window") + "</label>" +
+      '<input class="inp" id="ivdRaidCount" type="number" min="0" max="500" value="' + raidJoins + '"></div>' +
+      '<div style="flex:2;min-width:170px;font-size:11px;color:var(--muted);line-height:1.8;padding-bottom:8px">' +
+      T("صفر = تنبيه الريد متوقف. عدد الدخولات يقيسه البوت في نافذته الزمنية.", "Zero turns the raid alert off. The bot counts joins inside its own window.") + "</div>" +
       "</div>" +
 
       '<div id="ivdStats">' + statsHTML() + "</div>" +
@@ -164,24 +162,25 @@
     btn.addEventListener("click", async function () {
       var g = gid();
       if (!g) { toast(T("اختر سيرفر من «السيرفرات» أولاً", "Pick a server first"), true); return; }
-      var base = cfg();
-      var next = Object.assign({}, base, {
-        fakeDays: Math.max(0, Math.min(365, num("ivdFakeDays", 7))),
-        raidCount: Math.max(0, Math.min(500, num("ivdRaidCount", 10))),
-        raidWindowMin: Math.max(1, Math.min(60, num("ivdRaidWin", 2))),
-        raidChannel: (document.getElementById("ivdRaidCh") || {}).value || ""
-      });
+      var base = inv(), anBase = an();
+      var patch = {
+        invites: Object.assign({}, base, { fakeDays: Math.max(0, Math.min(365, num("ivdFakeDays", 7))) }),
+        antiNuke: Object.assign({}, anBase, {
+          raidJoins: Math.max(0, Math.min(500, num("ivdRaidCount", 0))),
+          log: (document.getElementById("ivdRaidCh") || {}).value || ""
+        })
+      };
       btn.disabled = true;
       var old = btn.textContent;
       btn.textContent = T("جارٍ الحفظ…", "Saving…");
       setState("");
       try {
-        var r = await api("/api/feat/save", { method: "POST", body: JSON.stringify({ guild: g, patch: { inviteDepth: next } }) });
+        var r = await api("/api/feat/save", { method: "POST", body: JSON.stringify({ guild: g, patch: patch }) });
         if (!r.ok || (r.data && r.data.error)) {
           setState(T("ما قدرنا نحفظ — تأكد إن عندك صلاحية إدارة السيرفر.", "Could not save — check your manage-server permission."), true);
           btn.disabled = false; btn.textContent = old; return;
         }
-        try { S.feat = S.feat || {}; S.feat.settings = Object.assign({}, S.feat.settings || {}, { inviteDepth: next }); } catch (e) {}
+        try { S.feat = S.feat || {}; S.feat.settings = Object.assign({}, S.feat.settings || {}, patch); } catch (e) {}
         setState(T("انحفظ — البوت يطبّقه خلال لحظات.", "Saved — the bot applies it in a moment."));
         var job = null;
         if (r.data && r.data.id && typeof waitJob === "function") { try { job = await waitJob(r.data.id, 20000); } catch (e) {} }
