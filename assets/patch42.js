@@ -151,8 +151,8 @@
         var back = {};
         back[f.key] = prev;
         try { S.feat = S.feat || {}; S.feat.settings = Object.assign({}, settings(), back); } catch (e) {}
-        setState(f.key, errMsg(code), true);
         repaintCard(f.key);
+        setState(f.key, errMsg(code), true);
       }
 
       api("/api/feat/save", { method: "POST", body: JSON.stringify({ guild: g, patch: patch }) }).then(function (r) {
