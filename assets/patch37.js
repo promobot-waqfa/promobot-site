@@ -109,9 +109,7 @@
       b.addEventListener("click", function () {
         var id = b.getAttribute("data-bk-restore");
         if (!id) return;
-        b.disabled = true;
         run({ backup: { action: "restore", id: id } }, "restore");
-        setTimeout(function () { b.disabled = false; }, 2500);
       });
     });
   }
@@ -120,7 +118,7 @@
     var t = document.getElementById("bkTake");
     if (t && !t.__pbBound) {
       t.__pbBound = 1;
-      t.addEventListener("click", function () { t.disabled = true; run({ backup: { action: "take" } }, "take"); setTimeout(function () { t.disabled = false; }, 2500); });
+      t.addEventListener("click", function () { run({ backup: { action: "take" } }, "take"); });
     }
     var l = document.getElementById("bkList");
     if (l && !l.__pbBound) {
