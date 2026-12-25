@@ -1,8 +1,10 @@
-/* PromoBot patch36 — المستويات: رتب المكافآت وقناة الترقية
-   كرت في صفحة المميزات: قناة إعلان الترقية + خريطة «مستوى ← رتبة».
+/* PromoBot patch36 — المستويات: تشغيل، قناة الترقية، ورتب المكافآت
+   كرت في صفحة المميزات: مفتاح تشغيل + قناة إعلان الترقية + خريطة «مستوى ← رتبة».
    ---------------------------------------------------------------------------------------------
-   مفاتيح البوت الحقيقية: levelRewards = { "<level>": "<roleId>" } و levelChannel = "<channelId>"
+   مفاتيح البوت الحقيقية: levels = { on, channel } · levelRewards = { "<level>": "<roleId>" }
+                          levelChannel = "<channelId>" (مفتاح قديم، نبقيه متزامن)
    الخريطة مملوكة لهذي الصفحة، فتنرسل كاملة بعد الدمج مع أي مفاتيح موجودة.
+   levels ينرسل مدموج بعد: أي مفتاح ثاني داخل levels ما ينمسح.
 */
 (function () {
   if (window.__pbLvl36) return;
@@ -26,6 +28,15 @@
     } catch (e) { return {}; }
   }
   function levelChannel() { try { return String(((S.feat || {}).settings || {}).levelChannel || ""); } catch (e) { return ""; } }
+  function levelsCfg() {
+    try { var c = ((S.feat || {}).settings || {}).levels; return (c && typeof c === "object") ? c : {}; } catch (e) { return {}; }
+  }
+  function lvlOn() { return !!levelsCfg().on; }
+  function lvlChannel() {
+    var lv = levelsCfg();
+    if (lv.channel !== undefined && lv.channel !== null) return String(lv.channel || "");
+    return levelChannel();
+  }
   function roleList() {
     var list = [];
     try { list = (((S.prot || {}).roles) || []); } catch (e) { list = []; }
@@ -79,13 +90,15 @@
       '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
       '<span style="color:var(--neon)">' + ICON + "</span>" +
       '<b style="font-size:14px">' + T("المستويات والرتب", "Levels and roles") + "</b>" +
+      '<span class="tag ' + (lvlOn() ? "bot" : "muted") + '" style="margin-inline-start:auto">' + (lvlOn() ? T("مفعّل", "On") : T("متوقف", "Off")) + "</span>" +
       "</div>" +
       '<div style="font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.9">' +
-      T("أعطِ رتبة تلقائياً لما يوصل العضو مستوى معين.", "Give a role automatically when a member reaches a level.") + "</div>" +
+      T("شغّله عشان الأعضاء يجمعون XP من الدردشة العادية مو بس من الأوامر، واختر قناة إعلان الترقية.", "Switch it on so members earn XP from ordinary chat, not only from commands, then pick the level-up channel.") + "</div>" +
 
       '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:flex-end">' +
+      '<label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="checkbox" id="lvlOn" ' + (lvlOn() ? "checked" : "") + "> " + T("تشغيل", "On") + "</label>" +
       '<div style="flex:2;min-width:170px"><label class="lbl">' + T("قناة إعلان الترقية", "Level-up channel") + "</label>" +
-      '<select class="inp" id="lvlCh">' + chOpts(levelChannel()) + "</select></div>" +
+      '<select class="inp" id="lvlCh">' + chOpts(lvlChannel()) + "</select></div>" +
       "</div>" +
 
       '<div style="margin-top:12px"><div class="lbl">' + T("رتب المكافآت", "Reward roles") + "</div>" +
@@ -157,17 +170,25 @@
         var g = gid();
         if (!g) { toast(T("اختر سيرفر من «السيرفرات» أولاً", "Pick a server first"), true); return; }
         var prev = Object.assign({}, rewards());
+        var prevLevels = Object.assign({}, levelsCfg());
         var prevCh = (function () { try { return (S.feat && S.feat.settings && S.feat.settings.levelChannel) || ""; } catch (e) { return ""; } })();
         var map = Object.assign({}, draft());
-        var patch = { levelRewards: map, levelChannel: (document.getElementById("lvlCh") || {}).value || "" };
+        var ch = (document.getElementById("lvlCh") || {}).value || "";
+        var on = !!(document.getElementById("lvlOn") || {}).checked;
+        var patch = {
+          levels: Object.assign({}, prevLevels, { on: on, channel: ch }),
+          levelRewards: map,
+          levelChannel: ch
+        };
         // ينطبق فوراً — ما نوقف الزر ولا ننتظر السيرفر
         try { S.feat = S.feat || {}; S.feat.settings = Object.assign({}, S.feat.settings || {}, patch); } catch (e) {}
         setState(T("انحفظ — البوت يطبّقه خلال لحظات.", "Saved — the bot applies it in a moment."));
         function revert(code) {
-          try { S.feat = S.feat || {}; S.feat.settings = Object.assign({}, S.feat.settings || {}, { levelRewards: prev, levelChannel: prevCh }); } catch (e) {}
+          try { S.feat = S.feat || {}; S.feat.settings = Object.assign({}, S.feat.settings || {}, { levels: prevLevels, levelRewards: prev, levelChannel: prevCh }); } catch (e) {}
           try { S.__lvlDraft = Object.assign({}, prev); } catch (e) {}
           repaintRows();
-          var ch = document.getElementById("lvlCh"); if (ch) ch.value = prevCh;
+          var chEl = document.getElementById("lvlCh"); if (chEl) chEl.value = prevCh;
+          var onEl = document.getElementById("lvlOn"); if (onEl) onEl.checked = !!prevLevels.on;
           setState((typeof window.pbErrMsg === "function") ? window.pbErrMsg(code) : T("ما قدرنا نحفظ — جرّب مرة ثانية.", "Could not save — try again."), true);
         }
         api("/api/feat/save", { method: "POST", body: JSON.stringify({ guild: g, patch: patch }) }).then(function (r) {
