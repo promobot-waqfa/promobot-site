@@ -111,7 +111,7 @@
     var btn = document.getElementById("knSave");
     if (btn && !btn.__pbBound) {
       btn.__pbBound = 1;
-      btn.addEventListener("click", async function () {
+      btn.addEventListener("click", function () {
         var g = gid();
         if (!g) { toast(T("اختر سيرفر من «السيرفرات» أولاً", "Pick a server first"), true); return; }
         var text = String((document.getElementById("knText") || {}).value || "");
@@ -119,6 +119,7 @@
           setState(T("النص " + text.length + " حرف، والحد " + CAP + ". اختصره بنفسك — ما نقصّه عنك.", "Text is " + text.length + " chars, limit is " + CAP + ". Please shorten it yourself — we never cut your text."), true);
           return;
         }
+        var prev = know();
         var base = Object.assign({}, ai());
         delete base.used; delete base.day; // عدّادات محسوبة عند القراءة
         var patch = {
@@ -126,28 +127,27 @@
             knowledge: { text: text, enabled: !!(document.getElementById("knOn") || {}).checked, updatedAt: Date.now() }
           })
         };
-        btn.disabled = true;
-        var old = btn.textContent;
-        btn.textContent = T("جارٍ الحفظ…", "Saving…");
-        setState("");
-        try {
-          var r = await api("/api/feat/save", { method: "POST", body: JSON.stringify({ guild: g, patch: patch }) });
-          if (!r.ok || (r.data && r.data.error)) {
-            var e = (r.data && r.data.error) || "";
-            if (/limit|length|cap|too_long|chars/i.test(e)) setState(T("رفض البوت الحفظ — النص أطول من الحد المسموح.", "The bot refused the save — the text is over the limit."), true);
-            else setState(T("ما قدرنا نحفظ — تأكد إن عندك صلاحية إدارة السيرفر.", "Could not save — check your manage-server permission."), true);
-            btn.disabled = false; btn.textContent = old; return;
-          }
-          try { S.feat = S.feat || {}; S.feat.settings = Object.assign({}, S.feat.settings || {}, patch); } catch (err) {}
-          setState(T("انحفظ — البوت يطبّقه خلال لحظات.", "Saved — the bot applies it in a moment."));
-          var job = null;
-          if (r.data && r.data.id && typeof waitJob === "function") { try { job = await waitJob(r.data.id, 20000); } catch (err) {} }
-          if (job && job.status === "failed") setState(T("وصل الأمر للبوت لكن ما قدر يطبّقه. جرّب بعد شوي.", "The bot got the job but could not apply it. Try again shortly."), true);
-          else if (job && job.status === "done") setState(T("تم التطبيق على السيرفر.", "Applied on the server."));
-        } catch (err) {
-          setState(T("تعذّر الاتصال — جرّب مرة ثانية.", "Connection failed — try again."), true);
+        // ينطبق فوراً — الزر ما يتوقف
+        try { S.feat = S.feat || {}; S.feat.settings = Object.assign({}, S.feat.settings || {}, patch); } catch (err) {}
+        setState(T("انحفظ — البوت يطبّقه خلال لحظات.", "Saved — the bot applies it in a moment."));
+        function revert(code) {
+          try {
+            var keep = Object.assign({}, ai(), { knowledge: prev });
+            S.feat = S.feat || {};
+            S.feat.settings = Object.assign({}, S.feat.settings || {}, { aiAssistant: keep });
+          } catch (err) {}
+          var e = String(code || "");
+          if (/limit|length|cap|too_long|chars/i.test(e)) setState(T("رفض البوت الحفظ — النص أطول من الحد المسموح.", "The bot refused the save — the text is over the limit."), true);
+          else setState((typeof window.pbErrMsg === "function") ? window.pbErrMsg(code) : T("ما قدرنا نحفظ — جرّب مرة ثانية.", "Could not save — try again."), true);
         }
-        btn.disabled = false; btn.textContent = old;
+        api("/api/feat/save", { method: "POST", body: JSON.stringify({ guild: g, patch: patch }) }).then(function (r) {
+          if (!r || !r.ok || (r.data && r.data.error)) { revert(r && r.data && r.data.error); return; }
+          if (!(r.data && r.data.id && typeof waitJob === "function")) return;
+          return Promise.resolve(waitJob(r.data.id, 20000)).then(function (job) {
+            if (job && job.status === "failed") setState(T("وصل الأمر للبوت لكن ما قدر يطبّقه. جرّب بعد شوي.", "The bot got the job but could not apply it. Try again shortly."), true);
+            else if (job && job.status === "done") setState(T("تم التطبيق على السيرفر.", "Applied on the server."));
+          }).catch(function () {});
+        }).catch(function () { revert("network"); });
       });
     }
   }
