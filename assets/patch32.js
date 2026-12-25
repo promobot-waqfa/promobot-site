@@ -129,8 +129,8 @@
 
       '<div id="ivdStats">' + statsHTML() + "</div>" +
 
-      '<div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px">' +
-      '<button class="btn" type="button" id="ivdSave">' + T("حفظ إعدادات الدعوات", "Save invite settings") + "</button>" +
+      '<div class="tk-actions" style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px">' +
+      '<button class="btn btn-primary" type="button" id="ivdSave">' + T("حفظ إعدادات الدعوات", "Save invite settings") + "</button>" +
       '<span id="ivdState" style="font-size:11.5px;color:var(--muted)"></span>' +
       "</div>" +
       "</section>";
