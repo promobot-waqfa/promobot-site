@@ -84,27 +84,28 @@
     document.querySelectorAll("[data-gw-reroll]").forEach(function (b) {
       if (b.__pbBound) return;
       b.__pbBound = 1;
-      b.addEventListener("click", async function () {
+      b.addEventListener("click", function () {
         var g = gid();
         if (!g) { toast(T("اختر سيرفر من «السيرفرات» أولاً", "Pick a server first"), true); return; }
         var id = b.getAttribute("data-gw-reroll");
-        b.disabled = true;
+        if (b.__pbBusy) { setState(T("الطلب السابق لسا شغال…", "The previous request is still running…")); return; }
+        b.__pbBusy = 1;
         setState(T("جارٍ إعادة السحب…", "Rerolling…"));
-        try {
-          var r = await api("/api/feat/save", { method: "POST", body: JSON.stringify({ guild: g, patch: { giveaways: { action: "reroll", messageId: id } } }) });
-          if (!r.ok || (r.data && r.data.error)) { setState(T("ما قدرنا نرسل الطلب — تأكد إن عندك صلاحية إدارة السيرفر.", "Could not send the request — check your manage-server permission."), true); b.disabled = false; return; }
-          var job = null;
-          if (r.data && r.data.id && typeof waitJob === "function") { try { job = await waitJob(r.data.id, 25000); } catch (e) {} }
-          if (!job) setState(T("البوت ما رد بالوقت المتوقع. جرّب مرة ثانية.", "The bot did not answer in time. Try again."), true);
-          else if (job.status === "failed") setState(T("البوت رفض إعادة السحب.", "The bot refused the reroll."), true);
-          else {
+        function fail(code) {
+          b.__pbBusy = 0;
+          setState((typeof window.pbErrMsg === "function") ? window.pbErrMsg(code) : T("ما قدرنا نرسل الطلب — جرّب مرة ثانية.", "Could not send the request — try again."), true);
+        }
+        api("/api/feat/save", { method: "POST", body: JSON.stringify({ guild: g, patch: { giveaways: { action: "reroll", messageId: id } } }) }).then(function (r) {
+          if (!r || !r.ok || (r.data && r.data.error)) { fail(r && r.data && r.data.error); return; }
+          if (!(r.data && r.data.id && typeof waitJob === "function")) { b.__pbBusy = 0; setState(T("انرسل الطلب للبوت.", "The request reached the bot.")); return; }
+          return Promise.resolve(waitJob(r.data.id, 25000)).then(function (job) {
+            b.__pbBusy = 0;
+            if (!job) { setState(T("البوت ما رد بالوقت المتوقع. جرّب مرة ثانية.", "The bot did not answer in time. Try again."), true); return; }
+            if (job.status === "failed") { setState(T("البوت رفض إعادة السحب.", "The bot refused the reroll."), true); return; }
             var res = job.result || {};
             setState(res.winner ? (T("الفائز الجديد: ", "New winner: ") + esc(String(res.winner))) : T("تمت إعادة السحب. البوت ينشر الفائز في القناة.", "Rerolled. The bot posts the winner in the channel."));
-          }
-        } catch (e) {
-          setState(T("تعذّر الاتصال — جرّب مرة ثانية.", "Connection failed — try again."), true);
-        }
-        b.disabled = false;
+          }).catch(function () { fail("network"); });
+        }).catch(function () { fail("network"); });
       });
     });
   }
