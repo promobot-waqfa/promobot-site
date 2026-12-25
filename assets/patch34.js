@@ -74,6 +74,16 @@
 
   function isPrem() { try { return !!(S.me && S.me.premium && S.me.premium.active); } catch (e) { return false; } }
   function items() { try { return (S.ar && S.ar.items) || []; } catch (e) { return []; } }
+  // آخر كتابة نجحت لنا — نثق فيها لفترة قصيرة بدل ما نصدّق نسخة متأخرة
+  var recent = {};
+  function applyRecent(it) {
+    var o = Object.assign({}, it || {});
+    var r = recent[String(o.id)];
+    if (r && (Date.now() - r.at) < 60000) o.del = r.del;
+    if (o.del === undefined) o.del = false;
+    return o;
+  }
+
   function setItems(list) { try { S.ar = S.ar || {}; S.ar.items = list; } catch (e) {} }
   function repaint() {
     try { document.getElementById("view").innerHTML = viewFeat(); bindFeat(); } catch (e) {}
@@ -118,6 +128,25 @@
         repaint();
         clearForm();
         var payload = { trigger: trigger, reply: reply, exact: mode === "exact", mode: mode, del: del };
+        // ندمج ردّ السيرفر مع اللي أرسلناه — نطابق بالكلمة والرد، والقيمة اللي أرسلناها تبقى
+        function absorb(list) {
+          var arr = Array.isArray(list) ? list.slice() : [];
+          var idx = -1;
+          for (var i = 0; i < arr.length; i++) {
+            var it = arr[i] || {};
+            if (String(it.trigger || "") === trigger && String(it.reply || "") === reply) { idx = i; break; }
+          }
+          if (idx >= 0) {
+            var merged = Object.assign({}, arr[idx]);
+            merged.del = del;
+            if (merged.file === undefined) merged.file = "";
+            arr[idx] = merged;
+            try { recent[String(merged.id)] = { del: del, at: Date.now() }; } catch (e) {}
+          } else {
+            arr = [{ id: tmp.id, trigger: trigger, reply: reply, mode: mode, del: del }].concat(arr);
+          }
+          return arr.map(applyRecent);
+        }
         Promise.resolve().then(function () { return origFeatJob.call(window, "ar_add", payload); }).then(function (r) {
           if (!r || !r.ok) {
             setItems(items().filter(function (x) { return String(x.id) !== String(tmp.id); }));
@@ -126,9 +155,9 @@
             toast(errMsg(r && r.error), true);
             return;
           }
-          if (r.result && Array.isArray(r.result.items)) { setItems(r.result.items); repaint(); return; }
+          if (r.result && Array.isArray(r.result.items)) { setItems(absorb(r.result.items)); repaint(); return; }
           return Promise.resolve().then(function () { return origFeatJob.call(window, "ar_list"); }).then(function (rl) {
-            if (rl && rl.ok && rl.result && Array.isArray(rl.result.items)) { setItems(rl.result.items); repaint(); }
+            if (rl && rl.ok && rl.result && Array.isArray(rl.result.items)) { setItems(absorb(rl.result.items)); repaint(); }
             else { setItems(items().map(function (x) { if (String(x.id) === String(tmp.id)) delete x.__saving; return x; })); repaint(); }
           });
         }).catch(function () {
@@ -179,6 +208,12 @@
       try {
         if (pr && typeof pr.then === "function") {
           return pr.then(function (r) {
+            try {
+              if (kind === "ar_list" && r && r.ok && r.result && Array.isArray(r.result.items)) {
+                r.result.items = r.result.items.map(applyRecent);
+                S.ar = S.ar || {}; S.ar.items = r.result.items;
+              }
+            } catch (e) {}
             if (r && r.ok === false) { try { toast(errMsg(r.error), true); } catch (e) {} }
             return r;
           });
