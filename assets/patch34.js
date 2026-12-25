@@ -53,39 +53,14 @@
       var span = document.createElement("span");
       span.setAttribute("data-pb-ar34", "1");
       span.style.cssText = "display:inline-flex;gap:5px;align-items:center;flex:0 0 auto";
-      span.innerHTML = chip(it.del ? T("يحذف رسالة العضو", "deletes message") : T("يخلي الرسالة", "keeps message"), !!it.del) +
+      span.innerHTML = (it.__saving ? chip(T("جارٍ الحفظ…", "saving…"), false) : "") +
+        chip(it.del ? T("يحذف رسالة العضو", "deletes message") : T("يخلي الرسالة", "keeps message"), !!it.del) +
         (it.file ? chip(T("مرفق", "attachment"), true) : "");
       row.insertBefore(span, btn);
     });
   }
 
-  function bindForm() {
-    var d = document.getElementById("arDel");
-    var btn = document.getElementById("arAddBtn");
-    if (btn && !btn.__pbWatch) {
-      btn.__pbWatch = 1;
-      btn.addEventListener("click", function () {
-        setTimeout(function () {
-          if (btn.disabled) {
-            btn.disabled = false;
-            try { btn.dataset.busy = ""; } catch (e) {}
-            try { toast(errMsg("timeout"), true); } catch (e) {}
-          }
-        }, 22000);
-      });
-    }
-    if (d && btn && btn.disabled) d.disabled = true;
-    var rep = document.getElementById("arReply");
-    if (rep && rep.parentElement && !rep.parentElement.querySelector("[data-pb-ar34h]")) {
-      var h = document.createElement("div");
-      h.setAttribute("data-pb-ar34h", "1");
-      h.style.cssText = "font-size:10.5px;color:var(--muted);margin-top:4px";
-      h.textContent = T("تقدر تحط كلام، أو رابط صورة أو فيديو، أو الاثنين.", "Text, an image or video link, or both.");
-      rep.parentElement.appendChild(h);
-    }
-  }
-
-  // رسائل الفشل بالعربي — كل فشل لازم ينتهي برسالة واضحة، مو سبينرة
+  // رسائل الفشل بالعربي — كل فشل ينتهي برسالة واضحة، مو سبينرة
   function errMsg(code) {
     var c = String(code || "").toLowerCase();
     if (c.indexOf("limit") >= 0) return T("وصلت حد الباقة المجانية — احذف رد قديم أو اشترك بريميوم.", "Free plan limit reached — delete an old reply or go premium.");
@@ -96,6 +71,94 @@
     return T("ما قدرنا ننفّذ الطلب — جرّب مرة ثانية.", "Could not complete the request — try again.");
   }
   try { window.pbErrMsg = errMsg; } catch (e) {}
+
+  function isPrem() { try { return !!(S.me && S.me.premium && S.me.premium.active); } catch (e) { return false; } }
+  function items() { try { return (S.ar && S.ar.items) || []; } catch (e) { return []; } }
+  function setItems(list) { try { S.ar = S.ar || {}; S.ar.items = list; } catch (e) {} }
+  function repaint() {
+    try { document.getElementById("view").innerHTML = viewFeat(); bindFeat(); } catch (e) {}
+  }
+  function clearForm() {
+    ["arTrigger", "arReply"].forEach(function (id) { var el = document.getElementById(id); if (el) el.value = ""; });
+    var d = document.getElementById("arDel"); if (d) d.checked = false;
+  }
+  function fillForm(trigger, reply, del) {
+    var t = document.getElementById("arTrigger"); if (t) t.value = trigger || "";
+    var r = document.getElementById("arReply"); if (r) r.value = reply || "";
+    var d = document.getElementById("arDel"); if (d) d.checked = !!del;
+  }
+
+  function bindForm() {
+    var d = document.getElementById("arDel");
+    var rep = document.getElementById("arReply");
+    if (rep && rep.parentElement && !rep.parentElement.querySelector("[data-pb-ar34h]")) {
+      var h = document.createElement("div");
+      h.setAttribute("data-pb-ar34h", "1");
+      h.style.cssText = "font-size:10.5px;color:var(--muted);margin-top:4px";
+      h.textContent = T("تقدر تحط كلام، أو رابط صورة أو فيديو، أو الاثنين.", "Text, an image or video link, or both.");
+      rep.parentElement.appendChild(h);
+    }
+    if (d && document.getElementById("arAddBtn") && document.getElementById("arAddBtn").disabled) d.disabled = true;
+
+    // زر الإضافة: نسخة بدون مستمع الصفحة القديم، عشان نطبق فوراً
+    var old = document.getElementById("arAddBtn");
+    if (old && !old.__pbOpt) {
+      var btn = old.cloneNode(true);
+      btn.__pbOpt = 1;
+      old.parentNode.replaceChild(btn, old);
+      btn.addEventListener("click", function () {
+        var trigger = String((document.getElementById("arTrigger") || {}).value || "").trim();
+        var reply = String((document.getElementById("arReply") || {}).value || "").trim();
+        var mode = (document.getElementById("arMode") || {}).value || "exact";
+        var del = !!(document.getElementById("arDel") || {}).checked;
+        if (!trigger || !reply) { toast(T("اكتب الكلمة والرد", "Write the trigger and the reply"), true); return; }
+        if (!isPrem() && items().length >= 1) { toast(errMsg("limit"), true); return; }
+        var tmp = { id: "tmp-" + Date.now(), trigger: trigger, reply: reply, mode: mode, del: del, __saving: 1 };
+        setItems([tmp].concat(items()));
+        repaint();
+        clearForm();
+        var payload = { trigger: trigger, reply: reply, exact: mode === "exact", mode: mode, del: del };
+        Promise.resolve().then(function () { return origFeatJob.call(window, "ar_add", payload); }).then(function (r) {
+          if (!r || !r.ok) {
+            setItems(items().filter(function (x) { return String(x.id) !== String(tmp.id); }));
+            repaint();
+            fillForm(trigger, reply, del);
+            toast(errMsg(r && r.error), true);
+            return;
+          }
+          if (r.result && Array.isArray(r.result.items)) { setItems(r.result.items); repaint(); return; }
+          return Promise.resolve().then(function () { return origFeatJob.call(window, "ar_list"); }).then(function (rl) {
+            if (rl && rl.ok && rl.result && Array.isArray(rl.result.items)) { setItems(rl.result.items); repaint(); }
+            else { setItems(items().map(function (x) { if (String(x.id) === String(tmp.id)) delete x.__saving; return x; })); repaint(); }
+          });
+        }).catch(function () {
+          setItems(items().filter(function (x) { return String(x.id) !== String(tmp.id); }));
+          repaint(); fillForm(trigger, reply, del);
+          toast(errMsg("network"), true);
+        });
+      });
+    }
+  }
+
+  // الحذف فوري كمان
+  function bindDeletes() {
+    document.querySelectorAll("[data-ar-del]").forEach(function (old) {
+      if (old.__pbOpt) return;
+      var btn = old.cloneNode(true);
+      btn.__pbOpt = 1;
+      old.parentNode.replaceChild(btn, old);
+      btn.addEventListener("click", function () {
+        var id = btn.getAttribute("data-ar-del");
+        if (!id) return;
+        var snapshot = items().slice();
+        setItems(items().filter(function (x) { return String(x.id) !== String(id); }));
+        repaint();
+        Promise.resolve().then(function () { return origFeatJob.call(window, "ar_remove", { id: id }); }).then(function (r) {
+          if (!r || !r.ok) { setItems(snapshot); repaint(); toast(errMsg(r && r.error), true); }
+        }).catch(function () { setItems(snapshot); repaint(); toast(errMsg("network"), true); });
+      });
+    });
+  }
 
   // حقن file/del في أي طلب ar_add يصير من الصفحة
   var origFeatJob = window.featJob;
