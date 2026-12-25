@@ -70,13 +70,12 @@
         T("ما وصلت إحصائيات من البوت بعد. تظهر هنا تلقائياً بعد أول تحديث يرسله البوت.",
           "No stats from the bot yet. They appear here after the bot's first sync.") + "</div>";
     }
-    var j = s.joins || {}, l = s.leaves || {}, nt = s.net || {};
     var out = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' +
-      statTile(T("دخول اليوم", "Joins today"), n(j.d1)) +
-      statTile(T("دخول 7 أيام", "Joins 7d"), n(j.d7)) +
-      statTile(T("دخول 30 يوم", "Joins 30d"), n(j.d30)) +
-      statTile(T("خروج 7 أيام", "Leaves 7d"), n(l.d7), "#ff9b9b") +
-      statTile(T("الصافي 7 أيام", "Net 7d"), n(nt.d7), "var(--neon)") +
+      statTile(T("دخول اليوم", "Joins today"), n(s.joinsToday)) +
+      statTile(T("دخول 7 أيام", "Joins 7d"), n(s.joins7d)) +
+      statTile(T("دخول 30 يوم", "Joins 30d"), n(s.joins30d)) +
+      statTile(T("خروج 7 أيام", "Leaves 7d"), n(s.leaves7d), "#ff9b9b") +
+      statTile(T("الصافي 7 أيام", "Net 7d"), n(s.net7d), "var(--neon)") +
       "</div>";
     var top = Array.isArray(s.top) ? s.top.slice(0, 5) : [];
     if (top.length) {
@@ -84,16 +83,11 @@
         '<div style="margin-top:6px">' + top.map(function (r, i) {
           return '<div style="display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--line);border-radius:9px;margin-bottom:5px;font-size:12px">' +
             '<span style="color:var(--muted);width:16px">' + (i + 1) + "</span>" +
-            '<b style="flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(r.name || r.id || "—") + "</b>" +
+            '<b style="flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(r.name || r.userId || "—") + "</b>" +
             '<span style="color:var(--muted);font-size:11px">' + T("وهمية", "fake") + " " + n(r.fake) + "</span>" +
             '<span style="color:var(--muted);font-size:11px">' + T("خروج", "left") + " " + n(r.left) + "</span>" +
-            '<em style="font-style:normal;color:var(--neon);font-weight:700">' + n(r.joins) + "</em></div>";
+            '<em style="font-style:normal;color:var(--neon);font-weight:700">' + n(r.count) + "</em></div>";
         }).join("") + "</div></div>";
-    }
-    if (s.updatedAt) {
-      var d = new Date(Number(s.updatedAt));
-      out += '<div style="font-size:10.5px;color:var(--muted);margin-top:8px">' +
-        T("آخر تحديث", "Updated") + ": " + esc(d.toLocaleString(EN() ? "en-GB" : "ar-EG")) + "</div>";
     }
     return out;
   }
@@ -162,7 +156,8 @@
     btn.addEventListener("click", async function () {
       var g = gid();
       if (!g) { toast(T("اختر سيرفر من «السيرفرات» أولاً", "Pick a server first"), true); return; }
-      var base = inv(), anBase = an();
+      var base = Object.assign({}, inv()), anBase = Object.assign({}, an());
+      delete base.stats;
       var patch = {
         invites: Object.assign({}, base, { fakeDays: Math.max(0, Math.min(365, num("ivdFakeDays", 7))) }),
         antiNuke: Object.assign({}, anBase, {
