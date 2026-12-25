@@ -166,8 +166,13 @@
     window.featJob = function (kind, payload) {
       try {
         if (kind === "ar_add" && payload && typeof payload === "object") {
-          var d = document.getElementById("arDel");
-          if (d) payload.del = !!d.checked;
+          // القيمة تنقرأ وقت الضغط، وقبل ما ينمسح النموذج — ما نقرأها من الصفحة بعد المسح
+          if (typeof payload.del !== "boolean") {
+            var d = document.getElementById("arDel");
+            payload.del = d ? !!d.checked : false;
+          } else {
+            payload.del = !!payload.del;
+          }
         }
       } catch (e) {}
       var pr = origFeatJob.call(this, kind, payload);
