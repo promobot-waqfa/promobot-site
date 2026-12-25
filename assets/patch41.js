@@ -99,9 +99,9 @@
   async function send(patch, btn) {
     var g = gid();
     if (!g) { toast(T("اختر سيرفر من «السيرفرات» أولاً", "Pick a server first"), true); return; }
-    var old = btn ? btn.textContent : "";
-    if (btn) { btn.disabled = true; btn.textContent = T("جارٍ التنفيذ…", "Working…"); }
-    setState("");
+    if (btn && btn.__pbBusy) { setState(T("الطلب السابق لسا شغال…", "The previous request is still running…")); return; }
+    if (btn) btn.__pbBusy = 1;
+    setState(T("جارٍ التنفيذ…", "Working…"));
     try {
       var r = await api("/api/feat/save", { method: "POST", body: JSON.stringify({ guild: g, patch: patch }) });
       if (!r.ok || (r.data && r.data.error)) {
@@ -122,7 +122,7 @@
     } catch (e) {
       setState(T("تعذّر الاتصال — جرّب مرة ثانية.", "Connection failed — try again."), true);
     }
-    if (btn) { btn.disabled = false; btn.textContent = old; }
+    if (btn) btn.__pbBusy = 0;
   }
 
   function bind() {
