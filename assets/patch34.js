@@ -194,7 +194,7 @@
   if (typeof origBind === "function") {
     window.bindFeat = function () {
       var r = origBind.apply(this, arguments);
-      try { setTimeout(function () { bindForm(); paintRows(); bindAttachmentOnly(); }, 60); } catch (e) {}
+      try { setTimeout(function () { bindForm(); paintRows(); }, 60); } catch (e) {}
       return r;
     };
   }
