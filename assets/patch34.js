@@ -62,6 +62,18 @@
   function bindForm() {
     var d = document.getElementById("arDel");
     var btn = document.getElementById("arAddBtn");
+    if (btn && !btn.__pbWatch) {
+      btn.__pbWatch = 1;
+      btn.addEventListener("click", function () {
+        setTimeout(function () {
+          if (btn.disabled) {
+            btn.disabled = false;
+            try { btn.dataset.busy = ""; } catch (e) {}
+            try { toast(errMsg("timeout"), true); } catch (e) {}
+          }
+        }, 22000);
+      });
+    }
     if (d && btn && btn.disabled) d.disabled = true;
     var rep = document.getElementById("arReply");
     if (rep && rep.parentElement && !rep.parentElement.querySelector("[data-pb-ar34h]")) {
@@ -73,6 +85,18 @@
     }
   }
 
+  // رسائل الفشل بالعربي — كل فشل لازم ينتهي برسالة واضحة، مو سبينرة
+  function errMsg(code) {
+    var c = String(code || "").toLowerCase();
+    if (c.indexOf("limit") >= 0) return T("وصلت حد الباقة المجانية — احذف رد قديم أو اشترك بريميوم.", "Free plan limit reached — delete an old reply or go premium.");
+    if (c.indexOf("timeout") >= 0) return T("البوت ما رد بالوقت المتوقع — جرّب مرة ثانية.", "The bot did not answer in time — try again.");
+    if (c.indexOf("forbidden") >= 0) return T("ما عندك صلاحية إدارة في هذا السيرفر.", "You do not have manage-server permission.");
+    if (c.indexOf("bad") >= 0 || c.indexOf("invalid") >= 0 || c.indexOf("url") >= 0) return T("الرابط غير صحيح — لازم يبدأ بـ https://", "Invalid link — it must start with https://");
+    if (c.indexOf("network") >= 0) return T("تعذّر الاتصال — جرّب مرة ثانية.", "Connection failed — try again.");
+    return T("ما قدرنا ننفّذ الطلب — جرّب مرة ثانية.", "Could not complete the request — try again.");
+  }
+  try { window.pbErrMsg = errMsg; } catch (e) {}
+
   // حقن file/del في أي طلب ar_add يصير من الصفحة
   var origFeatJob = window.featJob;
   if (typeof origFeatJob === "function") {
@@ -83,7 +107,16 @@
           if (d) payload.del = !!d.checked;
         }
       } catch (e) {}
-      return origFeatJob.call(this, kind, payload);
+      var pr = origFeatJob.call(this, kind, payload);
+      try {
+        if (pr && typeof pr.then === "function") {
+          return pr.then(function (r) {
+            if (r && r.ok === false) { try { toast(errMsg(r.error), true); } catch (e) {} }
+            return r;
+          });
+        }
+      } catch (e) {}
+      return pr;
     };
   }
 
