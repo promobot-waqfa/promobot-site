@@ -26,7 +26,7 @@
   var FORM_HTML =
     '<div style="flex:2;min-width:180px"><div class="lbl">' + T("مرفق مع الرد (رابط صورة أو فيديو أو ملف)", "Attachment (image, video or file link)") + "</div>" +
     '<input class="inp" id="arFile" maxlength="500" placeholder="https://...">' +
-    '<div style="font-size:10.5px;color:var(--muted);margin-top:4px">' + T("لازم يبدأ بـ https:// — اتركه فاضي إذا ما فيه مرفق.", "Must start with https:// — leave empty for no attachment.") + "</div></div>" +
+    '<div style="font-size:10.5px;color:var(--muted);margin-top:4px">' + T("لازم يبدأ بـ https:// — وتقدر تترك النص فاضي إذا فيه مرفق.", "Must start with https:// — you can leave the reply text empty when an attachment is set.") + "</div></div>" +
     '<label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);padding-bottom:10px"><input type="checkbox" id="arDel"> ' + T("احذف رسالة العضو", "Delete the member's message") + "</label>";
 
   function injectForm(html) {
@@ -76,6 +76,45 @@
     }
   }
 
+  // مرفق بدون نص: المسار الأصلي يرفض، فنتولى الإضافة بنفسنا
+  function bindAttachmentOnly() {
+    var btn = document.getElementById("arAddBtn");
+    var file = document.getElementById("arFile");
+    if (!btn || !file || btn.__pbAtt) return;
+    btn.__pbAtt = 1;
+    btn.addEventListener("click", async function () {
+      var reply = ((document.getElementById("arReply") || {}).value || "").trim();
+      if (reply) return;
+      var url = String(file.value || "").trim();
+      if (!url) return;
+      if (!isHttps(url)) { toast(T("رابط المرفق لازم يبدأ بـ https://", "The attachment link must start with https://"), true); return; }
+      var trigger = ((document.getElementById("arTrigger") || {}).value || "").trim();
+      if (!trigger) { toast(T("اكتب الكلمة اللي تبي البوت يرد عليها", "Write the trigger word"), true); return; }
+      var isP = !!(S.me && S.me.premium && S.me.premium.active);
+      if (!isP && ((S.ar && S.ar.items) || []).length >= 1) { toast(T("احذف رد قديم أول عشان تضيف رد جديد", "Delete an old reply first"), true); return; }
+      if (btn.dataset.busy === "1") return;
+      btn.dataset.busy = "1";
+      btn.disabled = true;
+      try {
+        var mode = ((document.getElementById("arMode") || {}).value || "exact");
+        var payload = { trigger: trigger, reply: "", mode: mode, exact: mode === "exact", file: url, del: !!(document.getElementById("arDel") || {}).checked };
+        var r = await origFeatJob.call(window, "ar_add", payload);
+        if (!r || !r.ok) { toast(T("ما قدرنا نضيف الرد", "Could not add the reply"), true); }
+        else {
+          if (r.result && Array.isArray(r.result.items)) S.ar = r.result;
+          else { var rl = await origFeatJob.call(window, "ar_list"); if (rl && rl.ok && rl.result) S.ar = rl.result; }
+          toast(t("saved"));
+          document.getElementById("view").innerHTML = viewFeat();
+          bindFeat();
+        }
+      } catch (e) {
+        toast(T("تعذّر الاتصال — جرّب مرة ثانية.", "Connection failed — try again."), true);
+      }
+      btn.disabled = false;
+      btn.dataset.busy = "";
+    });
+  }
+
   // حقن file/del في أي طلب ar_add يصير من الصفحة
   var origFeatJob = window.featJob;
   if (typeof origFeatJob === "function") {
@@ -110,7 +149,7 @@
   if (typeof origBind === "function") {
     window.bindFeat = function () {
       var r = origBind.apply(this, arguments);
-      try { setTimeout(function () { bindForm(); paintRows(); }, 60); } catch (e) {}
+      try { setTimeout(function () { bindForm(); paintRows(); bindAttachmentOnly(); }, 60); } catch (e) {}
       return r;
     };
   }
