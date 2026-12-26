@@ -3516,7 +3516,7 @@ async function finalizeSpend(env, jobId, ref) {
   if (!ok) {
     const err = job.error || (result && result.error) || "failed";
     try { await env.DB.prepare("UPDATE spend_jobs SET status = 'refused', error = ?, updated_at = ? WHERE ref = ?").bind(String(err), Date.now(), ref).run(); } catch (_) {}
-    return { status: "refused", error: err };
+    return { status: "refused", error: err, result: result || null };
   }
   let meta = {};
   try { meta = JSON.parse(srow.meta || "{}"); } catch (_) {}
@@ -3557,7 +3557,7 @@ async function botSpend(env, uid, amount, ref, reason, meta, timeoutMs) {
     if (row.status === "done") return { ok: true, already: true };
     const fin = await finalizeSpend(env, row.job_id, ref);
     if (fin.status === "done") return { ok: true, already: true };
-    if (fin.status === "refused") return { ok: false, error: fin.error || "failed" };
+    if (fin.status === "refused") return { ok: false, error: fin.error || "failed", result: fin.result || null };
     return { pending: true, ref: ref, job_id: row.job_id };
   }
   let jobId = null;
@@ -3581,7 +3581,7 @@ async function botSpend(env, uid, amount, ref, reason, meta, timeoutMs) {
     await new Promise((res) => setTimeout(res, 300));
     const fin = await finalizeSpend(env, jobId, ref);
     if (fin.status === "done") return { ok: true, result: fin.result || null };
-    if (fin.status === "refused") return { ok: false, error: fin.error || "failed" };
+    if (fin.status === "refused") return { ok: false, error: fin.error || "failed", result: fin.result || null };
   }
   return { pending: true, ref: ref, job_id: jobId };
 }
@@ -3599,6 +3599,25 @@ async function botCredit(env, uid, amount, ref, reason, meta) {
   if (!(amt > 0)) return { ok: true, skipped: true };
   const m = Object.assign({}, meta || {}, { credit: amt });
   return botSpend(env, uid, 0, ref, reason, m, 9000);
+}
+
+// الرصيد والرفض من رد البوت نفسه: المرآة قد تتأخر، فما تصلح للحكم
+function botBalanceOf(pay) {
+  const r = pay && pay.result ? pay.result : null;
+  if (!r) return null;
+  if (Number.isFinite(Number(r.balanceAfter))) return Number(r.balanceAfter);
+  if (Number.isFinite(Number(r.balance))) return Number(r.balance);
+  return null;
+}
+
+function botPoor(pay, need, headers, extra) {
+  const out = Object.assign({ code: "poor", error: "poor", need: need }, extra || {});
+  const bal = botBalanceOf(pay);
+  if (bal !== null) out.balance = bal;
+  out.bot_error = String((pay && pay.error) || "poor");
+  const botMsg = pay && pay.result && pay.result.message ? String(pay.result.message) : "";
+  out.message = botMsg || ERR_AR.poor;
+  return json(out, 402, headers);
 }
 
 var SPEND_GRANTS = {
@@ -4916,13 +4935,13 @@ async function handleAiImage(request, env, headers) {
   const cfg = await aiSettingsLoad(env, "ai_settings", gid);
   const st = merged(AI_DEFAULTS, cfg.stored);
   const cost = Math.max(0, Number(st.image_cost) || 0);
+  let payImg = null;
+  let refImg = "";
   if (cost) {
-    let ok = false;
-    try {
-      const r = await env.DB.prepare("UPDATE balances SET diamonds = diamonds - ? WHERE discord_id = ? AND diamonds >= ?").bind(cost, uid, cost).run();
-      ok = (Number(r.meta && r.meta.changes) || 0) > 0;
-    } catch (_) {}
-    if (!ok) return json({ code: "poor", error: "poor", need: cost }, 402, headers);
+    refImg = spendRef(uid, "ai_image", gid, body.request_id || body.rid);
+    payImg = await botSpend(env, uid, cost, refImg, "ai_image", { kind: "ai_image", guild_id: gid, price: cost }, 9000);
+    if (payImg && payImg.pending) return json({ ok: false, pending: true, ref: refImg, need: cost, message: "الطلب وصل البوت وينتظر التنفيذ" }, 202, headers);
+    if (!payImg || !payImg.ok) return botPoor(payImg, cost, headers, {});
   }
   const cat = await aiCatalog(env);
   const model = cat.filter(function (m) { return m.kind === "image"; })[0];
@@ -4930,7 +4949,7 @@ async function handleAiImage(request, env, headers) {
   let out;
   try { out = await env.AI.run(model.model, { prompt: prompt }); }
   catch (e) {
-    if (cost) { try { await env.DB.prepare("UPDATE balances SET diamonds = diamonds + ? WHERE discord_id = ?").bind(cost, uid).run(); } catch (_) {} }
+    if (cost && refImg) { try { await botCredit(env, uid, cost, refImg + ":refund", "ai_image_refund", { kind: "ai_image_refund", guild_id: gid }); } catch (_) {} }
     return json({ code: "provider_failed", error: String(e.message || e).slice(0, 60) }, 502, headers);
   }
   let b64 = "";
@@ -4945,7 +4964,7 @@ async function handleAiImage(request, env, headers) {
     }
   } catch (_) {}
   await aiRecord(env, gid, uid, model.id, 0, 0, 0);
-  return json({ image: b64, model: model.id, cost: cost }, 200, headers);
+  return json({ image: b64, model: model.id, cost: cost, balance: botBalanceOf(payImg) }, 200, headers);
 }
 
 async function handleAiTts(request, env, headers) {
@@ -5103,7 +5122,7 @@ async function handleStreakShieldBuy(request, env, headers) {
     const ref = spendRef(uid, "streak_shield", gid, body.request_id || body.rid);
     pay = await botSpend(env, uid, price, ref, "streak_shield", { kind: "streak_shield", guild_id: gid, price: price }, 9000);
     if (pay && pay.pending) return json({ ok: false, pending: true, ref: ref, price: price, message: "الطلب وصل البوت وينتظر التنفيذ" }, 202, headers);
-    if (!pay || !pay.ok) return json({ code: "poor", error: "poor", need: price, shield_price: price, currency: "diamonds", message: "رصيدك ما يكفي لشراء الدرع" }, 402, headers);
+    if (!pay || !pay.ok) return botPoor(pay, price, headers, { shield_price: price, currency: "diamonds" });
   }
   // الرقم اللي رجّعه البوت هو المرجع؛ نكتبه كمرآة فقط ولا نضيف عليه
   if (!price) { try { await SPEND_GRANTS.streak_shield(env, uid, { guild_id: gid, price: 0 }); } catch (_) {} }
@@ -5118,7 +5137,8 @@ async function handleStreakShieldBuy(request, env, headers) {
     const r = await env.DB.prepare("SELECT shields FROM streak_state WHERE guild_id = ? AND discord_id = ?").bind(gid, uid).first();
     shields = Number(r && r.shields) || 0;
   } catch (_) {}
-  return json({ ok: true, shields: shields, paid: price }, 200, headers);
+  const balance = botBalanceOf(pay);
+  return json({ ok: true, shields: shields, paid: price, balance: balance }, 200, headers);
 }
 
 var STREAK_NAMES = {};
