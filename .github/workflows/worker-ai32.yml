@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 worker/tools/ai_patch32.py
-      - run: node --check worker/src/worker.js || true
+      - run: cp worker/src/worker.js /tmp/w.mjs && node --check /tmp/w.mjs
       - run: |
           git config user.name "patch-bot"
           git config user.email "patch-bot@users.noreply.github.com"
