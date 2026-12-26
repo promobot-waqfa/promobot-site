@@ -55,90 +55,87 @@
     var st = document.createElement("style");
     st.id = CSS_ID;
     st.textContent =
-      ".pbBuyWrap{position:fixed;inset:0;z-index:9999;display:flex;align-items:flex-end;justify-content:center;" +
-      "background:rgba(2,8,5,.72);backdrop-filter:blur(3px);padding:0}" +
-      "@media(min-width:640px){.pbBuyWrap{align-items:center;padding:20px}}" +
-      ".pbBuyBox{width:100%;max-width:440px;border-radius:22px 22px 0 0;padding:22px 20px 26px;position:relative;" +
-      "border:1px solid rgba(0,255,94,.28);background:linear-gradient(165deg,rgba(0,255,94,.07),rgba(0,0,0,0) 60%),#08130d;" +
-      "box-shadow:0 -18px 50px rgba(0,0,0,.6)}" +
-      "@media(min-width:640px){.pbBuyBox{border-radius:22px}}" +
-      ".pbBuyX{position:absolute;inset-inline-end:14px;top:12px;width:30px;height:30px;border-radius:10px;border:1px solid rgba(0,255,94,.22);" +
-      "background:rgba(255,255,255,.03);color:var(--muted);font:inherit;font-size:16px;line-height:1;cursor:pointer}" +
-      ".pbBuyH{font-size:17px;font-weight:900;margin:0 0 4px}" +
-      ".pbBuySub{font-size:11.5px;color:var(--muted);margin:0 0 16px;line-height:1.9}" +
-      ".pbBuyRow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid rgba(0,255,94,.12);font-size:12.5px}" +
-      ".pbBuyRow span:first-child{color:var(--muted)}" +
-      ".pbBuyRow b{font-weight:800}" +
-      ".pbBuyPrice{display:flex;align-items:center;gap:6px;font-size:20px;font-weight:900;color:var(--neon)}" +
-      ".pbBuyPrice .diamond{width:14px;height:14px}" +
-      ".pbBuyBtn{width:100%;margin-top:18px;padding:14px;border-radius:14px;border:0;cursor:pointer;font:inherit;font-weight:900;font-size:13.5px;" +
-      "color:#04170c;background:var(--neon);box-shadow:0 10px 26px rgba(0,255,94,.28)}" +
-      ".pbBuyBtn:disabled{opacity:.6;cursor:default}" +
-      ".pbBuyMsg{margin-top:14px;padding:12px 14px;border-radius:14px;font-size:12px;line-height:1.95;display:none}" +
-      ".pbBuyMsg.show{display:block}" +
-      ".pbBuyMsg.err{border:1px solid rgba(255,93,93,.28);background:rgba(255,93,93,.07);color:#ffb3b3}" +
-      ".pbBuyMsg.ok{border:1px solid rgba(0,255,94,.28);background:rgba(0,255,94,.07);color:#bfffd6}" +
-      ".pbBuyMsg.wait{border:1px solid rgba(0,255,94,.18);background:rgba(0,255,94,.04);color:var(--muted)}";
+      "#modal.pbPlanModal .kv b .diamond{width:11px;height:11px;margin-inline-start:4px}" +
+      "#modal.pbPlanModal .sub{color:var(--muted);font-size:12px;margin:2px 0 14px;line-height:1.9}" +
+      "#modal.pbPlanModal h3{font-size:17px;font-weight:900;margin:0}" +
+      "#modal.pbPlanModal .kv{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;" +
+      "border-top:1px solid rgba(0,255,94,.12);font-size:12.5px}" +
+      "#modal.pbPlanModal .kv span{color:var(--muted)}" +
+      "#modal.pbPlanModal .kv b{font-weight:800}" +
+      "#modal.pbPlanModal .actions{display:flex;gap:10px;margin-top:18px}" +
+      "#modal.pbPlanModal .actions .btn{flex:1}" +
+      "#modal.pbPlanModal .pbMsg{margin-top:14px;padding:12px 14px;border-radius:14px;font-size:12px;line-height:1.95;display:none}" +
+      "#modal.pbPlanModal .pbMsg.show{display:block}" +
+      "#modal.pbPlanModal .pbMsg.err{border:1px solid rgba(255,93,93,.28);background:rgba(255,93,93,.07);color:#ffb3b3}" +
+      "#modal.pbPlanModal .pbMsg.ok{border:1px solid rgba(0,255,94,.28);background:rgba(0,255,94,.07);color:#bfffd6}" +
+      "#modal.pbPlanModal .pbMsg.wait{border:1px solid rgba(0,255,94,.18);background:rgba(0,255,94,.04);color:var(--muted)}";
     (document.head || document.documentElement).appendChild(st);
   }
 
   var box = null;
 
   function close() {
-    if (box && box.parentNode) box.parentNode.removeChild(box);
-    box = null;
+    var w = document.getElementById("modalWrap");
+    var m = document.getElementById("modal");
+    if (w) w.classList.remove("on");
+    if (m) { m.classList.remove("pbPlanModal"); m.innerHTML = ""; }
   }
 
   function msg(text, kind) {
-    if (!box) return;
-    var m = box.querySelector(".pbBuyMsg");
+    var m = document.querySelector("#modal .pbMsg");
     if (!m) return;
-    m.className = "pbBuyMsg show " + (kind || "wait");
+    m.className = "pbMsg show " + (kind || "wait");
     m.textContent = text;
   }
 
   function open(tier) {
     injectCss();
-    close();
     var p = period();
     var price = PRICES[tier][p === "y" ? "y" : "m"];
     var planName = lang() === "en" ? NAMES[tier].en : NAMES[tier].ar;
+    var wrap = document.getElementById("modalWrap");
+    var modal = document.getElementById("modal");
+    if (!wrap || !modal) return;
 
-    box = document.createElement("div");
-    box.className = "pbBuyWrap";
-    box.innerHTML =
-      '<div class="pbBuyBox" role="dialog" aria-modal="true">' +
-      '<button class="pbBuyX" type="button" aria-label="' + L("إغلاق", "Close") + '">×</button>' +
-      '<h3 class="pbBuyH">' + L("تأكيد الاشتراك", "Confirm subscription") + "</h3>" +
-      '<p class="pbBuySub">' + L("باقة ردود المساعد على حسابك، تغطي كل سيرفراتك.", "An assistant reply package on your account, covering every server you own.") + "</p>" +
-      '<div class="pbBuyRow"><span>' + L("الباقة", "Package") + "</span><b>" + planName + "</b></div>" +
-      '<div class="pbBuyRow"><span>' + L("المدة", "Period") + "</span><b>" + (p === "y" ? L("سنة كاملة", "A full year") : L("شهر", "One month")) + "</b></div>" +
-      '<div class="pbBuyRow"><span>' + L("السعر", "Price") + '</span><b class="pbBuyPrice"><span class="diamond"></span>' + num(price) + "</b></div>" +
-      '<div class="pbBuyRow"><span>' + L("رصيدك", "Your balance") + '</span><b class="pbBuyBal">… <small style="font-weight:600;opacity:.65">' + L("دايموند", "diamonds") + '</small></b></div>' +
-      '<button class="pbBuyBtn" type="button">' + L("اشترك في " + planName + " — " + num(price) + " دايموند", "Subscribe to " + planName + " — " + num(price) + " diamonds") + "</button>" +
-      '<div class="pbBuyMsg"></div>' +
+    modal.className = "modal card pbPlanModal";
+    modal.innerHTML =
+      "<h3>" + L("تأكيد الشراء", "Confirm purchase") + "</h3>" +
+      '<div class="sub">' + L("راجع التفاصيل قبل الخصم.", "Review the details before the charge.") + "</div>" +
+      '<div class="kv"><span>' + L("الباقة", "Package") + "</span><b>" + planName + " · " + (p === "y" ? L("سنوي", "yearly") : L("شهري", "monthly")) + "</b></div>" +
+      '<div class="kv"><span>' + L("السعر", "Price") + '</span><b>' + num(price) + '<span class="diamond"></span></b></div>' +
+      '<div class="kv"><span>' + L("رصيدك بعد الشراء", "Balance after") + '</span><b class="pbAfter">…</b></div>' +
+      '<div class="kv"><span>' + L("المدة", "Period") + "</span><b>" + (p === "y" ? L("سنة كاملة (365 يوم)", "A full year (365 days)") : L("شهر (30 يوم)", "One month (30 days)")) + "</b></div>" +
+      '<div class="kv" style="display:none"><span style="color:var(--danger)">' + L("رصيدك ما يكفي", "Not enough balance") + "</span><b></b></div>" +
+      '<div class="pbMsg"></div>' +
+      '<div class="actions">' +
+      '<button class="btn btn-ghost" type="button" data-pbcancel="1">' + L("إلغاء", "Cancel") + "</button>" +
+      '<button class="btn btn-primary" type="button" data-pbbuy="1" data-label="' + L("تأكيد الشراء", "Confirm purchase") + '">' + L("تأكيد الشراء", "Confirm purchase") + "</button>" +
       "</div>";
-    document.body.appendChild(box);
-    try { var _b = box.querySelector('.pbBuyBtn'); if (_b) _b.setAttribute('data-label', _b.textContent); } catch (e) {}
+    wrap.classList.add("on");
 
-    box.addEventListener("click", function (ev) {
-      if (ev.target === box) close();
-      if (ev.target && ev.target.closest && ev.target.closest(".pbBuyX")) close();
-      if (ev.target && ev.target.closest && ev.target.closest(".pbBuyBtn")) confirmBuy(tier, p);
+    modal.addEventListener("click", function (ev) {
+      if (ev.target && ev.target.closest && ev.target.closest("[data-pbcancel]")) { close(); return; }
+      if (ev.target && ev.target.closest && ev.target.closest("[data-pbbuy]")) { confirmBuy(tier, p); }
     });
 
-    loadBalance();
+    loadBalance(price);
   }
 
-  function loadBalance() {
+  function loadBalance(price) {
     var tk = token();
-    if (!tk || !box) return;
+    if (!tk) return;
     fetch(api() + "/api/plans/state", { headers: { authorization: "Bearer " + tk } })
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        if (!box) return;
-        var b = box.querySelector(".pbBuyBal");
-        if (b && d && d.balance !== undefined) b.textContent = num(d.balance);
+        var b = document.querySelector("#modal .pbAfter");
+        if (!b || !d) return;
+        var bal = Number(d.balance) || 0;
+        var after = bal - price;
+        b.textContent = num(after);
+        var dia = document.createElement("span"); dia.className = "diamond"; b.appendChild(dia);
+        if (after < 0) b.style.color = "var(--danger)";
+        var row = document.querySelector("#modal .kv[style*=\"display:none\"]");
+        if (row && after < 0) row.style.display = "flex";
       })
       .catch(function () {});
   }
@@ -146,7 +143,7 @@
   function confirmBuy(tier, p) {
     var tk = token();
     if (!tk) { msg(L("سجّل دخولك أول، بعدها تكمّل الشراء.", "Sign in first, then complete the purchase."), "err"); return; }
-    var btn = box ? box.querySelector(".pbBuyBtn") : null;
+    var btn = document.querySelector("#modal [data-pbbuy]");
     if (btn) { btn.disabled = true; btn.textContent = L("جاري التنفيذ…", "Working…"); }
     msg(L("أرسلنا طلبك. البوت يخصم ويؤكد خلال ثوانٍ.", "Request sent. The bot charges and confirms within seconds."), "wait");
 
@@ -167,15 +164,14 @@
   }
 
   function poll(n, btn) {
-    if (!box) return;
+    if (!document.querySelector("#modal .pbMsg")) return;
     if (n > 15) { done(L("الطلب ما تأكد بعد. رصيدك ما تغيّر، وتراجع صفحة الباقات بعد شوي.", "The request has not confirmed yet. Your balance is unchanged; check the packages page shortly."), "err", btn); return; }
     var tk = token();
     fetch(api() + "/api/plans/state", { headers: { authorization: "Bearer " + tk } })
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        if (!box) return;
-        var b = box.querySelector(".pbBuyBal");
-        if (b && d && d.balance !== undefined) b.textContent = num(d.balance);
+        var b = document.querySelector("#modal .pbAfter");
+        if (b && d && d.balance !== undefined) { b.textContent = num(d.balance); var _d=document.createElement("span"); _d.className="diamond"; b.appendChild(_d); }
         if (d && d.pending) { setTimeout(function () { poll(n + 1, btn); }, 2000); return; }
         var last = d && d.last;
         if (!last) { setTimeout(function () { poll(n + 1, btn); }, 2000); return; }
@@ -207,7 +203,7 @@
   function done(text, kind, btn, refresh) {
     msg(text, kind);
     if (btn) { btn.disabled = false; btn.textContent = kind === "ok" ? L("تم", "Done") : (btn.getAttribute("data-label") || L("تأكيد الشراء", "Confirm purchase")); }
-    if (refresh) setTimeout(function () { try { window.location.reload(); } catch (e) {} }, 2200);
+    if (refresh) setTimeout(function () { close(); try { window.location.reload(); } catch (e) {} }, 2200);
   }
 
   document.addEventListener("click", function (ev) {
