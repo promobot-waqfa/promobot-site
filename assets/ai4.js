@@ -121,6 +121,10 @@
     var on = s.on === true;
     return '<div class="head"><div><h2>' + T("إعداد المساعد", "Assistant setup") + '</h2><p>' + T("كل شي هنا يُحفظ على حدة، وتقدر ترجع تعدّل أي وقت.", "Everything here saves on its own, and you can come back and edit any time.") + "</p></div></div>" +
       '<div id="' + ROOT + '">' +
+      '<div class="sec" style="border-color:rgba(34,224,106,' + (on ? '.45' : '.16') + ')">' +
+        '<div class="sH">' + T("المساعد: ", "Assistant: ") + '<span style="color:' + (on ? "#7ff0a8" : "#ffd66b") + '">' + (on ? T("شغّال", "on") : T("موقوف", "off")) + "</span></div>" +
+        '<div class="sub">' + T("المفتاح الرئيسي. إذا كان موقوفًا ما يرد في أي قناة.", "The master switch. While it is off it answers nowhere.") + "</div>" +
+        '<div class="row" style="margin-top:6px"><button class="' + (on ? "b1" : "b2") + '" id="ai4Toggle">' + (on ? T("إيقاف المساعد", "Turn it off") : T("تشغيل المساعد", "Turn it on")) + '</button><span class="msg" id="ai4MsgOn2"></span></div></div>' +
       '<div class="sec"><div class="sH"><span class="sN">1</span>' + T("القنوات", "Channels") + "</div>" +
         '<div class="sub">' + T("وين يرد المساعد؟ اختر القنوات اللي يشتغل فيها.", "Where does it answer? Pick the channels it works in.") + "</div>" +
         '<div class="row" style="margin-top:0"><span class="srv">' + esc(srvName()) + '</span><span class="chip' + (TIER === "premium" ? " pr" : "") + '">' + tierName(TIER) + "</span></div>" +
@@ -201,7 +205,16 @@
       };
     });
     var sc = document.getElementById("ai4SaveCh");
-    if (sc) sc.onclick = function () { save({ chat_channels: (ST.chat_channels || []).map(String) }, "ai4MsgCh", sc); };
+    if (sc) sc.onclick = function () {
+      var list = (ST.chat_channels || []).map(String);
+      var names = list.map(chanLabel).join("، ");
+      save({ chat_channels: list, on: true }, "ai4MsgCh", sc, T("انحفظ: ", "Saved: ") + (names || T("بدون قنوات", "no channels")) + T(" — والمساعد شغّال.", " — and the assistant is on."));
+    };
+    var tg = document.getElementById("ai4Toggle");
+    if (tg) tg.onclick = function () {
+      var nowOn = !(ST && ST.on === true);
+      save({ on: nowOn }, "ai4MsgOn2", tg, nowOn ? T("المساعد شغّال الآن.", "The assistant is on.") : T("تم إيقافه.", "Turned off."));
+    };
     var ss = document.getElementById("ai4SaveShape");
     if (ss) ss.onclick = function () {
       var n = document.getElementById("ai4Name"), a = document.getElementById("ai4Ava"), e = document.getElementById("ai4Emb");
