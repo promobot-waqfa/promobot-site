@@ -247,14 +247,20 @@
     if (!document.getElementById(ROOT)) enter(); else paint();
   };
 
+  // أول تحميل: الموقع يرسم لوحته قبل ما يوصل المسار لراوتره، فنرسم صفحتنا بنفسنا
+  function bootPaint() {
+    try {
+      if (String(location.hash || "").indexOf("#/ai") !== 0) return;
+      if (document.getElementById(ROOT)) return;
+      window.__pbAiRender();
+    } catch (_) {}
+  }
   try {
-    window.addEventListener("load", function () {
-      try {
-        if (String(location.hash || "").indexOf("#/ai") !== 0) return;
-        if (document.getElementById(ROOT)) return;
-        setTimeout(function () { try { if (typeof window.render === "function" && !document.getElementById(ROOT)) window.render(); } catch (_) {} }, 120);
-      } catch (_) {}
-    });
+    if (document.readyState === "complete" || document.readyState === "interactive") {
+      [0, 150, 500, 1200, 2500].forEach(function (d) { setTimeout(bootPaint, d); });
+    } else {
+      window.addEventListener("DOMContentLoaded", function () { [0, 150, 500, 1200, 2500].forEach(function (d) { setTimeout(bootPaint, d); }); });
+    }
   } catch (e) {}
 
   window.addEventListener("storage", function (e) { try { if (e && e.key === "promobot_guild") { GID = ""; window.__pbAiRender(); } } catch (_) {} });
