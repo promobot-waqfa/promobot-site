@@ -227,14 +227,28 @@
     };
   }
 
+  function currentSel() {
+    try { var v = localStorage.getItem("promobot_guild"); if (v && /^\d{5,25}$/.test(String(v))) return String(v); } catch (e) {}
+    try { var S = window.S || {}; if (S.protGuild && /^\d{5,25}$/.test(String(S.protGuild))) return String(S.protGuild); } catch (e) {}
+    return "";
+  }
+
   function enter() {
     css();
+    var sel = currentSel();
+    if (sel && sel !== GID) { GID = sel; ST = null; CHANS = null; USAGE = null; }
     loadTiers(function () { loadModels(function () { loadGuilds(function () { loadSettings(paint); }); }); });
   }
 
   window.__pbAiRender = function () {
+    // السيرفر المختار في الموقع يتغيّر من صفحة السيرفرات، فنقرأه كل مرة
+    var sel = currentSel();
+    if (sel && sel !== GID) { GID = sel; ST = null; CHANS = null; USAGE = null; GUILDS = GUILDS; enter(); return; }
     if (!document.getElementById(ROOT)) enter(); else paint();
   };
+
+  window.addEventListener("storage", function (e) { try { if (e && e.key === "promobot_guild") { GID = ""; window.__pbAiRender(); } } catch (_) {} });
+  try { setInterval(function () { try { if (location.hash.indexOf("#/ai") !== 0) return; var sel = currentSel(); if (sel && sel !== GID) window.__pbAiRender(); } catch (_) {} }, 1500); } catch (e) {}
 
   function isAi(h) { return String(h || "").indexOf("#/ai") === 0; }
   function syncMenu() {
