@@ -3949,10 +3949,27 @@ async function aiChatCall(env, model, messages, maxTokens) {
 }
 
 async function aiAuth(request, env, headers) {
-  const key = env.BACKEND_KEY || "";
-  if (key && request.headers.get("x-promobot-key") === key) return { ok: true, via: "bot", actor: "" };
+  const key = String(env.BACKEND_KEY || "");
+  var given = "";
+  try {
+    const u = new URL(request.url);
+    given = String(
+      request.headers.get("x-promobot-key") ||
+      request.headers.get("x-backend-key") ||
+      String(request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "") ||
+      u.searchParams.get("key") ||
+      ""
+    );
+  } catch (_) {}
+  if (key && given && given === key) {
+    return { ok: true, via: "bot", actor: String(request.headers.get("x-discord-id") || "") };
+  }
   const gate = await requireSession(request, env, headers);
-  if (gate.err) return { err: gate.err };
+  if (gate.err) {
+    if (!key) return { err: json({ error: "no_backend_key_configured" }, 503, headers) };
+    if (given) return { err: json({ error: "bad_key" }, 401, headers) };
+    return { err: gate.err };
+  }
   return { ok: true, via: "session", actor: String((gate.session && gate.session.discord_id) || ""), session: gate.session };
 }
 
