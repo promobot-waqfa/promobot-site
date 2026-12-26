@@ -4103,6 +4103,8 @@ function aiTierName(tier) {
 function aiTierModel(cat, gate, wantId) {
   var chat = cat.filter(function (m) { return m.kind === "chat" && !m.fallback && !m.premium; });
   if (gate.model === "small") {
+    var wk = chat.filter(function (m) { return m.provider === "workers"; });
+    if (wk.length) chat = wk;
     var small = chat.filter(function (m) { return /8b|3b|mini|small/i.test(String(m.id || "") + String(m.model || "")); });
     return small[0] || chat[chat.length - 1] || aiPickModel(cat, "");
   }
@@ -4113,9 +4115,11 @@ async function handleAiTiers(request, env, headers) {
   if (request.method !== "GET" && request.method !== "POST") return json({ error: "method" }, 405, headers);
   const cat = await aiCatalog(env);
   const chat = cat.filter(function (m) { return m.kind === "chat"; });
-  const small = chat.filter(function (m) { return /8b|3b|mini|small/i.test(String(m.id || "") + String(m.model || "")); }).map(function (m) { return m.id; });
+  const wchat = chat.filter(function (m) { return m.provider === "workers"; });
+  const pool = wchat.length ? wchat : chat;
+  const small = pool.filter(function (m) { return /8b|3b|mini|small/i.test(String(m.id || "") + String(m.model || "")); }).map(function (m) { return m.id; });
   const all = chat.map(function (m) { return m.id; });
-  const freeIds = small.length ? small : chat.slice(-1).map(function (m) { return m.id; });
+  const freeIds = small.length ? small : pool.slice(-1).map(function (m) { return m.id; });
   const rows = {};
   for (const k of ["free", "plus", "premium"]) {
     const g = AI_TIERS[k];
