@@ -3690,6 +3690,29 @@ async function handlePlansBuy(request, env, headers) {
   }
   return json({ queued: true, id: id, tier: tier, period: period, price: price, guild_id: guildId, guild_name: gi.name, guild_icon: gi.icon }, 200, headers);
 }
+async function handlePlansCatalog(request, env, headers) {
+  const rows = {};
+  for (const k of ["free", "plus", "premium"]) {
+    const g = AI_TIERS[k];
+    rows[k] = {
+      name: aiTierName(k),
+      chat_channels: g.channels,
+      persona: g.persona,
+      embed: g.embed,
+      translate: g.translate,
+      system_prompt: g.system,
+      image: g.image,
+      tts: g.tts,
+      random_reply: k === "premium",
+      mention_only: k === "premium",
+      model: g.model,
+      user_cap: g.cap,
+      price: PLAN_PRICES[k] || null,
+    };
+  }
+  return json({ ok: true, currency: "diamond", order: ["free", "plus", "premium"], tiers: rows }, 200, headers);
+}
+
 async function handlePlansState(request, env, headers) {
   const session = await getSession(request, env);
   if (!session) return json({ error: "no_session" }, 401, headers);
@@ -6935,6 +6958,7 @@ export default {
     if (p.startsWith("/api/protect/")) return handleProtectGet(request, env, headers, p.slice(13));
     if (p === "/api/premium/buy") return request.method === "POST" ? handlePremiumBuy(request, env, headers) : json({ error: "method" }, 405, headers);
     if (p === "/api/plans/buy") return request.method === "POST" ? handlePlansBuy(request, env, headers) : json({ error: "method" }, 405, headers);
+    if (p === "/api/plans/catalog") return handlePlansCatalog(request, env, headers);
     if (p === "/api/plans/state") return handlePlansState(request, env, headers);
     if (p === "/api/plans/guilds") return handlePlansGuilds(request, env, headers);
     if (p === "/api/ai/settings") return handleAiSettings(request, env, headers);
