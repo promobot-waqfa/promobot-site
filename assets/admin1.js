@@ -44,7 +44,11 @@
   }
 
   function html() {
-    var opts = (GUILDS || []).map(function (g) {
+    var list = (GUILDS || []).slice(0);
+    var hasG = false;
+    for (var i = 0; i < list.length; i++) { if (String(list[i].id) === String(GID)) { hasG = true; break; } }
+    if (GID && !hasG) list.unshift({ id: String(GID), name: String(GID) });
+    var opts = list.map(function (g) {
       var sel = String(g.id) === String(GID) ? " selected" : "";
       return '<option value="' + esc(g.id) + '"' + sel + ">" + esc(g.name || g.id) + "</option>";
     }).join("");
@@ -57,7 +61,7 @@
       '<div class="aSub">' + T("امنح سيرفر بلس أو بريميوم للمساعد. نفس الصف اللي تبيعه صفحة الباقات، وكل منح يتسجل بمن فعله ومتى.", "Grant a server Plus or Premium for the assistant. Same row the packages page sells, and every grant is logged with who and when.") + "</div></div>" +
       '<div class="aCard"><div class="aLbl">' + T("السيرفر", "Server") + "</div><select id=\"aGuild\">" + (opts || '<option value="">—</option>') + "</select>" +
       '<div class="aLbl">' + T("أو اكتب ID السيرفر", "Or type a server id") + '</div><input id="aGidIn" value="' + esc(GID) + '" placeholder="123456789012345678">' +
-      '<div class="aLbl">' + T("الباقة الحالية", "Current plan") + '</div><div class="aSub"><b style="color:#eaf7ee">' + esc(tierName) + "</b>" +
+      '<div class="aLbl">' + T("الباقة الحالية", "Current plan") + '</div><div class="aSub">' + T("السيرفر المختار: ", "Selected server: ") + esc(gLabel(GID)) + '</div><div class="aSub"><b style="color:#eaf7ee">' + esc(tierName) + "</b>" +
       (CUR && CUR.current && CUR.current.until ? ' <span class="aChip' + (CUR.tier === "free" ? " free" : "") + '">' + T("تنتهي", "ends") + " " + when(CUR.current.until) + "</span>" : "") + "</div></div>" +
       '<div class="aCard"><div class="aRow"><div><div class="aLbl">' + T("الباقة", "Plan") + '</div><select id="aTier"><option value="plus"' + (TIER === "plus" ? " selected" : "") + ">" + T("بلس", "Plus") + '</option><option value="premium"' + (TIER === "premium" ? " selected" : "") + ">" + T("بريميوم", "Premium") + "</option></select></div>" +
       '<div><div class="aLbl">' + T("المدة بالأيام", "Days") + '</div><input id="aDays" type="number" min="0" max="3650" value="' + esc(DAYS) + '"' + (FOREVER ? " disabled" : "") + "></div></div>" +
