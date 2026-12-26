@@ -102,7 +102,9 @@
         });
       }
       GUILDS = out;
-      if (GUILDS.length && !GID) GID = String(GUILDS[0].id);
+      var has = false;
+      for (var i = 0; i < GUILDS.length; i++) { if (String(GUILDS[i].id) === String(GID)) { has = true; break; } }
+      if (GUILDS.length && (!GID || !has)) GID = String(GUILDS[0].id);
       cb();
     });
   }
@@ -151,10 +153,15 @@
       .catch(function () { BUSY = false; msg(T("ما وصلنا رد.", "No response."), "err"); });
   }
 
+  function gLabel(id) {
+    for (var i = 0; i < (GUILDS || []).length; i++) { if (String(GUILDS[i].id) === String(id)) return GUILDS[i].name + " · " + id; }
+    return String(id || "");
+  }
   function doApply() {
     var body = { guild_id: GID, tier: TIER };
     if (!FOREVER) body.days = Math.max(1, Number(DAYS) || 0);
-    post(body, T("تم المنح.", "Granted."), function () { loadCur(paint); });
+    var dur = FOREVER ? T("حتى إشعار آخر", "no end") : (Math.max(1, Number(DAYS) || 0) + " " + T("يوم", "days"));
+    post(body, T("تم المنح: ", "Granted: ") + (TIER === "plus" ? T("بلس", "Plus") : T("بريميوم", "Premium")) + " · " + dur + " · " + gLabel(GID), function () { loadCur(paint); });
   }
   function doRevoke() { post({ guild_id: GID, action: "revoke" }, T("تم الإلغاء.", "Revoked."), function () { loadCur(paint); }); }
 
