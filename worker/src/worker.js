@@ -3921,6 +3921,26 @@ function aiPickModel(cat, wantId) {
 }
 
 // نداء المزوّد: Workers AI أولًا، ثم Gemini، ثم Groq كاحتياطي فقط
+async function aiMemoryReady(env) {
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_memory (guild_id TEXT NOT NULL, user_id TEXT NOT NULL, fact TEXT NOT NULL, source TEXT, created_at INTEGER NOT NULL, PRIMARY KEY (guild_id, user_id, fact))").run();
+  } catch (_) {}
+}
+async function aiFactAdd(env, gid, uid, fact) {
+  const f = String(fact || "").replace(/\s+/g, " ").trim().slice(0, 200);
+  if (!f) return;
+  await aiMemoryReady(env);
+  try {
+    await env.DB.prepare("INSERT INTO ai_memory (guild_id, user_id, fact, source, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(guild_id, user_id, fact) DO UPDATE SET created_at = excluded.created_at").bind(gid, String(uid), f, "member", Date.now()).run();
+  } catch (_) {}
+}
+async function aiFactsRecall(env, gid, uid, n) {
+  await aiMemoryReady(env);
+  try {
+    const r = await env.DB.prepare("SELECT fact FROM ai_memory WHERE guild_id = ? AND user_id = ? ORDER BY created_at DESC LIMIT ?").bind(gid, String(uid), Number(n) || 8).all();
+    return ((r && r.results) || []).map(function (x) { return String(x.fact || ""); }).filter(Boolean);
+  } catch (_) { return []; }
+}
 let GEMINI_MODEL_OK = "";
 async function aiGeminiUntil(env) {
   try {
@@ -4505,11 +4525,21 @@ async function handleAiChat(request, env, headers) {
   if (tb) msgs.push({ role: "system", content: tb.system.slice(0, 1200) });
   if (chan) {
     try {
-      const r = await env.DB.prepare("SELECT role, body FROM ai_context WHERE guild_id = ? AND channel_id = ? AND discord_id = ? ORDER BY seq DESC LIMIT 12").bind(gid, chan, uid).all();
+      const r = await env.DB.prepare("SELECT role, body FROM ai_context WHERE guild_id = ? AND channel_id = ? AND discord_id = ? ORDER BY seq DESC LIMIT 60").bind(gid, chan, uid).all();
       const prev = (r.results || []).reverse();
       if (prev.length) msgs.push({ role: "system", content: "الرسائل التالية رسائل سابقة في نفس القناة مع نفس العضو، للسياق فقط. ليست سجل أعمال نفذتها الآن، ولا تصفها بصيغة «سويت» أو «أنشأت»." });
-      if (prev.length) {
-        const lines = prev.map(function (p) { return (p.role === "assistant" ? "المساعد" : "العضو") + ": " + String(p.body || "").slice(0, 1200); }).join("\n");
+      const olderTurns = prev.slice(0, Math.max(0, prev.length - 30));
+      const liveTurns = prev.slice(-30);
+      if (olderTurns.length) {
+        const digest = olderTurns.map(function (p) { return (p.role === "assistant" ? "المساعد" : "العضو") + ": " + String(p.body || "").replace(/\s+/g, " ").slice(0, 90); }).join(" | ").slice(-1200);
+        msgs.push({ role: "system", content: "ملخص ما دار قبل الرسائل الأخيرة في هذه القناة مع هذا العضو (خلفية فقط، ليست أعمالًا نفّذتها الآن):\n" + digest });
+      }
+      try {
+        const mf = await aiFactsRecall(env, gid, uid, 8);
+        if (mf.length) msgs.push({ role: "system", content: "أشياء يعرفها المساعد عن هذا العضو من قبل (حقائق محفوظة، استخدمها فقط إذا نفعت، ولا تسردها):\n- " + mf.join("\n- ") });
+      } catch (_) {}
+      if (liveTurns.length) {
+        const lines = liveTurns.map(function (p) { return (p.role === "assistant" ? "المساعد" : "العضو") + ": " + String(p.body || "").slice(0, 1200); }).join("\n");
         msgs.push({ role: "system", content: "رسائل سابقة في نفس القناة مع نفس العضو، للسياق فقط. مكتوبة هنا كنص واحد، وما فيها أي شي نفّذته أنت الآن. لا تعيدها ولا تصفها بصيغة «سويت» أو «أنشأت».\n" + lines });
       }
     } catch (_) {}
@@ -4530,6 +4560,12 @@ async function handleAiChat(request, env, headers) {
     }
     if (!out) return json({ code: "provider_failed", error: pfb }, 502, headers);
   }
+  try {
+    const q0 = String(incoming[incoming.length - 1].content || "");
+    const mt0 = q0.match(/تذكر(?:ي)?\s*(?:أن|ان|:)\s*(.{3,200})/);
+    if (mt0 && chan) await aiFactAdd(env, gid, uid, mt0[1]);
+  } catch (_) {}
+
   const aiEchoGuard = async function () {
     try {
       const lastA = await env.DB.prepare("SELECT body FROM ai_context WHERE guild_id = ? AND channel_id = ? AND discord_id = ? AND role = 'assistant' ORDER BY seq DESC LIMIT 1").bind(gid, chan, uid).first();
