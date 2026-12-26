@@ -274,7 +274,7 @@ const I18N = {
     feat_daily_title:"دايموند يومي", feat_daily_sub:"استلام من الموقع أو من الأمر، بنفس الرصيد.",
     feat_top_title:"متصدرون وتحويلات", feat_top_sub:"ترتيب أغنى الأعضاء وسجل تحويلاتك.",
     top_servers:"أشهر السيرفرات", members:"عضو", open:"دخول الموقع",
-    loading:"جاري التحميل…", lang_switch:"English", foot:"الرصيد نفسه اللي يطلع لك بأوامر /diamonds و /daily داخل ديسكورد.",
+    loading:"جاري التحميل…", lang_switch:"English", foot:"الرصيد نفسه اللي يطلع لك في ديسكورد.",
     close:"إغلاق"
   },
   en: {
