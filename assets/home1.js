@@ -51,23 +51,21 @@
     return 1;
   }
 
-  /* ---------- 3) سطر عربي تحت كل لقطة ---------- */
-  var CAPS = {
-    "تذاكر": "هذا شكل قناة التذاكر داخل ديسكورد: العضو يفتح تذكرة، والفريق يستلم ويقفل من نفس اللوحة.",
-    "استمارات": "هذا شكل الاستمارة: الأسئلة تنزل للعضو واحدًا بعد واحد، والردود توصل للفريق للتصويت.",
-    "حماية وإشراف": "هذا شكل سجل الحماية: كل حظر وتايم أوت وتحذير يتسجل بالوقت والسبب، تلقائي أو يدوي.",
-    "متجر": "هذا شكل المتجر: المنتج وسعره بالدايموند وحالة التوفّر، والشراء يتم داخل السيرفر.",
-    "ديسكفري": "هذا شكل الديسكفري: سيرفرات PromoBot مع عدد الأعضاء وحالة التوثيق.",
-    "تحليلات": "هذا شكل التحليلات: عدد الأعضاء والرسائل اليومية في سيرفرك."
-  };
-  var CAPS_EN = {
-    "تذاكر": "What the ticket channel looks like in Discord: a member opens a ticket, the team claims and closes it from the same panel.",
-    "استمارات": "What a form looks like: questions come one at a time, and answers reach the team for review.",
-    "حماية وإشراف": "What the protection log looks like: every ban, timeout and warning logged with time and reason, automatic or manual.",
-    "متجر": "What the store looks like: item, diamond price and stock, with buying inside the server.",
-    "ديسكفري": "What discovery looks like: PromoBot servers with member counts and verification.",
-    "تحليلات": "What analytics looks like: members and daily messages in your server."
-  };
+  /* ---------- 3) سطر تحت كل لقطة: بالترتيب نفسه اللي تنبني فيه الأقسام ---------- */
+  var CAPS = [
+    { ar: "هذا شكل قناة التذاكر داخل ديسكورد: العضو يفتح تذكرة، والفريق يستلم ويقفل من نفس اللوحة.",
+      en: "What the ticket channel looks like in Discord: a member opens a ticket, the team claims and closes it from the same panel." },
+    { ar: "هذا شكل الاستمارة: الأسئلة تنزل للعضو واحدًا بعد واحد، والردود توصل للفريق للتصويت.",
+      en: "What a form looks like: questions come one at a time, and answers reach the team for review." },
+    { ar: "هذا شكل سجل الحماية: كل حظر وتايم أوت وتحذير يتسجل بالوقت والسبب، تلقائي أو يدوي.",
+      en: "What the protection log looks like: every ban, timeout and warning logged with time and reason, automatic or manual." },
+    { ar: "هذا شكل المتجر: المنتج وسعره بالدايموند وحالة التوفّر، والشراء يتم داخل السيرفر.",
+      en: "What the store looks like: item, diamond price and stock, with buying inside the server." },
+    { ar: "هذا شكل الديسكفري: سيرفرات PromoBot مع عدد الأعضاء وحالة التوثيق.",
+      en: "What discovery looks like: PromoBot servers with member counts and verification." },
+    { ar: "هذا شكل التحليلات: عدد الأعضاء والرسائل اليومية في سيرفرك.",
+      en: "What analytics looks like: members and daily messages in your server." }
+  ];
 
   function captions() {
     var chs = document.querySelectorAll("#view .lp-ch");
@@ -77,13 +75,11 @@
       if (ch.getAttribute("data-h1cap") === "1") continue;
       var mk = ch.querySelector(".mk");
       if (!mk) continue;
-      var h = ch.querySelector("h3");
-      var key = h ? h.textContent.trim() : "";
-      var text = isAR() ? CAPS[key] : CAPS_EN[key];
-      if (!text) continue;
+      var spec = CAPS[i];
+      if (!spec) continue;
       var cap = document.createElement("div");
       cap.className = "lp-mk-cap";
-      cap.textContent = text;
+      cap.textContent = isAR() ? spec.ar : spec.en;
       if (mk.parentNode) mk.parentNode.insertBefore(cap, mk.nextSibling);
       ch.setAttribute("data-h1cap", "1");
       added++;
