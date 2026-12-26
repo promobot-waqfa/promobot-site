@@ -1,0 +1,46 @@
+name: worker-ai41
+on:
+  push:
+    paths:
+      - 'worker/tools/ai_fix41.py'
+      - '.github/workflows/worker-ai41.yml'
+  workflow_dispatch:
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply tier display fix
+        run: python3 worker/tools/ai_fix41.py
+      - name: syntax gate before commit
+        run: |
+          cp worker/src/worker.js /tmp/w.mjs && node --check /tmp/w.mjs
+          node --check assets/ai4.js
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "tiers: real server cap and preferred model for the assistant page"
+          git push
+      - name: assert tier payload and page asset after deploy
+        run: |
+          okw=0; oks=0
+          for i in $(seq 1 16); do
+            if [ "$okw" = "0" ]; then
+              t=$(curl -s -m 20 "https://promobot.mohammed3032011q.workers.dev/api/ai/tiers" || true)
+              echo "$t" | head -c 300; echo
+              if echo "$t" | grep -q '"server_cap":100'; then okw=1; echo "tiers: free server_cap 100 is serving"; fi
+            fi
+            if [ "$oks" = "0" ]; then
+              a=$(curl -s -m 20 "https://promobot.bot.cd/assets/ai4.js?cb=$i" || true)
+              if echo "$a" | grep -q 'function serverCap()'; then oks=1; echo "site: serverCap is serving"; fi
+            fi
+            if [ "$okw" = "1" ] && [ "$oks" = "1" ]; then exit 0; fi
+            sleep 15
+          done
+          echo "not serving yet: worker=$okw site=$oks"
+          exit 1
