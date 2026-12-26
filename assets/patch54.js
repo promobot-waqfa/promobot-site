@@ -74,7 +74,18 @@
     (document.head || document.documentElement).appendChild(st);
   }
 
-  inject();
-  window.addEventListener("hashchange", function () { setTimeout(inject, 60); });
-  [200, 900, 2000, 4000].forEach(function (d) { setTimeout(inject, d); });
+  /* الصفحات المستثناة: #/top يرجع لشكله الأصلي بالكامل — الطبقة تنعزل عنه ولا تلمسه */
+  var OPT_OUT = /^#\/top(\/|$|\?)/i;
+  function scope() {
+    var st = document.getElementById("pbThemeCss54");
+    var off = OPT_OUT.test(String(location.hash || ""));
+    if (st) st.disabled = off;
+    document.documentElement.setAttribute("data-pbtheme", off ? "off" : "on");
+  }
+  function apply() { inject(); scope(); }
+
+  apply();
+  window.addEventListener("hashchange", function () { setTimeout(apply, 40); setTimeout(apply, 300); });
+  setInterval(scope, 700);
+  [200, 900, 2000, 4000].forEach(function (d) { setTimeout(apply, d); });
 })();
