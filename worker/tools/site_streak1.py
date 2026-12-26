@@ -38,3 +38,15 @@ for page in ["index.html", "ar/index.html", "en/index.html"]:
         sys.exit(1)
     open(page, "w", encoding="utf-8").write(t.replace(TAG, NEW, 1))
     print(page + ": include added")
+
+# نسخة على وسم السكربت: بدونه المتصفح يحتفظ بنسخة قديمة من الراوتر فلا يظهر المسار الجديد
+VER = "?v=20261227a"
+for page in ["index.html", "ar/index.html", "en/index.html"]:
+    t = open(page, encoding="utf-8").read()
+    for asset in ["app4s.js", "streak1.js"]:
+        old = '<script src="/assets/' + asset + '"></script>'
+        new = '<script src="/assets/' + asset + VER + '"></script>'
+        if old in t:
+            t = t.replace(old, new, 1)
+            print(page + ": versioned " + asset)
+    open(page, "w", encoding="utf-8").write(t)
