@@ -4937,7 +4937,7 @@ async function handleStreakTouch(request, env, headers) {
   const kind = String(body.kind || "message").slice(0, 24);
   if (!gid || !uid) return json({ error: "bad_params" }, 400, headers);
   await ensureAiTables(env);
-  const day = aiDay(body.now);
+  const day = aiDay(); // ساعة الـ worker فقط: body.now ما تُقرأ
   let st = null;
   try { st = await env.DB.prepare("SELECT current, longest, last_day, shields FROM streak_state WHERE guild_id = ? AND discord_id = ?").bind(gid, uid).first(); } catch (_) {}
   let current = Number(st && st.current) || 0;
@@ -4953,7 +4953,7 @@ async function handleStreakTouch(request, env, headers) {
   else if (lastDay && lastDay < day - 1 && shields > 0) { shields -= 1; usedShield = true; next = current + 1; }
   else next = 1;
   if (next > longest) longest = next;
-  const at = Number(body.now) || Date.now();
+  const at = Date.now();
   try {
     await env.DB.prepare("INSERT OR IGNORE INTO streak_day (guild_id, discord_id, day, kind, at) VALUES (?, ?, ?, ?, ?)").bind(gid, uid, day, kind, at).run();
   } catch (_) {}
