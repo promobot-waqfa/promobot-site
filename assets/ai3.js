@@ -45,6 +45,7 @@
       "#" + ROOT + " input,#" + ROOT + " select,#" + ROOT + " textarea{width:100%;background:#0d1512;border:1px solid rgba(60,220,120,.22);color:#e8f5ec;border-radius:12px;padding:10px 12px;font-size:13px}" +
       "#" + ROOT + " textarea{min-height:110px;line-height:1.7}" +
       "#" + ROOT + " .lock{border-color:rgba(255,255,255,.08)!important;opacity:.45}" +
+      "#" + ROOT + " .fixedmodel{background:rgba(255,255,255,.04);border:1px dashed rgba(255,255,255,.14);color:#cfe3d6;border-radius:12px;padding:10px 12px;font-size:13px}" +
       "#" + ROOT + " .chip{font-size:10.5px;padding:2px 8px;border-radius:999px;background:rgba(34,224,106,.16);color:#7ff0a8;margin-inline-start:6px;white-space:nowrap}" +
       "#" + ROOT + " .chip.pr{background:rgba(255,205,90,.16);color:#ffd66b}" +
       "#" + ROOT + " .lockline{font-size:11px;color:#8fa898;margin-top:5px}" +
@@ -64,6 +65,10 @@
     document.head.appendChild(st);
   }
 
+  function fixedModel() {
+    if (GATE && GATE.model === "small") return T("النموذج الصغير (Llama 3.1 8B)", "Small model (Llama 3.1 8B)");
+    return "Llama 3.3 70B";
+  }
   function tierName(t) { return t === "plus" ? T("بلس", "Plus") : (t === "premium" ? T("بريميوم", "Premium") : T("مجاني", "Free")); }
   function needChip(need) { return '<span class="chip' + (need === "premium" ? " pr" : "") + '">' + tierName(need) + "</span>"; }
 
@@ -82,7 +87,7 @@
       var sel = String(s.model || "") === String(m.id) ? " selected" : "";
       return '<option value="' + esc(m.id) + '"' + sel + ">" + esc(m.label || m.id) + "</option>";
     }).join("");
-    var used = USAGE && USAGE.calls != null ? String(USAGE.calls) : "—";
+    var used = USAGE && USAGE.calls != null ? String(USAGE.calls) : "0";
     var cap = Number(s.user_cap) || 0;
     var chans = (s.chat_channels || []).length;
 
@@ -96,14 +101,17 @@
     var lockSystem = !g.system_prompt;
 
     return '<div id="' + ROOT + '">' +
-      '<div class="c hero"><img src="/assets/logo.png" alt=""><div><div class="h">' + T("المساعد", "Assistant") + '</div><div class="sub">' + T("مساعد يرد داخل سيرفرك بلهجة أعضائه، وله ذاكرة آخر ١٢ رسالة في كل قناة.", "An assistant that answers inside your server in your members' dialect, with the last 12 messages of each channel in memory.") + "<br>" + T("الباقة الحالية: ", "Current plan: ") + "<b>" + tierName(TIER) + "</b></div></div></div>" +
+      '<div class="c hero"><img src="/assets/logo.png" alt=""><div><div class="h">' + T("المساعد", "Assistant") + '</div><div class="sub">' + T("مساعد يرد داخل سيرفرك بلهجة أعضائه، وله ذاكرة آخر 12 رسالة في كل قناة.", "An assistant that answers inside your server in your members' dialect, with the last 12 messages of each channel in memory.") + "<br>" + T("الباقة الحالية: ", "Current plan: ") + "<b>" + tierName(TIER) + "</b></div></div></div>" +
       sec("💬", T("المحادثة", "Conversation"), T("وين يشتغل المساعد، وبأي نموذج، وكم رد لكل عضو.", "Where it works, which model, and how many replies per member."),
         '<div class="g">' + (rows || '<span class="sub">' + T("ما عندك سيرفر أنت أدمن فيه.", "You are not an admin of any server.") + "</span>") + "</div>" +
         '<div class="row"><div><label class="l">' + T("عدد القنوات", "Channels") + needChip("plus") + '</label><input id="a3Ch" type="number" min="0" max="10" value="' + chans + '"' + (lockChans ? ' disabled class="lock"' : "") + ">" + (lockChans ? '<div class="lockline">' + T("مجاني: قناة واحدة. بلس: ٣. بريميوم: ١٠.", "Free: 1 channel. Plus: 3. Premium: 10.") + "</div>" : "") + "</div>" +
-        '<div><label class="l">' + T("النموذج", "Model") + (lockModel ? needChip("plus") : "") + '</label><select id="a3Model"' + (lockModel ? ' disabled class="lock"' : "") + ">" + modelOpts + "</select>" + (lockModel ? '<div class="lockline">' + T("مجاني: النموذج الصغير. بلس: ٧٠B.", "Free: the small model. Plus: 70B.") + "</div>" : "") + "</div>" +
+        '<div><label class="l">' + T("النموذج", "Model") + (GATE && GATE.system_prompt ? "" : needChip("premium")) + '</label>' +
+        (GATE && GATE.system_prompt
+          ? '<select id="a3Model">' + modelOpts + "</select>"
+          : '<div class="fixedmodel">' + esc(fixedModel()) + '</div><div class="lockline">' + T("النموذج يختاره البرنامج حسب الباقة. الاختيار اليدوي مع بريميوم.", "The model follows the plan. Choosing it by hand is Premium.") + "</div>") + "</div>" +
         '<div><label class="l">' + T("سقف العضو اليومي", "Per-member daily cap") + '</label><input id="a3Cap" type="number" min="0" max="500" value="' + (cap || 0) + '"><div class="lockline">' + T("الحد الأعلى للباقة: ", "Plan ceiling: ") + (g.cap || 10) + "</div></div></div>" +
-        '<div class="row" style="margin-top:12px"><div><button class="gh" id="a3Test">' + T("جرّب المساعد", "Try the assistant") + '</button></div><div class="meter">' + T("استخدام اليوم: ", "Today: ") + "<b>" + used + "</b>" + T(" نداء · السقف ", " calls · cap ") + (g.cap || 10) + '</div></div><div class="reply" id="a3Reply"></div>',
-        T("✓ ردود بذاكرة آخر ١٢ رسالة في كل قناة", "✓ Replies with the last 12 messages in memory")) +
+        '<div class="row" style="margin-top:12px"><div><button class="gh" id="a3Test">' + T("جرّب المساعد", "Try the assistant") + '</button></div><div class="meter">' + T("استخدام اليوم: ", "Today: ") + "<b>" + used + "</b>" + T(" رسالة اليوم · السقف ", " replies today · cap ") + (g.cap || 10) + '</div></div><div class="reply" id="a3Reply"></div>',
+        T("✓ ردود بذاكرة آخر 12 رسالة في كل قناة", "✓ Replies with the last 12 messages in memory")) +
       sec("🎭", T("الشخصية", "Persona"), T("اسم وصورة وغلاف يظهرون مع ردود المساعد.", "Name, image and banner shown with the assistant's replies."),
         '<div class="row"><div><label class="l">' + T("الاسم", "Name") + (lockPersona ? needChip("plus") : "") + '</label><input id="a3Name" value="' + esc(s.persona_name || "") + '"' + (lockPersona ? ' disabled class="lock"' : "") + "></div>" +
         '<div><label class="l">' + T("الصورة", "Avatar") + '</label><input id="a3Ava" value="' + esc(s.persona_avatar || "") + '" placeholder="https://"' + (lockPersona ? ' disabled class="lock"' : "") + "></div>" +
