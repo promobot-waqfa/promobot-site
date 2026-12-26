@@ -3921,10 +3921,11 @@ function aiPickModel(cat, wantId) {
 // نداء المزوّد: Workers AI أولًا، ثم Gemini، ثم Groq كاحتياطي فقط
 let GEMINI_MODEL_OK = "";
 let LAST_GEMINI = "";
+let GEMINI_COOLDOWN_UNTIL = 0;
 let LAST_FALLBACK = "";
 
 async function aiChatCall(env, model, messages, maxTokens) {
-  const mt = Math.min(Number(maxTokens) || 700, 1600);
+  const mt = Math.min(Number(maxTokens) || 260, 1600);
   if (model.provider === "workers") {
     const tries = [model.model, "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-3.2-3b-instruct", "@cf/meta/llama-3.1-8b-instruct-fast"];
     let res = null, lastErr = null;
@@ -3943,6 +3944,7 @@ async function aiChatCall(env, model, messages, maxTokens) {
   if (model.provider === "gemini") {
     const key = env.GEMINI_KEY || "";
     if (!key) throw new Error("no_key_gemini");
+    if (Date.now() < GEMINI_COOLDOWN_UNTIL) throw new Error("gemini_cooldown");
     const sys = messages.filter(function (m) { return m.role === "system"; }).map(function (m) { return m.content; }).join("\n");
     const parts = messages.filter(function (m) { return m.role !== "system"; }).map(function (m) {
       return { role: m.role === "assistant" ? "model" : "user", parts: [{ text: String(m.content || "") }] };
@@ -3961,6 +3963,7 @@ async function aiChatCall(env, model, messages, maxTokens) {
         lastStatus = r.status;
         if (r.ok) { GEMINI_MODEL_OK = nm; LAST_GEMINI = "ok:" + nm; break; }
         LAST_GEMINI = String(r.status) + ":" + nm;
+        if (r.status === 429) GEMINI_COOLDOWN_UNTIL = Date.now() + 60000;
         if (r.status !== 404) break;
       } catch (_) {}
     }
