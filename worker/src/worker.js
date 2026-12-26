@@ -4172,6 +4172,20 @@ async function handleAiGrant(request, env, headers) {
   return json({ ok: true, guild_id: gid, tier: tier, tier_name: aiTierName(tier), days: days, forever: forever, until: until, by: by, at: now }, 200, headers);
 }
 
+async function handleAiChannels(request, env, headers) {
+  const a = await aiAuth(request, env, headers);
+  if (a.err) return a.err;
+  const u = new URL(request.url);
+  const gid = aiGid(u.searchParams.get("guild_id"));
+  if (!gid) return json({ error: "bad_guild" }, 400, headers);
+  if (a.via === "session") {
+    const ok = await canManageGuildDiag(env, a.session, gid);
+    if (!ok.ok) return json({ error: "forbidden" }, 403, headers);
+  }
+  const channels = await guildChannels(env, gid);
+  return json({ guild_id: gid, channels: channels.filter(function (c) { return c.type === 0 || c.type === 5; }) }, 200, headers);
+}
+
 async function handleAiTiers(request, env, headers) {
   if (request.method !== "GET" && request.method !== "POST") return json({ error: "method" }, 405, headers);
   const cat = await aiCatalog(env);
@@ -6927,6 +6941,7 @@ export default {
     if (p === "/api/ai/save") return request.method === "POST" ? handleAiSave(request, env, headers) : json({ error: "method" }, 405, headers);
     if (p === "/api/ai/models") return handleAiModels(request, env, headers);
     if (p === "/api/ai/tiers") return handleAiTiers(request, env, headers);
+    if (p === "/api/ai/channels") return handleAiChannels(request, env, headers);
     if (p === "/api/admin/ai-grant") return handleAiGrant(request, env, headers);
     if (p === "/api/ai/chat") return handleAiChat(request, env, headers);
     if (p === "/api/ai/translate") return handleAiTranslate(request, env, headers);
