@@ -450,8 +450,9 @@
     try { want = String(sessionStorage.getItem("pbStartHash") || ""); } catch (e) { want = ""; }
     if (want.indexOf("#/profile") === 0) {
       var stop = false;
+      window.__pbForceProfile = 1;
       document.addEventListener("click", function (e) {
-        try { if (e.target && e.target.closest && e.target.closest('a[href^="#/"]')) stop = true; } catch (_) {}
+        try { if (e.target && e.target.closest && e.target.closest('a[href^="#/"]')) { stop = true; window.__pbForceProfile = 0; } } catch (_) {}
       }, true);
       [40, 250, 700, 1400, 2200].forEach(function (ms) {
         setTimeout(function () {
@@ -467,7 +468,7 @@
     window.render = function () {
       try {
         var h = String(location.hash || "");
-        if (h.indexOf("#/profile") === 0) {
+        if (h.indexOf("#/profile") === 0 || window.__pbForceProfile === 1) {
           var v = document.getElementById("view");
           if (v) {
             P.loaded = false;
