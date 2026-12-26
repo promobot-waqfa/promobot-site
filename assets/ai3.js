@@ -39,8 +39,8 @@
       "#" + ROOT + " .sub{font-size:12.5px;color:#8fa898;margin-top:6px;line-height:1.7}" +
       "#" + ROOT + " .sH{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:#dff3e6}" +
       "#" + ROOT + " .sD{font-size:12px;color:#8fa898;margin:4px 0 12px}" +
-      "#" + ROOT + " .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}" +
-      "#" + ROOT + " .row>div{flex:1 1 30%;min-width:150px}" +
+      "#" + ROOT + " .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:10px}" +
+      "#" + ROOT + " .row>div{min-width:0}" +
       "#" + ROOT + " label.l{display:block;font-size:11.5px;color:#9db3a4;margin-bottom:5px}" +
       "#" + ROOT + " input,#" + ROOT + " select,#" + ROOT + " textarea{width:100%;background:#0d1512;border:1px solid rgba(60,220,120,.22);color:#e8f5ec;border-radius:12px;padding:10px 12px;font-size:13px}" +
       "#" + ROOT + " textarea{min-height:110px;line-height:1.7}" +
