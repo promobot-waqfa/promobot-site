@@ -1603,15 +1603,12 @@ async function handleInvestBuy(request, env, headers) {
   if (tr && Number(tr.n) > 0) return json({ error: "linked_accounts" }, 403, headers);
   const claimed = await env.DB.prepare("SELECT COUNT(*) AS n FROM project_log WHERE discord_id = ? AND action = 'claim'").bind(uid).first();
   if (!claimed || Number(claimed.n) === 0) return json({ error: "no_history" }, 403, headers);
-  const bal = await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(uid).first();
-  const balance = bal ? Number(bal.diamonds) || 0 : 0;
   const price = Number(l.price) || 0;
-  if (balance < price) return json({ error: "insufficient", price, balance }, 402, headers);
   const exist = await env.DB.prepare("SELECT pct FROM project_shares WHERE owner = ? AND type = ? AND investor = ?").bind(owner, type, uid).first();
   if (exist) return json({ error: "already_share" }, 409, headers);
-  const upd = await env.DB.prepare("UPDATE balances SET diamonds = diamonds - ? WHERE discord_id = ? AND diamonds >= ?").bind(price, uid, price).run();
-  if (!upd.meta || !Number(upd.meta.changes || 0)) return json({ error: "insufficient", price, balance }, 402, headers);
-  await env.DB.prepare("UPDATE balances SET diamonds = diamonds + ? WHERE discord_id = ?").bind(price, owner).run();
+  // التحويل بين عضوين لازم يكون عملية واحدة عند البوت، وهو ما يسويها الآن:
+  // نرفض بدل ما نخصم من طرف ونضيف للثاني في المرآة (المزامنة تمسحها)
+  return json({ error: "transfer_unavailable", message: "التحويل بين الأعضاء موقوف مؤقتًا لين ينتقل الرصيد كامل للبوت", price: price }, 503, headers);
   await env.DB.prepare("INSERT INTO project_shares (owner, type, investor, pct, cost, at) VALUES (?,?,?,?,?,?)").bind(owner, type, uid, Number(l.pct), price, Date.now()).run();
   await env.DB.prepare("DELETE FROM project_listings WHERE owner = ? AND type = ?").bind(owner, type).run();
   await projLog(env, uid, type, "invest", -price);
@@ -1632,8 +1629,6 @@ async function handleInvestOffer(request, env, headers) {
   await projectsReady(env);
   const floor = Math.round(it.price * 1.5) + it.perDay * 3;
   if (amount < floor) return json({ error: "low_offer", floor }, 400, headers);
-  const bal = await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(uid).first();
-  if ((bal ? Number(bal.diamonds) || 0 : 0) < amount) return json({ error: "insufficient", balance: bal ? Number(bal.diamonds) : 0 }, 402, headers);
   const r = await env.DB.prepare("INSERT INTO project_offers (buyer, owner, type, amount, at, status) VALUES (?,?,?,?,?, 'open')").bind(uid, owner, type, amount, Date.now()).run();
   return json({ ok: true, id: r.meta ? r.meta.last_row_id : null, floor }, 200, headers);
 }
@@ -1653,24 +1648,8 @@ async function handleInvestRespond(request, env, headers) {
     return json({ ok: true, status: "declined" }, 200, headers);
   }
   const buyer = String(off.buyer);
-  const bal = await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(buyer).first();
-  if ((bal ? Number(bal.diamonds) || 0 : 0) < Number(off.amount)) {
-    await env.DB.prepare("UPDATE project_offers SET status = 'failed' WHERE id = ?").bind(id).run();
-    return json({ error: "buyer_funds" }, 402, headers);
-  }
-  const row = await env.DB.prepare("SELECT type, bought_at, last_paid_at, health, health_day, stopped_at, lost, sold, boost_pct, boost_until, paused_day, decided_day, decisions, fame, fame_day FROM projects WHERE discord_id = ? AND type = ?").bind(uid, off.type).first();
-  if (!row) return json({ error: "not_owned" }, 404, headers);
-  await env.DB.prepare("UPDATE balances SET diamonds = diamonds - ? WHERE discord_id = ?").bind(Number(off.amount), buyer).run();
-  await env.DB.prepare("UPDATE balances SET diamonds = diamonds + ? WHERE discord_id = ?").bind(Number(off.amount), uid).run();
-  await env.DB.prepare("DELETE FROM projects WHERE discord_id = ? AND type = ?").bind(uid, off.type).run();
-  await env.DB.prepare("INSERT INTO projects (discord_id, type, bought_at, last_paid_at, health, health_day, stopped_at, lost, sold, boost_pct, boost_until, paused_day, decided_day, decisions, fame, fame_day) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
-    .bind(buyer, row.type, row.bought_at, Date.now(), row.health, row.health_day, row.stopped_at, 0, 0, row.boost_pct, row.boost_until, 0, 0, row.decisions, row.fame, row.fame_day).run();
-  await env.DB.prepare("UPDATE project_shares SET owner = ? WHERE owner = ? AND type = ?").bind(buyer, uid, off.type).run();
-  await env.DB.prepare("DELETE FROM project_listings WHERE owner = ? AND type = ?").bind(uid, off.type).run();
-  await env.DB.prepare("UPDATE project_offers SET status = 'accepted' WHERE id = ?").bind(id).run();
-  await projLog(env, uid, off.type, "sold_company", Number(off.amount));
-  await projLog(env, buyer, off.type, "bought_company", -Number(off.amount));
-  return json({ ok: true, status: "accepted" }, 200, headers);
+  // طرفان في عملية واحدة: البوت ما يقدرها الآن، فما ننفّذ نصف صفقة
+  return json({ error: "transfer_unavailable", message: "بيع الشركة بين الأعضاء موقوف مؤقتًا لين ينتقل الرصيد كامل للبوت", amount: Number(off.amount) || 0 }, 503, headers);
 }
 // ===== سوق داخلي محاكى: أصول داخل اللعبة فقط، ما فيه أسعار حقيقية ولا أدوات مالية =====
 const MARKET_ASSETS = [
@@ -1812,12 +1791,15 @@ async function handleWeekly(request, env, headers) {
   if (request.method !== "POST") return json(st, 200, headers);
   if (!st.done) return json(Object.assign({ error: "not_done" }, st), 409, headers);
   if (st.claimed) return json(Object.assign({ error: "claimed" }, st), 409, headers);
-  await env.DB.prepare("INSERT INTO balances (discord_id, diamonds) VALUES (?, 0) ON CONFLICT(discord_id) DO NOTHING").bind(uid).run();
-  await env.DB.prepare("UPDATE balances SET diamonds = diamonds + ? WHERE discord_id = ?").bind(st.reward, uid).run();
-  await env.DB.prepare("UPDATE weekly_goals SET claimed = 1 WHERE discord_id = ? AND week = ?").bind(uid, weekIdx(projDay(Date.now()))).run();
+  // المكافأة تصير عند البوت مثل المكافأة اليومية: لا كتابة على المرآة قبل رده
+  const week = weekIdx(projDay(Date.now()));
+  const refWeek = spendRef(uid, "weekly", String(week), null);
+  const payW = await botCredit(env, uid, st.reward, refWeek, "weekly_reward", { kind: "weekly_reward", week: week, credit: st.reward }, 9000);
+  if (payW && payW.pending) return json({ ok: false, pending: true, ref: refWeek, reward: st.reward }, 202, headers);
+  if (!payW || !payW.ok) return json({ error: "payout_failed", why: (payW && payW.error) || null, reward: st.reward }, 502, headers);
+  await env.DB.prepare("UPDATE weekly_goals SET claimed = 1 WHERE discord_id = ? AND week = ?").bind(uid, week).run();
   await projLog(env, uid, "all", "weekly", st.reward);
-  const bal = await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(uid).first();
-  return json(Object.assign({ ok: true, reward: st.reward, balance: bal ? Number(bal.diamonds) : 0 }, await weeklyState(env, uid)), 200, headers);
+  return json(Object.assign({ ok: true, reward: st.reward, balance: botBalanceOf(payW) }, await weeklyState(env, uid)), 200, headers);
 }
 async function handleDaily(request, env, headers) {
   const gate = await requireSession(request, env, headers);
@@ -2039,11 +2021,7 @@ async function handlePShopBuy(request, env, headers) {
       couponError = chk.error || "coupon_check_failed";
     }
   }
-  const balance = await readBalance(env, uid);
   const out0 = { price, listPrice, discount: Math.max(0, listPrice - price), couponPct, couponCode, couponError };
-  if (balance !== null && Number(balance) < price) {
-    return json(Object.assign({ error: "not_enough", balance }, out0), 402, headers);
-  }
   // الخصم يصير عند البوت، مو هنا. الرصيد في D1 مرآة فقط.
   const ref = "pshop:" + uid + ":" + it.id + ":" + (rid || (Date.now().toString(36) + Math.random().toString(36).slice(2, 8)));
   const pay = await botSpend(env, uid, price, ref, "profile_shop", {
@@ -2055,13 +2033,16 @@ async function handlePShopBuy(request, env, headers) {
     return json(Object.assign({ ok: false, pending: true, ref: ref, itemId: it.id, name: it.name }, out0), 202, headers);
   }
   if (!pay.ok) {
-    const b2 = await readBalance(env, uid);
     const code = pay.error === "insufficient" ? "not_enough" : "debit_failed";
-    return json(Object.assign({ error: code, balance: b2, ref: ref, why: pay.error || null }, out0), 402, headers);
+    const fail = Object.assign({ error: code, ref: ref, why: pay.error || null }, out0);
+    const b2 = botBalanceOf(pay);
+    if (b2 !== null) fail.balance = b2;
+    fail.bot_error = String(pay.error || "");
+    if (pay.result && pay.result.message) fail.message = String(pay.result.message);
+    return json(fail, 402, headers);
   }
   if (partnerCoupon) { try { await partnerCouponUse(env, partnerCoupon, uid); } catch (_) {} }
-  const bal = await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(uid).first();
-  const shownBal = bal ? Math.max(0, Number(bal.diamonds) - price) : null;
+  const shownBal = botBalanceOf(pay);
   const out = Object.assign({ ok: true, itemId: it.id, name: it.name, diamonds: shownBal, ref: ref }, out0);
   if (lockKey) { try { await env.DB.prepare("UPDATE stats SET body = ? WHERE id = ?").bind(JSON.stringify(out), lockKey).run(); } catch (_) {} }
   return json(out, 200, headers);
