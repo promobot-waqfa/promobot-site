@@ -1,23 +1,25 @@
-name: worker-ai-embed
-on: workflow_dispatch
+name: worker-ai6
+on:
+  push:
+    branches: [main]
 permissions:
   contents: write
 jobs:
   patch:
+    if: contains(github.event.head_commit.message, 'run-ai6')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Apply behaviour prompt, 70B default, embed flags
+      - name: apply
+        run: python3 worker/tools/ai_patch6.py
+      - name: verify
         run: |
-          python3 worker/tools/ai_patch3v2.py
           node --check worker/src/worker.js
-          wc -c worker/src/worker.js
-      - name: Commit
+          git diff --stat
+      - name: commit
         run: |
-          git config user.name promobot
-          git config user.email promobot@users.noreply.github.com
-          git add -A
-          git commit -m "Worker: behaviour prompt, 70B default, neuron estimate, embed flags" || echo nothing
+          git config user.name promobot-bot
+          git config user.email bot@promobot.bot.cd
+          git add worker/src/worker.js
+          git commit -m "Worker: assistant tier gating in chat and save" || echo nothing
           git push
