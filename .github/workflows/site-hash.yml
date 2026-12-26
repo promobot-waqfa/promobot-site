@@ -1,0 +1,44 @@
+name: site-hash
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  hash:
+    if: contains(github.event.head_commit.message, 'run-hash')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: hash assets and rewrite tags
+        run: |
+          python3 - <<'PY'
+          import hashlib, os, re, shutil
+          assets = ["ai3.js", "admin1.js"]
+          pages = ["index.html", "ar/index.html", "en/index.html"]
+          for a in assets:
+              p = os.path.join("assets", a)
+              if not os.path.exists(p):
+                  print("missing", p); continue
+              h = hashlib.md5(open(p, "rb").read()).hexdigest()[:10]
+              name = a[:-3] + "-" + h + ".js"
+              shutil.copyfile(p, os.path.join("assets", name))
+              print("hashed", a, "->", name)
+              stem = a[:-3]
+              pat = re.compile(r"/assets/" + re.escape(stem) + r"(-[0-9a-f]+)?\.js(\?v=\d+)?")
+              for page in pages:
+                  s = open(page, encoding="utf-8").read()
+                  s2 = pat.sub("/assets/" + name, s)
+                  if s2 != s:
+                      open(page, "w", encoding="utf-8").write(s2)
+                      print("tag", page, "->", name)
+          PY
+      - name: verify
+        run: grep -o 'assets/[a-z0-9.-]*\.js' index.html ar/index.html en/index.html | sort -u
+      - name: commit
+        run: |
+          git config user.name promobot-bot
+          git config user.email bot@promobot.bot.cd
+          git add assets index.html ar en
+          git commit -m "Site: content-hashed asset names" || echo skip
+          git push
