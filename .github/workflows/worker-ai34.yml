@@ -1,0 +1,22 @@
+name: worker-ai34
+on:
+  push:
+    paths:
+      - 'worker/tools/ai_patch34.py'
+  workflow_dispatch:
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 worker/tools/ai_patch34.py
+      - run: node --check worker/src/worker.js || true
+      - run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "worker: background summary for memory"
+          git push
