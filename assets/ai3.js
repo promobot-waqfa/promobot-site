@@ -192,6 +192,7 @@
   }
   function loadGuilds(cb) {
     if (GUILDS) return cb();
+    if (!GID) GID = curGid();
     fetch(api() + "/api/guilds", { headers: { authorization: "Bearer " + tk() } })
       .then(function (r) { return r.json(); }).then(function (j) {
         var a = j && (j.guilds || j.list || (Array.isArray(j) ? j : null));
