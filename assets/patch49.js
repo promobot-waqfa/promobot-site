@@ -32,6 +32,7 @@
   }
 
   var ICON = {
+    text: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h13"/></svg>',
     dice: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1"/><circle cx="15.5" cy="15.5" r="1"/><circle cx="12" cy="12" r="1"/></svg>',
     grid: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16M4 15h16M9 4v16M15 4v16"/></svg>',
     wheel: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>',
@@ -40,9 +41,24 @@
   };
 
   var GAMES = [
-    { cmd: "/xo", icon: ICON.grid, ar: "إكس أو", en: "Tic-tac-toe", arD: "تحدّي إكس أو بين عضوين، والبوت يدير اللوح ويحسب الفايز.", enD: "A tic-tac-toe duel between two members; the bot runs the board and calls the winner." },
-    { cmd: "/roulette", icon: ICON.wheel, ar: "الروليت", en: "Roulette", arD: "روليت سريع بين اللي في القناة، والنتيجة تظهر مباشرة.", enD: "A quick roulette between whoever is in the channel; the result shows immediately." },
-    { cmd: "/dice", icon: ICON.dice, ar: "النرد", en: "Dice", arD: "رمية نرد، وأعلى رقم يفوز.", enD: "Roll the dice; the highest number wins." }
+    { cmd: "/xo", icon: ICON.grid, ar: "اكس او", en: "Tic-tac-toe",
+      arD: "طاولة فيها انضمام — تلعب ضد البوت بثلاث صعوبات أو ضد عضو ثاني، وأفضل من ثلاث.",
+      enD: "A table you join — play the bot at three difficulties or another member, best of three." },
+    { cmd: "/roulette", icon: ICON.wheel, ar: "روليت", en: "Roulette",
+      arD: "لوبي تنضم له، والمنشئ يبدأ الجولة، والمقاعد على صفحات، ودوران متحرك، وآخر واحد يبقى يفوز.",
+      enD: "A lobby you join; the host starts it, seats are paginated, the wheel spins, and the last one standing wins." },
+    { cmd: "/dice", icon: ICON.dice, ar: "نرد", en: "Dice",
+      arD: "من ٢ إلى ٦ مقاعد، كل واحد يرمي، والتعادل يفتح جولة منفصلة.",
+      enD: "Two to six seats, everyone rolls, and a tie opens a split round." },
+    { cmd: "/connect4", icon: ICON.grid, ar: "كونكت ٤", en: "Connect 4",
+      arD: "لوح ٦×٧ بأزرار للأعمدة، وأفضل من جولتين.",
+      enD: "A 6x7 board with column buttons, best of two rounds." },
+    { cmd: "/press", icon: ICON.bolt, ar: "ضغط", en: "Press",
+      arD: "تبدأ فوراً بدون لوبي، تنوّر خلية في لحظة عشوائية، خمس جولات، وتشتغل لحالك.",
+      enD: "Starts instantly with no lobby; a cell lights at a random moment, five rounds, and it works alone." },
+    { cmd: "/speed", icon: ICON.text, ar: "سرعة", en: "Speed",
+      arD: "تبدأ فوراً، وأول واحد يكتب الكلمة صح ياخذ الجولة، خمس جولات.",
+      enD: "Starts instantly; the first to type the word correctly takes the round, five rounds." }
   ];
 
   function gameCard(g) {
@@ -71,7 +87,13 @@
         '<a class="btn btn-ghost sm" href="#/shopd" style="margin-inline-start:auto;width:auto">' + T("المتجر", "Store") + "</a>" +
         "</section>";
     }
-    return head + balCard + GAMES.map(gameCard).join("");
+    var freeCard = '<section class="card pad" style="margin-bottom:12px;display:flex;align-items:center;gap:9px">' +
+      '<span style="color:var(--neon);display:flex">' + ICON.diamond + "</span>" +
+      '<div style="font-size:12px;line-height:1.9">' +
+      T("الألعاب مجانية بالكامل — ما تاخذ ولا دايموند، وما فيها رهان ولا رسوم دخول. هذا مقصود، مو ناقص.",
+        "Games are completely free — they cost no diamonds, with no stakes and no entry fees. That is deliberate, not an omission.") +
+      "</div></section>";
+    return head + balCard + freeCard + GAMES.map(gameCard).join("");
   }
 
   // قسم الخطط: حدود ومزايا فقط، بدون أي سعر — لأن أسعار الموقع والبوت لسه ما اتفقت
