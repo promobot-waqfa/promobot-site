@@ -4,7 +4,7 @@
   if (window.__pbAi4) return;
   window.__pbAi4 = 1;
   var ROOT = "pbAi4Root";
-  var GUILDS = null, GID = "", ST = null, TIERS = null, TIER = "free", GATE = null, CHANS = null, MODELS = null, BUSY = false, USAGE = null;
+  var GUILDS = null, GID = "", ST = null, TIERS = null, TIER = "free", GATE = null, CHANS = null, MODELS = null, BUSY = false, USAGE = null, MEM = null;
 
   function api() {
     try { if (typeof PB_API !== "undefined" && PB_API) return String(PB_API).replace(/\/+$/, ""); } catch (e) {}
@@ -256,7 +256,7 @@
     if (sel && sel !== GID) { GID = sel; ST = null; CHANS = null; USAGE = null; }
     if (!GID) GID = sel;
     // كل النداءات بالتوازي: الصفحة ما تنتظر بعضها
-    var pending = 4;
+    var pending = 5;
     function done() { pending -= 1; if (pending <= 0) paint(); }
     loadTiers(done);
     loadModels(done);
@@ -271,7 +271,10 @@
       GATE = (x && x.gate) || (TIERS && TIERS[TIER]) || null;
       done();
     }).catch(function () { done(); });
-    j("/api/ai/channels?guild_id=" + encodeURIComponent(GID)).then(function (x) { CHANS = (x && x.channels) || []; }).catch(function () { CHANS = CHANS || []; });
+    j("/api/ai/channels?guild_id=" + encodeURIComponent(GID)).then(function (x) { CHANS = (x && x.channels) || []; }).catch(function () { CHANS = CHANS || []; });    j("/api/ai/memory?guild_id=" + encodeURIComponent(GID)).then(function (x) {
+      MEM = { facts: (x && x.facts) || [], summary: (x && x.summary) || "" };
+      done();
+    }).catch(function () { MEM = MEM || { facts: [], summary: "" }; done(); });
   }
 
   function paintSkeleton() {
