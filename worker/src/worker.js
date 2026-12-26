@@ -4171,6 +4171,8 @@ function aiTierName(tier) {
 function aiTierModel(cat, gate, wantId) {
   var chat = cat.filter(function (m) { return m.kind === "chat" && !m.fallback && !m.premium; });
   if (gate.model === "small") {
+    var gm = chat.filter(function (m) { return m.provider === "gemini"; });
+    if (gm.length) return gm[0];
     var wk = chat.filter(function (m) { return m.provider === "workers"; });
     if (wk.length) chat = wk;
     var small = chat.filter(function (m) { return /8b|3b|mini|small/i.test(String(m.id || "") + String(m.model || "")); });
@@ -4408,9 +4410,18 @@ async function handleAiChat(request, env, headers) {
   const incoming = Array.isArray(body.messages) && body.messages.length ? body.messages.slice(-12) : (body.message || body.q ? [{ role: "user", content: String(body.message || body.q) }] : []);
   for (const m of incoming) msgs.push({ role: m && m.role === "assistant" ? "assistant" : "user", content: String((m && m.content) || "").slice(0, 4000) });
   if (!incoming.length) return json({ error: "no_messages" }, 400, headers);
-  let out;
+  let out = null, pfb = "";
   try { out = await aiChatCall(env, model, msgs, body.max_tokens); }
-  catch (e) { return json({ code: "provider_failed", error: String(e.message || e).slice(0, 60) }, 502, headers); }
+  catch (e) {
+    pfb = String(e.message || e).slice(0, 60);
+    if (model && model.provider !== "workers") {
+      try {
+        const wk = cat.filter(function (m) { return m.kind === "chat" && m.provider === "workers" && !m.fallback; })[0];
+        if (wk) out = await aiChatCall(env, wk, msgs, body.max_tokens);
+      } catch (e2) { pfb = pfb + "/" + String(e2.message || e2).slice(0, 40); }
+    }
+    if (!out) return json({ code: "provider_failed", error: pfb }, 502, headers);
+  }
   await aiRecord(env, gid, uid, out.model, out.in_tokens, out.out_tokens, out.neurons);
   if (chan) {
     try {
@@ -4430,7 +4441,7 @@ async function handleAiChat(request, env, headers) {
   const cap = Number(st.user_cap) || 0;
   let used = 0;
   try { const r = await env.DB.prepare("SELECT calls FROM ai_user_usage WHERE guild_id = ? AND discord_id = ? AND day = ?").bind(gid, uid, aiDay()).first(); used = Number(r && r.calls) || 0; } catch (_) {}
-  return json({ reply: out.text, model: out.model, provider: out.provider, memory_key: chan, ticket: tb ? tb.summary : null, tier: tier, tier_name: aiTierName(tier), usage: { in_tokens: out.in_tokens, out_tokens: out.out_tokens, neurons: out.neurons }, remaining: cap ? Math.max(0, cap - used) : null, embed: st.embed === true, embed_requested_by: st.embed === true && st.embedRequestedBy === true, requested_by: String(uid) }, 200, headers);
+  return json({ reply: out.text, model: out.model, provider: out.provider, memory_key: chan, ticket: tb ? tb.summary : null, tier: tier, tier_name: aiTierName(tier), usage: { in_tokens: out.in_tokens, out_tokens: out.out_tokens, neurons: out.neurons }, remaining: cap ? Math.max(0, cap - used) : null, embed: st.embed === true, embed_requested_by: st.embed === true && st.embedRequestedBy === true, provider_fallback: pfb || null, requested_by: String(uid) }, 200, headers);
 }
 
 async function handleAiTranslate(request, env, headers) {
