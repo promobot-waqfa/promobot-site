@@ -3832,7 +3832,7 @@ async function ensureAiTables(env) {
 }
 
 // كتالوج النماذج صفوف، مو كود — إضافة نموذج = صف واحد
-var AI_SEED_VER = 4;
+var AI_SEED_VER = 5;
 async function aiSeedModels(env) {
   try {
     const v = await env.DB.prepare("SELECT body FROM ai_models WHERE id = '__seed'").first();
