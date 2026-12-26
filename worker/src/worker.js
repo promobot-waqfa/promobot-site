@@ -5101,6 +5101,29 @@ async function handleStreakShieldBuy(request, env, headers) {
   return json({ ok: true, shields: shields, paid: price }, 200, headers);
 }
 
+var STREAK_NAMES = {};
+async function streakMemberName(env, gid, uid) {
+  const key = gid + ":" + uid;
+  const hit = STREAK_NAMES[key];
+  if (hit && Date.now() - hit.at < 600000) return hit.name;
+  var name = "";
+  try {
+    const r = await fetch("https://discord.com/api/v10/guilds/" + gid + "/members/" + uid, { headers: { authorization: "Bot " + env.DISCORD_BOT_TOKEN } });
+    if (r.ok) {
+      const m = await r.json();
+      name = String((m && (m.nick || (m.user && (m.user.global_name || m.user.username)))) || "").slice(0, 60);
+    }
+  } catch (_) {}
+  STREAK_NAMES[key] = { at: Date.now(), name: name };
+  return name;
+}
+async function streakFillNames(env, gid, rows, n) {
+  const top = (rows || []).slice(0, n || 10);
+  await Promise.all(top.map(async function (x) { x.name = await streakMemberName(env, gid, x.discord_id); }));
+  for (var i = 0; i < (rows || []).length; i++) if (rows[i].name === undefined) rows[i].name = "";
+  return rows;
+}
+
 async function handleStreakOverview(request, env, headers) {
   const a = await aiAuth(request, env, headers);
   if (a.err) return a.err;
@@ -5116,6 +5139,7 @@ async function handleStreakOverview(request, env, headers) {
     const r = await env.DB.prepare("SELECT discord_id, current, longest, shields, last_day FROM streak_state WHERE guild_id = ? ORDER BY current DESC, longest DESC LIMIT 25").bind(gid).all();
     board = (r.results || []).map(function (x) { return { discord_id: String(x.discord_id), current: Number(x.current) || 0, longest: Number(x.longest) || 0, shields: Number(x.shields) || 0, today: Number(x.last_day) === today }; });
   } catch (_) {}
+  try { board = await streakFillNames(env, gid, board, 10); } catch (_) {}
   try {
     const r = await env.DB.prepare("SELECT day, COUNT(*) AS n FROM streak_day WHERE guild_id = ? AND day >= ? GROUP BY day ORDER BY day").bind(gid, from).all();
     const map = {};
@@ -5137,6 +5161,7 @@ async function handleStreakRemaining(request, env, headers) {
     const r = await env.DB.prepare("SELECT s.discord_id, s.current, s.last_day FROM streak_state s WHERE s.guild_id = ? AND NOT EXISTS (SELECT 1 FROM streak_day d WHERE d.guild_id = s.guild_id AND d.discord_id = s.discord_id AND d.day = ?) ORDER BY s.current DESC LIMIT 200").bind(gid, today).all();
     rows = (r.results || []).map(function (x) { return { discord_id: String(x.discord_id), current: Number(x.current) || 0, last_day: Number(x.last_day) || 0 }; });
   } catch (_) {}
+  try { rows = await streakFillNames(env, gid, rows, 10); } catch (_) {}
   return json({ guild_id: gid, day: today, remaining: rows }, 200, headers);
 }
 
