@@ -282,7 +282,8 @@
   try {
     loadPremiumPlans(function () {
       try {
-        if (String(location.hash || "").indexOf("#/plans") === 0) {
+        var hh = String(location.hash || "");
+        if (hh.indexOf("#/plans") === 0 || hh.indexOf("#/packages") === 0) {
           var v = document.getElementById("view");
           if (v) { v.innerHTML = viewPlans(); nav(); }
         }
