@@ -5942,8 +5942,10 @@ async function handleAdminDiamonds(request, env, headers) {
   let after = before + delta;
   try {
     const r = res && res.result ? Number(res.result.balanceAfter) : NaN;
-    if (Number.isFinite(r)) after = r;
-    else {
+    if (Number.isFinite(r)) {
+      after = r;
+      before = after - delta; // الرقم اللي رجّعه البوت هو المرجع، وقبله مشتق منه
+    } else {
       const info = await readBalanceInfo(env, uid);
       if (info && Number.isFinite(Number(info.diamonds))) after = Number(info.diamonds);
     }
