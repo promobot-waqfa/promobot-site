@@ -4220,7 +4220,7 @@ function aiFallbackModel(cat, gate) {
   return wk[0] || null;
 }
 
-const AI_TIER_PREF = { free: "gemini-flash", plus: "cf-llama-3.3-70b", premium: "gemini-pro" };
+const AI_TIER_PREF = { free: "gemini-flash", plus: "cf-llama-3.3-70b", premium: "gemini-flash" };
 function aiTierPreferred(cat, tier) {
   const want = AI_TIER_PREF[String(tier || "free")] || AI_TIER_PREF.free;
   const hit = cat.filter(function (m) { return m.kind === "chat" && m.id === want; })[0];
