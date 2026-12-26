@@ -12,8 +12,9 @@
   window.__pbGames49 = 1;
 
   function siteLang() {
+    try { if (typeof LANG !== "undefined" && LANG) return String(LANG) === "en" ? "en" : "ar"; } catch (e) {}
+    try { var m = location.pathname.match(/^\/(en|ar)(\/|$)/); if (m) return m[1]; } catch (e) {}
     try { var v = localStorage.getItem("promobot_lang"); if (v === "en" || v === "ar") return v; } catch (e) {}
-    try { if (typeof LANG !== "undefined" && LANG) return String(LANG); } catch (e) {}
     try { var h = document.documentElement.getAttribute("lang"); if (h) return String(h); } catch (e) {}
     return "ar";
   }
