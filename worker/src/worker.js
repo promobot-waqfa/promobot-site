@@ -4578,7 +4578,12 @@ async function handleAiChat(request, env, headers) {
   const chan = String(body.channel_id || body.channelId || "").slice(0, 32) || (body.ticket_id ? "ticket:" + String(body.ticket_id).slice(0, 24) : "guild:" + gid);
   const tb = await buildTicketBlock(env, gid, String(body.channel_id || body.channelId || "").slice(0, 32), uid);
   block.ticket_block = tb ? tb.line : "لا شيء";
-  msgs[0] = { role: "system", content: fillPrompt(tpl, block).slice(0, 9000) };
+  let sys2 = fillPrompt(tpl, block).slice(0, 9000);
+  try {
+    const k2 = sys2.indexOf("\nمثال");
+    if (k2 > 400) sys2 = sys2.slice(0, k2);
+  } catch (_) {}
+  msgs[0] = { role: "system", content: sys2 };
   if (tb) msgs.push({ role: "system", content: tb.system.slice(0, 1200) });
   if (chan) {
     try {
