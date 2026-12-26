@@ -1,0 +1,26 @@
+name: worker-ai58
+on:
+  push:
+    paths:
+      - 'worker/tools/ai_fix58.py'
+      - '.github/workflows/worker-ai58.yml'
+  workflow_dispatch:
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: mode vs channels
+        run: python3 worker/tools/ai_fix58.py
+      - name: syntax gate before commit
+        run: cp worker/src/worker.js /tmp/w.mjs && node --check /tmp/w.mjs
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "streak: mode is the message condition, channels are separate"
+          git push
