@@ -1,52 +1,41 @@
-"""Make every patch workflow actually fail on a worker syntax error.
+"""Fail if any patch workflow skips its worker syntax check.
 
-The patch jobs used to run `node --check worker/src/worker.js || true`, which
-turns the syntax gate into a no-op: a broken worker still got committed and
-pushed. This rewrites that step to copy the file to a .mjs and check it, with
-no `|| true`, so a syntax error stops the job before the commit step.
+History: the patch jobs ran `node --check worker/src/worker.js || true`, which
+turns the gate into a no-op, so a broken worker still got committed and pushed.
+All 25 of those workflows were fixed by hand. This script is read-only: it
+never rewrites a workflow. It fails the build if the bypass comes back, or if a
+workflow that applies a worker patch stops running a syntax check at all.
 
-Only the node --check gate line is touched. Other `|| true` uses (curl in a
-command substitution, grep guards) are left alone on purpose.
+An earlier version of this file rewrote the workflows itself. That cannot work
+from CI: GitHub refuses to let a workflow's own token modify files under
+.github/workflows, and we do not want a script writing workflow files anyway.
 """
 import glob
 import re
 import sys
 
-GATE = re.compile(
-    r"^(?P<lead>\s*-\s*run:\s*)node --check worker/src/worker\.js\s*\|\|\s*true\s*$"
-)
-REPLACEMENT = "cp worker/src/worker.js /tmp/w.mjs && node --check /tmp/w.mjs"
+BYPASS = re.compile(r"node\s+--check[^\n]*\|\|\s*true")
+CHECK = re.compile(r"node\s+--check")
+PATCH = re.compile(r"python3\s+worker/tools/\S+\.py")
 
-changed = []
+problems = []
+gated = 0
 for path in sorted(glob.glob(".github/workflows/*.yml")):
-    with open(path, encoding="utf-8") as fh:
-        lines = fh.read().split("\n")
-    out = []
-    touched = False
-    for line in lines:
-        match = GATE.match(line)
-        if match:
-            out.append(match.group("lead") + REPLACEMENT)
-            touched = True
-        else:
-            out.append(line)
-    if touched:
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write("\n".join(out))
-        changed.append(path)
+    text = open(path, encoding="utf-8").read()
+    if BYPASS.search(text):
+        problems.append("%s: a node --check line still ends with `|| true`" % path)
+        continue
+    if PATCH.search(text) and "worker/src/worker.js" in text:
+        if not CHECK.search(text):
+            problems.append("%s: applies a worker patch but never checks the syntax" % path)
+            continue
+    if CHECK.search(text):
+        gated += 1
 
-print("gated: %d" % len(changed))
-for path in changed:
-    print("  " + path)
-
-left = []
-for path in sorted(glob.glob(".github/workflows/*.yml")):
-    with open(path, encoding="utf-8") as fh:
-        for num, line in enumerate(fh, 1):
-            if "node --check" in line and "|| true" in line:
-                left.append("%s:%d" % (path, num))
-if left:
-    print("still bypassed:")
-    for item in left:
-        print("  " + item)
+print("workflows with a real syntax gate: %d" % gated)
+if problems:
+    print("problems:")
+    for p in problems:
+        print("  " + p)
     sys.exit(1)
+print("ok: no workflow bypasses its syntax check")
