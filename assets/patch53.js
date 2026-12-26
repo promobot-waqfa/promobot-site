@@ -114,11 +114,12 @@
       '<div class="pbBuyRow"><span>' + L("الباقة", "Package") + "</span><b>" + planName + "</b></div>" +
       '<div class="pbBuyRow"><span>' + L("المدة", "Period") + "</span><b>" + (p === "y" ? L("سنة كاملة", "A full year") : L("شهر", "One month")) + "</b></div>" +
       '<div class="pbBuyRow"><span>' + L("السعر", "Price") + '</span><b class="pbBuyPrice"><span class="diamond"></span>' + num(price) + "</b></div>" +
-      '<div class="pbBuyRow"><span>' + L("رصيدك", "Your balance") + '</span><b class="pbBuyBal">…</b></div>' +
-      '<button class="pbBuyBtn" type="button">' + L("تأكيد الشراء", "Confirm purchase") + "</button>" +
+      '<div class="pbBuyRow"><span>' + L("رصيدك", "Your balance") + '</span><b class="pbBuyBal">… <small style="font-weight:600;opacity:.65">' + L("دايموند", "diamonds") + '</small></b></div>' +
+      '<button class="pbBuyBtn" type="button">' + L("اشترك في " + planName + " — " + num(price) + " دايموند", "Subscribe to " + planName + " — " + num(price) + " diamonds") + "</button>" +
       '<div class="pbBuyMsg"></div>' +
       "</div>";
     document.body.appendChild(box);
+    try { var _b = box.querySelector('.pbBuyBtn'); if (_b) _b.setAttribute('data-label', _b.textContent); } catch (e) {}
 
     box.addEventListener("click", function (ev) {
       if (ev.target === box) close();
@@ -205,7 +206,7 @@
 
   function done(text, kind, btn, refresh) {
     msg(text, kind);
-    if (btn) { btn.disabled = false; btn.textContent = kind === "ok" ? L("تم", "Done") : L("تأكيد الشراء", "Confirm purchase"); }
+    if (btn) { btn.disabled = false; btn.textContent = kind === "ok" ? L("تم", "Done") : (btn.getAttribute("data-label") || L("تأكيد الشراء", "Confirm purchase")); }
     if (refresh) setTimeout(function () { try { window.location.reload(); } catch (e) {} }, 2200);
   }
 
