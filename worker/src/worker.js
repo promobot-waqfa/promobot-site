@@ -3808,13 +3808,14 @@ async function ensureAiTables(env) {
 }
 
 // كتالوج النماذج صفوف، مو كود — إضافة نموذج = صف واحد
+var AI_SEED_VER = 2;
 async function aiSeedModels(env) {
   try {
-    const c = await env.DB.prepare("SELECT count(*) AS n FROM ai_models").first();
-    if (c && Number(c.n) > 0) return;
+    const v = await env.DB.prepare("SELECT body FROM ai_models WHERE id = '__seed'").first();
+    if (v) { let j = {}; try { j = JSON.parse(v.body) || {}; } catch (_) {} if (Number(j.v) === AI_SEED_VER) return; }
   } catch (_) { return; }
   const rows = [
-    ["cf-llama-3.1-8b", { id: "cf-llama-3.1-8b", label: "Llama 3.1 8B", provider: "workers", model: "@cf/meta/llama-3.1-8b-instruct", premium: false, kind: "chat", rpm: 300, order: 1 }],
+    ["cf-llama-3.1-8b", { id: "cf-llama-3.1-8b", label: "Llama 3.1 8B", provider: "workers", model: "@cf/meta/llama-3.1-8b-instruct-fast", premium: false, kind: "chat", rpm: 300, order: 1 }],
     ["cf-llama-3.3-70b", { id: "cf-llama-3.3-70b", label: "Llama 3.3 70B", provider: "workers", model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", premium: true, kind: "chat", rpm: 300, order: 2 }],
     ["gemini-flash", { id: "gemini-flash", label: "Gemini Flash", provider: "gemini", model: "gemini-2.0-flash", premium: false, kind: "chat", rpm: 10, order: 3 }],
     ["groq-llama", { id: "groq-llama", label: "Groq Llama 3.1 8B", provider: "groq", model: "llama-3.1-8b-instant", premium: false, kind: "chat", rpm: 10, rpd: 100, order: 9, fallback: true }],
@@ -3822,8 +3823,9 @@ async function aiSeedModels(env) {
     ["cf-melotts", { id: "cf-melotts", label: "MeloTTS", provider: "workers", model: "@cf/myshell-ai/melotts", premium: true, kind: "tts", order: 1 }],
   ];
   for (const [id, body] of rows) {
-    try { await env.DB.prepare("INSERT OR IGNORE INTO ai_models (id, body) VALUES (?, ?)").bind(id, JSON.stringify(body)).run(); } catch (_) {}
+    try { await env.DB.prepare("INSERT INTO ai_models (id, body) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET body = excluded.body").bind(id, JSON.stringify(body)).run(); } catch (_) {}
   }
+  try { await env.DB.prepare("INSERT INTO ai_models (id, body) VALUES ('__seed', ?) ON CONFLICT(id) DO UPDATE SET body = excluded.body").bind(JSON.stringify({ v: AI_SEED_VER })).run(); } catch (_) {}
 }
 
 function aiDay(now) { return Math.floor((Number(now || Date.now()) / 1000 + 4 * 3600) / 86400); }
@@ -3875,7 +3877,7 @@ async function guildPlanTier(env, gid) {
 
 function aiModelRows(rows, kind) {
   return (rows || []).map(function (r) { let v = {}; try { v = JSON.parse(r.body) || {}; } catch (_) {} return v; })
-    .filter(function (m) { return m && (!kind || m.kind === kind); })
+    .filter(function (m) { return m && m.kind && (!kind || m.kind === kind); })
     .sort(function (a, b) { return (a.order || 99) - (b.order || 99); });
 }
 
@@ -3896,7 +3898,13 @@ function aiPickModel(cat, wantId) {
 async function aiChatCall(env, model, messages, maxTokens) {
   const mt = Math.min(Number(maxTokens) || 700, 1600);
   if (model.provider === "workers") {
-    const res = await env.AI.run(model.model, { messages: messages, max_tokens: mt });
+    const tries = [model.model, "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-3.2-3b-instruct", "@cf/meta/llama-3.1-8b-instruct-fast"];
+    let res = null, lastErr = null;
+    for (const name of tries) {
+      try { res = await env.AI.run(name, { messages: messages, max_tokens: mt }); if (res) break; }
+      catch (e) { lastErr = e; }
+    }
+    if (!res) throw new Error(String((lastErr && lastErr.message) || "workers_failed").slice(0, 60));
     const text = (res && (res.response || res.result || res.text)) || "";
     const u = (res && res.usage) || {};
     return { text: String(text || ""), provider: "workers", model: model.id, in_tokens: Number(u.prompt_tokens || 0), out_tokens: Number(u.completion_tokens || 0), neurons: Number(res && res.neurons) || 0 };
