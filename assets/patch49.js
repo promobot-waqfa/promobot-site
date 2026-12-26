@@ -13,6 +13,12 @@
 
   var PB_API = (function () { try { if (window.PB_API) return String(window.PB_API); } catch (e) {} return "https://promobot.mohammed3032011q.workers.dev"; })();
 
+  function pbApiFetch(path) {
+    var opt = {};
+    try { var t = localStorage.getItem("promobot_token"); if (t) opt.headers = { authorization: "Bearer " + t }; } catch (e) {}
+    return fetch(PB_API + path, opt);
+  }
+
   function siteLang() {
     try { if (typeof LANG !== "undefined" && LANG) return String(LANG) === "en" ? "en" : "ar"; } catch (e) {}
     try { var m = location.pathname.match(/^\/(en|ar)(\/|$)/); if (m) return m[1]; } catch (e) {}
@@ -104,7 +110,7 @@
   function loadPremiumPlans(cb) {
     if (PREMIUM_PLANS) { try { cb(); } catch (e) {} return; }
     try {
-      fetch(PB_API + "/api/premium/plans", { credentials: "include" })
+      pbApiFetch("/api/premium/plans")
         .then(function (r) { return r.json(); })
         .then(function (d) { PREMIUM_PLANS = (d && d.plans) || []; try { cb(); } catch (e) {} })
         .catch(function () {});
