@@ -1,0 +1,23 @@
+name: site-ai2
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  patch:
+    if: contains(github.event.head_commit.message, 'run-ai2')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply
+        run: python3 worker/tools/site_ai2.py
+      - name: verify
+        run: grep -c 'assets/ai2.js' index.html ar/index.html en/index.html
+      - name: commit
+        run: |
+          git config user.name promobot-bot
+          git config user.email bot@promobot.bot.cd
+          git add index.html ar en
+          git commit -m "Site: shells load ai2.js" || echo nothing
+          git push
