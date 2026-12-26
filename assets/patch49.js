@@ -105,7 +105,7 @@
     return '<div id="pbGamesRoot">' + head + balCard + freeCard + GAMES.map(gameCard).join("") + "</div>";
   }
 
-  // باقات المساعد + بريميوم بروبوت: تصميم واحد للاثنين
+  // باقات المساعد + بريميوم PromoBot: تصميم واحد للاثنين
   var PREMIUM_PLANS = null;
   var PKG_PERIOD = "m"; // شهري / سنوي — لباقات المساعد وحدها
   function loadPremiumPlans(cb) {
@@ -303,12 +303,12 @@
       '<span class="pbAsstBarTxt">' + ICON2.info + "<span>" + T("الأسعار بالدايموند", "Prices are in diamonds") + "</span></span></div>" +
       '<div class="pbAsstCards">' + cards + "</div>" +
       '<div class="pbAsstNote">' + ICON2.info + "<span>" +
-      T("باقات المساعد مستقلة عن بريميوم بروبوت: شراء واحدة ما يفتح الثانية، وحد الردود يجي من الباقة وحدها.",
+      T("باقات المساعد مستقلة عن بريميوم PromoBot: شراء واحدة ما يفتح الثانية، وحد الردود يجي من الباقة وحدها.",
         "Assistant packages are separate from PromoBot premium: buying one does not unlock the other, and the reply limit comes from the package alone.") +
       "</span></div></div></div>";
   }
 
-  // ===== بريميوم بروبوت: صفحته الخاصة =====
+  // ===== بريميوم PromoBot: صفحته الخاصة =====
   function viewPackages() { return viewAssistant(); }
 
   // الاسم القديم للمسار يبقى شغال
@@ -339,7 +339,7 @@
           if (v) { v.innerHTML = viewGames(); nav(); return; }
         }
         if (h.indexOf("#/premium") === 0) {
-          // صفحة بريميوم بروبوت يملكها التطبيق نفسه — ما نتدخل فيها
+          // صفحة بريميوم PromoBot يملكها التطبيق نفسه — ما نتدخل فيها
         } else if (h.indexOf("#/plans") === 0 || h.indexOf("#/packages") === 0 || wantsAsst(h)) {
           var v2 = document.getElementById("view");
           if (v2) { v2.innerHTML = viewAssistant(); nav(); scrollAsst(h); return; }
