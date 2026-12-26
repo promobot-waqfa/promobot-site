@@ -94,7 +94,7 @@
       T("الألعاب مجانية بالكامل — ما تاخذ ولا دايموند، وما فيها رهان ولا رسوم دخول. هذا مقصود، مو ناقص.",
         "Games are completely free — they cost no diamonds, with no stakes and no entry fees. That is deliberate, not an omission.") +
       "</div></section>";
-    return head + balCard + freeCard + GAMES.map(gameCard).join("");
+    return '<div id="pbGamesRoot">' + head + balCard + freeCard + GAMES.map(gameCard).join("") + "</div>";
   }
 
   // قسم الخطط: حدود ومزايا فقط، بدون أي سعر — لأن أسعار الموقع والبوت لسه ما اتفقت
@@ -128,12 +128,12 @@
           "Your account is subscribed until " + (typeof dateStr === "function" ? dateStr(prem.expires_at) : "") + ". Premium follows your account and covers every server you own, so you do not buy it per server.") +
         "</div></section>"
       : "";
-    return '<div class="head"><div><h2>' + T("الخطط والبريميوم", "Plans and premium") + '</h2><p>' +
+    return '<div id="pbPlansRoot"><div class="head"><div><h2>' + T("الخطط والبريميوم", "Plans and premium") + '</h2><p>' +
       T("كل خطة تعطيك عدد ردود ذكاء اصطناعي في اليوم لكل سيرفر تملكه. البريميوم يتبع حسابك، مو السيرفر.",
         "Each plan gives you a number of AI replies per day on every server you own. Premium follows your account, not the server.") + "</p></div></div>" +
       state + cards +
       '<div style="font-size:11.5px;color:var(--muted);text-align:center;padding:6px 0 10px">' +
-      T("الأسعار تُعلن قريباً.", "Pricing will be announced soon.") + "</div>";
+      T("الأسعار تُعلن قريباً.", "Pricing will be announced soon.") + "</div></div>";
   }
 
   // قسم الألعاب: مسار خاص + رابط في القائمة
@@ -189,6 +189,25 @@
       }
     } catch (e) {}
   }
+  // المسار لازم يثبت: التطبيق يعيد رسم الرئيسية بعد أول رسم، فالرابط المباشر لـ #/games كان يطيح على الرئيسية
+  function assertRoute() {
+    try {
+      var h = String(location.hash || "");
+      var v = document.getElementById("view");
+      if (!v) return;
+      if (h.indexOf("#/games") === 0) {
+        if (!document.getElementById("pbGamesRoot")) { v.innerHTML = viewGames(); nav(); }
+      } else if (h.indexOf("#/plans") === 0) {
+        if (!document.getElementById("pbPlansRoot")) { v.innerHTML = viewPlans(); nav(); }
+      }
+    } catch (e) {}
+  }
   try { setTimeout(nav, 400); setTimeout(nav, 1500); } catch (e) {}
-  window.addEventListener("hashchange", function () { try { setTimeout(nav, 120); } catch (e) {} });
+  try {
+    [60, 250, 600, 1200, 2200, 3500].forEach(function (d) { setTimeout(assertRoute, d); });
+  } catch (e) {}
+  window.addEventListener("hashchange", function () {
+    try { setTimeout(nav, 120); } catch (e) {}
+    try { [80, 350, 900].forEach(function (d) { setTimeout(assertRoute, d); }); } catch (e) {}
+  });
 })();
