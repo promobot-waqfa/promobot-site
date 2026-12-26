@@ -107,6 +107,7 @@
 
   // باقات المساعد + بريميوم بروبوت: تصميم واحد للاثنين
   var PREMIUM_PLANS = null;
+  var PKG_PERIOD = "m"; // شهري / سنوي — لباقات المساعد وحدها
   function loadPremiumPlans(cb) {
     if (PREMIUM_PLANS) { try { cb(); } catch (e) {} return; }
     try {
@@ -142,6 +143,11 @@
       ".pbCur{font-size:10.5px;color:var(--muted);display:flex;align-items:center;gap:4px}" +
       ".pbCur svg{width:11px;height:11px}" +
       ".pbFree{font-size:15px;font-weight:800;color:var(--neon)}" +
+      ".pbPeriod{display:inline-flex;gap:4px;padding:4px;border-radius:14px;margin:2px 2px 8px;width:max-content;" +
+      "background:rgba(255,255,255,.04);border:1px solid rgba(0,255,94,.18)}" +
+      ".pbSeg{appearance:none;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:800;" +
+      "padding:7px 16px;border-radius:11px;cursor:pointer;transition:background .15s ease,color .15s ease}" +
+      ".pbSeg.on{background:var(--neon);color:#04170c;box-shadow:0 0 16px rgba(0,255,94,.35)}" +
       "@media(max-width:560px){.pbCard{flex-direction:column;align-items:flex-start;gap:10px}" +
       ".pbPrice{flex-direction:row;align-items:baseline;gap:7px;text-align:start}" +
       ".pbNum{font-size:23px}}";
@@ -168,12 +174,36 @@
     var prem = m.premium || {};
     var active = !!prem.active;
 
+    var per = PKG_PERIOD === "y" ? "y" : "m";
+    var year = per === "y";
+    var plusPrice = year ? 1999 : 199;
+    var premPrice = year ? 5499 : 549;
+    var plusMonth = Math.round(1999 / 12);
+    var premMonth = Math.round(5499 / 12);
+    var plusSave = Math.round((1 - 1999 / (199 * 12)) * 100);
+    var premSave = Math.round((1 - 5499 / (549 * 12)) * 100);
+
+    var plusDesc = year
+      ? T(num(300) + " رد في اليوم لكل سيرفر — سنة كاملة. تعادل " + num(plusMonth) + " في الشهر، وتوفير " + num(plusSave) + "٪ عن الشهري.",
+          "300 replies a day on every server — a full year. Works out to " + num(plusMonth) + " a month, " + num(plusSave) + "% less than paying monthly.")
+      : T(num(300) + " رد في اليوم لكل سيرفر — ثلاثة أضعاف المجاني، لنفس السيرفرات.",
+          "300 replies a day on every server — three times the free tier, on the same servers.");
+    var premDesc = year
+      ? T(num(700) + " رد في اليوم لكل سيرفر — سنة كاملة. تعادل " + num(premMonth) + " في الشهر، وتوفير " + num(premSave) + "٪ عن الشهري.",
+          "700 replies a day on every server — a full year. Works out to " + num(premMonth) + " a month, " + num(premSave) + "% less than paying monthly.")
+      : T(num(700) + " رد في اليوم لكل سيرفر — أعلى حد، لكل ميزات المساعد.",
+          "700 replies a day on every server — the highest limit, with every assistant feature.");
+
     var aiRows = [
       { title: T("المجاني", "Free"), desc: T(num(100) + " رد ذكاء اصطناعي في اليوم لكل سيرفر. البداية اللي تكفيك للتجربة.", "100 AI replies a day on every server you own. Enough to try it properly."), price: 0, on: !active, tag: T("اشتراكك الحالي", "Your subscription"), free: T("مجاني", "Free"), unit: "" },
-      { title: T("بلس", "Plus"), desc: T(num(300) + " رد في اليوم لكل سيرفر — ثلاثة أضعاف المجاني، لنفس السيرفرات.", "300 replies a day on every server — three times the free tier, on the same servers."), price: 199, on: false, tag: "", free: "", unit: T("دايموند", "diamonds") },
-      { title: T("بريميوم", "Premium"), desc: T(num(700) + " رد في اليوم لكل سيرفر — أعلى حد، لكل ميزات المساعد.", "700 replies a day on every server — the highest limit, with every assistant feature."), price: 549, on: false, tag: "", free: "", unit: T("دايموند", "diamonds") }
+      { title: T("بلس", "Plus"), desc: plusDesc, price: plusPrice, on: false, tag: "", free: "", unit: T("دايموند", "diamonds") },
+      { title: T("بريميوم", "Premium"), desc: premDesc, price: premPrice, on: false, tag: "", free: "", unit: T("دايموند", "diamonds") }
     ];
     var aiCards = aiRows.map(pkgCard).join("");
+    var periodSwitch = '<div class="pbPeriod" role="tablist" aria-label="' + T("مدة باقات المساعد", "Assistant package period") + '">' +
+      '<button type="button" class="pbSeg' + (year ? "" : " on") + '" data-pkgp="m">' + T("شهري", "Monthly") + "</button>" +
+      '<button type="button" class="pbSeg' + (year ? " on" : "") + '" data-pkgp="y">' + T("سنوي", "Yearly") + "</button>" +
+      "</div>";
 
     var plans = PREMIUM_PLANS || [];
     var planCards = plans.map(function (p) {
@@ -192,13 +222,15 @@
       ? '<div class="pbPkgSub" style="margin-top:-4px">' + T("حسابك مشترك حتى " + (typeof dateStr === "function" ? dateStr(prem.expires_at) : "") + ".", "Your account is subscribed until " + (typeof dateStr === "function" ? dateStr(prem.expires_at) : "") + ".") + "</div>"
       : "";
 
-    return '<div id="pbPlansRoot"><div class="pbPkgWrap">' +
+    return '<div id="pbPlansRoot"><div class="pbPkgWrap"><div id="pbAsstRoot">' +
       '<div class="pbPkgHead"><i></i><b>' + T("باقات المساعد", "Assistant packages") + "</b></div>" +
       '<div class="pbPkgSub">' + T("اشتراك مستقل تماماً عن بريميوم بروبوت. تحدده بعدد ردود المساعد في اليوم لكل سيرفر تملكه.",
         "Completely separate from PromoBot premium. It sets how many assistant replies a day each server of yours gets.") + "</div>" +
+      periodSwitch +
       aiCards +
       '<div class="pbPkgSub" style="padding-top:2px">' + T("بريميوم بروبوت ما يفتح باقات المساعد، ولا يزيد حدودها. الحد يجي من الباقة وحدها.",
         "PromoBot premium does not unlock assistant packages and does not raise their limits. The limit comes from the package alone.") + "</div>" +
+      "</div>" +
       '<div class="pbPkgHead"><i></i><b>' + T("بريميوم بروبوت", "PromoBot premium") + "</b></div>" +
       '<div class="pbPkgSub">' + T("يتبع حسابك ويغطي كل سيرفراتك. ما له علاقة بردود المساعد.",
         "Follows your account and covers every server you own. Nothing to do with assistant replies.") + "</div>" +
@@ -208,6 +240,20 @@
 
   // الاسم القديم للمسار يبقى شغال
   function viewPlans() { return viewPackages(); }
+
+  // مسار خاص بقسم باقات المساعد: يفتح الصفحة وينزل على البطاقات مباشرة
+  function wantsAsst(h) { return String(h || "").indexOf("#/assistant") === 0; }
+  function scrollAsst(h) {
+    if (!wantsAsst(h)) return;
+    setTimeout(function () {
+      try {
+        var t = document.getElementById("pbAsstRoot");
+        if (!t) return;
+        var y = t.getBoundingClientRect().top + (window.pageYOffset || 0) - 84;
+        window.scrollTo(0, y > 0 ? y : 0);
+      } catch (e) {}
+    }, 80);
+  }
 
   // قسم الألعاب: مسار خاص + رابط في القائمة
   var origRender = window.render;
@@ -219,9 +265,9 @@
           var v = document.getElementById("view");
           if (v) { v.innerHTML = viewGames(); nav(); return; }
         }
-        if (h.indexOf("#/plans") === 0 || h.indexOf("#/packages") === 0) {
+        if (h.indexOf("#/plans") === 0 || h.indexOf("#/packages") === 0 || wantsAsst(h)) {
           var v2 = document.getElementById("view");
-          if (v2) { v2.innerHTML = viewPlans(); nav(); return; }
+          if (v2) { v2.innerHTML = viewPlans(); nav(); scrollAsst(h); return; }
         }
       } catch (e) {}
       var r = origRender.apply(this, arguments);
@@ -249,16 +295,18 @@
         anchor.parentNode.insertBefore(a, anchor.nextSibling);
       }
       if (!document.getElementById("navPkgs")) {
-        var pk = feat.cloneNode(true);
+        var srcRow = document.getElementById("navPremium") || anchor;
+        var pk = srcRow.cloneNode(true);
         pk.id = "navPkgs";
-        pk.setAttribute("href", "#/packages");
+        pk.setAttribute("href", "#/assistant");
         pk.removeAttribute("aria-current");
         var lbl = T("باقات المساعد", "Assistant packages");
+        var dsc = T("باقات ردود المساعد", "Assistant reply plans");
         var spk = pk.querySelectorAll("span");
-        for (var si = 1; si < spk.length; si++) spk[si].parentNode.removeChild(spk[si]);
-        if (spk.length) spk[0].textContent = lbl;
-        else pk.appendChild(document.createTextNode(lbl));
-        anchor.parentNode.insertBefore(pk, anchor.nextSibling);
+        if (spk.length >= 2) { spk[0].textContent = lbl; spk[1].textContent = dsc; }
+        else if (spk.length === 1) { spk[0].textContent = lbl; }
+        else pk.appendChild(document.createTextNode(" " + lbl));
+        srcRow.parentNode.insertBefore(pk, srcRow.nextSibling);
       }
       var g = document.getElementById("navGames") || anchor;
       if (!document.getElementById("navPlans")) {
@@ -282,8 +330,9 @@
       if (!v) return;
       if (h.indexOf("#/games") === 0) {
         if (!document.getElementById("pbGamesRoot")) { v.innerHTML = viewGames(); nav(); }
-      } else if (h.indexOf("#/plans") === 0 || h.indexOf("#/packages") === 0) {
+      } else if (h.indexOf("#/plans") === 0 || h.indexOf("#/packages") === 0 || wantsAsst(h)) {
         if (!document.getElementById("pbPlansRoot")) { v.innerHTML = viewPackages(); nav(); }
+        scrollAsst(h);
       }
     } catch (e) {}
   }
@@ -291,9 +340,9 @@
     loadPremiumPlans(function () {
       try {
         var hh = String(location.hash || "");
-        if (hh.indexOf("#/plans") === 0 || hh.indexOf("#/packages") === 0) {
+        if (hh.indexOf("#/plans") === 0 || hh.indexOf("#/packages") === 0 || wantsAsst(hh)) {
           var v = document.getElementById("view");
-          if (v) { v.innerHTML = viewPlans(); nav(); }
+          if (v) { v.innerHTML = viewPlans(); nav(); scrollAsst(hh); }
         }
       } catch (e) {}
     });
@@ -302,6 +351,18 @@
   try {
     [60, 250, 600, 1200, 2200, 3500].forEach(function (d) { setTimeout(assertRoute, d); });
   } catch (e) {}
+  // مفتاح شهري/سنوي — يبدّل بطاقات المساعد وحدها
+  document.addEventListener("click", function (ev) {
+    try {
+      var b = ev.target && ev.target.closest ? ev.target.closest("[data-pkgp]") : null;
+      if (!b) return;
+      var p = b.getAttribute("data-pkgp");
+      if (p === PKG_PERIOD) return;
+      PKG_PERIOD = p;
+      var v = document.getElementById("view");
+      if (v) { v.innerHTML = viewPackages(); nav(); }
+    } catch (e) {}
+  });
   window.addEventListener("hashchange", function () {
     try { setTimeout(nav, 120); } catch (e) {}
     try { [80, 350, 900].forEach(function (d) { setTimeout(assertRoute, d); }); } catch (e) {}
