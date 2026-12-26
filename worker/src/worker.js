@@ -4397,6 +4397,32 @@ async function handleAiChannels(request, env, headers) {
   return json({ guild_id: gid, channels: out }, 200, headers);
 }
 
+async function handleAiMemory(request, env, headers) {
+  const a = await aiAuth(request, env, headers);
+  if (a.err) return a.err;
+  const u = new URL(request.url);
+  const gid = aiGid(u.searchParams.get("guild_id"));
+  if (!gid) return json({ error: "bad_guild" }, 400, headers);
+  const self = String((a.session && a.session.discord_id) || a.actor || "").replace(/\D/g, "").slice(0, 32);
+  await aiMemoryReady(env);
+  if (request.method === "DELETE") {
+    const body = await aiBody(request);
+    const fact = String((body && body.fact) || "").slice(0, 200);
+    if (!fact || !self) return json({ error: "bad_request" }, 400, headers);
+    try { await env.DB.prepare("DELETE FROM ai_memory WHERE guild_id = ? AND user_id = ? AND fact = ?").bind(gid, self, fact).run(); } catch (_) {}
+    const left = await aiFactsRecall(env, gid, self, 50);
+    return json({ ok: true, facts: left }, 200, headers);
+  }
+  if (!self) return json({ error: "no_user" }, 400, headers);
+  const facts = await aiFactsRecall(env, gid, self, 50);
+  let summary = "";
+  try {
+    const r = await env.DB.prepare("SELECT body FROM ai_memory_sum WHERE guild_id = ? AND user_id = ? ORDER BY updated_at DESC LIMIT 1").bind(gid, self).first();
+    summary = (r && r.body) ? String(r.body) : "";
+  } catch (_) {}
+  return json({ guild_id: gid, user_id: self, facts: facts, summary: summary }, 200, headers);
+}
+
 async function handleAiDiag(request, env, headers) {
   const gate = await requireAdmin(request, env, headers);
   if (gate.err) return gate.err;
@@ -7256,6 +7282,7 @@ export default {
     if (p === "/api/ai/models") return handleAiModels(request, env, headers);
     if (p === "/api/ai/tiers") return handleAiTiers(request, env, headers);
     if (p === "/api/ai/diag") return handleAiDiag(request, env, headers);
+    if (p === "/api/ai/memory") return handleAiMemory(request, env, headers);
     if (p === "/api/ai/channels") return handleAiChannels(request, env, headers);
     if (p === "/api/admin/ai-grant") return handleAiGrant(request, env, headers);
     if (p === "/api/admin/ai-usage-reset") return handleAiUsageReset(request, env, headers);
