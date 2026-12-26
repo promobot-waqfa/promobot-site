@@ -301,12 +301,18 @@
         pk.setAttribute("href", "#/assistant");
         pk.removeAttribute("aria-current");
         var lbl = T("باقات المساعد", "Assistant packages");
-        var dsc = T("باقات ردود المساعد", "Assistant reply plans");
+        var dsc = T("باقات ردود المساعد", "Reply plans");
         var spk = pk.querySelectorAll("span");
         if (spk.length >= 2) { spk[0].textContent = lbl; spk[1].textContent = dsc; }
         else if (spk.length === 1) { spk[0].textContent = lbl; }
         else pk.appendChild(document.createTextNode(" " + lbl));
         srcRow.parentNode.insertBefore(pk, srcRow.nextSibling);
+        if (!document.getElementById("pbNavCss")) {
+          var ns = document.createElement("style");
+          ns.id = "pbNavCss";
+          ns.textContent = "#navPkgs>span{white-space:nowrap}#navPkgs>span:first-of-type{flex:0 0 auto;overflow:visible;text-overflow:clip}#navPkgs>span.ar{overflow:hidden;text-overflow:ellipsis}";
+          document.head.appendChild(ns);
+        }
       }
       var g = document.getElementById("navGames") || anchor;
       if (!document.getElementById("navPlans")) {
