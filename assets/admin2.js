@@ -137,15 +137,27 @@
       .catch(function () { CUR = null; cb && cb(); });
   }
 
-  function paint() {
+  function host() {
     var v = document.getElementById("view");
+    if (!v) return null;
+    var box = document.getElementById(ROOT + "Box");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = ROOT + "Box";
+      v.appendChild(box);
+    }
+    return box;
+  }
+
+  function paint() {
+    var v = host();
     if (!v) return;
     css();
     if (ADMIN === false) {
-      v.innerHTML = '<div class="head"><div><h2>' + T("الأدمن", "Admin") + '</h2></div></div><div id="' + ROOT + '"><div class="ad2-lock">' + T("هذي الصفحة لصاحب الموقع فقط.", "This page is for the site owner only.") + "</div></div>";
+      v.innerHTML = '<div id="' + ROOT + '"><div class="ad2-lock">' + T("باقة المساعد: هذي الأداة لصاحب الموقع فقط.", "Assistant plan: this tool is for the site owner only.") + "</div></div>";
       return;
     }
-    v.innerHTML = html();
+    v.innerHTML = '<div class="head" style="margin-top:18px"><div><h2>' + T("باقة المساعد (إدارة)", "Assistant plan (admin)") + "</h2><p>" + T("منح بلس أو بريميوم لسيرفر، والمدة، والإلغاء.", "Grant Plus or Premium to a server, set the length, revoke it.") + "</p></div></div>" + html();
     var g = document.getElementById("ad2Guild");
     if (g) g.onchange = function () { GID = String(g.value || ""); CUR = null; loadCur(paint); };
     var gi = document.getElementById("ad2Gid");
@@ -188,7 +200,7 @@
   }
   function doRevoke() { post({ guild_id: GID, action: "revoke" }, T("تم إلغاء الباقة.", "Plan revoked."), function () { loadCur(paint); }); }
 
-  function isAdm(h) { return h.indexOf("#/admin/ai") === 0 || h.indexOf("#/admin/assistant") === 0; }
+  function isAdm(h) { return h.indexOf("#/admin") === 0; }
   function enter() { css(); loadMe(function () { loadGuilds(function () { loadCur(paint); }); }); }
 
   var origRender = window.render;
@@ -199,7 +211,12 @@
     };
   }
   function assertRoute() {
-    try { var h = String(location.hash || ""); if (isAdm(h) && !document.getElementById(ROOT)) enter(); } catch (e) {}
+    try {
+      var h = String(location.hash || "");
+      if (!isAdm(h)) return;
+      if (!document.getElementById(ROOT)) enter();
+      else if (!document.getElementById(ROOT + "Box")) paint();
+    } catch (e) {}
   }
   window.addEventListener("hashchange", function () { try { [80, 350, 900].forEach(function (x) { setTimeout(assertRoute, x); }); } catch (e) {} });
   try { [60, 250, 600, 1200, 2200].forEach(function (x) { setTimeout(assertRoute, x); }); } catch (e) {}
