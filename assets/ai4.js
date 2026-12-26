@@ -247,6 +247,16 @@
     if (!document.getElementById(ROOT)) enter(); else paint();
   };
 
+  try {
+    window.addEventListener("load", function () {
+      try {
+        if (String(location.hash || "").indexOf("#/ai") !== 0) return;
+        if (document.getElementById(ROOT)) return;
+        setTimeout(function () { try { if (typeof window.render === "function" && !document.getElementById(ROOT)) window.render(); } catch (_) {} }, 120);
+      } catch (_) {}
+    });
+  } catch (e) {}
+
   window.addEventListener("storage", function (e) { try { if (e && e.key === "promobot_guild") { GID = ""; window.__pbAiRender(); } } catch (_) {} });
   try { setInterval(function () { try { if (location.hash.indexOf("#/ai") !== 0) return; var sel = currentSel(); if (sel && sel !== GID) window.__pbAiRender(); } catch (_) {} }, 1500); } catch (e) {}
 
