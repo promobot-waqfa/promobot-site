@@ -76,6 +76,7 @@
       "#" + ROOT + " .pba5-save:disabled{opacity:.5;cursor:not-allowed}" +
       "#" + ROOT + " .pba5-msg{font-size:12px}" +
       "#" + ROOT + " .pba5-msg.ok{color:#7ff0a8}#" + ROOT + " .pba5-msg.err{color:#ff9b9b}#" + ROOT + " .pba5-msg.dirty{color:#ffd66b}" +
+      "#" + ROOT + " bdi{unicode-bidi:isolate;direction:ltr;display:inline-block}" +
       "html.pba5-ai #ubMirror_end,html.pba5-ai .tk-actions{display:none!important}";
     document.head.appendChild(st);
   }
@@ -144,7 +145,7 @@
         '<span class="pba5-stateTx" style="color:' + (on ? "#7ff0a8" : "#ffd66b") + '">' + (on ? T("شغّال", "On") : T("مطفي", "Off")) + "</span>" +
         '<button type="button" class="pba5-sw' + (on ? " on" : "") + (lock ? " lock" : "") + '" id="pba5Sw" role="switch" aria-checked="' + (on ? "true" : "false") + '" aria-label="' + T("تشغيل المساعد", "Assistant switch") + '"><i></i></button>' +
       "</div>" +
-      '<div class="pba5-note">' + T("الباقة: ", "Plan: ") + tierName(TIER) + " · " + T("النموذج: ", "Model: ") + esc(fixedModel()) + "</div>" +
+      '<div class="pba5-note">' + T("الباقة: ", "Plan: ") + tierName(TIER) + " · " + T("النموذج: ", "Model: ") + "<bdi>" + esc(fixedModel()) + "</bdi>" + "</div>" +
       "</div></div>";
   }
 
@@ -155,10 +156,10 @@
     }).join("");
     var full = sel.length >= planLimit();
     return '<div class="pba5-card">' +
-      '<div class="pba5-h"><span class="pba5-n">٢</span>' + T("القنوات", "Channels") + '<span class="pba5-tag' + (TIER === "premium" ? " pr" : "") + '">' + tierName(TIER) + "</span></div>" +
+      '<div class="pba5-h"><span class="pba5-n">٢</span>' + T("القنوات", "Channels") + '<span class="pba5-tag' + (TIER === "premium" ? " pr" : "") + '">' + T("باقتك: ", "Plan: ") + tierName(TIER) + "</span></div>" +
       '<div class="pba5-sub">' + T("وين يرد المساعد؟", "Where does it answer?") + "</div>" +
       '<div class="pba5-body">' +
-        '<div class="pba5-chips">' + (sel.map(function (id) { return '<span class="pba5-chip">' + esc(chanLabel(id)) + '<b data-rm="' + esc(id) + '">×</b></span>'; }).join("") || '<span class="pba5-sub" style="margin:0">' + T("ما فيه قناة مختارة", "No channel selected") + "</span>") + "</div>" +
+        '<div class="pba5-chips">' + (sel.map(function (id) { return '<span class="pba5-chip"><bdi>' + esc(chanLabel(id)) + '</bdi><b data-rm="' + esc(id) + '">×</b></span>'; }).join("") || '<span class="pba5-sub" style="margin:0">' + T("ما فيه قناة مختارة", "No channel selected") + "</span>") + "</div>" +
         '<label>' + T("أضف قناة", "Add a channel") + "</label>" +
         '<select id="pba5Pick"' + (full ? ' disabled class="lock"' : "") + '><option value="">' + T("اختر قناة", "Pick a channel") + "</option>" + opts + "</select>" +
         '<div class="pba5-note">' + d(sel.length) + " " + T("من ", "of ") + d(planLimit()) + " " + T("قناة مسموحة في باقتك", "channels on your plan") + "</div>" +
@@ -187,7 +188,7 @@
       '<div class="pba5-sub">' + T("أرقام من السيرفر نفسه.", "Numbers from the server itself.") + "</div>" +
       '<div class="pba5-body"><div class="pba5-kv">' +
         "<div><b>" + T("السيرفر: ", "Server: ") + "</b>" + esc(srvName()) + "</div>" +
-        "<div><b>" + T("القنوات: ", "Channels: ") + "</b>" + (dr.chat_channels.map(chanLabel).join("، ") || T("ما اخترت شي", "none picked")) + "</div>" +
+        "<div><b>" + T("القنوات: ", "Channels: ") + "</b>" + (dr.chat_channels.map(function (c) { return "<bdi>" + esc(chanLabel(c)) + "</bdi>"; }).join("، ") || T("ما اخترت شي", "none picked")) + "</div>" +
         "<div><b>" + T("سقف السيرفر: ", "Server cap: ") + "</b>" + d(serverCap()) + T(" رسالة يوميًا", " replies a day") + "</div>" +
         "<div><b>" + T("استخدام اليوم: ", "Used today: ") + "</b>" + d((USAGE && USAGE.calls != null) ? USAGE.calls : 0) + T(" رسالة", " replies") + "</div>" +
       "</div></div></div>";
