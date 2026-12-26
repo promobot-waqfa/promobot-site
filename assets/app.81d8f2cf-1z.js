@@ -1583,7 +1583,8 @@ function viewAdmin(){
   if(atab==="coupons") return head+tabsBar+couponsPanelHTML();
   const codes=(S.adminCodes||[]).map(c=>`<div class="kv"><span><b>${c.code}</b> · ${c.rewardType==="premium"?(c.duration||""):(fmt(c.amount||0)+" "+t("diamonds"))} · ${(c.claimed||[]).length}/${c.uses||0}</span><b style="color:var(--muted);font-size:11px">${c.expiresAt?dateStr(c.expiresAt):t("admin_forever")}</b></div>`).join("");
   const mail=(S.adminMail||[]).slice(0,20).map(m=>`<div class="kv"><span style="max-width:60%;font-size:12.5px">${String(m.message||"").replace(/[<>&]/g,c=>({"<":"&lt;",">":"&gt;","&":"&amp;"}[c]))}</span><b style="color:var(--muted);font-size:11px">${m.to}</b></div>`).join("");
-  const jobs=(S.adminJobs||[]).slice(0,12).map(j=>`<div class="kv"><span>${j.kind}</span><b style="font-size:11px;color:${j.status==="failed"?"var(--danger)":(j.status==="done"?"var(--neon)":"var(--muted)")}">${j.status}${j.error?" · "+j.error:""}</b></div>`).join("");
+  const JOBM=(m,k)=>m[k]||k;const JOBK=k=>JOBM({transfer_blocked:"محاولة تحويل بين أعضاء",credits_spend:"خصم دايموند",credits_grant:"منح دايموند",prem_grant:"منح بريميوم",project_grant:"منح مشروع",xp_give:"تعديل خبرة",mail_send:"إرسال بريد",feature_grant:"منح ميزة",code_redeem:"استرداد كود"},k);const JOBS=s=>JOBM({done:"تمّت",failed:"فشلت",blocked:"مرفوضة",pending:"بالانتظار",queued:"بالانتظار",running:"جارية"},s);const JOBE=e=>JOBM({member_transfer_not_supported:"غير مدعومة بعد",insufficient:"الرصيد ما يكفي",bot_unreachable:"البوت ما رد"},e);
+  const jobs=(S.adminJobs||[]).slice(0,12).map(j=>`<div class="kv"><span>${JOBK(j.kind)}</span><b style="font-size:11px;color:${j.status==="failed"||j.status==="blocked"?"var(--danger)":(j.status==="done"?"var(--neon)":"var(--muted)")}">— ${JOBS(j.status)}${j.error?" ("+JOBE(j.error)+")":""}</b></div>`).join("");
   return head+tabsBar+`
   <section class="card pad fade" style="margin-bottom:12px">
     <b style="font-size:15px">${t("admin_codes")}</b>
@@ -1608,7 +1609,7 @@ function viewAdmin(){
   <section class="card pad fade" style="margin-bottom:12px">
     <b style="font-size:15px">${t("admin_premium")}</b>
     <label class="lbl">${t("admin_user_id")}</label>
-    <input class="inp" id="apUser" inputmode="numeric" autocomplete="off" placeholder="123456789012345678" />
+    <input class="inp" id="apUser" inputmode="numeric" autocomplete="off" placeholder="الصق آيدي الحساب" />
     <div style="display:flex;gap:8px">
       <div style="flex:1"><label class="lbl">${t("admin_days")}</label><input class="inp" id="apDays" type="number" min="1" value="30" /></div>
       <div style="flex:1;display:flex;align-items:flex-end;gap:8px">
