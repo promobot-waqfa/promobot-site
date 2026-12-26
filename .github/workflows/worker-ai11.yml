@@ -1,0 +1,37 @@
+name: worker-ai11
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  patch:
+    if: contains(github.event.head_commit.message, 'run-ai11')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: patch uid
+        run: |
+          python3 - <<'PY'
+          p = "worker/src/worker.js"
+          s = open(p, encoding="utf-8").read()
+          old = '  const uid = String(body.discord_id || a.actor || "").slice(0, 32);'
+          new = '''  const uid = String(body.discord_id || body.user_id || body.member_id || body.discord_user_id || a.actor || "").replace(/\\D/g, "").slice(0, 32);'''
+          if old in s:
+              s = s.replace(old, new, 1)
+              print("patched uid")
+          else:
+              print("already patched or not found")
+          open(p, "w", encoding="utf-8").write(s)
+          PY
+      - name: verify
+        run: |
+          node --check worker/src/worker.js
+          git diff --stat
+      - name: commit
+        run: |
+          git config user.name promobot-bot
+          git config user.email bot@promobot.bot.cd
+          git add worker/src/worker.js
+          git commit -m "Worker: accept a plain Discord user id from the bot" || echo skip
+          git push
