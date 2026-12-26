@@ -3997,7 +3997,9 @@ async function handleAiSettings(request, env, headers) {
   const gid = aiGid(new URL(request.url).searchParams.get("guild_id"));
   if (!gid) return json({ error: "bad_guild" }, 400, headers);
   const r = await aiSettingsLoad(env, "ai_settings", gid);
-  return json({ settings: merged(AI_DEFAULTS, r.stored), updated_at: r.updated_at }, 200, headers);
+  const tier = await guildPlanTier(env, gid);
+  const gate = aiTierOf(tier);
+  return json({ settings: merged(AI_DEFAULTS, r.stored), updated_at: r.updated_at, tier: tier, tier_name: aiTierName(tier), gate: gate }, 200, headers);
 }
 
 async function handleAiSave(request, env, headers) {
@@ -4015,8 +4017,33 @@ async function handleAiSave(request, env, headers) {
   const patch = body.patch && typeof body.patch === "object" ? body.patch : null;
   if (!patch) return json({ error: "bad_patch" }, 400, headers);
   await ensureAiTables(env);
+  const tier = await guildPlanTier(env, gid);
+  const gate = aiTierOf(tier);
+  const need = function (field, ok) {
+    if (ok) return null;
+    return json({ code: "tier", field: field, need: tier === "free" ? "plus" : "premium", tier: aiTierName(tier), error: "tier" }, 403, headers);
+  };
+  const on = function (v) {
+    if (v === true) return true;
+    if (typeof v === "string") return v.trim().length > 0;
+    if (Array.isArray(v)) return v.length > 0;
+    return false;
+  };
+  var deny = null;
+  if ("system" in patch && on(patch.system)) deny = deny || need("system", gate.system);
+  for (const k of ["persona_name", "persona_avatar", "persona_banner"]) {
+    if (k in patch && on(patch[k])) deny = deny || need(k, gate.persona);
+  }
+  if ("embed" in patch && on(patch.embed)) deny = deny || need("embed", gate.embed);
+  if ("embedRequestedBy" in patch && on(patch.embedRequestedBy)) deny = deny || need("embedRequestedBy", gate.embed);
+  if ("model" in patch && on(patch.model)) deny = deny || need("model", gate.model === "any");
+  if ("translate_channels" in patch && Array.isArray(patch.translate_channels) && patch.translate_channels.length && !gate.translate) deny = deny || need("translate_channels", gate.translate);
+  if ("chat_channels" in patch && Array.isArray(patch.chat_channels) && patch.chat_channels.length > gate.channels) {
+    deny = deny || json({ code: "tier", field: "chat_channels", limit: gate.channels, tier: aiTierName(tier), error: "tier" }, 403, headers);
+  }
+  if (deny) return deny;
   const saved = await settingsSave(env, "ai_settings", gid, patch);
-  return json({ ok: true, updated_at: saved.updated_at }, 200, headers);
+  return json({ ok: true, updated_at: saved.updated_at, tier: tier, gate: gate }, 200, headers);
 }
 
 async function handleAiModels(request, env, headers) {
@@ -4055,6 +4082,59 @@ async function buildTicketBlock(env, gid, chan, uid) {
   const line = "#" + num + " · " + kind + " · " + statusAr + " · فتحها " + owner + " · اللي يسأل الآن " + (staff ? "من الفريق" : "العضو نفسه أو عضو عادي");
   const system = "أنت الآن داخل قناة تذكرة، مو الشات العام.\nرقم التذكرة: #" + num + "\nالنوع: " + kind + "\nالحالة: " + statusAr + "\nفتحها: " + owner + "\nاللي يسأل الآن: " + (staff ? "من فريق الدعم" : "عضو عادي، مو من الفريق") + "\nاستخدم هذي المعلومات ولا تنكر أنك داخل تذكرة. إذا سُئلت عن طلب معلّق، اقرأ آخر رسائل التذكرة قبل أن تجيب.\nإذا كنت داخل تذكرة، اذكر رقمها (#" + num + ") في أول رد لك على الأقل. ولا تدّعي معرفة تفاصيل ما شفتها في الرسائل.";
   return { line: line, system: system, summary: { id: t.id || null, num: num, status: st, owner: owner, is_staff: staff } };
+}
+
+// حدود كل باقة على المساعد: مصدرها باقة السيرفر، مو باقة الحساب
+var AI_TIERS = {
+  free:    { channels: 1,  model: "small", persona: false, embed: false, translate: false, system: false, cap: 10,  image: false, tts: false },
+  plus:    { channels: 3,  model: "big",   persona: true,  embed: true,  translate: true,  system: false, cap: 30,  image: false, tts: false },
+  premium: { channels: 10, model: "any",   persona: true,  embed: true,  translate: true,  system: true,  cap: 100, image: true,  tts: true },
+};
+function aiTierOf(tier) {
+  if (tier === "plus") return AI_TIERS.plus;
+  if (tier === "premium") return AI_TIERS.premium;
+  return AI_TIERS.free;
+}
+function aiTierName(tier) {
+  if (tier === "plus") return "بلس";
+  if (tier === "premium") return "بريميوم";
+  return "مجاني";
+}
+function aiTierModel(cat, gate, wantId) {
+  var chat = cat.filter(function (m) { return m.kind === "chat" && !m.fallback && !m.premium; });
+  if (gate.model === "small") {
+    var small = chat.filter(function (m) { return /8b|3b|mini|small/i.test(String(m.id || "") + String(m.model || "")); });
+    return small[0] || chat[chat.length - 1] || aiPickModel(cat, "");
+  }
+  return aiPickModel(cat, gate.model === "any" ? wantId : "");
+}
+
+async function handleAiTiers(request, env, headers) {
+  if (request.method !== "GET" && request.method !== "POST") return json({ error: "method" }, 405, headers);
+  const cat = await aiCatalog(env);
+  const chat = cat.filter(function (m) { return m.kind === "chat"; });
+  const small = chat.filter(function (m) { return /8b|3b|mini|small/i.test(String(m.id || "") + String(m.model || "")); }).map(function (m) { return m.id; });
+  const all = chat.map(function (m) { return m.id; });
+  const freeIds = small.length ? small : chat.slice(-1).map(function (m) { return m.id; });
+  const rows = {};
+  for (const k of ["free", "plus", "premium"]) {
+    const g = AI_TIERS[k];
+    rows[k] = {
+      name: aiTierName(k),
+      chat_channels: g.channels,
+      models: k === "free" ? freeIds : all,
+      persona: g.persona,
+      embed: g.embed,
+      translate: g.translate,
+      system_prompt: g.system,
+      random_reply: k === "premium",
+      mention_only: k === "premium",
+      image: g.image,
+      tts: g.tts,
+      user_cap: g.cap,
+    };
+  }
+  return json({ tiers: rows, order: ["free", "plus", "premium"] }, 200, headers);
 }
 
 async function buildServerBlock(env, gid) {
@@ -4117,15 +4197,19 @@ async function handleAiChat(request, env, headers) {
   await ensureAiTables(env);
   const cfg = await aiSettingsLoad(env, "ai_settings", gid);
   const st = merged(AI_DEFAULTS, cfg.stored);
-  const premium = (await guildPlanTier(env, gid)) !== "free";
+  const tier = await guildPlanTier(env, gid);
+  const gate = aiTierOf(tier);
+  const premium = tier !== "free";
   const lim = await aiLimits(env, gid, uid, st, premium);
   if (lim) return json(lim.body, lim.status, headers);
+  st.user_cap = Math.min(Number(st.user_cap) || gate.cap, gate.cap);
+  if (!gate.embed) { st.embed = false; st.embedRequestedBy = false; }
   const cat = await aiCatalog(env);
-  const model = aiPickModel(cat, st.model);
+  const model = aiTierModel(cat, gate, st.model);
   if (!model) return json({ code: "no_model", error: "no_model" }, 503, headers);
   if (model.premium && !premium) return json({ code: "premium_only", error: "premium_only" }, 403, headers);
   const msgs = [];
-  const tpl = st.system && String(st.system).trim() ? String(st.system) : AI_SYSTEM_DEFAULT;
+  const tpl = gate.system && st.system && String(st.system).trim() ? String(st.system) : AI_SYSTEM_DEFAULT;
   const block = await buildServerBlock(env, gid);
   msgs.push({ role: "system", content: fillPrompt(tpl, block).slice(0, 9000) });
   const chan = String(body.channel_id || body.channelId || "").slice(0, 32) || (body.ticket_id ? "ticket:" + String(body.ticket_id).slice(0, 24) : "guild:" + gid);
@@ -4165,7 +4249,7 @@ async function handleAiChat(request, env, headers) {
   const cap = Number(st.user_cap) || 0;
   let used = 0;
   try { const r = await env.DB.prepare("SELECT calls FROM ai_user_usage WHERE guild_id = ? AND discord_id = ? AND day = ?").bind(gid, uid, aiDay()).first(); used = Number(r && r.calls) || 0; } catch (_) {}
-  return json({ reply: out.text, model: out.model, provider: out.provider, memory_key: chan, ticket: tb ? tb.summary : null, usage: { in_tokens: out.in_tokens, out_tokens: out.out_tokens, neurons: out.neurons }, remaining: cap ? Math.max(0, cap - used) : null, embed: st.embed === true, embed_requested_by: st.embed === true && st.embedRequestedBy === true, requested_by: String(uid) }, 200, headers);
+  return json({ reply: out.text, model: out.model, provider: out.provider, memory_key: chan, ticket: tb ? tb.summary : null, tier: tier, tier_name: aiTierName(tier), usage: { in_tokens: out.in_tokens, out_tokens: out.out_tokens, neurons: out.neurons }, remaining: cap ? Math.max(0, cap - used) : null, embed: st.embed === true, embed_requested_by: st.embed === true && st.embedRequestedBy === true, requested_by: String(uid) }, 200, headers);
 }
 
 async function handleAiTranslate(request, env, headers) {
@@ -6777,6 +6861,7 @@ export default {
     if (p === "/api/ai/settings") return handleAiSettings(request, env, headers);
     if (p === "/api/ai/save") return request.method === "POST" ? handleAiSave(request, env, headers) : json({ error: "method" }, 405, headers);
     if (p === "/api/ai/models") return handleAiModels(request, env, headers);
+    if (p === "/api/ai/tiers") return handleAiTiers(request, env, headers);
     if (p === "/api/ai/chat") return handleAiChat(request, env, headers);
     if (p === "/api/ai/translate") return handleAiTranslate(request, env, headers);
     if (p === "/api/ai/checksite") return handleAiCheckSite(request, env, headers);
