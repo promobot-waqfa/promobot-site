@@ -4035,6 +4035,28 @@ function fillPrompt(tpl, b) {
   return out;
 }
 
+async function buildTicketBlock(env, gid, chan, uid) {
+  if (!chan) return null;
+  var t = null;
+  try {
+    const r = await env.DB.prepare("SELECT body FROM tickets WHERE guild_id = ? AND deleted = 0 AND instr(body, ?) > 0 LIMIT 1").bind(gid, '"channelId":"' + chan + '"').first();
+    t = tParse(r);
+  } catch (_) { return null; }
+  if (!t) return null;
+  var cfg = {};
+  try { cfg = tParse(await env.DB.prepare("SELECT body FROM ticket_config WHERE id = 'config'").first()) || {}; } catch (_) {}
+  var staff = false;
+  try { staff = await tIsStaff(env, { discord_id: uid }, cfg, t); } catch (_) {}
+  const num = Number(t.localNum || t.num || 0) || 0;
+  const st = String(t.status || "open");
+  const statusAr = st === "closed" ? "مغلقة" : (st === "claimed" ? "مستلمة من الفريق" : "مفتوحة");
+  const owner = String(t.ownerName || t.ownerId || "غير معروف");
+  const kind = String(t.typeName || "تذكرة");
+  const line = "#" + num + " · " + kind + " · " + statusAr + " · فتحها " + owner + " · اللي يسأل الآن " + (staff ? "من الفريق" : "العضو نفسه أو عضو عادي");
+  const system = "أنت الآن داخل قناة تذكرة، مو الشات العام.\nرقم التذكرة: #" + num + "\nالنوع: " + kind + "\nالحالة: " + statusAr + "\nفتحها: " + owner + "\nاللي يسأل الآن: " + (staff ? "من فريق الدعم" : "عضو عادي، مو من الفريق") + "\nاستخدم هذي المعلومات ولا تنكر أنك داخل تذكرة. إذا سُئلت عن طلب معلّق، اقرأ آخر رسائل التذكرة قبل أن تجيب.";
+  return { line: line, system: system, summary: { id: t.id || null, num: num, status: st, owner: owner, is_staff: staff } };
+}
+
 async function buildServerBlock(env, gid) {
   var guild_name = "", member_count = 0, channelNames = {};
   try {
@@ -4106,7 +4128,11 @@ async function handleAiChat(request, env, headers) {
   const tpl = st.system && String(st.system).trim() ? String(st.system) : AI_SYSTEM_DEFAULT;
   const block = await buildServerBlock(env, gid);
   msgs.push({ role: "system", content: fillPrompt(tpl, block).slice(0, 9000) });
-  const chan = String(body.channel_id || "").slice(0, 32);
+  const chan = String(body.channel_id || body.channelId || "").slice(0, 32) || (body.ticket_id ? "ticket:" + String(body.ticket_id).slice(0, 24) : "guild:" + gid);
+  const tb = await buildTicketBlock(env, gid, String(body.channel_id || body.channelId || "").slice(0, 32), uid);
+  block.ticket_block = tb ? tb.line : "لا شيء";
+  msgs[0] = { role: "system", content: fillPrompt(tpl, block).slice(0, 9000) };
+  if (tb) msgs.push({ role: "system", content: tb.system.slice(0, 1200) });
   if (chan) {
     try {
       const r = await env.DB.prepare("SELECT role, body FROM ai_context WHERE guild_id = ? AND channel_id = ? AND discord_id = ? ORDER BY seq DESC LIMIT 12").bind(gid, chan, uid).all();
@@ -4114,7 +4140,7 @@ async function handleAiChat(request, env, headers) {
       for (const p of prev) msgs.push({ role: p.role === "assistant" ? "assistant" : "user", content: String(p.body || "").slice(0, 4000) });
     } catch (_) {}
   }
-  const incoming = Array.isArray(body.messages) ? body.messages.slice(-12) : [];
+  const incoming = Array.isArray(body.messages) && body.messages.length ? body.messages.slice(-12) : (body.message || body.q ? [{ role: "user", content: String(body.message || body.q) }] : []);
   for (const m of incoming) msgs.push({ role: m && m.role === "assistant" ? "assistant" : "user", content: String((m && m.content) || "").slice(0, 4000) });
   if (!incoming.length) return json({ error: "no_messages" }, 400, headers);
   let out;
@@ -4127,15 +4153,19 @@ async function handleAiChat(request, env, headers) {
       let seq = Number(last && last.s) || 0;
       const now = Date.now();
       const q = String(incoming[incoming.length - 1].content || "").slice(0, 4000);
-      await env.DB.prepare("INSERT INTO ai_context (guild_id, channel_id, discord_id, seq, role, body, created_at) VALUES (?, ?, ?, ?, 'user', ?, ?)").bind(gid, chan, uid, seq + 1, q, now).run();
-      await env.DB.prepare("INSERT INTO ai_context (guild_id, channel_id, discord_id, seq, role, body, created_at) VALUES (?, ?, ?, ?, 'assistant', ?, ?)").bind(gid, chan, uid, seq + 2, String(out.text).slice(0, 4000), now).run();
+      const prevU = await env.DB.prepare("SELECT body FROM ai_context WHERE guild_id = ? AND channel_id = ? AND discord_id = ? AND role = 'user' ORDER BY seq DESC LIMIT 1").bind(gid, chan, uid).first();
+      if (!prevU || String(prevU.body || "") !== q) {
+        await env.DB.prepare("INSERT INTO ai_context (guild_id, channel_id, discord_id, seq, role, body, created_at) VALUES (?, ?, ?, ?, 'user', ?, ?)").bind(gid, chan, uid, seq + 1, q, now).run();
+        seq = seq + 1;
+      }
+      await env.DB.prepare("INSERT INTO ai_context (guild_id, channel_id, discord_id, seq, role, body, created_at) VALUES (?, ?, ?, ?, 'assistant', ?, ?)").bind(gid, chan, uid, seq + 1, String(out.text).slice(0, 4000), now).run();
       await env.DB.prepare("DELETE FROM ai_context WHERE guild_id = ? AND channel_id = ? AND discord_id = ? AND seq < ?").bind(gid, chan, uid, seq - 22).run();
     } catch (_) {}
   }
   const cap = Number(st.user_cap) || 0;
   let used = 0;
   try { const r = await env.DB.prepare("SELECT calls FROM ai_user_usage WHERE guild_id = ? AND discord_id = ? AND day = ?").bind(gid, uid, aiDay()).first(); used = Number(r && r.calls) || 0; } catch (_) {}
-  return json({ reply: out.text, model: out.model, provider: out.provider, usage: { in_tokens: out.in_tokens, out_tokens: out.out_tokens, neurons: out.neurons }, remaining: cap ? Math.max(0, cap - used) : null, embed: st.embed === true, embed_requested_by: st.embed === true && st.embedRequestedBy === true, requested_by: String(uid) }, 200, headers);
+  return json({ reply: out.text, model: out.model, provider: out.provider, memory_key: chan, ticket: tb ? tb.summary : null, usage: { in_tokens: out.in_tokens, out_tokens: out.out_tokens, neurons: out.neurons }, remaining: cap ? Math.max(0, cap - used) : null, embed: st.embed === true, embed_requested_by: st.embed === true && st.embedRequestedBy === true, requested_by: String(uid) }, 200, headers);
 }
 
 async function handleAiTranslate(request, env, headers) {
