@@ -40,12 +40,12 @@
       "#" + ROOT + " .sH{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:#dff3e6}" +
       "#" + ROOT + " .sD{font-size:12px;color:#8fa898;margin:4px 0 12px}" +
       "#" + ROOT + " .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}" +
-      "#" + ROOT + " .row>div{flex:1;min-width:170px}" +
+      "#" + ROOT + " .row>div{flex:1 1 30%;min-width:150px}" +
       "#" + ROOT + " label.l{display:block;font-size:11.5px;color:#9db3a4;margin-bottom:5px}" +
       "#" + ROOT + " input,#" + ROOT + " select,#" + ROOT + " textarea{width:100%;background:#0d1512;border:1px solid rgba(60,220,120,.22);color:#e8f5ec;border-radius:12px;padding:10px 12px;font-size:13px}" +
       "#" + ROOT + " textarea{min-height:110px;line-height:1.7}" +
       "#" + ROOT + " .lock{border-color:rgba(255,255,255,.08)!important;opacity:.45}" +
-      "#" + ROOT + " .fixedmodel{background:rgba(255,255,255,.04);border:1px dashed rgba(255,255,255,.14);color:#cfe3d6;border-radius:12px;padding:10px 12px;font-size:13px}" +
+      "#" + ROOT + " .fixedmodel{background:rgba(255,255,255,.04);border:1px dashed rgba(255,255,255,.14);color:#cfe3d6;border-radius:12px;padding:10px 12px;font-size:13px;box-sizing:border-box;width:100%}" +
       "#" + ROOT + " .chip{font-size:10.5px;padding:2px 8px;border-radius:999px;background:rgba(34,224,106,.16);color:#7ff0a8;margin-inline-start:6px;white-space:nowrap}" +
       "#" + ROOT + " .chip.pr{background:rgba(255,205,90,.16);color:#ffd66b}" +
       "#" + ROOT + " .lockline{font-size:11px;color:#8fa898;margin-top:5px}" +
@@ -110,7 +110,7 @@
           ? '<select id="a3Model">' + modelOpts + "</select>"
           : '<div class="fixedmodel">' + esc(fixedModel()) + '</div><div class="lockline">' + T("النموذج يختاره البرنامج حسب الباقة. الاختيار اليدوي مع بريميوم.", "The model follows the plan. Choosing it by hand is Premium.") + "</div>") + "</div>" +
         '<div><label class="l">' + T("سقف العضو اليومي", "Per-member daily cap") + '</label><input id="a3Cap" type="number" min="0" max="500" value="' + (cap || 0) + '"><div class="lockline">' + T("الحد الأعلى للباقة: ", "Plan ceiling: ") + (g.cap || 10) + "</div></div></div>" +
-        '<div class="row" style="margin-top:12px"><div><button class="gh" id="a3Test">' + T("جرّب المساعد", "Try the assistant") + '</button></div><div class="meter">' + T("استخدام اليوم: ", "Today: ") + "<b>" + used + "</b>" + T(" رسالة اليوم · السقف ", " replies today · cap ") + (g.cap || 10) + '</div></div><div class="reply" id="a3Reply"></div>',
+        '<div class="row" style="margin-top:12px"><div><button class="gh" id="a3Test">' + T("جرّب المساعد", "Try the assistant") + '</button></div><div class="meter">' + T("استخدام اليوم: ", "Today: ") + "<b>" + used + "</b>" + T(" رسالة · السقف ", " replies · cap ") + (g.cap || 10) + '</div></div><div class="reply" id="a3Reply"></div>',
         T("✓ ردود بذاكرة آخر 12 رسالة في كل قناة", "✓ Replies with the last 12 messages in memory")) +
       sec("🎭", T("الشخصية", "Persona"), T("اسم وصورة وغلاف يظهرون مع ردود المساعد.", "Name, image and banner shown with the assistant's replies."),
         '<div class="row"><div><label class="l">' + T("الاسم", "Name") + (lockPersona ? needChip("plus") : "") + '</label><input id="a3Name" value="' + esc(s.persona_name || "") + '"' + (lockPersona ? ' disabled class="lock"' : "") + "></div>" +
