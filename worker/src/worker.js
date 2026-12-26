@@ -3958,7 +3958,7 @@ var AI_DEFAULTS = {
   global_neurons: 9000, embed: false, embedRequestedBy: false,
 };
 var STREAK_DEFAULTS = {
-  on: false, mode: "any", channels: [], reminders: ["", "", ""],
+  on: false, mode: "activity", channels: [], reminders: ["", "", ""],
   shield_price: 50, milestones: [{ days: 7, role: "" }, { days: 30, role: "" }, { days: 100, role: "" }],
 };
 
@@ -4981,6 +4981,13 @@ async function handleAiTts(request, env, headers) {
   return json({ audio: b64, model: model.id }, 200, headers);
 }
 
+var STREAK_MODES = ["media", "activity", "either"];
+function streakMode(v) {
+  var m = String(v == null ? "" : v).trim().toLowerCase();
+  if (m === "any") m = "activity"; // قيمة قديمة: تُترجم عند القراءة، ما تُكتب
+  return STREAK_MODES.indexOf(m) >= 0 ? m : "activity";
+}
+
 async function handleStreakSettings(request, env, headers) {
   const a = await aiAuth(request, env, headers);
   if (a.err) return a.err;
@@ -4989,9 +4996,11 @@ async function handleStreakSettings(request, env, headers) {
   if (!gid) return json({ error: "bad_guild" }, 400, headers);
   const r = await aiSettingsLoad(env, "streak_settings", gid);
   const st = merged(STREAK_DEFAULTS, r.stored);
+  st.mode = streakMode(st.mode); // للقراءة فقط، الصف ما ينلمس
+  if (!Array.isArray(st.channels)) st.channels = st.channels && typeof st.channels === "object" ? Object.keys(st.channels) : [];
   // السعر الفعّال صريحًا: أي جهة تعرضه تقرأه من هنا وما تحتفظ بنسخة
   const price = Math.max(0, Math.trunc(Number(st.shield_price) || 0));
-  return json({ settings: st, updated_at: r.updated_at, shield_price: price, currency: "diamonds" }, 200, headers);
+  return json({ settings: st, updated_at: r.updated_at, shield_price: price, currency: "diamonds", modes: STREAK_MODES }, 200, headers);
 }
 
 async function handleStreakSave(request, env, headers) {
@@ -5008,6 +5017,13 @@ async function handleStreakSave(request, env, headers) {
   }
   const patch = body.patch && typeof body.patch === "object" ? body.patch : null;
   if (!patch) return json({ error: "bad_patch" }, 400, headers);
+  if (patch.mode !== undefined) {
+    var mv = String(patch.mode == null ? "" : patch.mode).trim().toLowerCase();
+    if (mv === "any") mv = "activity";
+    if (STREAK_MODES.indexOf(mv) < 0) return json({ error: "bad_mode", message: "وضع الاحتساب غير معروف", modes: STREAK_MODES }, 400, headers);
+    patch.mode = mv;
+  }
+  if (patch.channels !== undefined && !Array.isArray(patch.channels)) return json({ error: "bad_params", message: "القنوات لازم تكون قائمة" }, 400, headers);
   await ensureAiTables(env);
   const saved = await settingsSave(env, "streak_settings", gid, patch);
   return json({ ok: true, updated_at: saved.updated_at }, 200, headers);
