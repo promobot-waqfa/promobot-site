@@ -165,8 +165,12 @@
     var v = document.getElementById("view");
     if (!v) return;
     css();
-    v.innerHTML = html();
-    bind();
+    try {
+      v.innerHTML = html();
+      bind();
+    } catch (e) {
+      v.innerHTML = '<div class="card pad" style="text-align:center;padding:30px"><p style="color:#ff9b9b;font-size:12px">خطأ في العرض: ' + esc(String(e && e.message || e)) + "</p></div>";
+    }
   }
 
   function save(patch, msgId, btn, doneText) {
