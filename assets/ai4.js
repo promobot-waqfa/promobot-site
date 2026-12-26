@@ -151,6 +151,11 @@
           T("استخدام اليوم: ", "Used today: ") + ((USAGE && USAGE.calls != null) ? USAGE.calls : "0") + T(" رسالة", " replies") + "</div>" +
         '<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="ai4On"' + (on ? " checked" : "") + '><span style="font-size:12.5px;color:#cfe8d8">' + T("المساعد شغّال", "Assistant is on") + "</span></label>" +
         '<div class="pbar"><button class="b2" id="ai4SaveOn">' + (on ? T("حفظ", "Save") : T("شغّل المساعد", "Turn the assistant on")) + '</button><span class="msg" id="ai4MsgOn"></span></div></div>' +
+      '<div class="sec"><div class="sH"><span class="sN">4</span>' + T("ذاكرة المساعد", "Assistant memory") + "</div>" +
+        '<div class="sub">' + T("هذا اللي يتذكره المساعد عنك في هذا السيرفر. تقدر تحذف أي شي.", "What the assistant remembers about you on this server. You can delete any of it.") + "</div>" +
+        '<div class="chips">' + (((MEM && MEM.facts) || []).map(function (f) { return '<span class="cchip">' + esc(f) + '<b data-rmfact="' + esc(f) + '">×</b></span>'; }).join("") || '<span class="sub">' + T("ما فيه شي محفوظ عنك", "Nothing stored about you") + "</span>") + "</div>" +
+        ((MEM && MEM.summary) ? '<div class="lockline">' + T("ملخص المحادثات: ", "Conversation summary: ") + esc(String(MEM.summary).slice(0, 300)) + "</div>" : "") +
+        '<div class="pbar"><span class="msg" id="ai4MsgMem"></span></div></div>' +
       "</div>";
   }
 
@@ -214,6 +219,14 @@
       var names = list.map(chanLabel).join("، ");
       save({ chat_channels: list, on: true }, "ai4MsgCh", sc, T("انحفظ: ", "Saved: ") + (names || T("بدون قنوات", "no channels")) + T(" — والمساعد شغّال.", " — and the assistant is on."));
     };
+    Array.prototype.forEach.call(document.querySelectorAll("#" + ROOT + " [data-rmfact]"), function (b) {
+      b.onclick = function () {
+        var f = String(b.getAttribute("data-rmfact"));
+        j("/api/ai/memory?guild_id=" + encodeURIComponent(GID), { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ fact: f }) })
+          .then(function (x) { MEM = MEM || {}; MEM.facts = (x && x.facts) || []; paint(); })
+          .catch(function () {});
+      };
+    });
     var tg = document.getElementById("ai4Toggle");
     if (tg) tg.onclick = function () {
       var nowOn = !(ST && ST.on === true);
