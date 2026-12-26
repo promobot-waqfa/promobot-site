@@ -86,6 +86,31 @@
     }
   }
 
+
+  // أي شريط فاضي أعلى الصفحة (هيرو ما رسم) يحمل اسم اللوحة وعدد السيرفرات
+  function fillEmpty(view) {
+    try {
+      var kids = Array.prototype.slice.call(view.children);
+      for (var i = 0; i < kids.length; i++) {
+        var el = kids[i];
+        if (el.id === BAR) continue;
+        if (el.getAttribute("data-ad3-hero")) continue;
+        var t = headText(el);
+        if (t) continue;
+        if (el.querySelector("input,select,textarea,button")) continue;
+        var servers = document.querySelectorAll("#pbAdm2RootBox option").length;
+        el.setAttribute("data-ad3-hero", "1");
+        el.classList.add("ad3-hero");
+        el.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">' +
+          '<div><div style="font-size:16px;font-weight:800;color:#e6f7ec">' + (en() ? "Admin dashboard" : "لوحة الأدمن") + "</div>" +
+          '<div style="font-size:12px;color:#8fa898;margin-top:4px">' + (en() ? "Every owner tool in one place" : "كل أدوات المالك في مكان واحد") + "</div></div>" +
+          (servers ? '<div style="font-size:12px;color:#7ff0a8;background:rgba(34,224,106,.14);border-radius:999px;padding:5px 12px">' + toAr(servers) + (en() ? " servers" : " سيرفر") + "</div>" : "") +
+          "</div>";
+        break;
+      }
+    } catch (e) {}
+  }
+
   function build(view) {
     var kids = Array.prototype.slice.call(view.children);
     var title = null, panels = [];
@@ -125,9 +150,13 @@
       b.onclick = function () { show(b.getAttribute("data-tab")); };
     });
 
-    if (title) view.insertBefore(title, view.firstChild);
-    if (title && title.nextSibling !== bar) view.insertBefore(bar, title.nextSibling);
-    else if (!title && view.firstChild !== bar) view.insertBefore(bar, view.firstChild);
+    // العنوان أول، والتابات تحته مباشرة
+    if (title) {
+      if (view.firstChild !== title) view.insertBefore(title, view.firstChild);
+      if (title.nextSibling !== bar) view.insertBefore(bar, title.nextSibling);
+    } else if (view.firstChild !== bar) {
+      view.insertBefore(bar, view.firstChild);
+    }
     show(active);
     return true;
   }
@@ -139,6 +168,7 @@
       if (!view) return;
       css();
       if (!build(view)) return;
+      fillEmpty(view);
       styleButtons(view);
       arabicDigits(view);
       isolateIds(view);
