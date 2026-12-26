@@ -4362,7 +4362,17 @@ async function handleAiDiag(request, env, headers) {
   } catch (_) {}
   let tierNow = "free";
   try { if (gid) tierNow = await guildPlanTier(env, gid); } catch (_) {}
+  let factsProbe = null;
+  try {
+    const uidq = String(u.searchParams.get("user_id") || "").replace(/\D/g, "");
+    if (uidq) {
+      await aiMemoryReady(env);
+      const fr = await env.DB.prepare("SELECT fact FROM ai_memory WHERE guild_id = ? AND user_id = ? ORDER BY created_at DESC LIMIT 10").bind(gid || "", uidq).all();
+      factsProbe = ((fr && fr.results) || []).map(function (x) { return String(x.fact || ""); });
+    }
+  } catch (e) { factsProbe = ["err:" + String(e && e.message || e).slice(0, 40)]; }
   return json({
+    facts_probe: factsProbe,
     guild_id: gid || null,
     tier: tierNow,
     catalog_model: (picked && picked.model) || null,
