@@ -11,6 +11,8 @@
   if (window.__pbGames49) return;
   window.__pbGames49 = 1;
 
+  var PB_API = (function () { try { if (window.PB_API) return String(window.PB_API); } catch (e) {} return "https://promobot.mohammed3032011q.workers.dev"; })();
+
   function siteLang() {
     try { if (typeof LANG !== "undefined" && LANG) return String(LANG) === "en" ? "en" : "ar"; } catch (e) {}
     try { var m = location.pathname.match(/^\/(en|ar)(\/|$)/); if (m) return m[1]; } catch (e) {}
@@ -102,7 +104,7 @@
   function loadPremiumPlans(cb) {
     if (PREMIUM_PLANS) { try { cb(); } catch (e) {} return; }
     try {
-      fetch("/api/premium/plans", { credentials: "include" })
+      fetch(PB_API + "/api/premium/plans", { credentials: "include" })
         .then(function (r) { return r.json(); })
         .then(function (d) { PREMIUM_PLANS = (d && d.plans) || []; try { cb(); } catch (e) {} })
         .catch(function () {});
