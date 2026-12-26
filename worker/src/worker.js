@@ -3920,6 +3920,23 @@ function aiPickModel(cat, wantId) {
 
 // نداء المزوّد: Workers AI أولًا، ثم Gemini، ثم Groq كاحتياطي فقط
 let GEMINI_MODEL_OK = "";
+async function aiGeminiUntil(env) {
+  try {
+    const r = await env.DB.prepare("SELECT body FROM ai_models WHERE id = ?").bind("__gemini_until").first();
+    if (!r || !r.body) return 0;
+    const j = JSON.parse(r.body);
+    return Number(j && j.u) || 0;
+  } catch (_) { return 0; }
+}
+async function aiGeminiCool(env, sec) {
+  const until = Date.now() + (Number(sec) || 60) * 1000;
+  try {
+    await env.DB.prepare("INSERT INTO ai_models (id, body) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET body = excluded.body")
+      .bind("__gemini_until", JSON.stringify({ u: until })).run();
+  } catch (_) {}
+  GEMINI_COOLDOWN_UNTIL = until;
+}
+
 let LAST_GEMINI = "";
 let GEMINI_COOLDOWN_UNTIL = 0;
 let LAST_FALLBACK = "";
@@ -3944,14 +3961,14 @@ async function aiChatCall(env, model, messages, maxTokens) {
   if (model.provider === "gemini") {
     const key = env.GEMINI_KEY || "";
     if (!key) throw new Error("no_key_gemini");
-    if (Date.now() < GEMINI_COOLDOWN_UNTIL) throw new Error("gemini_cooldown");
+    if (Date.now() < await aiGeminiUntil(env)) throw new Error("gemini_cooldown");
     const sys = messages.filter(function (m) { return m.role === "system"; }).map(function (m) { return m.content; }).join("\n");
     const parts = messages.filter(function (m) { return m.role !== "system"; }).map(function (m) {
       return { role: m.role === "assistant" ? "model" : "user", parts: [{ text: String(m.content || "") }] };
     });
     const body = { contents: parts, generationConfig: { maxOutputTokens: mt, temperature: 0.6 } };
     if (sys) body.systemInstruction = { parts: [{ text: sys }] };
-    const cands = [GEMINI_MODEL_OK || model.model, "gemini-3.5-flash", "gemini-3.5-flash-lite"];
+    const cands = [GEMINI_MODEL_OK || model.model];
     let r = null, j = null, lastStatus = 0;
     for (const nm of cands) {
       if (!nm) continue;
@@ -3963,7 +3980,7 @@ async function aiChatCall(env, model, messages, maxTokens) {
         lastStatus = r.status;
         if (r.ok) { GEMINI_MODEL_OK = nm; LAST_GEMINI = "ok:" + nm; break; }
         LAST_GEMINI = String(r.status) + ":" + nm;
-        if (r.status === 429) GEMINI_COOLDOWN_UNTIL = Date.now() + 60000;
+        if (r.status === 429) await aiGeminiCool(env, 60);
         if (r.status !== 404) break;
       } catch (_) {}
     }
