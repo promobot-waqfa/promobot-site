@@ -117,7 +117,7 @@
     kids.forEach(function (el) {
       if (el.id === BAR) return;
       var t = headText(el);
-      if (!title && /لوحة الأدمن/.test(t) && t.length < 30) { title = el; return; }
+      if (!title && /لوحة الأدمن/.test(t) && (el.className || "").indexOf("head") >= 0) { title = el; return; }
       var g = groupOf(el);
       if (g) panels.push({ el: el, group: g });
     });
