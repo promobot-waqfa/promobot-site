@@ -373,4 +373,32 @@
     try { setTimeout(nav, 120); } catch (e) {}
     try { [80, 350, 900].forEach(function (d) { setTimeout(assertRoute, d); }); } catch (e) {}
   });
+  // المسار يثبت حتى لو أعاد التطبيق رسم الصفحة من جديد (يصير بعد تسجيل الدخول):
+  // نراقب #view ونعيد تطبيق المسار بدل ما نعتمد على ترتيب رسم التطبيق.
+  try {
+    var pbWanted = function () {
+      var h = String(location.hash || "");
+      return h.indexOf("#/games") === 0 || h.indexOf("#/plans") === 0 ||
+             h.indexOf("#/packages") === 0 || wantsAsst(h);
+    };
+    var pbTickT = null;
+    var pbTick = function () {
+      if (pbTickT) return;
+      pbTickT = setTimeout(function () {
+        pbTickT = null;
+        try { if (pbWanted()) assertRoute(); } catch (e) {}
+      }, 70);
+    };
+    if (window.MutationObserver && document.body) {
+      new MutationObserver(function () {
+        try { if (pbWanted()) pbTick(); } catch (e) {}
+      }).observe(document.body, { childList: true, subtree: true });
+    }
+    var pbN = 0;
+    var pbLoop = setInterval(function () {
+      pbN++;
+      try { if (pbWanted()) assertRoute(); } catch (e) {}
+      if (pbN > 30) clearInterval(pbLoop);
+    }, 500);
+  } catch (e) {}
 })();
