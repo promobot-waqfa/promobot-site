@@ -3951,8 +3951,8 @@ async function aiSummarize(env, gid, chan, uid, model) {
 
 async function aiMemoryReady(env) {
   try {
-    await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_memory (guild_id TEXT NOT NULL, user_id TEXT NOT NULL, fact TEXT NOT NULL, source TEXT, created_at INTEGER NOT NULL, PRIMARY KEY (guild_id, user_id, fact))"
-    await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_memory_sum (guild_id TEXT NOT NULL, channel_id TEXT NOT NULL, user_id TEXT NOT NULL, body TEXT, updated_at INTEGER, PRIMARY KEY (guild_id, channel_id, user_id))").run();).run();
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_memory (guild_id TEXT NOT NULL, user_id TEXT NOT NULL, fact TEXT NOT NULL, source TEXT, created_at INTEGER NOT NULL, PRIMARY KEY (guild_id, user_id, fact))").run();
+await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_memory_sum (guild_id TEXT NOT NULL, channel_id TEXT NOT NULL, user_id TEXT NOT NULL, body TEXT, updated_at INTEGER, PRIMARY KEY (guild_id, channel_id, user_id))").run();
   } catch (_) {}
 }
 async function aiFactAdd(env, gid, uid, fact) {
