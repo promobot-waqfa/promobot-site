@@ -3921,9 +3921,38 @@ function aiPickModel(cat, wantId) {
 }
 
 // نداء المزوّد: Workers AI أولًا، ثم Gemini، ثم Groq كاحتياطي فقط
+async function aiSummaryGet(env, gid, chan, uid) {
+  await aiMemoryReady(env);
+  try {
+    const r = await env.DB.prepare("SELECT body FROM ai_memory_sum WHERE guild_id = ? AND channel_id = ? AND user_id = ?").bind(gid, String(chan), String(uid)).first();
+    return (r && r.body) ? String(r.body).slice(0, 1200) : "";
+  } catch (_) { return ""; }
+}
+
+async function aiSummarize(env, gid, chan, uid, model) {
+  try {
+    await aiMemoryReady(env);
+    const r = await env.DB.prepare("SELECT role, body FROM ai_context WHERE guild_id = ? AND channel_id = ? AND discord_id = ? ORDER BY seq DESC LIMIT 70").bind(gid, String(chan), String(uid)).all();
+    const rows = (r && r.results) || [];
+    if (rows.length < 40) return;
+    const older = rows.slice(30).reverse();
+    const text = older.map(function (x) { return (x.role === "assistant" ? "المساعد" : "العضو") + ": " + String(x.body || "").replace(/\s+/g, " ").slice(0, 220); }).join("\n");
+    const ask = [
+      { role: "system", content: "لخّص المحادثة التالية في ثلاثة أسطر عربية قصيرة: من هو العضو، وش طلب أو قرر، وأي شي معلّق. بلا مقدمات وبلا قوائم." },
+      { role: "user", content: text.slice(0, 6000) }
+    ];
+    let out = null;
+    try { out = await aiChatCall(env, model, ask, 200); } catch (_) {}
+    const body = String((out && out.text) || "").trim();
+    if (!body) return;
+    await env.DB.prepare("INSERT INTO ai_memory_sum (guild_id, channel_id, user_id, body, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(guild_id, channel_id, user_id) DO UPDATE SET body = excluded.body, updated_at = excluded.updated_at").bind(gid, String(chan), String(uid), body.slice(0, 1200), Date.now()).run();
+  } catch (_) {}
+}
+
 async function aiMemoryReady(env) {
   try {
-    await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_memory (guild_id TEXT NOT NULL, user_id TEXT NOT NULL, fact TEXT NOT NULL, source TEXT, created_at INTEGER NOT NULL, PRIMARY KEY (guild_id, user_id, fact))").run();
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_memory (guild_id TEXT NOT NULL, user_id TEXT NOT NULL, fact TEXT NOT NULL, source TEXT, created_at INTEGER NOT NULL, PRIMARY KEY (guild_id, user_id, fact))"
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_memory_sum (guild_id TEXT NOT NULL, channel_id TEXT NOT NULL, user_id TEXT NOT NULL, body TEXT, updated_at INTEGER, PRIMARY KEY (guild_id, channel_id, user_id))").run();).run();
   } catch (_) {}
 }
 async function aiFactAdd(env, gid, uid, fact) {
@@ -4530,6 +4559,10 @@ async function handleAiChat(request, env, headers) {
       if (prev.length) msgs.push({ role: "system", content: "الرسائل التالية رسائل سابقة في نفس القناة مع نفس العضو، للسياق فقط. ليست سجل أعمال نفذتها الآن، ولا تصفها بصيغة «سويت» أو «أنشأت»." });
       const olderTurns = prev.slice(0, Math.max(0, prev.length - 30));
       const liveTurns = prev.slice(-30);
+      try {
+        const sum = await aiSummaryGet(env, gid, chan, uid);
+        if (sum) msgs.push({ role: "system", content: "ملخص ما دار بينك وبين هذا العضو في هذه القناة من قبل (خلفية فقط، ليست أعمالًا نفّذتها الآن):\n" + sum });
+      } catch (_) {}
       if (olderTurns.length) {
         const digest = olderTurns.map(function (p) { return (p.role === "assistant" ? "المساعد" : "العضو") + ": " + String(p.body || "").replace(/\s+/g, " ").slice(0, 90); }).join(" | ").slice(-1200);
         msgs.push({ role: "system", content: "ملخص ما دار قبل الرسائل الأخيرة في هذه القناة مع هذا العضو (خلفية فقط، ليست أعمالًا نفّذتها الآن):\n" + digest });
@@ -4583,6 +4616,9 @@ async function handleAiChat(request, env, headers) {
     } catch (_) {}
   };
   await aiEchoGuard();
+  try {
+    if (CTX && typeof CTX.waitUntil === "function" && chan) CTX.waitUntil(aiSummarize(env, gid, chan, uid, model));
+  } catch (_) {}
   await aiRecord(env, gid, uid, out.model, out.in_tokens, out.out_tokens, out.neurons);
   if (chan) {
     try {
@@ -7080,8 +7116,11 @@ async function handleAdminTicketConfig(request, env, headers) {
   return json({ ok: true, guild: gid, config: cfg, job }, 200, headers);
 }
 
+let CTX = null;
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
+    try { CTX = ctx || null; } catch (_) {}
     const url = new URL(request.url);
     const headers = corsHeaders(request, env);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
