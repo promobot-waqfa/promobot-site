@@ -75,7 +75,8 @@
       "#" + ROOT + " .pba5-save{background:#22e06a;color:#04140a;border:0;border-radius:11px;padding:11px 26px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}" +
       "#" + ROOT + " .pba5-save:disabled{opacity:.5;cursor:not-allowed}" +
       "#" + ROOT + " .pba5-msg{font-size:12px}" +
-      "#" + ROOT + " .pba5-msg.ok{color:#7ff0a8}#" + ROOT + " .pba5-msg.err{color:#ff9b9b}#" + ROOT + " .pba5-msg.dirty{color:#ffd66b}";
+      "#" + ROOT + " .pba5-msg.ok{color:#7ff0a8}#" + ROOT + " .pba5-msg.err{color:#ff9b9b}#" + ROOT + " .pba5-msg.dirty{color:#ffd66b}" +
+      "html.pba5-ai #ubMirror_end,html.pba5-ai .tk-actions{display:none!important}";
     document.head.appendChild(st);
   }
 
@@ -334,12 +335,8 @@
   // زر حفظ الموقع العائم مكرر علينا: نخفيه على مسار المساعد بس
   function hideForeignSave() {
     try {
-      var b = document.getElementById("ubMirror_end");
-      if (!b) return;
-      var wrap = (b.closest && b.closest(".tk-actions")) || b.parentElement;
-      if (!wrap) return;
       var onAi = String(location.hash || "").indexOf("#/ai") === 0;
-      wrap.style.display = onAi ? "none" : "";
+      document.documentElement.classList.toggle("pba5-ai", onAi);
     } catch (e) {}
   }
 
@@ -375,5 +372,5 @@
     else window.addEventListener("DOMContentLoaded", function () { [0, 150, 500, 1200, 2500].forEach(function (t) { setTimeout(bootPaint, t); }); });
   } catch (e) {}
   window.addEventListener("storage", function (e) { try { if (e && e.key === "promobot_guild") { GID = ""; DRAFT = null; window.__pbAiRender(); } } catch (_) {} });
-  try { setInterval(function () { try { if (location.hash.indexOf("#/ai") !== 0) return; var sel = curGid(); if (sel && sel !== GID) window.__pbAiRender(); } catch (_) {} }, 1500); } catch (e) {}
+  try { setInterval(function () { try { hideForeignSave(); if (location.hash.indexOf("#/ai") !== 0) return; var sel = curGid(); if (sel && sel !== GID) window.__pbAiRender(); } catch (_) {} }, 800); } catch (e) {}
 })();
