@@ -443,17 +443,17 @@
     } catch (e) {}
   }
 
-  // شيم: التطبيق يصفّر أي هاش ما يعرفه وقت الإقلاع، فنرجّع #/profile من عنوان التنقّل الأصلي
+  // شيم: التطبيق يصفّر أي هاش ما يعرفه وقت الإقلاع. القشرة تحفظ الهاش الأصلي في
+  // sessionStorage قبل ما يشتغل التطبيق، وهنا نرجّعه (مع محاولات) إلا إذا اختار المستخدم صفحة ثانية.
   try {
-    var navEntry = (performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || null;
-    var startUrl = String((navEntry && navEntry.name) || "");
-    if (startUrl.indexOf("#/profile") >= 0) {
+    var want = "";
+    try { want = String(sessionStorage.getItem("pbStartHash") || ""); } catch (e) { want = ""; }
+    if (want.indexOf("#/profile") === 0) {
       var stop = false;
-      // أي ضغطة على رابط في القائمة تلغي الإرجاع — عشان ما نسحب المستخدم من صفحة اختارها
       document.addEventListener("click", function (e) {
         try { if (e.target && e.target.closest && e.target.closest('a[href^="#/"]')) stop = true; } catch (_) {}
       }, true);
-      [60, 350, 900, 1600].forEach(function (ms) {
+      [40, 250, 700, 1400, 2200].forEach(function (ms) {
         setTimeout(function () {
           if (stop) return;
           try { if (String(location.hash || "").indexOf("#/profile") !== 0) location.hash = "#/profile"; } catch (e) {}
