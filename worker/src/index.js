@@ -478,7 +478,8 @@ async function handleFeatSync(request, env) {
     if (!/^\d{5,25}$/.test(gid)) continue;
     st.push(env.DB.prepare("INSERT INTO feat_settings (guild_id, body) VALUES (?,?) ON CONFLICT(guild_id) DO UPDATE SET body=excluded.body WHERE feat_settings.body IS NOT excluded.body").bind(gid, JSON.stringify(v)));
   }
-  if (st.length) await env.DB.batch(st);
+  // D1: نقسّم الدفعات عشان ما نرسل دفعة وحدة طويلة تنقطع
+  for (let i = 0; i < st.length; i += 60) await env.DB.batch(st.slice(i, i + 60));
   return json({ ok: true, guilds: Object.keys(settings).length });
 }
 
@@ -2373,17 +2374,28 @@ async function handleModSync(request, env) {
     st.push(env.DB.prepare("INSERT INTO mod_settings (guild_id, body) VALUES (?,?) ON CONFLICT(guild_id) DO UPDATE SET body=excluded.body WHERE mod_settings.body IS NOT excluded.body").bind(gid, JSON.stringify(v)));
   }
   const cases = body.cases && typeof body.cases === "object" ? body.cases : {};
-  for (const [gid, list] of Object.entries(cases)) {
-    if (!/^\d{5,25}$/.test(gid) || !Array.isArray(list)) continue;
-    // فرق بدل إعادة كتابة كل الحالات: نقرأ المخزّن ونكتب الجديد/المتغير بس
+  const caseGids = Object.keys(cases).filter((gid) => /^\d{5,25}$/.test(gid) && Array.isArray(cases[gid]));
+  // قراءة وحدة لكل السيرفرات بدل استعلام لكل سيرفر — هذا اللي كان يخلّي الطلب يطول وينقطع
+  const storedByGuild = new Map();
+  for (let i = 0; i < caseGids.length; i += 90) {
+    const chunk = caseGids.slice(i, i + 90);
+    const rows = await env.DB.prepare("SELECT guild_id, case_id, body FROM mod_cases WHERE guild_id IN (" + chunk.map(() => "?").join(",") + ")").bind(...chunk).all();
+    for (const r of (rows && rows.results) || []) {
+      const g = String(r.guild_id);
+      if (!storedByGuild.has(g)) storedByGuild.set(g, new Map());
+      storedByGuild.get(g).set(Number(r.case_id), String(r.body));
+    }
+  }
+  for (const gid of caseGids) {
+    const list = cases[gid];
+    // فرق بدل إعادة كتابة كل الحالات: نكتب الجديد/المتغير بس
     const incoming = new Map();
     for (const c of list.slice(0, 500)) {
       const cid = Number(c && c.id);
       if (!Number.isFinite(cid)) continue;
       incoming.set(cid, JSON.stringify(c));
     }
-    const storedCases = await env.DB.prepare("SELECT case_id, body FROM mod_cases WHERE guild_id = ?").bind(gid).all();
-    const haveCases = new Map(((storedCases && storedCases.results) || []).map((r) => [Number(r.case_id), String(r.body)]));
+    const haveCases = storedByGuild.get(gid) || new Map();
     for (const cid of haveCases.keys()) {
       if (!incoming.has(cid)) st.push(env.DB.prepare("DELETE FROM mod_cases WHERE guild_id = ? AND case_id = ?").bind(gid, cid));
     }
@@ -2392,8 +2404,8 @@ async function handleModSync(request, env) {
       st.push(env.DB.prepare("INSERT INTO mod_cases (guild_id, case_id, body) VALUES (?,?,?) ON CONFLICT(guild_id, case_id) DO UPDATE SET body=excluded.body WHERE mod_cases.body IS NOT excluded.body").bind(gid, cid, bodyJson));
     }
   }
-  if (st.length) await env.DB.batch(st);
-  return json({ ok: true, guilds: Object.keys(settings).length, cases: Object.keys(cases).length });
+  for (let i = 0; i < st.length; i += 60) await env.DB.batch(st.slice(i, i + 60));
+  return json({ ok: true, guilds: Object.keys(settings).length, cases: caseGids.length });
 }
 
 // السلو مود: قراءة الحالة الحقيقية من ديسكورد + تطبيقها مباشرة بتوكن البوت
