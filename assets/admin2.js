@@ -222,4 +222,14 @@
   try { [60, 250, 600, 1200, 2200].forEach(function (x) { setTimeout(assertRoute, x); }); } catch (e) {}
   // لوحة الأدمن تعيد رسم الصفحة بعد ما توصل بياناتها، فنرجّع قسمنا بعد كل رسم
   try { setInterval(assertRoute, 900); } catch (e) {}
+  window.__pbAdm2Paint = function () { try { enter(); return "entered"; } catch (e) { return "err:" + e.message; } };
+  window.__pbAdm2State = function () { return JSON.stringify({ gid: GID, admin: ADMIN, guilds: (GUILDS || []).length, cur: !!CUR, box: !!document.getElementById(ROOT + "Box") }); };
+  try {
+    var viewEl = document.getElementById("view");
+    if (viewEl && window.MutationObserver) {
+      new MutationObserver(function () {
+        try { if (!isAdm(String(location.hash || ""))) return; if (!document.getElementById(ROOT + "Box")) paint(); } catch (e) {}
+      }).observe(viewEl, { childList: true });
+    }
+  } catch (e) {}
 })();
