@@ -428,6 +428,7 @@
       var sv = a.querySelector("svg");
       if (sv) sv.innerHTML = '<path d="M12 3l1.8 4.6L18.5 9.4l-4.7 1.8L12 16l-1.8-4.8L5.5 9.4l4.7-1.8z"></path><path d="M18 15l.9 2.3L21 18.2l-2.1.9L18 21l-.9-1.9L15 18.2l2.1-.9z"></path>';
       a.appendChild(document.createTextNode(T("إعداد المساعد", "Assistant setup")));
+      a.addEventListener("click", function () { try { setTimeout(function () { assertRoute(); syncMenu(); }, 200); setTimeout(function () { assertRoute(); syncMenu(); }, 700); setTimeout(function () { assertRoute(); syncMenu(); }, 1500); } catch (e) {} });
       if (first.parentNode) first.parentNode.insertBefore(a, first.nextSibling);
     } catch (e) {}
   }
@@ -455,6 +456,6 @@
   function assertRoute() {
     try { if (isAi(String(location.hash || "")) && !document.getElementById(ROOT)) enter(); } catch (e) {}
   }
-  window.addEventListener("hashchange", function () { try { [80, 350, 900].forEach(function (d) { setTimeout(function () { assertRoute(); syncMenu(); }, d); }); } catch (e) {} });
+  window.addEventListener("hashchange", function () { try { [80, 350, 900, 1600].forEach(function (d) { setTimeout(function () { assertRoute(); syncMenu(); }, d); }); } catch (e) {} });
   try { [60, 250, 600, 1200, 2200].forEach(function (d) { setTimeout(function () { assertRoute(); syncMenu(); }, d); }); } catch (e) {}
 })();
