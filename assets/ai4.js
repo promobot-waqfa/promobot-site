@@ -36,7 +36,8 @@
     st.id = "pbAi4Css";
     st.textContent =
       "#" + ROOT + " .sec{background:linear-gradient(180deg,rgba(24,32,26,.96),rgba(14,20,16,.96));border:1px solid rgba(60,220,120,.18);border-radius:18px;padding:16px 18px;margin-bottom:14px}" +
-      "#" + ROOT + " .sH{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:800;color:#dff3e6;margin-bottom:6px}" +
+      "#" + ROOT + "#" + ROOT + " .pbaiBar{display:flex;align-items:center;gap:10px;margin-top:10px;height:auto;overflow:visible;background:none;border-radius:0}" +
+      " .sH{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:800;color:#dff3e6;margin-bottom:6px}" +
       "#" + ROOT + " .sN{width:22px;height:22px;border-radius:50%;background:rgba(34,224,106,.16);color:#7ff0a8;font-size:11.5px;display:inline-flex;align-items:center;justify-content:center}" +
       "#" + ROOT + " .sub{font-size:12.5px;color:#8fa898;line-height:1.8;margin-bottom:10px}" +
       "#" + ROOT + " label{display:block;font-size:12px;color:#a9c3b3;margin:10px 0 4px}" +
@@ -124,14 +125,14 @@
       '<div class="sec" style="border-color:rgba(34,224,106,' + (on ? '.45' : '.16') + ')">' +
         '<div class="sH">' + T("المساعد: ", "Assistant: ") + '<span style="color:' + (on ? "#7ff0a8" : "#ffd66b") + '">' + (on ? T("شغّال", "on") : T("موقوف", "off")) + "</span></div>" +
         '<div class="sub">' + T("المفتاح الرئيسي. إذا كان موقوفًا ما يرد في أي قناة.", "The master switch. While it is off it answers nowhere.") + "</div>" +
-        '<div class="pbar" style="margin-top:6px"><button class="' + (on ? "b1" : "b2") + '" id="ai4Toggle">' + (on ? T("إيقاف المساعد", "Turn it off") : T("تشغيل المساعد", "Turn it on")) + '</button><span class="msg" id="ai4MsgOn2"></span></div></div>' +
+        '<div class="pbaiBar" style="margin-top:6px"><button class="' + (on ? "b1" : "b2") + '" id="ai4Toggle">' + (on ? T("إيقاف المساعد", "Turn it off") : T("تشغيل المساعد", "Turn it on")) + '</button><span class="msg" id="ai4MsgOn2"></span></div></div>' +
       '<div class="sec"><div class="sH"><span class="sN">1</span>' + T("القنوات", "Channels") + "</div>" +
         '<div class="sub">' + T("وين يرد المساعد؟ اختر القنوات اللي يشتغل فيها.", "Where does it answer? Pick the channels it works in.") + "</div>" +
-        '<div class="pbar" style="margin-top:0"><span class="srv">' + esc(srvName()) + '</span><span class="chip' + (TIER === "premium" ? " pr" : "") + '">' + tierName(TIER) + "</span></div>" +
+        '<div class="pbaiBar" style="margin-top:0"><span class="srv">' + esc(srvName()) + '</span><span class="chip' + (TIER === "premium" ? " pr" : "") + '">' + tierName(TIER) + "</span></div>" +
         '<div class="chips">' + (sel.map(function (id) { return '<span class="cchip">' + esc(chanLabel(id)) + '<b data-rm="' + esc(id) + '">×</b></span>'; }).join("") || '<span class="sub">' + T("ما فيه قناة مختارة", "No channel selected") + "</span>") + "</div>" +
         '<select id="ai4Pick"><option value="">' + T("اختر قناة", "Pick a channel") + "</option>" + opts + "</select>" +
         '<div class="lockline">' + sel.length + " " + T("من ", "of ") + planLimit() + " " + T("قناة مسموحة في باقتك (", "channels on your plan (") + tierName(TIER) + ")</div>" +
-        '<div class="pbar"><button class="b2" id="ai4SaveCh">' + T("حفظ القنوات", "Save channels") + '</button><span class="msg" id="ai4MsgCh"></span></div></div>' +
+        '<div class="pbaiBar"><button class="b2" id="ai4SaveCh">' + T("حفظ القنوات", "Save channels") + '</button><span class="msg" id="ai4MsgCh"></span></div></div>' +
       '<div class="sec"><div class="sH"><span class="sN">2</span>' + T("الشكل", "Shape") + "</div>" +
         '<div class="sub">' + T("الشكل يبان مع كل رد. المقفول مكتوب عليه الباقة اللي تفتحه.", "The shape shows with every reply. Locked items name the plan that opens them.") + "</div>" +
         '<label>' + T("اسم المساعد", "Assistant name") + (personaLock ? '<span class="chip">' + tierName("plus") + "</span>" : "") + "</label>" +
@@ -141,7 +142,7 @@
         '<label>' + T("إرسال الرد داخل إطار", "Send the reply inside an embed") + (embedLock ? '<span class="chip">' + tierName("plus") + "</span>" : "") + "</label>" +
         '<label style="display:flex;gap:8px;align-items:center;margin-top:2px"><input type="checkbox" id="ai4Emb"' + (s.embed ? " checked" : "") + (embedLock ? " disabled" : "") + "><span style=\"font-size:12.5px;color:#cfe8d8\">" + T("مفعّل", "on") + "</span></label>" +
         (personaLock || embedLock ? '<div class="lockline">' + T("الشخصية والإطار يفتحون مع بلس.", "Persona and embed open with Plus.") + "</div>" : "") +
-        '<div class="pbar"><button class="b2" id="ai4SaveShape">' + T("حفظ الشكل", "Save shape") + '</button><span class="msg" id="ai4MsgShape"></span></div></div>' +
+        '<div class="pbaiBar"><button class="b2" id="ai4SaveShape">' + T("حفظ الشكل", "Save shape") + '</button><span class="msg" id="ai4MsgShape"></span></div></div>' +
       '<div class="sec"><div class="sH"><span class="sN">3</span>' + T("التشغيل", "Turn it on") + "</div>" +
         '<div class="sub">' + T("هذا اللي راح ينحفظ. تضغط الزر ويشتغل المساعد على طول.", "This is what gets saved. One press and the assistant is on.") + "</div>" +
         '<div class="sum">' + T("الباقة: ", "Plan: ") + tierName(TIER) + " · " + T("النموذج: ", "Model: ") + esc(fixedModel()) + "<br>" +
@@ -150,12 +151,12 @@
           T("سقف السيرفر: ", "Server cap: ") + ((USAGE && USAGE.cap) || (GATE && GATE.cap) || 10) + T(" رسالة يوميًا", " replies a day") + "<br>" +
           T("استخدام اليوم: ", "Used today: ") + ((USAGE && USAGE.calls != null) ? USAGE.calls : "0") + T(" رسالة", " replies") + "</div>" +
         '<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="ai4On"' + (on ? " checked" : "") + '><span style="font-size:12.5px;color:#cfe8d8">' + T("المساعد شغّال", "Assistant is on") + "</span></label>" +
-        '<div class="pbar"><button class="b2" id="ai4SaveOn">' + (on ? T("حفظ", "Save") : T("شغّل المساعد", "Turn the assistant on")) + '</button><span class="msg" id="ai4MsgOn"></span></div></div>' +
+        '<div class="pbaiBar"><button class="b2" id="ai4SaveOn">' + (on ? T("حفظ", "Save") : T("شغّل المساعد", "Turn the assistant on")) + '</button><span class="msg" id="ai4MsgOn"></span></div></div>' +
       '<div class="sec"><div class="sH"><span class="sN">4</span>' + T("ذاكرة المساعد", "Assistant memory") + "</div>" +
         '<div class="sub">' + T("هذا اللي يتذكره المساعد عنك في هذا السيرفر. تقدر تحذف أي شي.", "What the assistant remembers about you on this server. You can delete any of it.") + "</div>" +
         '<div class="chips">' + (((MEM && MEM.facts) || []).map(function (f) { return '<span class="cchip">' + esc(f) + '<b data-rmfact="' + esc(f) + '">×</b></span>'; }).join("") || '<span class="sub">' + T("ما فيه شي محفوظ عنك", "Nothing stored about you") + "</span>") + "</div>" +
         ((MEM && MEM.summary) ? '<div class="lockline">' + T("ملخص المحادثات: ", "Conversation summary: ") + esc(String(MEM.summary).slice(0, 300)) + "</div>" : "") +
-        '<div class="pbar"><span class="msg" id="ai4MsgMem"></span></div></div>' +
+        '<div class="pbaiBar"><span class="msg" id="ai4MsgMem"></span></div></div>' +
       "</div>";
   }
 
