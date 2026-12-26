@@ -9,6 +9,8 @@
   if (window.__pbSpend50) return;
   window.__pbSpend50 = 1;
 
+  var PB_API = (function () { try { if (window.PB_API) return String(window.PB_API); } catch (e) {} return "https://promobot.mohammed3032011q.workers.dev"; })();
+
   function lang() {
     try { if (typeof LANG !== "undefined" && LANG) return String(LANG) === "en" ? "en" : "ar"; } catch (e) {}
     try { var m = location.pathname.match(/^\/(en|ar)(\/|$)/); if (m) return m[1]; } catch (e) {}
@@ -52,7 +54,7 @@
     var n = typeof tries === "number" ? tries : 0;
     if (n > 20) { say(MSG.slow(), 8000); return; }
     setTimeout(function () {
-      fetch("/api/spend/state?ref=" + encodeURIComponent(ref), { credentials: "include" })
+      fetch(PB_API + "/api/spend/state?ref=" + encodeURIComponent(ref), { credentials: "include" })
         .then(function (r) { return r.json(); })
         .then(function (b) {
           var st = b && b.status;
