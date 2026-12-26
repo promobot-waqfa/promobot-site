@@ -1,0 +1,25 @@
+name: worker-ai8
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  patch:
+    if: contains(github.event.head_commit.message, 'run-ai8')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply
+        run: python3 worker/tools/ai_patch8.py
+      - name: verify
+        run: |
+          node --check worker/src/worker.js
+          git diff --stat
+      - name: commit
+        run: |
+          git config user.name promobot-bot
+          git config user.email bot@promobot.bot.cd
+          git add worker/src/worker.js
+          git commit -m "Worker: free tier stays on Workers models" || echo nothing
+          git push
