@@ -3920,6 +3920,8 @@ function aiPickModel(cat, wantId) {
 
 // نداء المزوّد: Workers AI أولًا، ثم Gemini، ثم Groq كاحتياطي فقط
 let GEMINI_MODEL_OK = "";
+let LAST_GEMINI = "";
+let LAST_FALLBACK = "";
 
 async function aiChatCall(env, model, messages, maxTokens) {
   const mt = Math.min(Number(maxTokens) || 700, 1600);
@@ -3957,7 +3959,8 @@ async function aiChatCall(env, model, messages, maxTokens) {
         });
         j = await r.json().catch(function () { return null; });
         lastStatus = r.status;
-        if (r.ok) { GEMINI_MODEL_OK = nm; break; }
+        if (r.ok) { GEMINI_MODEL_OK = nm; LAST_GEMINI = "ok:" + nm; break; }
+        LAST_GEMINI = String(r.status) + ":" + nm;
         if (r.status !== 404) break;
       } catch (_) {}
     }
@@ -4312,6 +4315,33 @@ async function handleAiChannels(request, env, headers) {
   return json({ guild_id: gid, channels: out }, 200, headers);
 }
 
+async function handleAiDiag(request, env, headers) {
+  const gate = await requireAdmin(request, env, headers);
+  if (gate.err) return gate.err;
+  const u = new URL(request.url);
+  const gid = aiGid(u.searchParams.get("guild_id"));
+  const cat = await aiCatalog(env);
+  const picked = aiPickModel(cat, "gemini-flash");
+  let stored = null;
+  try {
+    const r = await env.DB.prepare("SELECT body FROM ai_models WHERE id = ?").bind("gemini-flash").first();
+    if (r && r.body) { try { stored = JSON.parse(r.body).model || null; } catch (_) {} }
+  } catch (_) {}
+  let tierNow = "free";
+  try { if (gid) tierNow = await guildPlanTier(env, gid); } catch (_) {}
+  return json({
+    guild_id: gid || null,
+    tier: tierNow,
+    catalog_model: (picked && picked.model) || null,
+    catalog_id: (picked && picked.id) || null,
+    stored_model: stored,
+    key_present: !!env.GEMINI_KEY,
+    gemini_model_ok: GEMINI_MODEL_OK || null,
+    last_gemini_status: LAST_GEMINI || null,
+    last_fallback: LAST_FALLBACK || null,
+  }, 200, headers);
+}
+
 async function handleAiTiers(request, env, headers) {
   if (request.method !== "GET" && request.method !== "POST") return json({ error: "method" }, 405, headers);
   const cat = await aiCatalog(env);
@@ -4448,6 +4478,7 @@ async function handleAiChat(request, env, headers) {
   try { out = await aiChatCall(env, model, msgs, body.max_tokens); }
   catch (e) {
     pfb = String(e.message || e).slice(0, 60);
+    LAST_FALLBACK = pfb;
     if (model && model.provider !== "workers") {
       try {
         const wk = aiFallbackModel(cat, gate);
@@ -7106,6 +7137,7 @@ export default {
     if (p === "/api/ai/save") return request.method === "POST" ? handleAiSave(request, env, headers) : json({ error: "method" }, 405, headers);
     if (p === "/api/ai/models") return handleAiModels(request, env, headers);
     if (p === "/api/ai/tiers") return handleAiTiers(request, env, headers);
+    if (p === "/api/ai/diag") return handleAiDiag(request, env, headers);
     if (p === "/api/ai/channels") return handleAiChannels(request, env, headers);
     if (p === "/api/admin/ai-grant") return handleAiGrant(request, env, headers);
     if (p === "/api/admin/ai-usage-reset") return handleAiUsageReset(request, env, headers);
