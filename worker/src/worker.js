@@ -4168,6 +4168,12 @@ function aiTierName(tier) {
   if (tier === "premium") return "بريميوم";
   return "مجاني";
 }
+function aiSmallModel(m) {
+  if (!m) return false;
+  const t = String(m.id || "") + " " + String(m.model || "");
+  return /8b|3b|mini|small/i.test(t);
+}
+
 function aiFallbackModel(cat, gate) {
   var wk = cat.filter(function (m) { return m.kind === "chat" && m.provider === "workers" && !m.fallback; });
   if (gate && gate.model === "small") {
@@ -4398,7 +4404,14 @@ async function handleAiChat(request, env, headers) {
   const msgs = [];
   const tpl = gate.system && st.system && String(st.system).trim() ? String(st.system) : AI_SYSTEM_DEFAULT;
   const block = await buildServerBlock(env, gid);
-  msgs.push({ role: "system", content: fillPrompt(tpl, block).slice(0, 9000) });
+  let sysTxt = fillPrompt(tpl, block).slice(0, 9000);
+  try {
+    if (aiSmallModel(model)) {
+      const k = sysTxt.indexOf("\nمثال");
+      if (k > 400) sysTxt = sysTxt.slice(0, k);
+    }
+  } catch (_) {}
+  msgs.push({ role: "system", content: sysTxt });
   msgs.push({ role: "system", content: AI_ACTION_RULES });
   const chan = String(body.channel_id || body.channelId || "").slice(0, 32) || (body.ticket_id ? "ticket:" + String(body.ticket_id).slice(0, 24) : "guild:" + gid);
   const tb = await buildTicketBlock(env, gid, String(body.channel_id || body.channelId || "").slice(0, 32), uid);
