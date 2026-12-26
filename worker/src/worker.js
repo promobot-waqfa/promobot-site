@@ -1284,7 +1284,7 @@ async function handleProjectsDecide(request, env, headers) {
     const mrow = await env.DB.prepare("SELECT fame, chance_boost_until, decisions FROM projects WHERE discord_id = ? AND type = ?").bind(uid, item.id).first();
     if (!mrow) return json({ error: "not_owned" }, 404, headers);
     const lastMk = await env.DB.prepare("SELECT at FROM project_log WHERE discord_id = ? AND type = ? AND action = 'marketing' ORDER BY id DESC LIMIT 1").bind(uid, item.id).first();
-    if (lastMk && now - Number(lastMk.at) < 3 * 86400000) return json({ error: "cooldown", next_at: Number(lastMk.at) + 3 * 86400000 }, 429, headers);
+    if (lastMk && now - Number(lastMk.at) < 3 * 86400000) return json({ error: "cooldown", next_at: Number(lastMk.at) + 3 * 86400000, retry_after: Math.max(1, Math.ceil((Number(lastMk.at) + 3 * 86400000 - now) / 1000)) }, 429, headers);
     const cost = Math.max(1, Math.round(item.price * 5 / 100));
     if (balance < cost) return json({ error: "insufficient", price: cost, balance }, 402, headers);
     const fame0 = (mrow.fame === null || mrow.fame === undefined) ? PROJ_FAME_START : Number(mrow.fame);
@@ -3860,6 +3860,12 @@ async function aiSeedModels(env) {
 }
 
 function aiDay(now) { return Math.floor((Number(now || Date.now()) / 1000 + 4 * 3600) / 86400); }
+// ثواني حتى يتجدّد اليوم (٤ الفجر) — تُستخدم في retry_after لكل 429 له نافذة معروفة
+function aiSecsToNextDay(now) {
+  const t = Number(now || Date.now());
+  const next = (aiDay(t) + 1) * 86400 - 4 * 3600;
+  return Math.max(1, Math.ceil(next - t / 1000));
+}
 
 var AI_DEFAULTS = {
   on: false, chat_channels: [], translate_channels: [], model: "", system: "",
@@ -4141,9 +4147,9 @@ async function aiLimits(env, gid, uid, st, premium, tierNow) {
   const tn = tierNow || await guildPlanTier(env, gid);
   const gcap = aiDayCap(tn);
   const gc = Number(q[1] && q[1].n) || 0;
-  if (gcap && gc >= gcap) return { status: 429, body: { code: "guild_cap", limit: gcap, tier: tn, upgrade: tn === "free" } };
+  if (gcap && gc >= gcap) return { status: 429, body: { code: "guild_cap", limit: gcap, tier: tn, upgrade: tn === "free", retry_after: aiSecsToNextDay() } };
   const tot = Number(q[2] && q[2].n) || 0;
-  if (tot >= (Number(st.global_neurons) || 9000)) return { status: 429, body: { code: "guild_cap", limit: gcap, tier: tn, upgrade: true } };
+  if (tot >= (Number(st.global_neurons) || 9000)) return { status: 429, body: { code: "guild_cap", limit: gcap, tier: tn, upgrade: true, retry_after: aiSecsToNextDay() } };
   return null;
 }
 
@@ -6520,7 +6526,8 @@ async function handleTicketNew(request, env, headers) {
   const last = await env.DB.prepare("SELECT MAX(created_at) AS last FROM tickets WHERE owner_id = ? AND deleted = 0 AND body NOT LIKE '%\"deleted\":true%' ").bind(session.discord_id).first();
   const cool = Number(cfg.cooldownSec) || 0;
   if (cool > 0 && last && Number(last.last) && Date.now() - Number(last.last) < cool * 1000) {
-    return json({ error: "cooldown", seconds: Math.ceil((cool * 1000 - (Date.now() - Number(last.last))) / 1000) }, 429, headers);
+    const __cds = Math.max(1, Math.ceil((cool * 1000 - (Date.now() - Number(last.last))) / 1000));
+    return json({ error: "cooldown", seconds: __cds, retry_after: __cds }, 429, headers);
   }
   const id = await queueTicketJob(env, "ticket_create", {
     guildId: wantGuild || cfg.guildId,
