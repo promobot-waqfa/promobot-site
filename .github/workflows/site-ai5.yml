@@ -1,0 +1,24 @@
+name: site-ai5
+on:
+  push:
+    paths:
+      - 'worker/tools/site_ai5.py'
+      - '.github/workflows/site-ai5.yml'
+  workflow_dispatch:
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: switch pages to ai5
+        run: python3 worker/tools/site_ai5.py
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "assistant page: ai5 (four cards, one save, Arabic digits)"
+          git push
