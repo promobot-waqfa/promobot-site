@@ -4549,6 +4549,7 @@ async function handleAiChat(request, env, headers) {
   if (!gid) return json({ error: "bad_guild" }, 400, headers);
   const uid = String(body.discord_id || body.user_id || body.member_id || body.discord_user_id || a.actor || "").replace(/\D/g, "").slice(0, 32);
   if (!uid) return json({ error: "bad_user" }, 400, headers);
+  const __t0 = Date.now();
   await ensureAiTables(env);
   const cfg = await aiSettingsLoad(env, "ai_settings", gid);
   const st = merged(AI_DEFAULTS, cfg.stored);
@@ -4614,6 +4615,7 @@ async function handleAiChat(request, env, headers) {
   for (const m of incoming) msgs.push({ role: m && m.role === "assistant" ? "assistant" : "user", content: String((m && m.content) || "").slice(0, 4000) });
   if (!incoming.length) return json({ error: "no_messages" }, 400, headers);
   let out = null, pfb = "";
+  const __t1 = Date.now();
   try { out = await aiChatCall(env, model, msgs, body.max_tokens); }
   catch (e) {
     pfb = String(e.message || e).slice(0, 60);
@@ -4671,7 +4673,7 @@ async function handleAiChat(request, env, headers) {
   const cap = Number(st.user_cap) || 0;
   let used = 0;
   try { const r = await env.DB.prepare("SELECT calls FROM ai_user_usage WHERE guild_id = ? AND discord_id = ? AND day = ?").bind(gid, uid, aiDay()).first(); used = Number(r && r.calls) || 0; } catch (_) {}
-  return json({ reply: out.text, model: out.model, provider: out.provider, memory_key: chan, ticket: tb ? tb.summary : null, tier: tier, tier_name: aiTierName(tier), usage: { in_tokens: out.in_tokens, out_tokens: out.out_tokens, neurons: out.neurons }, remaining: cap ? Math.max(0, cap - used) : null, embed: st.embed === true, embed_requested_by: st.embed === true && st.embedRequestedBy === true, provider_fallback: pfb || null, requested_by: String(uid) }, 200, headers);
+  return json({ reply: out.text, model: out.model, provider: out.provider, memory_key: chan, ticket: tb ? tb.summary : null, tier: tier, tier_name: aiTierName(tier), usage: { in_tokens: out.in_tokens, out_tokens: out.out_tokens, neurons: out.neurons }, remaining: cap ? Math.max(0, cap - used) : null, embed: st.embed === true, embed_requested_by: st.embed === true && st.embedRequestedBy === true, provider_fallback: pfb || null, timing: { pre_ms: (typeof __t1 === "number" ? __t1 - __t0 : null), model_ms: (typeof __t1 === "number" ? Date.now() - __t1 : null) }, requested_by: String(uid) }, 200, headers);
 }
 
 async function handleAiTranslate(request, env, headers) {
