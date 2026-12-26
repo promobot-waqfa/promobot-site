@@ -424,6 +424,9 @@
       a.setAttribute("data-pbai-menu", "1");
       a.className = "nav-item";
       Array.prototype.slice.call(a.childNodes).forEach(function (n) { if (n.nodeType === 3) a.removeChild(n); });
+      Array.prototype.slice.call(a.children).forEach(function (c) { if (String(c.tagName).toLowerCase() !== "svg") c.remove(); });
+      var sv = a.querySelector("svg");
+      if (sv) sv.innerHTML = '<path d="M12 3l1.8 4.6L18.5 9.4l-4.7 1.8L12 16l-1.8-4.8L5.5 9.4l4.7-1.8z"></path><path d="M18 15l.9 2.3L21 18.2l-2.1.9L18 21l-.9-1.9L15 18.2l2.1-.9z"></path>';
       a.appendChild(document.createTextNode(T("إعداد المساعد", "Assistant setup")));
       if (first.parentNode) first.parentNode.insertBefore(a, first.nextSibling);
     } catch (e) {}
