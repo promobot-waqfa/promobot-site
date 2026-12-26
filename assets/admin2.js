@@ -220,4 +220,6 @@
   }
   window.addEventListener("hashchange", function () { try { [80, 350, 900].forEach(function (x) { setTimeout(assertRoute, x); }); } catch (e) {} });
   try { [60, 250, 600, 1200, 2200].forEach(function (x) { setTimeout(assertRoute, x); }); } catch (e) {}
+  // لوحة الأدمن تعيد رسم الصفحة بعد ما توصل بياناتها، فنرجّع قسمنا بعد كل رسم
+  try { setInterval(assertRoute, 900); } catch (e) {}
 })();
