@@ -1,0 +1,26 @@
+name: worker-ai51
+on:
+  push:
+    paths:
+      - 'worker/tools/ai_fix51.py'
+      - '.github/workflows/worker-ai51.yml'
+  workflow_dispatch:
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: claim a spend grant once
+        run: python3 worker/tools/ai_fix51.py
+      - name: syntax gate before commit
+        run: cp worker/src/worker.js /tmp/w.mjs && node --check /tmp/w.mjs
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "spend: claim a grant atomically so it runs exactly once"
+          git push
