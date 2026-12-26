@@ -1,0 +1,28 @@
+name: worker-plans-guild
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Restore worker source if missing
+        run: |
+          if [ ! -f worker/src/worker.js ]; then
+            git checkout 73ca90ee -- worker/src/worker.js
+          fi
+          wc -c worker/src/worker.js
+      - name: Apply per-server plan patch
+        run: |
+          python3 worker/tools/plans_patch.py
+          node --check worker/src/worker.js
+      - name: Commit
+        run: |
+          git config user.name promobot
+          git config user.email promobot@users.noreply.github.com
+          git add -A
+          git commit -m "Worker: per-server assistant plans (guild_id, guild plan state, admin check)" || echo nothing
+          git push
