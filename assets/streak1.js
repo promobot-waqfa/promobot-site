@@ -24,6 +24,14 @@
   // الأرقام في النص عربية-هندية مثل صفحة الباقات، وفي الحقول تبقى لاتينية
   function ar(n) { return String(n == null ? "" : n).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[+d]; }); }
 
+  // الاسم من الـ worker؛ وإذا ما وصل، «عضو» + آخر أربعة أرقام بدل الرقم الكامل
+  function who(x) {
+    var n = x && x.name ? String(x.name) : "";
+    if (n) return n;
+    var id = String((x && x.discord_id) || "");
+    return T("عضو ", "member ") + (id.length > 4 ? id.slice(-4) : id);
+  }
+
   function j(p, o) {
     o = o || {};
     o.headers = o.headers || {};
@@ -179,16 +187,16 @@
     else {
       h += '<div class="pbsList">';
       for (var p = 0; p < board.length && p < 10; p++) {
-        h += '<div class="pbsItem"><span>' + esc(board[p].discord_id) + "</span><span>" + T("الحالي ", "now ") + '<b class="pbsNum">' + ar(board[p].current) + "</b> · " + T("الأطول ", "best ") + ar(board[p].longest) + " · " + T("دروع ", "shields ") + ar(board[p].shields) + "</span></div>";
+        h += '<div class="pbsItem"><span>' + esc(who(board[p])) + "</span><span>" + T("الحالي ", "now ") + '<b class="pbsNum">' + ar(board[p].current) + "</b> · " + T("الأطول ", "best ") + ar(board[p].longest) + " · " + T("دروع ", "shields ") + ar(board[p].shields) + "</span></div>";
       }
       h += "</div>";
     }
     var left = (REM && REM.remaining) || [];
-    h += '<div class="pbsSub" style="margin-top:14px">' + T("من ما سجّل اليوم", "Not recorded today") + "</div>";
+    h += '<div class="pbsSub" style="margin-top:14px">' + T("ما سجّلوا اليوم", "Not recorded today") + "</div>";
     if (!left.length) h += '<div class="pbsEmpty">' + T("الكل سجّل اليوم.", "Everyone recorded today.") + "</div>";
     else {
       h += '<div class="pbsList">';
-      for (var q = 0; q < left.length && q < 10; q++) h += '<div class="pbsItem"><span>' + esc(left[q].discord_id) + '</span><span class="pbsNum">' + ar(left[q].current) + "</span></div>";
+      for (var q = 0; q < left.length && q < 10; q++) h += '<div class="pbsItem"><span>' + esc(who(left[q])) + '</span><span class="pbsNum">' + ar(left[q].current) + "</span></div>";
       if (left.length > 10) h += '<div class="pbsEmpty">' + T("وغيرهم ", "and ") + ar(left.length - 10) + T(" عضوًا", " more") + "</div>";
       h += "</div>";
     }
