@@ -224,7 +224,7 @@
   }
 
   function asstCard(o) {
-    return '<section class="pbAsstCard' + (o.best ? " best" : "") + '">' +
+    return '<section class="pbAsstCard' + (o.best ? " best" : "") + '"' + (o.plan ? ' data-plan="' + o.plan + '" role="button" tabindex="0"' : "") + '>' +
       '<div class="pbAsstTop"><div class="pbAsstName">' + esc(o.name) + '</div>' +
       '<div class="pbAsstIcon">' + o.icon + "</div></div>" +
       '<div class="pbAsstPrice">' + o.price + "</div>" +
@@ -267,6 +267,7 @@
       }),
       asstCard({
         name: T("بلس", "Plus"),
+        plan: "plus",
         icon: ICON2.bolt,
         price: '<div class="pbAsstNum">' + num(plusPrice) + "</div>" + dia,
         sub: year ? T("تعادل " + num(plusMonth) + " في الشهر", "Works out to " + num(plusMonth) + " a month") : "",
@@ -279,6 +280,7 @@
       }),
       asstCard({
         name: T("بريميوم", "Premium"),
+        plan: "premium",
         icon: ICON2.crown,
         best: true,
         price: '<div class="pbAsstNum">' + num(premPrice) + "</div>" + dia,
