@@ -241,7 +241,24 @@
     css();
     var sel = currentSel();
     if (sel && sel !== GID) { GID = sel; ST = null; CHANS = null; USAGE = null; }
-    loadTiers(function () { loadModels(function () { loadGuilds(function () { loadSettings(paint); }); }); });
+    if (!GID) GID = sel;
+    // كل النداءات بالتوازي: الصفحة ما تنتظر بعضها
+    var pending = 4;
+    function done() { pending -= 1; if (pending <= 0) paint(); }
+    loadTiers(done);
+    loadModels(done);
+    loadGuilds(done);
+    if (!GID) { paint(); return; }
+    j("/api/ai/settings?guild_id=" + encodeURIComponent(GID)).then(function (x) {
+      ST = (x && x.settings) || {};
+      if (ST.chat_channels && !Array.isArray(ST.chat_channels)) ST.chat_channels = Object.keys(ST.chat_channels);
+      if (Array.isArray(ST.chat_channels)) ST.chat_channels = ST.chat_channels.map(String);
+      TIER = String((x && x.tier) || "free");
+      USAGE = (x && x.usage) || null;
+      GATE = (x && x.gate) || (TIERS && TIERS[TIER]) || null;
+      done();
+    }).catch(function () { done(); });
+    j("/api/ai/channels?guild_id=" + encodeURIComponent(GID)).then(function (x) { CHANS = (x && x.channels) || []; }).catch(function () { CHANS = CHANS || []; });
   }
 
   function paintSkeleton() {
