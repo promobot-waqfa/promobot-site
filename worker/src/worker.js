@@ -3811,6 +3811,11 @@ async function handleBotPlansDone(request, env) {
 var aiReady = false;
 async function ensureAiTables(env) {
   if (aiReady) return;
+  // الجداول موجودة في أغلب الحالات: فحص واحد رخيص بدل ١٣ أمر DDL في كل isolate بارد
+  try {
+    const probe = await env.DB.prepare("SELECT count(*) AS n FROM ai_settings").first();
+    if (probe) { await aiSeedModels(env); aiReady = true; return; }
+  } catch (_) {}
   const ddl = [
     "CREATE TABLE IF NOT EXISTS ai_settings (guild_id TEXT PRIMARY KEY, body TEXT NOT NULL, updated_at INTEGER NOT NULL DEFAULT 0)",
     "CREATE TABLE IF NOT EXISTS ai_models (id TEXT PRIMARY KEY, body TEXT NOT NULL)",
