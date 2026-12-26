@@ -97,43 +97,77 @@
     return '<div id="pbGamesRoot">' + head + balCard + freeCard + GAMES.map(gameCard).join("") + "</div>";
   }
 
-  // قسم الخطط: حدود ومزايا فقط، بدون أي سعر — لأن أسعار الموقع والبوت لسه ما اتفقت
+  // صفحة الخطط: اشتراك الذكاء الاصطناعي شيء، وبريميوم الحساب شيء ثاني — ما يتقاطعان
+  var PREMIUM_PLANS = null;
+  function loadPremiumPlans(cb) {
+    if (PREMIUM_PLANS) { try { cb(); } catch (e) {} return; }
+    try {
+      fetch("/api/premium/plans", { credentials: "include" })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          PREMIUM_PLANS = (d && d.plans) || [];
+          try { cb(); } catch (e) {}
+        })
+        .catch(function () {});
+    } catch (e) {}
+  }
+
+  function aiCard(r) {
+    var on = r.cur;
+    return '<section class="card pad" style="margin-bottom:12px;border-color:' + (on ? "rgba(0,255,94,.42)" : "var(--line)") + '">' +
+      '<div style="display:flex;align-items:center;gap:8px">' +
+      '<b style="font-size:14px">' + T(r.ar, r.en) + "</b>" +
+      (on ? '<span class="tag bot" style="font-size:10px;padding:1px 8px">' + T("اشتراكك الحالي", "Your subscription") + "</span>" : "") +
+      '<div style="margin-inline-start:auto;text-align:end">' +
+      '<div style="font-size:18px;font-weight:800;line-height:1;display:flex;align-items:center;gap:6px;justify-content:flex-end">' +
+      (r.price > 0 ? ICON.diamond + " " + num(r.price) : T("مجاني", "Free")) + "</div>" +
+      '<div style="font-size:10px;color:var(--muted)">' + (r.price > 0 ? T("دايموند", "diamonds") : T("بدون اشتراك", "no subscription")) + "</div>" +
+      "</div></div>" +
+      '<div style="display:flex;align-items:baseline;gap:6px;margin-top:10px">' +
+      '<b style="font-size:22px;line-height:1">' + num(r.q) + "</b>" +
+      '<span style="font-size:11.5px;color:var(--muted)">' + T("رد ذكاء اصطناعي في اليوم لكل سيرفر", "AI replies per day per server") + "</span>" +
+      "</div></section>";
+  }
+
   function viewPlans() {
     var m = me() || {};
     var prem = m.premium || {};
     var active = !!prem.active;
-    var rows = [
-      { ar: "مجاني", en: "Free", q: 100, cur: !active, arB: ["أوامر أساسية", "تذاكر واستمارات"], enB: ["Core commands", "Tickets and forms"] },
-      { ar: "بلس", en: "Plus", q: 300, cur: false, arB: ["كل المزايا الأساسية", "حماية وتحليلات أوسع"], enB: ["Everything in Free", "Wider protection and analytics"] },
-      { ar: "بريميوم", en: "Premium", q: 700, cur: active, arB: ["أعلى حد يومي", "كل ميزات البوت"], enB: ["The highest daily limit", "Every bot feature"] }
+
+    var aiRows = [
+      { ar: "مجاني", en: "Free", q: 100, price: 0, cur: !active ? true : false },
+      { ar: "بلس", en: "Plus", q: 300, price: 200, cur: false },
+      { ar: "بريميوم", en: "Premium", q: 700, price: 550, cur: false }
     ];
-    var cards = rows.map(function (r) {
-      return '<section class="card pad" style="margin-bottom:12px;border-color:' + (r.cur ? "rgba(0,255,94,.42)" : "var(--line)") + '">' +
-        '<div style="display:flex;align-items:center;gap:8px">' +
-        '<b style="font-size:14px">' + T(r.ar, r.en) + "</b>" +
-        (r.cur ? '<span class="tag bot" style="font-size:10px;padding:1px 8px">' + T("خطتك الحالية", "Your plan") + "</span>" : "") +
-        '<div style="margin-inline-start:auto;text-align:end">' +
-        '<div style="font-size:20px;font-weight:800;line-height:1">' + num(r.q) + "</div>" +
-        '<div style="font-size:10px;color:var(--muted)">' + T("رد ذكاء اصطناعي / يوم", "AI replies / day") + "</div>" +
-        "</div></div>" +
-        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">' +
-        (EN() ? r.enB : r.arB).map(function (b) {
-          return '<span style="font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:3px 9px">' + esc(b) + "</span>";
-        }).join("") +
-        "</div></section>";
-    }).join("");
+    var aiHead = '<div class="head" style="margin-bottom:8px"><div><h2>' + T("اشتراك الذكاء الاصطناعي", "AI subscription") + "</h2><p>" +
+      T("اشتراك مستقل تماماً عن بريميوم الحساب. تحدده بعدد الردود في اليوم لكل سيرفر تملكه.",
+        "A subscription completely separate from account premium. It sets how many AI replies per day each server of yours gets.") + "</p></div></div>";
+    var aiCards = aiRows.map(aiCard).join("");
+    var aiNote = '<div style="font-size:11.5px;color:var(--muted);line-height:1.9;padding:2px 4px 18px">' +
+      T("بريميوم الحساب ما يفتح اشتراك الذكاء الاصطناعي، ولا يزيد حدوده. الحد يجي من هذا الاشتراك وحده.",
+        "Account premium does not unlock the AI subscription and does not raise its limits. The limit comes from this subscription alone.") + "</div>";
+
+    var acctHead = '<div class="head" style="margin-bottom:8px"><div><h2>' + T("بريميوم الحساب", "Account premium") + "</h2><p>" +
+      T("يتبع حسابك ويغطي كل سيرفراتك، ويتجدد بالمدة اللي تختارها. ما له علاقة بردود الذكاء الاصطناعي.",
+        "Follows your account and covers every server you own, for the length you choose. It has nothing to do with AI replies.") + "</p></div></div>";
     var state = active
       ? '<section class="card pad" style="margin-bottom:12px"><div style="font-size:12px;color:var(--muted);line-height:1.9">' +
         T("حسابك مشترك حتى " + (typeof dateStr === "function" ? dateStr(prem.expires_at) : "") + ". البريميوم يتبع حسابك ويغطي كل سيرفراتك، فما تحتاج تشتريه لكل سيرفر.",
           "Your account is subscribed until " + (typeof dateStr === "function" ? dateStr(prem.expires_at) : "") + ". Premium follows your account and covers every server you own, so you do not buy it per server.") +
         "</div></section>"
       : "";
-    return '<div id="pbPlansRoot"><div class="head"><div><h2>' + T("الخطط والبريميوم", "Plans and premium") + '</h2><p>' +
-      T("كل خطة تعطيك عدد ردود ذكاء اصطناعي في اليوم لكل سيرفر تملكه. البريميوم يتبع حسابك، مو السيرفر.",
-        "Each plan gives you a number of AI replies per day on every server you own. Premium follows your account, not the server.") + "</p></div></div>" +
-      state + cards +
-      '<div style="font-size:11.5px;color:var(--muted);text-align:center;padding:6px 0 10px">' +
-      T("الأسعار تُعلن قريباً.", "Pricing will be announced soon.") + "</div></div>";
+    var plans = PREMIUM_PLANS || [];
+    var planCards = plans.map(function (p) {
+      var name = p.id === "1w" ? T("أسبوع", "One week") : p.id === "1m" ? T("شهر", "One month") : p.id === "3m" ? T("ثلاثة أشهر", "Three months") : T("سنة", "One year");
+      return '<section class="card pad" style="margin-bottom:10px;display:flex;align-items:center;gap:10px">' +
+        '<div><div style="font-size:13.5px;font-weight:700">' + name + "</div>" +
+        '<div style="font-size:11px;color:var(--muted);margin-top:3px">' + num(p.days) + " " + T("يوم", "days") + " · " + num(p.per_day) + " " + T("في اليوم", "per day") + "</div></div>" +
+        '<div style="margin-inline-start:auto;display:flex;align-items:center;gap:6px;font-weight:800;font-size:15px">' + ICON.diamond + " " + num(p.price) + "</div>" +
+        "</section>";
+    }).join("");
+    var plansBlock = planCards || '<section class="card pad"><div style="font-size:12px;color:var(--muted)">' + T("جاري تحميل المدد…", "Loading durations…") + "</div></section>";
+
+    return '<div id="pbPlansRoot">' + aiHead + aiCards + aiNote + acctHead + state + plansBlock + "</div>";
   }
 
   // قسم الألعاب: مسار خاص + رابط في القائمة
@@ -202,6 +236,16 @@
       }
     } catch (e) {}
   }
+  try {
+    loadPremiumPlans(function () {
+      try {
+        if (String(location.hash || "").indexOf("#/plans") === 0) {
+          var v = document.getElementById("view");
+          if (v) { v.innerHTML = viewPlans(); nav(); }
+        }
+      } catch (e) {}
+    });
+  } catch (e) {}
   try { setTimeout(nav, 400); setTimeout(nav, 1500); } catch (e) {}
   try {
     [60, 250, 600, 1200, 2200, 3500].forEach(function (d) { setTimeout(assertRoute, d); });
