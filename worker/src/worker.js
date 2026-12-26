@@ -245,9 +245,28 @@ async function handleAuthCallback(request, env) {
 }
 
 // ---------- bot mirrors ----------
-async function readBalance(env, discordId) {
+// رصيد البوت آخر رقم وصله لنا، وD1 مرآة تتأخر — نقدّم رقم البوت دايماً
+async function botBalanceReady(env) {
+  try { await env.DB.prepare("CREATE TABLE IF NOT EXISTS bot_balances (discord_id TEXT PRIMARY KEY, diamonds INTEGER, at INTEGER)").run(); } catch (_) {}
+}
+async function botBalanceSet(env, discordId, diamonds, at) {
+  try {
+    await botBalanceReady(env);
+    await env.DB.prepare("INSERT INTO bot_balances (discord_id, diamonds, at) VALUES (?,?,?) ON CONFLICT(discord_id) DO UPDATE SET diamonds=excluded.diamonds, at=excluded.at")
+      .bind(String(discordId), Math.trunc(Number(diamonds) || 0), Number(at) || Date.now()).run();
+  } catch (_) {}
+}
+async function readBalanceInfo(env, discordId) {
+  try {
+    const b = await env.DB.prepare("SELECT diamonds, at FROM bot_balances WHERE discord_id = ?").bind(discordId).first();
+    if (b) return { diamonds: Number(b.diamonds), at: Number(b.at) || null, source: "bot" };
+  } catch (_) {}
   const row = await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(discordId).first();
-  return row ? row.diamonds : null;
+  return { diamonds: row ? row.diamonds : null, at: null, source: "mirror" };
+}
+async function readBalance(env, discordId) {
+  const info = await readBalanceInfo(env, discordId);
+  return info.diamonds;
 }
 
 async function readPremium(env, discordId) {
@@ -2882,6 +2901,17 @@ async function handleSync(request, env) {
       const placeholders = chunk.map(() => "(?,?)").join(",");
       statements.push(env.DB.prepare(`INSERT INTO balances (discord_id, diamonds) VALUES ${placeholders}`).bind(...chunk.flat()));
     }
+    // نفس الأرقام تُحفظ كآخر رقم من البوت، وهو المقدَّم على المرآة
+    try {
+      await botBalanceReady(env);
+      const at = Date.now();
+      statements.push(env.DB.prepare("DELETE FROM bot_balances"));
+      for (let i = 0; i < rows.length; i += 50) {
+        const chunk = rows.slice(i, i + 50);
+        const ph = chunk.map(() => "(?,?,?)").join(",");
+        statements.push(env.DB.prepare(`INSERT INTO bot_balances (discord_id, diamonds, at) VALUES ${ph}`).bind(...chunk.flatMap((r) => [r[0], r[1], at])));
+      }
+    } catch (_) {}
   }
 
   if (body && body.premium) {
@@ -3422,6 +3452,11 @@ async function finalizeSpend(env, jobId, ref) {
     try { await env.DB.prepare("UPDATE spend_jobs SET granted = 1, updated_at = ? WHERE ref = ?").bind(Date.now(), ref).run(); } catch (_) {}
   }
   try { await env.DB.prepare("UPDATE spend_jobs SET status = 'done', error = NULL, updated_at = ? WHERE ref = ?").bind(Date.now(), ref).run(); } catch (_) {}
+  try {
+    const r = result || {};
+    const after = Number.isFinite(Number(r.balanceAfter)) ? Number(r.balanceAfter) : (Number.isFinite(Number(r.balance)) ? Number(r.balance) : null);
+    if (after !== null) await botBalanceSet(env, String(srow.discord_id), after, Date.now());
+  } catch (_) {}
   return { status: "done", result: result };
 }
 
