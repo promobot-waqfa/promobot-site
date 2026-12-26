@@ -1,0 +1,50 @@
+name: worker-ai40
+on:
+  push:
+    paths:
+      - '.github/workflows/worker-ai40.yml'
+  workflow_dispatch:
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: allow DELETE in cors
+        run: |
+          python3 - <<'PY'
+          import sys
+          p = 'worker/src/worker.js'
+          s = open(p, encoding='utf-8').read()
+          if 'DELETE,OPTIONS' in s:
+              print('already fixed')
+              sys.exit(0)
+          a = '"access-control-allow-methods": "GET,POST,OPTIONS",'
+          if a not in s:
+              print('MISS cors anchor')
+              sys.exit(1)
+          s = s.replace(a, '"access-control-allow-methods": "GET,POST,DELETE,OPTIONS",', 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          print('cors now allows DELETE')
+          PY
+      - name: syntax gate before commit
+        run: cp worker/src/worker.js /tmp/w.mjs && node --check /tmp/w.mjs
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "worker: allow DELETE in cors so the memory x works"
+          git push
+      - name: assert DELETE preflight is allowed after deploy
+        run: |
+          for i in $(seq 1 14); do
+            h=$(curl -s -i -X OPTIONS -m 20 -H "Origin: https://promobot.bot.cd" -H "Access-Control-Request-Method: DELETE" "https://promobot.mohammed3032011q.workers.dev/api/ai/memory?guild_id=1" || true)
+            echo "$h" | grep -i "access-control-allow-methods" || true
+            if echo "$h" | grep -i "access-control-allow-methods" | grep -q "DELETE"; then echo "DELETE preflight allowed"; exit 0; fi
+            sleep 15
+          done
+          echo "DELETE still not allowed"
+          exit 1
