@@ -16,10 +16,14 @@
   var PRESETS = ["#FFD700", "#FF4757", "#FF9F43", "#2ECC71", "#3498DB", "#9B59B6", "#FF6B9D", "#00D2D3", "#A3E635", "#FFFFFF"];
   var MAX_BIO = 40, MAX_UPLOAD = 8 * 1024 * 1024, W = 1000, H = 370;
 
-  function EN() {
-    try { if (typeof LANG !== "undefined" && LANG) return LANG === "en"; } catch (e) {}
-    try { return document.documentElement.lang === "en"; } catch (e) { return false; }
+  // لغة الموقع: نفس المفتاح اللي يحفظه الموقع (promobot_lang)، وبعده LANG ثم وسم <html>
+  function siteLang() {
+    try { var v = localStorage.getItem("promobot_lang"); if (v === "en" || v === "ar") return v; } catch (e) {}
+    try { if (typeof LANG !== "undefined" && LANG) return String(LANG); } catch (e) {}
+    try { var h = document.documentElement.getAttribute("lang"); if (h) return String(h); } catch (e) {}
+    return "ar";
   }
+  function EN() { return siteLang() === "en"; }
   function T(a, b) { return EN() ? b : a; }
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -484,6 +488,17 @@
       return r;
     };
   }
+  // إذا بدّل اللغة وهو على الصفحة، نعيد الرسم بالإنجليزية/العربية فوراً
+  try {
+    new MutationObserver(function () {
+      try {
+        if ((String(location.hash || "").indexOf("#/profile") === 0 || window.__pbForceProfile === 1) && document.getElementById("pbSw")) {
+          paint();
+          nav();
+        }
+      } catch (e) {}
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  } catch (e) {}
   try { setTimeout(nav, 400); setTimeout(nav, 1500); } catch (e) {}
   window.addEventListener("hashchange", function () { try { setTimeout(nav, 120); } catch (e) {} });
 })();
