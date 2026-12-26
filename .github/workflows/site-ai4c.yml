@@ -1,0 +1,46 @@
+name: site-ai4c
+on:
+  push:
+    paths:
+      - '.github/workflows/site-ai4c.yml'
+  workflow_dispatch:
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: stop reusing the site progress-bar class
+        run: |
+          python3 - <<'PY'
+          import sys
+          p = 'assets/ai4.js'
+          s = open(p, encoding='utf-8').read()
+          if 'pbaiBar' in s:
+              print('already fixed')
+              sys.exit(0)
+          n = s.count('class="pbar"')
+          if n < 1:
+              print('MISS pbar class')
+              sys.exit(1)
+          s = s.replace('class="pbar"', 'class="pbaiBar"')
+          anchor = '" .sH{'
+          if anchor not in s:
+              print('MISS css anchor')
+              sys.exit(1)
+          add = '"#" + ROOT + " .pbaiBar{display:flex;align-items:center;gap:10px;margin-top:10px;height:auto;overflow:visible;background:none;border-radius:0}" +\n      '
+          s = s.replace(anchor, add + anchor, 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          print('renamed', n, 'action rows')
+          PY
+      - name: syntax gate before commit
+        run: node --check assets/ai4.js
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "site: assistant action rows stop using the site progress-bar class"
+          git push
