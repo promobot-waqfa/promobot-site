@@ -27,3 +27,5 @@ s = s.replace(a3, 'const model = aiTierModel(cat, gate, st.model, tier);', 1)
 
 open(p, 'w', encoding='utf-8').write(s)
 print('patched', len(s))
+
+# trigger
