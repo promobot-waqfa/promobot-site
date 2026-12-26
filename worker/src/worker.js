@@ -4475,7 +4475,7 @@ async function handleAiTiers(request, env, headers) {
     rows[k] = {
       name: aiTierName(k),
       chat_channels: g.channels,
-      models: k === "free" ? freeIds : all,
+      models: [AI_TIER_PREF[k]].concat((k === "free" ? freeIds : all).filter(function (m) { return m !== AI_TIER_PREF[k]; })),
       persona: g.persona,
       embed: g.embed,
       translate: g.translate,
