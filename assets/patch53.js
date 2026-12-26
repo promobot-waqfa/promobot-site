@@ -10,6 +10,7 @@
   window.__pbBuy53 = 1;
 
   var PRICES = { plus: { m: 199, y: 1999 }, premium: { m: 549, y: 5499 } };
+  var GUILDS = null, PICK = null, GPLAN = null;
   var NAMES = { plus: { ar: "بلس", en: "Plus" }, premium: { ar: "بريميوم", en: "Premium" } };
   var CSS_ID = "pbBuyCss53";
 
@@ -68,7 +69,18 @@
       "#modal.pbPlanModal .pbMsg.show{display:block}" +
       "#modal.pbPlanModal .pbMsg.err{border:1px solid rgba(255,93,93,.28);background:rgba(255,93,93,.07);color:#ffb3b3}" +
       "#modal.pbPlanModal .pbMsg.ok{border:1px solid rgba(0,255,94,.28);background:rgba(0,255,94,.07);color:#bfffd6}" +
-      "#modal.pbPlanModal .pbMsg.wait{border:1px solid rgba(0,255,94,.18);background:rgba(0,255,94,.04);color:var(--muted)}";
+      "#modal.pbPlanModal .pbMsg.wait{border:1px solid rgba(0,255,94,.18);background:rgba(0,255,94,.04);color:var(--muted)}" +
+      "#modal.pbPlanModal .pbGl{font-size:11px;color:var(--muted);font-weight:700;margin:0 0 8px}" +
+      "#modal.pbPlanModal .pbGrows{display:flex;flex-direction:column;gap:8px;max-height:186px;overflow:auto;margin:0 0 6px}" +
+      "#modal.pbPlanModal .pbGrow{display:flex;align-items:center;gap:10px;width:100%;text-align:start;padding:9px 11px;border-radius:14px;cursor:pointer;" +
+      "border:1px solid rgba(0,255,94,.14);background:rgba(255,255,255,.02);color:inherit;font:inherit}" +
+      "#modal.pbPlanModal .pbGrow.on{border-color:rgba(0,255,94,.55);background:rgba(0,255,94,.10)}" +
+      "#modal.pbPlanModal .pbGrow img{width:26px;height:26px;border-radius:9px;flex:0 0 26px;object-fit:cover}" +
+      "#modal.pbPlanModal .pbGph{width:26px;height:26px;border-radius:9px;flex:0 0 26px;background:rgba(0,255,94,.16)}" +
+      "#modal.pbPlanModal .pbGrow b{font-size:12.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+      "#modal.pbPlanModal .pbGnone{font-size:12px;line-height:1.95;color:#ffb3b3;border:1px solid rgba(255,93,93,.28);background:rgba(255,93,93,.07);border-radius:14px;padding:11px 13px}" +
+      "#modal.pbPlanModal .pbGplan{font-size:11.5px;color:#bfffd6;margin:8px 0 0}" +
+      "#modal.pbPlanModal .btn[disabled]{opacity:.45;cursor:not-allowed}";
     (document.head || document.documentElement).appendChild(st);
   }
 
@@ -100,7 +112,10 @@
     modal.className = "modal card pbPlanModal";
     modal.innerHTML =
       "<h3>" + L("تأكيد الشراء", "Confirm purchase") + "</h3>" +
-      '<div class="sub">' + L("راجع التفاصيل قبل الخصم.", "Review the details before the charge.") + "</div>" +
+      '<div class="sub">' + L("اختر السيرفر بعدين راجع التفاصيل.", "Pick the server, then review the details.") + "</div>" +
+      '<div class="pbGl">' + L("السيرفر", "Server") + "</div>" +
+      '<div class="pbGrows"></div>' +
+      '<div class="pbGplan" style="display:none"></div>' +
       '<div class="kv"><span>' + L("الباقة", "Package") + "</span><b>" + planName + " · " + (p === "y" ? L("سنوي", "yearly") : L("شهري", "monthly")) + "</b></div>" +
       '<div class="kv"><span>' + L("السعر", "Price") + '</span><b>' + num(price) + '<span class="diamond"></span></b></div>' +
       '<div class="kv"><span>' + L("رصيدك بعد الشراء", "Balance after") + '</span><b class="pbAfter">…</b></div>' +
@@ -115,10 +130,131 @@
 
     modal.addEventListener("click", function (ev) {
       if (ev.target && ev.target.closest && ev.target.closest("[data-pbcancel]")) { close(); return; }
+      var gr = ev.target && ev.target.closest ? ev.target.closest("[data-pbg]") : null;
+      if (gr) {
+        var id = gr.getAttribute("data-pbg");
+        for (var i = 0; i < (GUILDS || []).length; i++) {
+          if (String(GUILDS[i].id) === String(id)) { PICK = GUILDS[i]; break; }
+        }
+        paintGuilds();
+        if (PICK) guildPlan(PICK.id);
+        return;
+      }
       if (ev.target && ev.target.closest && ev.target.closest("[data-pbbuy]")) { confirmBuy(tier, p); }
     });
 
+    loadGuilds();
     loadBalance(price);
+  }
+
+  function esc(v) {
+    return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
+    });
+  }
+  function lockConfirm(off) {
+    var b = document.querySelector("#modal [data-pbbuy]");
+    if (!b) return;
+    b.disabled = !!off;
+    b.style.opacity = off ? ".45" : "";
+    b.style.cursor = off ? "not-allowed" : "";
+  }
+  function currentGuildId() {
+    try {
+      var S = window.S || {};
+      var c = S.guildId || S.gid || S.current || S.guild;
+      if (c && typeof c === "object") c = c.id;
+      if (c) return String(c);
+    } catch (e) {}
+    try {
+      var m = String(location.hash || "").match(/#\/servers?\/(\d{5,25})/);
+      if (m) return m[1];
+    } catch (e) {}
+    try {
+      var h = String(location.hash || "");
+      if (h.indexOf("guild=") > 0) {
+        var m2 = h.match(/guild=(\d{5,25})/);
+        if (m2) return m2[1];
+      }
+    } catch (e) {}
+    return "";
+  }
+  function paintGuilds() {
+    var box = document.querySelector("#modal .pbGrows");
+    if (!box) return;
+    if (!GUILDS || !GUILDS.length) {
+      box.innerHTML = '<div class="pbGnone">' + L("ما عندك سيرفر أنت أدمن فيه. صرت أدمن في سيرفر بعدها ارجع.", "You are not an admin of any server yet. Become one, then come back.") + "</div>";
+      lockConfirm(true);
+      return;
+    }
+    box.innerHTML = GUILDS.map(function (g) {
+      var on = PICK && String(PICK.id) === String(g.id) ? " on" : "";
+      return '<button type="button" class="pbGrow' + on + '" data-pbg="' + esc(g.id) + '">' +
+        (g.icon ? '<img src="' + esc(g.icon) + '" alt="">' : '<span class="pbGph"></span>') +
+        "<b>" + esc(g.name || "—") + "</b></button>";
+    }).join("");
+    lockConfirm(!PICK);
+  }
+  function guildPlan(id) {
+    var row = document.querySelector("#modal .pbGplan");
+    if (!row) return;
+    row.style.display = "none";
+    row.textContent = "";
+    GPLAN = null;
+    var tk = token();
+    if (!tk || !id) return;
+    fetch(api() + "/api/plans/state?guild=" + encodeURIComponent(id), { headers: { authorization: "Bearer " + tk } })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var gp = d && d.guild_plan;
+        if (!gp || !gp.tier) return;
+        GPLAN = gp;
+        var nm = gp.tier === "premium" ? NAMES.premium : NAMES.plus;
+        row.textContent = L("هذا السيرفر عليه " + (lang() === "en" ? nm.en : nm.ar) + " حتى " + dateStr(gp.until) + ".",
+                            "This server has " + nm.en + " until " + dateStr(gp.until) + ".");
+        row.style.display = "block";
+      })
+      .catch(function () {});
+  }
+  function loadGuilds() {
+    var tk = token();
+    if (!tk) {
+      GUILDS = [];
+      paintGuilds();
+      return;
+    }
+    var cached = null;
+    try { cached = (window.S && window.S.guilds) || null; } catch (e) {}
+    if (cached && cached.length) {
+      GUILDS = cached;
+      var pre = currentGuildId();
+      PICK = null;
+      for (var i = 0; i < GUILDS.length; i++) {
+        if (pre && String(GUILDS[i].id) === String(pre)) { PICK = GUILDS[i]; break; }
+      }
+      if (!PICK && GUILDS.length === 1) PICK = GUILDS[0];
+      paintGuilds();
+      if (PICK) guildPlan(PICK.id);
+      return;
+    }
+    fetch(api() + "/api/guilds", { headers: { authorization: "Bearer " + tk } })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var list = (d && (d.guilds || d.list)) || [];
+        GUILDS = list.filter(function (g) { return g && (g.admin || g.manage); });
+        var pre = currentGuildId();
+        PICK = null;
+        for (var i = 0; i < GUILDS.length; i++) {
+          if (pre && String(GUILDS[i].id) === String(pre)) { PICK = GUILDS[i]; break; }
+        }
+        if (!PICK && GUILDS.length === 1) PICK = GUILDS[0];
+        paintGuilds();
+        if (PICK) guildPlan(PICK.id);
+      })
+      .catch(function () {
+        GUILDS = [];
+        paintGuilds();
+      });
   }
 
   function loadBalance(price) {
@@ -143,6 +279,10 @@
   function confirmBuy(tier, p) {
     var tk = token();
     if (!tk) { msg(L("سجّل دخولك أول، بعدها تكمّل الشراء.", "Sign in first, then complete the purchase."), "err"); return; }
+    if (!PICK) {
+      msg(L("اختر السيرفر أول — الباقة تنزل على سيرفر واحد.", "Pick the server first — the plan goes to one server."), "err");
+      return;
+    }
     var btn = document.querySelector("#modal [data-pbbuy]");
     if (btn) { btn.disabled = true; btn.textContent = L("جاري التنفيذ…", "Working…"); }
     msg(L("أرسلنا طلبك. البوت يخصم ويؤكد خلال ثوانٍ.", "Request sent. The bot charges and confirms within seconds."), "wait");
@@ -150,11 +290,13 @@
     fetch(api() + "/api/plans/buy", {
       method: "POST",
       headers: { "content-type": "application/json", authorization: "Bearer " + tk },
-      body: JSON.stringify({ tier: tier, period: p === "y" ? "yearly" : "monthly" })
+      body: JSON.stringify({ tier: tier, period: p === "y" ? "yearly" : "monthly", guild_id: String(PICK.id) })
     })
       .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); })
       .then(function (res) {
         if (res.s === 404) { done(L("الشراء مو موصول بالبوت بعد.", "Buying is not connected to the bot yet."), "err", btn); return; }
+        if (res.j && res.j.error === "not_manager") { done(L("ما تقدر تشتري لهذا السيرفر — لازم تكون أدمن فيه.", "You cannot buy for this server — you must be an admin there."), "err", btn); return; }
+        if (res.j && res.j.error === "no_guild") { done(L("اختر السيرفر أول.", "Pick the server first."), "err", btn); return; }
         if (res.s === 401) { done(L("جلستك انتهت. سجّل دخولك من جديد.", "Your session expired. Please sign in again."), "err", btn); return; }
         if (res.s >= 500) { done(L("صار خطأ عندنا. ما انخصم منك شيء، جرّب بعد شوي.", "Something failed on our side. Nothing was charged, try again shortly."), "err", btn); return; }
         if (res.j && res.j.error === "bad_tier") { done(L("الباقة غير معروفة.", "Unknown package."), "err", btn); return; }
@@ -176,8 +318,8 @@
         var last = d && d.last;
         if (!last) { setTimeout(function () { poll(n + 1, btn); }, 2000); return; }
         if (last.status === "done") {
-          done(L("تم. اشتراكك فعّال حتى " + dateStr(last.until) + "، ورصيدك الآن " + num(d.balance) + " دايموند.",
-                 "Done. Your subscription is active until " + dateStr(last.until) + ", and your balance is now " + num(d.balance) + " diamonds."), "ok", btn, true);
+          done(L("تم. سيرفر «" + (PICK ? PICK.name : "") + "» عليه الباقة حتى " + dateStr(last.until) + "، ورصيدك الآن " + num(d.balance) + " دايموند.",
+                 "Done. «" + (PICK ? PICK.name : "") + "» has the plan until " + dateStr(last.until) + ", and your balance is now " + num(d.balance) + " diamonds."), "ok", btn, true);
           return;
         }
         var why = String(last.error || "");
@@ -185,8 +327,8 @@
           var need = Number(last.price) || 0;
           var have = Number(d.balance) || 0;
           var short = Math.max(0, need - have);
-          done(L("رصيدك ما يكفي: تحتاج " + num(need) + " وعندك " + num(have) + ". ينقصك " + num(short) + " دايموند — تزيده من متجر الدايموند.",
-                 "Not enough diamonds: you need " + num(need) + " and have " + num(have) + ". You are " + num(short) + " short — top up from the diamond shop."), "err", btn);
+          done(L("رصيدك ما يكفي: تحتاج " + num(need) + " وعندك " + num(have) + ". ينقصك " + num(short) + " دايموند — تزيده من متجر الدايموند. سيرفر «" + (PICK ? PICK.name : "") + "» ما عليه شيء وما انخصم منك.",
+                 "Not enough diamonds: you need " + num(need) + " and have " + num(have) + ". You are " + num(short) + " short — top up from the diamond shop. «" + (PICK ? PICK.name : "") + "» got nothing and nothing was charged."), "err", btn);
         } else if (why === "already_active") {
           done(L("عندك باقة فعّالة بالفعل. تمديدها يصير بعد ما تنتهي أو من صفحة الإدارة.", "You already have an active package. It can be extended when it ends or from the management page."), "err", btn);
         } else if (why === "price_mismatch") {
