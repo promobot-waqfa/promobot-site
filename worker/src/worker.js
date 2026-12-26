@@ -4257,7 +4257,7 @@ async function handleAiChat(request, env, headers) {
   if (!body) return json({ error: "bad_json" }, 400, headers);
   const gid = aiGid(body.guild_id);
   if (!gid) return json({ error: "bad_guild" }, 400, headers);
-  const uid = String(body.discord_id || a.actor || "").slice(0, 32);
+  const uid = String(body.discord_id || body.user_id || body.member_id || body.discord_user_id || a.actor || "").replace(/\D/g, "").slice(0, 32);
   if (!uid) return json({ error: "bad_user" }, 400, headers);
   await ensureAiTables(env);
   const cfg = await aiSettingsLoad(env, "ai_settings", gid);
