@@ -3832,7 +3832,7 @@ async function ensureAiTables(env) {
 }
 
 // كتالوج النماذج صفوف، مو كود — إضافة نموذج = صف واحد
-var AI_SEED_VER = 3;
+var AI_SEED_VER = 4;
 async function aiSeedModels(env) {
   try {
     const v = await env.DB.prepare("SELECT body FROM ai_models WHERE id = '__seed'").first();
@@ -3841,7 +3841,7 @@ async function aiSeedModels(env) {
   const rows = [
     ["cf-llama-3.1-8b", { id: "cf-llama-3.1-8b", label: "Llama 3.1 8B", provider: "workers", model: "@cf/meta/llama-3.1-8b-instruct-fast", premium: false, kind: "chat", rpm: 300, order: 5 }],
     ["cf-llama-3.3-70b", { id: "cf-llama-3.3-70b", label: "Llama 3.3 70B", provider: "workers", model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", premium: false, kind: "chat", rpm: 300, order: 1 }],
-    ["gemini-flash", { id: "gemini-flash", label: "Gemini Flash", provider: "gemini", model: "gemini-2.0-flash", premium: false, kind: "chat", rpm: 10, order: 3 }],
+    ["gemini-flash", { id: "gemini-flash", label: "Gemini Flash", provider: "gemini", model: "gemini-3.5-flash", premium: false, kind: "chat", rpm: 10, order: 3 }],
     ["groq-llama", { id: "groq-llama", label: "Groq Llama 3.1 8B", provider: "groq", model: "llama-3.1-8b-instant", premium: false, kind: "chat", rpm: 10, rpd: 100, order: 9, fallback: true }],
     ["cf-sdxl", { id: "cf-sdxl", label: "SDXL", provider: "workers", model: "@cf/stabilityai/stable-diffusion-xl-base-1.0", premium: true, kind: "image", order: 1 }],
     ["cf-melotts", { id: "cf-melotts", label: "MeloTTS", provider: "workers", model: "@cf/myshell-ai/melotts", premium: true, kind: "tts", order: 1 }],
@@ -3947,7 +3947,7 @@ async function aiChatCall(env, model, messages, maxTokens) {
     });
     const body = { contents: parts, generationConfig: { maxOutputTokens: mt, temperature: 0.6 } };
     if (sys) body.systemInstruction = { parts: [{ text: sys }] };
-    const cands = [GEMINI_MODEL_OK || model.model, "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
+    const cands = [GEMINI_MODEL_OK || model.model, "gemini-3.5-flash", "gemini-3.5-flash-lite"];
     let r = null, j = null, lastStatus = 0;
     for (const nm of cands) {
       if (!nm) continue;
