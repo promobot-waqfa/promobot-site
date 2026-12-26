@@ -4017,6 +4017,11 @@ async function aiGuildOwner(env, gid) {
   return "";
 }
 
+function aiDayCap(tier) {
+  const t = String(tier || "free");
+  return t === "premium" ? 3000 : t === "plus" ? 1000 : 100;
+}
+
 async function aiLimits(env, gid, uid, st, premium) {
   const day = aiDay();
   let uu = null;
@@ -4024,14 +4029,12 @@ async function aiLimits(env, gid, uid, st, premium) {
   const cd = Math.max(0, Number(st.cooldown_sec) || 0) * 1000;
   const last = Number(uu && uu.last_at) || 0;
   if (cd && last && Date.now() - last < cd) return { status: 429, body: { code: "cooldown", retry_after: Math.ceil((cd - (Date.now() - last)) / 1000) } };
-  const cap = Number(st.user_cap) || 0;
-  const ownerId = await aiGuildOwner(env, gid);
-  const isOwner = !!ownerId && String(ownerId) === String(uid);
-  if (cap && !isOwner && uu && Number(uu.calls) >= cap) return { status: 429, body: { code: "user_cap", limit: cap, retry_after: 0 } };
-  const gcap = premium ? (Number(st.guild_cap_premium) || 0) : (Number(st.guild_cap_free) || 0);
+  // ما فيه سقف للعضو. الحد اليومي للسيرفر كامل، ويُحسب على كل الأعضاء.
+  const tierNow = await guildPlanTier(env, gid);
+  const gcap = aiDayCap(tierNow);
   let gc = 0;
   try { const r = await env.DB.prepare("SELECT COALESCE(SUM(calls),0) AS n FROM ai_usage WHERE guild_id = ? AND day = ?").bind(gid, day).first(); gc = Number(r && r.n) || 0; } catch (_) {}
-  if (gcap && gc >= gcap) return { status: 429, body: { code: "guild_cap", limit: gcap, upgrade: !premium } };
+  if (gcap && gc >= gcap) return { status: 429, body: { code: "guild_cap", limit: gcap, tier: tierNow, upgrade: tierNow === "free" } };
   let tot = 0;
   try { const r = await env.DB.prepare("SELECT COALESCE(SUM(neurons),0) AS n FROM ai_usage WHERE day = ?").bind(day).first(); tot = Number(r && r.n) || 0; } catch (_) {}
   if (tot >= (Number(st.global_neurons) || 9000)) return { status: 503, body: { code: "budget" } };
@@ -4060,7 +4063,9 @@ async function handleAiSettings(request, env, headers) {
   const r = await aiSettingsLoad(env, "ai_settings", gid);
   const tier = await guildPlanTier(env, gid);
   const gate = aiTierOf(tier);
-  return json({ settings: merged(AI_DEFAULTS, r.stored), updated_at: r.updated_at, tier: tier, tier_name: aiTierName(tier), gate: gate }, 200, headers);
+  let callsToday = 0;
+  try { const u = await env.DB.prepare("SELECT COALESCE(SUM(calls),0) AS n FROM ai_usage WHERE guild_id = ? AND day = ?").bind(gid, aiDay()).first(); callsToday = Number(u && u.n) || 0; } catch (_) {}
+  return json({ settings: merged(AI_DEFAULTS, r.stored), updated_at: r.updated_at, tier: tier, tier_name: aiTierName(tier), gate: gate, usage: { calls: callsToday, cap: aiDayCap(tier), day: aiDay() } }, 200, headers);
 }
 
 async function handleAiSave(request, env, headers) {
@@ -4254,7 +4259,28 @@ async function handleAiChannels(request, env, headers) {
     if (!ok.ok) return json({ error: "forbidden" }, 403, headers);
   }
   const channels = await guildChannels(env, gid);
-  return json({ guild_id: gid, channels: channels.filter(function (c) { return c.type === 0 || c.type === 5; }) }, 200, headers);
+  const out = channels.filter(function (c) { return c.type === 0 || c.type === 5; });
+  try {
+    const cfg = await aiSettingsLoad(env, "ai_settings", gid);
+    const saved = merged(AI_DEFAULTS, cfg.stored).chat_channels;
+    const list = Array.isArray(saved) ? saved.map(String) : (saved && typeof saved === "object" ? Object.keys(saved) : []);
+    const have = {};
+    for (const c of out) have[String(c.id)] = 1;
+    for (const id of list) {
+      if (have[String(id)]) continue;
+      if (!env.DISCORD_BOT_TOKEN) break;
+      try {
+        const cr = await fetch("https://discord.com/api/v10/channels/" + encodeURIComponent(id), { headers: { authorization: "Bot " + env.DISCORD_BOT_TOKEN } });
+        if (cr.ok) {
+          const cj = await cr.json();
+          if (cj && String(cj.guild_id) === String(gid) && cj.name) { out.push({ id: String(cj.id), name: String(cj.name), type: 0 }); have[String(id)] = 1; }
+        } else if (cr.status === 404) {
+          out.push({ id: String(id), name: "", type: -1, missing: true });
+        }
+      } catch (_) {}
+    }
+  } catch (_) {}
+  return json({ guild_id: gid, channels: out }, 200, headers);
 }
 
 async function handleAiTiers(request, env, headers) {
