@@ -1,0 +1,26 @@
+name: worker-ai48
+on:
+  push:
+    paths:
+      - 'worker/tools/ai_fix48.py'
+      - '.github/workflows/worker-ai48.yml'
+  workflow_dispatch:
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: streak touch uses the worker clock
+        run: python3 worker/tools/ai_fix48.py
+      - name: syntax gate before commit
+        run: cp worker/src/worker.js /tmp/w.mjs && node --check /tmp/w.mjs
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "streak: touch uses the worker clock, not body.now"
+          git push
