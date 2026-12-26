@@ -1,0 +1,28 @@
+name: worker-ai9b
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  patch:
+    if: contains(github.event.head_commit.message, 'run-ai9b')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply
+        run: |
+          f=$(ls worker/tools/ai_patch9*.py | tail -1)
+          echo "using $f"
+          python3 "$f"
+      - name: verify
+        run: |
+          node --check worker/src/worker.js
+          git diff --stat
+      - name: commit
+        run: |
+          git config user.name promobot-bot
+          git config user.email bot@promobot.bot.cd
+          git add worker/src/worker.js
+          git commit -m "Worker: owner-only assistant plan grant with audit trail" || echo nothing
+          git push
