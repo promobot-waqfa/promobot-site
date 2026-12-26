@@ -1,0 +1,23 @@
+name: worker-ai-streak
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply AI and streak routes
+        run: |
+          python3 worker/tools/ai_streak_patch.py
+          node --check worker/src/worker.js
+          wc -c worker/src/worker.js
+      - name: Commit
+        run: |
+          git config user.name promobot
+          git config user.email promobot@users.noreply.github.com
+          git add -A
+          git commit -m "Worker: AI assistant + streak routes" || echo nothing
+          git push
