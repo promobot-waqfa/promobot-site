@@ -77,7 +77,7 @@
     var m = me();
     var bal = m ? Number(m.diamonds || (m.stats && m.stats.diamonds) || 0) : null;
     var head = '<div class="head"><div><h2>' + T("الألعاب", "Games") + '</h2><p>' +
-      T("ثلاث ألعاب سريعة بين أعضاء السيرفر، كلها بأوامر سلاش.", "Three quick games between your members, all slash commands.") + "</p></div></div>";
+      T("ست ألعاب سريعة بين أعضاء السيرفر، كلها بأوامر سلاش.", "Six quick games between your members, all slash commands.") + "</p></div></div>";
     var balCard = "";
     if (m) {
       balCard = '<section class="card pad" style="margin-bottom:12px;display:flex;align-items:center;gap:10px">' +
