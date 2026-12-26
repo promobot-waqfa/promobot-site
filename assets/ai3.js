@@ -4,7 +4,7 @@
   if (window.__pbAi3) return;
   window.__pbAi3 = 1;
   var ROOT = "pbAi3Root";
-  var GUILDS = null, GID = "", ST = null, AT = 0, USAGE = null, MODELS = null, TIERS = null, TIER = "free", GATE = null, BUSY = false, CHANS = null;
+  var GUILDS = null, GID = "", ST = null, AT = 0, USAGE = null, MODELS = null, TIERS = null, TIER = "free", GATE = null, BUSY = false, CHANS = null, WZ = null;
 
   function api() {
     try { if (typeof PB_API !== "undefined" && PB_API) return String(PB_API).replace(/\/+$/, ""); } catch (e) {}
@@ -66,7 +66,28 @@
       "#" + ROOT + " .g img{width:20px;height:20px;border-radius:6px}" +
       "#" + ROOT + " .reply{margin-top:10px;font-size:13px;color:#eaf7ee;background:rgba(0,0,0,.25);border-radius:12px;padding:12px;display:none}" +
       "#" + ROOT + " .reply.on{display:block}" +
-      "#" + ROOT + " .meter{font-size:12.5px;color:#b7cbbf}";
+      "#" + ROOT + " .meter{font-size:12.5px;color:#b7cbbf}" +
+      "#" + ROOT + " .setup{background:#22e06a;color:#04140a;border:0;border-radius:12px;padding:12px 20px;font-weight:800;font-size:13.5px;cursor:pointer;margin-top:12px}" +
+      "#wz{position:fixed;inset:0;background:rgba(4,8,6,.72);display:none;align-items:center;justify-content:center;z-index:9999;padding:16px}" +
+      "#wz.on{display:flex}" +
+      "#wz .box{width:min(560px,100%);background:linear-gradient(180deg,rgba(24,32,26,.99),rgba(12,18,14,.99));border:1px solid rgba(60,220,120,.28);border-radius:18px;padding:20px}" +
+      "#wz .wh{font-size:16px;font-weight:800;color:#eaf7ee;margin-bottom:4px}" +
+      "#wz .ws{font-size:12px;color:#8fa898;margin-bottom:14px}" +
+      "#wz .st{font-size:11.5px;color:#7ff0a8;margin-bottom:10px}" +
+      "#wz label{display:block;font-size:11.5px;color:#9db3a4;margin:10px 0 5px}" +
+      "#wz input,#wz select{width:100%;background:#0d1512;border:1px solid rgba(60,220,120,.22);color:#e8f5ec;border-radius:12px;padding:10px 12px;font-size:13px}" +
+      "#wz .lock{opacity:.45}" +
+      "#wz .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}" +
+      "#wz .cchip{background:rgba(34,224,106,.14);color:#bff7d2;border-radius:999px;padding:4px 10px;font-size:12px}" +
+      "#wz .cchip b{cursor:pointer;margin-inline-start:6px;color:#8fe0ac}" +
+      "#wz .nav{display:flex;gap:10px;margin-top:16px}" +
+      "#wz button{flex:1;border:0;border-radius:12px;padding:11px;font-weight:700;font-size:13px;cursor:pointer}" +
+      "#wz .b1{background:rgba(255,255,255,.08);color:#dff3e6;border:1px solid rgba(255,255,255,.14)}" +
+      "#wz .b2{background:#22e06a;color:#04140a}" +
+      "#wz .b2[disabled]{background:rgba(255,255,255,.08);color:#7c8f84;cursor:not-allowed}" +
+      "#wz .lockline{font-size:11px;color:#8fa898;margin-top:5px}" +
+      "#wz .chip{font-size:10.5px;padding:2px 8px;border-radius:999px;background:rgba(34,224,106,.16);color:#7ff0a8;margin-inline-start:6px}" +
+      "#wz .chip.pr{background:rgba(255,205,90,.16);color:#ffd66b}";
     document.head.appendChild(st);
   }
 
@@ -113,7 +134,9 @@
     var lockSystem = !g.system_prompt;
 
     return '<div id="' + ROOT + '">' +
-      '<div class="c hero"><img src="/assets/logo.png" alt=""><div><div class="h">' + T("المساعد", "Assistant") + '</div><div class="sub">' + T("مساعد يرد داخل سيرفرك بلهجة أعضائه، وله ذاكرة آخر 12 رسالة في كل قناة.", "An assistant that answers inside your server in your members' dialect, with the last 12 messages of each channel in memory.") + "<br>" + T("الباقة الحالية: ", "Current plan: ") + "<b>" + tierName(TIER) + "</b></div></div></div>" +
+      '<div class="c hero"><img src="/assets/logo.png" alt=""><div><div class="h">' + T("المساعد", "Assistant") + '</div><div class="sub">' + T("مساعد يرد داخل سيرفرك بلهجة أعضائه، وله ذاكرة آخر 12 رسالة في كل قناة.", "An assistant that answers inside your server in your members' dialect, with the last 12 messages of each channel in memory.") + "<br>" + T("الباقة الحالية: ", "Current plan: ") + "<b>" + tierName(TIER) + "</b>" +
+      '<div><button class="setup" id="a3Setup">' + T("إعداد المساعد", "Assistant setup") + "</button></div>" +
+      "</div></div></div>" +
       sec("💬", T("المحادثة", "Conversation"), T("وين يشتغل المساعد، وبأي نموذج، وكم رد لكل عضو.", "Where it works, which model, and how many replies per member."),
         '<div class="g">' + (rows || '<span class="sub">' + T("ما عندك سيرفر أنت أدمن فيه.", "You are not an admin of any server.") + "</span>") + "</div>" +
         '<div><label class="l">' + T("القنوات", "Channels") + (TIER === "free" ? needChip("plus") : "") + "</label>" +
@@ -124,7 +147,7 @@
         (GATE && GATE.system_prompt
           ? '<select id="a3Model">' + modelOpts + "</select>"
           : '<div class="fixedmodel">' + esc(fixedModel()) + '</div><div class="lockline">' + T("النموذج يختاره البرنامج حسب الباقة. الاختيار اليدوي مع بريميوم.", "The model follows the plan. Choosing it by hand is Premium.") + "</div>") + "</div>" +
-        '<div><label class="l">' + T("سقف العضو اليومي", "Per-member daily cap") + '</label><input id="a3Cap" type="number" min="0" max="500" value="' + (cap || 0) + '"><div class="lockline">' + T("الحد الأعلى للباقة: ", "Plan ceiling: ") + (g.cap || 10) + "</div></div></div>" +
+        '<div><label class="l">' + T("سقف العضو اليومي", "Per-member daily cap") + '</label><input id="a3Cap" type="number" min="0" max="500" value="' + (cap > 0 ? cap : "") + '" placeholder="' + (g.cap || 10) + '"><div class="lockline">' + T("الحد الأعلى للباقة: ", "Plan ceiling: ") + (g.cap || 10) + "</div></div></div>" +
         '<div class="row" style="margin-top:12px"><div><button class="gh" id="a3Test">' + T("جرّب المساعد", "Try the assistant") + '</button></div><div class="meter">' + T("استخدام اليوم: ", "Today: ") + "<b>" + used + "</b>" + T(" رسالة · السقف ", " replies · cap ") + (g.cap || 10) + '</div></div><div class="reply" id="a3Reply"></div>',
         T("✓ ردود بذاكرة آخر 12 رسالة في كل قناة", "✓ Replies with the last 12 messages in memory")) +
       sec("🎭", T("الشخصية", "Persona"), T("اسم وصورة وغلاف يظهرون مع ردود المساعد.", "Name, image and banner shown with the assistant's replies."),
@@ -188,6 +211,118 @@
       .catch(function () {});
   }
 
+
+  function wizState() {
+    var s = ST || {};
+    WZ = {
+      step: 1,
+      ch: Array.isArray(s.chat_channels) ? s.chat_channels.map(String) : [],
+      name: s.persona_name || "",
+      ava: s.persona_avatar || "",
+      ban: s.persona_banner || "",
+      embed: !!s.embed,
+      req: !!s.embedRequestedBy
+    };
+  }
+
+  function openWiz() {
+    wizState();
+    renderWiz();
+    var el = document.getElementById("wz");
+    if (el) el.className = "on";
+  }
+  function closeWiz() {
+    var el = document.getElementById("wz");
+    if (el) el.className = "";
+  }
+
+  function renderWiz() {
+    if (!WZ) return;
+    var g = GATE || {};
+    var lim = g.channels || 1;
+    var el = document.getElementById("wz");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "wz";
+      document.body.appendChild(el);
+    }
+    var steps = T("خطوة 1 من 3", "Step 1 of 3");
+    var body = "";
+    if (WZ.step === 1) {
+      steps = T("خطوة 1 من 3 · القنوات", "Step 1 of 3 · Channels");
+      var opts = (CHANS || []).filter(function (c) { return WZ.ch.indexOf(String(c.id)) < 0; }).map(function (c) { return '<option value="' + esc(c.id) + '">#' + esc(c.name) + "</option>"; }).join("");
+      body = '<div class="ws">' + T("وين يرد المساعد؟ اختر القنوات اللي يشتغل فيها.", "Where does it answer? Pick the channels it works in.") + "</div>" +
+        '<div class="chips">' + (WZ.ch.map(function (id) {
+          var nm = id;
+          for (var i = 0; i < (CHANS || []).length; i++) { if (String(CHANS[i].id) === String(id)) nm = CHANS[i].name; }
+          return '<span class="cchip">#' + esc(nm) + '<b data-wzrm="' + esc(id) + '">×</b></span>';
+        }).join("") || '<span class="ws">' + T("ما فيه قناة بعد", "No channel yet") + "</span>") + "</div>" +
+        '<select id="wzPick"><option value="">' + T("اختر قناة", "Pick a channel") + "</option>" + opts + "</select>" +
+        '<div class="lockline">' + WZ.ch.length + " " + T("من ", "of ") + lim + " " + T("قناة مسموحة في باقتك (", "channels on your plan (") + tierName(TIER) + ")</div>";
+    } else if (WZ.step === 2) {
+      steps = T("خطوة 2 من 3 · الشكل", "Step 2 of 3 · Shape");
+      var lp = !g.persona, le = !g.embed;
+      body = '<div class="ws">' + T("الشكل يبان مع كل رد. المقفول مكتوب عليه الباقة اللي تفتحه.", "The shape shows with every reply. Locked items name the plan that opens them.") + "</div>" +
+        '<label>' + T("اسم المساعد", "Assistant name") + (lp ? '<span class="chip">' + tierName("plus") + "</span>" : "") + '</label><input id="wzName" value="' + esc(WZ.name) + '"' + (lp ? ' disabled class="lock"' : "") + ">" +
+        '<label>' + T("الصورة", "Avatar") + '</label><input id="wzAva" value="' + esc(WZ.ava) + '" placeholder="https://"' + (lp ? ' disabled class="lock"' : "") + ">" +
+        '<label>' + T("إرسال الرد داخل إطار", "Send the reply inside an embed") + (le ? '<span class="chip">' + tierName("plus") + "</span>" : "") + '</label><input id="wzEmb" type="checkbox"' + (WZ.embed ? " checked" : "") + (le ? ' disabled class="lock"' : "") + ">" +
+        (lp || le ? '<div class="lockline">' + T("الشخصية والإطار يفتحون مع بلس.", "Persona and embed open with Plus.") + "</div>" : "");
+    } else {
+      steps = T("خطوة 3 من 3 · التشغيل", "Step 3 of 3 · Turn it on");
+      var nm2 = WZ.ch.map(function (id) {
+        var n = id;
+        for (var i = 0; i < (CHANS || []).length; i++) { if (String(CHANS[i].id) === String(id)) n = CHANS[i].name; }
+        return "#" + n;
+      }).join("، ");
+      body = '<div class="ws">' + T("هذا اللي راح ينحفظ. تضغط الزر ويشتغل المساعد على طول.", "This is what gets saved. One press and the assistant is on.") + "</div>" +
+        '<div class="lockline">' + T("الباقة: ", "Plan: ") + tierName(TIER) + " · " + T("النموذج: ", "Model: ") + esc(fixedModel()) + "</div>" +
+        '<div class="lockline">' + T("القنوات: ", "Channels: ") + (nm2 || T("ما اخترت شي", "none picked")) + "</div>" +
+        '<div class="lockline">' + T("الشكل: ", "Shape: ") + (WZ.embed ? T("داخل إطار", "embed") : T("رسالة عادية", "plain message")) + (WZ.name ? " · " + esc(WZ.name) : "") + "</div>" +
+        '<div class="lockline">' + T("سقف العضو: ", "Member cap: ") + (g.cap || 10) + T(" رسالة يوميًا", " replies a day") + "</div>";
+    }
+    var nextLabel = WZ.step < 3 ? T("التالي", "Next") : T("شغّل المساعد", "Turn the assistant on");
+    var canNext = WZ.step === 1 ? WZ.ch.length > 0 : true;
+    el.innerHTML = '<div class="box"><div class="wh">' + T("إعداد المساعد", "Assistant setup") + '</div><div class="st">' + steps + "</div>" + body +
+      '<div class="nav"><button class="b1" id="wzClose">' + T("إلغاء", "Cancel") + '</button><button class="b2" id="wzNext"' + (canNext ? "" : " disabled") + ">" + nextLabel + "</button></div></div>";
+    var pk = document.getElementById("wzPick");
+    if (pk) pk.onchange = function () {
+      var v = String(pk.value || "");
+      if (!v) return;
+      if (WZ.ch.length >= lim) { return; }
+      WZ.ch.push(v); renderWiz();
+    };
+    Array.prototype.forEach.call(document.querySelectorAll("#wz [data-wzrm]"), function (b) {
+      b.onclick = function () { var id = String(b.getAttribute("data-wzrm")); WZ.ch = WZ.ch.filter(function (x) { return x !== id; }); renderWiz(); };
+    });
+    var nmI = document.getElementById("wzName"); if (nmI) nmI.oninput = function () { WZ.name = nmI.value; };
+    var avI = document.getElementById("wzAva"); if (avI) avI.oninput = function () { WZ.ava = avI.value; };
+    var emI = document.getElementById("wzEmb"); if (emI) emI.onchange = function () { WZ.embed = !!emI.checked; };
+    document.getElementById("wzClose").onclick = closeWiz;
+    document.getElementById("wzNext").onclick = function () {
+      if (WZ.step < 3) { WZ.step = WZ.step + 1; renderWiz(); return; }
+      wizSave();
+    };
+  }
+
+  function wizSave() {
+    if (BUSY || !GID) return;
+    BUSY = true;
+    var g = GATE || {};
+    var patch = { on: true, chat_channels: WZ.ch.slice(0, g.channels || 1) };
+    if (g.persona) { patch.persona_name = WZ.name; patch.persona_avatar = WZ.ava; }
+    if (g.embed) { patch.embed = !!WZ.embed; patch.embedRequestedBy = !!(WZ.embed && WZ.req); }
+    fetch(api() + "/api/ai/save", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + tk() }, body: JSON.stringify({ guild_id: GID, patch: patch }) })
+      .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }); })
+      .then(function (res) {
+        BUSY = false;
+        if (res.s !== 200) { msg(T("ما انحفظ: ", "Not saved: ") + ((res.j && (res.j.field || res.j.error)) || res.s), "err"); return; }
+        closeWiz();
+        msg(T("المساعد شغّال على ", "The assistant is on in ") + WZ.ch.length + T(" قناة.", " channel(s)."), "ok");
+        loadSettings(paint);
+      })
+      .catch(function () { BUSY = false; msg(T("ما وصلنا رد.", "No response."), "err"); });
+  }
+
   function paint() {
     var v = document.getElementById("view");
     if (!v) return;
@@ -220,6 +355,8 @@
         paint();
       };
     });
+    var st = document.getElementById("a3Setup");
+    if (st) st.onclick = openWiz;
     var sv = document.getElementById("a3Save");
     if (sv) sv.onclick = doSave;
     var ts = document.getElementById("a3Test");
