@@ -3529,6 +3529,12 @@ async function botCredit(env, uid, amount, ref, reason, meta) {
 }
 
 var SPEND_GRANTS = {
+  streak_shield: async function (env, uid, meta) {
+    const gid = String((meta && meta.guild_id) || "");
+    if (!gid) return;
+    await env.DB.prepare("INSERT INTO streak_state (guild_id, discord_id, current, longest, last_day, shields, updated_at) VALUES (?, ?, 0, 0, 0, 1, ?) ON CONFLICT(guild_id, discord_id) DO UPDATE SET shields = shields + 1, updated_at = excluded.updated_at").bind(gid, String(uid), Date.now()).run();
+    try { await env.DB.prepare("INSERT INTO streak_events (guild_id, discord_id, kind, meta, created_at) VALUES (?, ?, 'shield_bought', ?, ?)").bind(gid, String(uid), JSON.stringify({ price: Number(meta && meta.price) || 0 }), Date.now()).run(); } catch (_) {}
+  },
   proj_marketing: async function (env, uid, meta) {
     await env.DB.prepare("UPDATE projects SET fame = ?, fame_day = ? WHERE discord_id = ? AND type = ?").bind(Number(meta.fame) || 0, Number(meta.day) || 0, uid, String(meta.type)).run();
     await projLog(env, uid, String(meta.type), "marketing", -Math.trunc(Number(meta.cost) || 0));
@@ -5007,6 +5013,7 @@ async function handleStreakShieldBuy(request, env, headers) {
     if (!pay || !pay.ok) return json({ code: "poor", error: "poor", need: price, message: "رصيدك ما يكفي لشراء الدرع" }, 402, headers);
   }
   // الرقم اللي رجّعه البوت هو المرجع؛ نكتبه كمرآة فقط ولا نضيف عليه
+  if (!price) { try { await SPEND_GRANTS.streak_shield(env, uid, { guild_id: gid, price: 0 }); } catch (_) {} }
   try {
     const bs = pay && pay.result ? Number(pay.result.shields) : NaN;
     if (Number.isFinite(bs)) {
