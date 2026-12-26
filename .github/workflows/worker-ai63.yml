@@ -1,0 +1,26 @@
+name: worker-ai63
+on:
+  push:
+    paths:
+      - 'worker/tools/ai_fix63.py'
+      - '.github/workflows/worker-ai63.yml'
+  workflow_dispatch:
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply patch
+        run: python3 worker/tools/ai_fix63.py
+      - name: syntax check
+        run: node --check worker/src/worker.js
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "projects: income paid by the bot, one ref per beneficiary"
+          git push
