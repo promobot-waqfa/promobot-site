@@ -94,7 +94,7 @@
     }).join("");
     var used = USAGE && USAGE.calls != null ? String(USAGE.calls) : "0";
     var cap = Number(s.user_cap) || 0;
-    var sel = (s.chat_channels || []).slice(0);
+    var sel = Array.isArray(s.chat_channels) ? s.chat_channels.map(String) : [];
     function chanName(id) {
       for (var i = 0; i < (CHANS || []).length; i++) { if (String(CHANS[i].id) === String(id)) return CHANS[i].name; }
       return String(id);
@@ -172,8 +172,10 @@
     fetch(api() + "/api/ai/settings?guild_id=" + encodeURIComponent(GID), { headers: { authorization: "Bearer " + tk() } })
       .then(function (r) { return r.json(); }).then(function (j) {
         ST = (j && j.settings) || {}; AT = Number(j && j.updated_at) || 0;
-        loadChannels();
+        if (ST && ST.chat_channels && !Array.isArray(ST.chat_channels)) ST.chat_channels = Object.keys(ST.chat_channels);
+        if (ST && Array.isArray(ST.chat_channels)) ST.chat_channels = ST.chat_channels.map(function (x) { return String(x); });
         TIER = String((j && j.tier) || "free"); GATE = (j && j.gate) || (TIERS && TIERS[TIER]) || null;
+        loadChannels();
         cb && cb();
       }).catch(function () { cb && cb(); });
   }
