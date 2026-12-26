@@ -4,7 +4,7 @@
   if (window.__pbAi4) return;
   window.__pbAi4 = 1;
   var ROOT = "pbAi4Root";
-  var GUILDS = null, GID = "", ST = null, TIERS = null, TIER = "free", GATE = null, CHANS = null, MODELS = null, BUSY = false;
+  var GUILDS = null, GID = "", ST = null, TIERS = null, TIER = "free", GATE = null, CHANS = null, MODELS = null, BUSY = false, USAGE = null;
 
   function api() {
     try { if (typeof PB_API !== "undefined" && PB_API) return String(PB_API).replace(/\/+$/, ""); } catch (e) {}
@@ -49,6 +49,7 @@
       "#" + ROOT + " .chip.pr{background:rgba(255,205,90,.16);color:#ffd66b}" +
       "#" + ROOT + " .lockline{font-size:11.5px;color:#8fa898;margin-top:6px}" +
       "#" + ROOT + " .row{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}" +
+      "#" + ROOT + " .row > *{flex:0 0 auto}" +
       "#" + ROOT + " .b1{background:rgba(34,224,106,.14);color:#bff7d2;border:1px solid rgba(34,224,106,.35);border-radius:10px;padding:8px 16px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}" +
       "#" + ROOT + " .b2{background:#22e06a;color:#04140a;border:0;border-radius:10px;padding:9px 18px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}" +
       "#" + ROOT + " .b2:disabled,#" + ROOT + " .b1:disabled{opacity:.5;cursor:not-allowed}" +
@@ -84,6 +85,7 @@
       if (ST.chat_channels && !Array.isArray(ST.chat_channels)) ST.chat_channels = Object.keys(ST.chat_channels);
       if (Array.isArray(ST.chat_channels)) ST.chat_channels = ST.chat_channels.map(String);
       TIER = String((x && x.tier) || "free");
+      USAGE = (x && x.usage) || null;
       GATE = (x && x.gate) || (TIERS && TIERS[TIER]) || null;
       loadChannels(cb);
     }).catch(function () { cb && cb(); });
@@ -141,7 +143,8 @@
         '<div class="sum">' + T("الباقة: ", "Plan: ") + tierName(TIER) + " · " + T("النموذج: ", "Model: ") + esc(fixedModel()) + "<br>" +
           T("القنوات: ", "Channels: ") + (sel.map(chanLabel).join("، ") || T("ما اخترت شي", "none picked")) + "<br>" +
           T("الشكل: ", "Shape: ") + (s.embed ? T("داخل إطار", "embed") : T("رسالة عادية", "plain message")) + (s.persona_name ? " · " + esc(s.persona_name) : "") + "<br>" +
-          T("سقف العضو: ", "Member cap: ") + ((GATE && GATE.cap) || 10) + T(" رسالة يوميًا", " replies a day") + "</div>" +
+          T("سقف السيرفر: ", "Server cap: ") + ((USAGE && USAGE.cap) || (GATE && GATE.cap) || 10) + T(" رسالة يوميًا", " replies a day") + "<br>" +
+          T("استخدام اليوم: ", "Used today: ") + ((USAGE && USAGE.calls != null) ? USAGE.calls : "0") + T(" رسالة", " replies") + "</div>" +
         '<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="ai4On"' + (on ? " checked" : "") + '><span style="font-size:12.5px;color:#cfe8d8">' + T("المساعد شغّال", "Assistant is on") + "</span></label>" +
         '<div class="row"><button class="b2" id="ai4SaveOn">' + (on ? T("حفظ", "Save") : T("شغّل المساعد", "Turn the assistant on")) + '</button><span class="msg" id="ai4MsgOn"></span></div></div>' +
       "</div>";
