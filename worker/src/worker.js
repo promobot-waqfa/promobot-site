@@ -3447,12 +3447,17 @@ async function finalizeSpend(env, jobId, ref) {
   }
   let meta = {};
   try { meta = JSON.parse(srow.meta || "{}"); } catch (_) {}
-  if (!Number(srow.granted)) {
+  // المطالبة بالمنح ذرّية: التحديث الشرطي هو اللي يقرر الفائز، مو قراءة سابقة قد تكون من نسخة متأخرة
+  let claimed = 0;
+  try {
+    const c = await env.DB.prepare("UPDATE spend_jobs SET granted = 1, updated_at = ? WHERE ref = ? AND (granted IS NULL OR granted = 0)").bind(Date.now(), ref).run();
+    claimed = Number(c.meta && c.meta.changes) || 0;
+  } catch (_) {}
+  if (claimed) {
     try {
       if (meta && meta.kind === "pshop") await pshopGrant(env, String(srow.discord_id), meta);
       else await runSpendGrant(env, String(srow.discord_id), meta);
     } catch (_) {}
-    try { await env.DB.prepare("UPDATE spend_jobs SET granted = 1, updated_at = ? WHERE ref = ?").bind(Date.now(), ref).run(); } catch (_) {}
   }
   try { await env.DB.prepare("UPDATE spend_jobs SET status = 'done', error = NULL, updated_at = ? WHERE ref = ?").bind(Date.now(), ref).run(); } catch (_) {}
   try {
@@ -3524,12 +3529,6 @@ async function botCredit(env, uid, amount, ref, reason, meta) {
 }
 
 var SPEND_GRANTS = {
-  streak_shield: async function (env, uid, meta) {
-    const gid = String((meta && meta.guild_id) || "");
-    if (!gid) return;
-    await env.DB.prepare("INSERT INTO streak_state (guild_id, discord_id, current, longest, last_day, shields, updated_at) VALUES (?, ?, 0, 0, 0, 1, ?) ON CONFLICT(guild_id, discord_id) DO UPDATE SET shields = shields + 1, updated_at = excluded.updated_at").bind(gid, String(uid), Date.now()).run();
-    try { await env.DB.prepare("INSERT INTO streak_events (guild_id, discord_id, kind, meta, created_at) VALUES (?, ?, 'shield_bought', ?, ?)").bind(gid, String(uid), JSON.stringify({ price: Number(meta && meta.price) || 0 }), Date.now()).run(); } catch (_) {}
-  },
   proj_marketing: async function (env, uid, meta) {
     await env.DB.prepare("UPDATE projects SET fame = ?, fame_day = ? WHERE discord_id = ? AND type = ?").bind(Number(meta.fame) || 0, Number(meta.day) || 0, uid, String(meta.type)).run();
     await projLog(env, uid, String(meta.type), "marketing", -Math.trunc(Number(meta.cost) || 0));
@@ -4999,17 +4998,21 @@ async function handleStreakShieldBuy(request, env, headers) {
   const cfg = await aiSettingsLoad(env, "streak_settings", gid);
   const set = merged(STREAK_DEFAULTS, cfg.stored);
   const price = Math.max(0, Number(set.shield_price) || 0);
-  // الرصيد عند البوت: الخصم يمشي على مسار spend، وزيادة الدرع تصير بعد تأكيده
+  // الدرع ملك البوت: الـ worker ينادي ويقرأ، وما يزيد ولا يحسب شي
+  let pay = null;
   if (price) {
     const ref = spendRef(uid, "streak_shield", gid, body.request_id || body.rid);
-    const pay = await botSpend(env, uid, price, ref, "streak_shield", { kind: "streak_shield", guild_id: gid, price: price }, 9000);
+    pay = await botSpend(env, uid, price, ref, "streak_shield", { kind: "streak_shield", guild_id: gid, price: price }, 9000);
     if (pay && pay.pending) return json({ ok: false, pending: true, ref: ref, price: price, message: "الطلب وصل البوت وينتظر التنفيذ" }, 202, headers);
     if (!pay || !pay.ok) return json({ code: "poor", error: "poor", need: price, message: "رصيدك ما يكفي لشراء الدرع" }, 402, headers);
-  } else {
-    try {
-      await env.DB.prepare("INSERT INTO streak_state (guild_id, discord_id, current, longest, last_day, shields, updated_at) VALUES (?, ?, 0, 0, 0, 1, ?) ON CONFLICT(guild_id, discord_id) DO UPDATE SET shields = shields + 1, updated_at = excluded.updated_at").bind(gid, uid, Math.floor(Date.now() / 1000)).run();
-    } catch (_) {}
   }
+  // الرقم اللي رجّعه البوت هو المرجع؛ نكتبه كمرآة فقط ولا نضيف عليه
+  try {
+    const bs = pay && pay.result ? Number(pay.result.shields) : NaN;
+    if (Number.isFinite(bs)) {
+      await env.DB.prepare("INSERT INTO streak_state (guild_id, discord_id, current, longest, last_day, shields, updated_at) VALUES (?, ?, 0, 0, 0, ?, ?) ON CONFLICT(guild_id, discord_id) DO UPDATE SET shields = excluded.shields, updated_at = excluded.updated_at").bind(gid, uid, bs, Date.now()).run();
+    }
+  } catch (_) {}
   let shields = 0;
   try {
     const r = await env.DB.prepare("SELECT shields FROM streak_state WHERE guild_id = ? AND discord_id = ?").bind(gid, uid).first();
