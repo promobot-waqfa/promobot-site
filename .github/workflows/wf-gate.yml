@@ -2,17 +2,15 @@ name: wf-gate
 on:
   push:
     paths:
-      - '.github/workflows/wf-gate.yml'
+      - '.github/workflows/**'
       - '.github/tools/wf_gate.py'
   workflow_dispatch:
 jobs:
   gate:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: make patch workflows fail on a syntax error
+      - name: no patch workflow may skip its syntax check
         run: python3 .github/tools/wf_gate.py
       - name: every workflow still parses
         run: |
@@ -27,11 +25,3 @@ jobs:
                   print('BAD', p, e)
           sys.exit(1 if bad else 0)
           PY
-      - name: commit and push
-        run: |
-          git config user.name "patch-bot"
-          git config user.email "patch-bot@users.noreply.github.com"
-          git add -A
-          git diff --cached --quiet && echo "no change" && exit 0
-          git commit -m "ci: patch workflows fail on a syntax error instead of skipping the check"
-          git push
