@@ -3999,6 +3999,24 @@ async function aiAuth(request, env, headers) {
 function aiBody(request) { return request.json().catch(function () { return null; }); }
 function aiGid(v) { const s = String(v || ""); return /^\d{5,25}$/.test(s) ? s : ""; }
 
+const __aiOwnerCache = new Map();
+async function aiGuildOwner(env, gid) {
+  const now = Date.now();
+  const c = __aiOwnerCache.get(gid);
+  if (c && now - c.at < 600000) return c.id;
+  try {
+    if (env.DISCORD_BOT_TOKEN) {
+      const r = await fetch("https://discord.com/api/v10/guilds/" + encodeURIComponent(gid), { headers: { authorization: "Bot " + env.DISCORD_BOT_TOKEN } });
+      if (r.ok) {
+        const j = await r.json();
+        const id = String((j && j.owner_id) || "");
+        if (id) { __aiOwnerCache.set(gid, { id: id, at: now }); return id; }
+      }
+    }
+  } catch (_) {}
+  return "";
+}
+
 async function aiLimits(env, gid, uid, st, premium) {
   const day = aiDay();
   let uu = null;
@@ -4007,11 +4025,13 @@ async function aiLimits(env, gid, uid, st, premium) {
   const last = Number(uu && uu.last_at) || 0;
   if (cd && last && Date.now() - last < cd) return { status: 429, body: { code: "cooldown", retry_after: Math.ceil((cd - (Date.now() - last)) / 1000) } };
   const cap = Number(st.user_cap) || 0;
-  if (cap && uu && Number(uu.calls) >= cap) return { status: 429, body: { code: "user_cap", retry_after: 0 } };
+  const ownerId = await aiGuildOwner(env, gid);
+  const isOwner = !!ownerId && String(ownerId) === String(uid);
+  if (cap && !isOwner && uu && Number(uu.calls) >= cap) return { status: 429, body: { code: "user_cap", limit: cap, retry_after: 0 } };
   const gcap = premium ? (Number(st.guild_cap_premium) || 0) : (Number(st.guild_cap_free) || 0);
   let gc = 0;
   try { const r = await env.DB.prepare("SELECT COALESCE(SUM(calls),0) AS n FROM ai_usage WHERE guild_id = ? AND day = ?").bind(gid, day).first(); gc = Number(r && r.n) || 0; } catch (_) {}
-  if (gcap && gc >= gcap) return { status: 429, body: { code: "guild_cap", upgrade: !premium } };
+  if (gcap && gc >= gcap) return { status: 429, body: { code: "guild_cap", limit: gcap, upgrade: !premium } };
   let tot = 0;
   try { const r = await env.DB.prepare("SELECT COALESCE(SUM(neurons),0) AS n FROM ai_usage WHERE day = ?").bind(day).first(); tot = Number(r && r.n) || 0; } catch (_) {}
   if (tot >= (Number(st.global_neurons) || 9000)) return { status: 503, body: { code: "budget" } };
@@ -4158,6 +4178,32 @@ async function aiGrantReady(env) {
   try {
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS plan_grants (id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT NOT NULL, tier TEXT NOT NULL, days INTEGER, until INTEGER, granted_by TEXT, granted_at INTEGER, revoked_at INTEGER, revoked_by TEXT)").run();
   } catch (_) {}
+}
+
+async function handleAiUsageReset(request, env, headers) {
+  const gate = await requireAdmin(request, env, headers);
+  if (gate.err) return gate.err;
+  if (request.method !== "POST") return json({ error: "method" }, 405, headers);
+  const body = await aiBody(request);
+  if (!body) return json({ error: "bad_json" }, 400, headers);
+  const gid = aiGid(body.guild_id);
+  if (!gid) return json({ error: "bad_guild" }, 400, headers);
+  const day = aiDay();
+  const uid = String(body.discord_id || "").slice(0, 32);
+  let n1 = 0, n2 = 0;
+  try {
+    const r = uid
+      ? await env.DB.prepare("DELETE FROM ai_user_usage WHERE guild_id = ? AND discord_id = ? AND day = ?").bind(gid, uid, day).run()
+      : await env.DB.prepare("DELETE FROM ai_user_usage WHERE guild_id = ? AND day = ?").bind(gid, day).run();
+    n1 = Number(r && r.meta && r.meta.changes) || 0;
+  } catch (_) {}
+  if (body.also_guild) {
+    try {
+      const r = await env.DB.prepare("DELETE FROM ai_usage WHERE guild_id = ? AND day = ?").bind(gid, day).run();
+      n2 = Number(r && r.meta && r.meta.changes) || 0;
+    } catch (_) {}
+  }
+  return json({ ok: true, day: day, user_rows: n1, guild_rows: n2 }, 200, headers);
 }
 
 async function handleAiGrant(request, env, headers) {
@@ -6974,6 +7020,7 @@ export default {
     if (p === "/api/ai/tiers") return handleAiTiers(request, env, headers);
     if (p === "/api/ai/channels") return handleAiChannels(request, env, headers);
     if (p === "/api/admin/ai-grant") return handleAiGrant(request, env, headers);
+    if (p === "/api/admin/ai-usage-reset") return handleAiUsageReset(request, env, headers);
     if (p === "/api/ai/chat") return handleAiChat(request, env, headers);
     if (p === "/api/ai/translate") return handleAiTranslate(request, env, headers);
     if (p === "/api/ai/checksite") return handleAiCheckSite(request, env, headers);
