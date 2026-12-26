@@ -1,0 +1,24 @@
+name: site-ai6
+on:
+  push:
+    paths:
+      - 'worker/tools/site_ai6.py'
+      - '.github/workflows/site-ai6.yml'
+  workflow_dispatch:
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: footer and bumps
+        run: python3 worker/tools/site_ai6.py
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "site: Arabic footer, assistant bidi and labels"
+          git push
