@@ -159,11 +159,33 @@
     el.style.color = bad ? "#ff9b9b" : "var(--muted)";
   }
 
+  var GENERIC = ["حفظ هذا القسم", "Save this section"];
+  function stripGeneric(root) {
+    try {
+      var btns = root.querySelectorAll("button");
+      for (var i = 0; i < btns.length; i++) {
+        var t = String(btns[i].textContent || "").trim();
+        if (GENERIC.indexOf(t) >= 0) btns[i].remove();
+      }
+    } catch (e) {}
+  }
+  function watchGeneric() {
+    var v = $id("view");
+    if (!v || v.__pbWatch48) return;
+    v.__pbWatch48 = 1;
+    try {
+      var mo = new MutationObserver(function () { stripGeneric(v); });
+      mo.observe(v, { childList: true, subtree: true });
+    } catch (e) {}
+  }
+
   function paint() {
     var v = $id("view");
     if (!v) return;
     v.innerHTML = viewHTML();
     bind();
+    stripGeneric(v);
+    watchGeneric();
   }
 
   function loadProfile(force) {
@@ -299,8 +321,15 @@
     }
     // معاينة الخلفية لو عندنا صورة من نفس الجلسة
     var prevBox = $id("pbBgPrev");
-    if (prevBox && P.preview) {
-      prevBox.innerHTML = '<img src="' + P.preview + '" alt="" style="width:100%;border-radius:12px;border:1px solid var(--line);display:block">';
+    if (prevBox) {
+      if (P.preview) {
+        prevBox.innerHTML = '<img src="' + P.preview + '" alt="" style="width:100%;border-radius:12px;border:1px solid var(--line);display:block">';
+      } else if (P.hasBg) {
+        prevBox.innerHTML = '<div id="pbBgLoad" style="font-size:11.5px;color:var(--muted)">' + T("نجيب الخلفية…", "Loading the background…") + "</div>";
+        loadBgImage(prevBox);
+      } else {
+        prevBox.innerHTML = "";
+      }
     }
   }
 
@@ -320,6 +349,25 @@
         state("pbColorState", errText(r.code), true);
       }
     });
+  }
+
+  function loadBgImage(box) {
+    try {
+      fetch(API + "/api/profile/me/bg", { headers: { authorization: "Bearer " + token() } })
+        .then(function (res) {
+          if (!res.ok) throw new Error("no_bg");
+          return res.blob();
+        })
+        .then(function (blob) {
+          var u = URL.createObjectURL(blob);
+          if (box && box.isConnected) {
+            box.innerHTML = '<img src="' + u + '" alt="" style="width:100%;border-radius:12px;border:1px solid var(--line);display:block">';
+          }
+        })
+        .catch(function () {
+          if (box && box.isConnected) box.innerHTML = '<div style="font-size:11.5px;color:var(--muted)">' + T("ما قدرنا نجيب الخلفية الآن.", "Could not load the background right now.") + "</div>";
+        });
+    } catch (e) {}
   }
 
   function uploadBg(f) {
@@ -394,6 +442,17 @@
       feat.parentNode.insertBefore(a, feat.nextSibling);
     } catch (e) {}
   }
+
+  // شيم: التطبيق يصفّر أي هاش ما يعرفه وقت الإقلاع، فنرجّع #/profile من عنوان التنقّل الأصلي
+  try {
+    var navEntry = (performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || null;
+    var startUrl = String((navEntry && navEntry.name) || "");
+    if (startUrl.indexOf("#/profile") >= 0) {
+      setTimeout(function () {
+        try { if (String(location.hash || "").indexOf("#/profile") !== 0) location.hash = "#/profile"; } catch (e) {}
+      }, 60);
+    }
+  } catch (e) {}
 
   var origRender = window.render;
   if (typeof origRender === "function") {
