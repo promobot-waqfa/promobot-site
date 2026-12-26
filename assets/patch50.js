@@ -11,6 +11,12 @@
 
   var PB_API = (function () { try { if (window.PB_API) return String(window.PB_API); } catch (e) {} return "https://promobot.mohammed3032011q.workers.dev"; })();
 
+  function pbApiFetch(path) {
+    var opt = {};
+    try { var t = localStorage.getItem("promobot_token"); if (t) opt.headers = { authorization: "Bearer " + t }; } catch (e) {}
+    return fetch(PB_API + path, opt);
+  }
+
   function lang() {
     try { if (typeof LANG !== "undefined" && LANG) return String(LANG) === "en" ? "en" : "ar"; } catch (e) {}
     try { var m = location.pathname.match(/^\/(en|ar)(\/|$)/); if (m) return m[1]; } catch (e) {}
@@ -54,7 +60,7 @@
     var n = typeof tries === "number" ? tries : 0;
     if (n > 20) { say(MSG.slow(), 8000); return; }
     setTimeout(function () {
-      fetch(PB_API + "/api/spend/state?ref=" + encodeURIComponent(ref), { credentials: "include" })
+      pbApiFetch("/api/spend/state?ref=" + encodeURIComponent(ref))
         .then(function (r) { return r.json(); })
         .then(function (b) {
           var st = b && b.status;
