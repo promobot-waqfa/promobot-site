@@ -46,7 +46,8 @@
     /* ---------- القوائم (السيرفرات، المتجر، التذاكر): صفوف بمسافة حقيقية ---------- */
     "#view .list{display:flex;flex-direction:column;gap:14px}",
     /* #/top: نفس الصف ونفس الاستدارة، المسافة بين الصفوف فقط أضيق */
-    "html[data-pbtop] #view .list{gap:6px}",
+    "html[data-pbtop] #view .list{gap:8px}",
+    "html[data-pbtop] #view .list .card{margin-block:0}",
     "html[data-pbtop] #view .grid{gap:10px}",
     "#view .card.guild{padding:16px 18px;border-radius:20px;display:flex;align-items:center;gap:14px}",
     "#view .gname{font-size:14.5px;font-weight:800}",
