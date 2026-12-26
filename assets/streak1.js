@@ -110,7 +110,7 @@
   function html() {
     var s = ST || {};
     var on = s.on === true;
-    var mode = String(s.mode || "any");
+    var mode = String(s.mode || "activity");
     var chans = Array.isArray(s.channels) ? s.channels : [];
     var rem = Array.isArray(s.reminders) ? s.reminders : ["", "", ""];
     var ms = Array.isArray(s.milestones) ? s.milestones : [];
@@ -126,9 +126,12 @@
     h += '<div class="pbsCard"><div class="pbsH"><span class="pbsN">1</span>' + T("التشغيل", "Enable") + "</div>";
     h += '<div class="pbsSub">' + T("لما يكون مطفي، ما ينحسب لأحد يوم.", "When off, no day is counted for anyone.") + "</div>";
     h += '<label>' + T("الحالة", "State") + '</label><select id="pbsOn"><option value="1"' + (on ? " selected" : "") + ">" + T("مشغّل", "On") + '</option><option value="0"' + (on ? "" : " selected") + ">" + T("مطفي", "Off") + "</option></select>";
-    h += '<label>' + T("شرط احتساب اليوم", "What counts as a day") + '</label><select id="pbsMode"><option value="any"' + (mode === "any" ? " selected" : "") + ">" + T("أي رسالة في السيرفر", "Any message in the server") + '</option><option value="channels"' + (mode === "channels" ? " selected" : "") + ">" + T("رسالة في قنوات محددة", "A message in chosen channels") + "</option></select>";
-    if (mode === "channels") {
-      h += '<label>' + T("القنوات", "Channels") + '</label><div class="pbsChips">';
+    h += '<label>' + T("شرط احتساب اليوم", "What counts as a day") + '</label><select id="pbsMode">' +
+      '<option value="activity"' + (mode === "activity" ? " selected" : "") + ">" + T("أي رسالة", "Any message") + "</option>" +
+      '<option value="media"' + (mode === "media" ? " selected" : "") + ">" + T("رسالة فيها مرفق", "A message with an attachment") + "</option>" +
+      '<option value="either"' + (mode === "either" ? " selected" : "") + ">" + T("أي من الاثنين", "Either of the two") + "</option></select>";
+    {
+      h += '<label>' + T("القنوات (فاضية = كل القنوات)", "Channels (empty = every channel)") + '</label><div class="pbsChips">';
       if (!chans.length) h += '<span class="pbsEmpty">' + T("ما فيه قنوات مضافة.", "No channels added.") + "</span>";
       for (var i = 0; i < chans.length; i++) h += '<span class="pbsChip">' + esc(chLabel(chans[i])) + '<b data-pbsdel="' + esc(chans[i]) + '">×</b></span>';
       h += "</div>";
@@ -261,7 +264,7 @@
       if (!ST) return;
       var rem = [];
       for (var r = 0; r < 3; r++) { var el = document.getElementById("pbsRem" + r); rem.push(el ? String(el.value || "").trim() : ""); }
-      save({ on: on && on.value === "1", mode: mode ? mode.value : "any", channels: Array.isArray(ST.channels) ? ST.channels : [], reminders: rem }, "pbsMsgMain", saveMain);
+      save({ on: on && on.value === "1", mode: mode ? mode.value : "activity", channels: Array.isArray(ST.channels) ? ST.channels : [], reminders: rem }, "pbsMsgMain", saveMain);
     };
     if (saveShield) saveShield.onclick = function () {
       var p = document.getElementById("pbsPrice");
