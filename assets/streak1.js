@@ -117,7 +117,7 @@
     var h = "";
     h += '<div id="' + ROOT + '">';
     h += '<div class="pbsHero"><div class="pbsKicker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px"><path d="M12 3c1.8 3.4 1 5.6-1 7.4C9 12.2 8 14 8 15.8 8 18.7 10 21 12 21s4-2.2 4-5.2c0-4-3-6.6-4-12.8z"></path></svg><span>' + T("الستريك اليومي", "Daily streak") + "</span></div>";
-    h += '<h2 class="pbsTitle">' + T("ستريك السيرفر", "Server streak") + "</h2>";
+    h += '<h2 class="pbsTitle">' + T("الستريك", "Streak") + "</h2>";
     h += '<p class="pbsLead">' + T("كل عضو يسجّل يومه مرة وحدة. الدرع يحمي سلسلته إذا غاب يومًا، والسعر بالدايموند.", "Each member records one day. A shield protects the streak if they miss a day, priced in diamonds.") + "</p></div>";
 
     if (!GID) { h += '<div class="pbsCard"><div class="pbsEmpty">' + T("اختر سيرفرًا من أعلى الصفحة أولًا.", "Pick a server at the top first.") + "</div></div>" + "</div>"; return h; }
@@ -141,7 +141,7 @@
       h += "</select></div>";
     }
     h += '<label>' + T("التذكيرات (وقت محلي، اختياري)", "Reminders (local time, optional)") + "</label>";
-    for (var r = 0; r < 3; r++) h += '<div class="pbsMs"><input type="text" id="pbsRem' + r + '" placeholder="21:00" value="' + esc(rem[r] || "") + '"></div>';
+    for (var r = 0; r < 3; r++) h += '<div class="pbsMs"><input type="text" id="pbsRem' + r + '" placeholder="—" value="' + esc(rem[r] || "") + '"></div>';
     h += '<div class="pbsRow"><button class="pbsB2" id="pbsSaveMain">' + T("حفظ", "Save") + '</button></div><div class="pbsMsg" id="pbsMsgMain"></div>';
     if (UP) h += '<div class="pbsUp">' + T("آخر حفظ: ", "Last saved: ") + esc(new Date(UP * 1000).toLocaleString()) + "</div>";
     h += "</div>";
