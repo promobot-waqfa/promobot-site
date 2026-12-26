@@ -3524,6 +3524,12 @@ async function botCredit(env, uid, amount, ref, reason, meta) {
 }
 
 var SPEND_GRANTS = {
+  streak_shield: async function (env, uid, meta) {
+    const gid = String((meta && meta.guild_id) || "");
+    if (!gid) return;
+    await env.DB.prepare("INSERT INTO streak_state (guild_id, discord_id, current, longest, last_day, shields, updated_at) VALUES (?, ?, 0, 0, 0, 1, ?) ON CONFLICT(guild_id, discord_id) DO UPDATE SET shields = shields + 1, updated_at = excluded.updated_at").bind(gid, String(uid), Date.now()).run();
+    try { await env.DB.prepare("INSERT INTO streak_events (guild_id, discord_id, kind, meta, created_at) VALUES (?, ?, 'shield_bought', ?, ?)").bind(gid, String(uid), JSON.stringify({ price: Number(meta && meta.price) || 0 }), Date.now()).run(); } catch (_) {}
+  },
   proj_marketing: async function (env, uid, meta) {
     await env.DB.prepare("UPDATE projects SET fame = ?, fame_day = ? WHERE discord_id = ? AND type = ?").bind(Number(meta.fame) || 0, Number(meta.day) || 0, uid, String(meta.type)).run();
     await projLog(env, uid, String(meta.type), "marketing", -Math.trunc(Number(meta.cost) || 0));
@@ -4993,21 +4999,22 @@ async function handleStreakShieldBuy(request, env, headers) {
   const cfg = await aiSettingsLoad(env, "streak_settings", gid);
   const set = merged(STREAK_DEFAULTS, cfg.stored);
   const price = Math.max(0, Number(set.shield_price) || 0);
-  let paid = false;
+  // الرصيد عند البوت: الخصم يمشي على مسار spend، وزيادة الدرع تصير بعد تأكيده
   if (price) {
+    const ref = spendRef(uid, "streak_shield", gid, body.request_id || body.rid);
+    const pay = await botSpend(env, uid, price, ref, "streak_shield", { kind: "streak_shield", guild_id: gid, price: price }, 9000);
+    if (pay && pay.pending) return json({ ok: false, pending: true, ref: ref, price: price, message: "الطلب وصل البوت وينتظر التنفيذ" }, 202, headers);
+    if (!pay || !pay.ok) return json({ code: "poor", error: "poor", need: price, message: "رصيدك ما يكفي لشراء الدرع" }, 402, headers);
+  } else {
     try {
-      const r = await env.DB.prepare("UPDATE balances SET diamonds = diamonds - ? WHERE discord_id = ? AND diamonds >= ?").bind(price, uid, price).run();
-      paid = (Number(r.meta && r.meta.changes) || 0) > 0;
+      await env.DB.prepare("INSERT INTO streak_state (guild_id, discord_id, current, longest, last_day, shields, updated_at) VALUES (?, ?, 0, 0, 0, 1, ?) ON CONFLICT(guild_id, discord_id) DO UPDATE SET shields = shields + 1, updated_at = excluded.updated_at").bind(gid, uid, Math.floor(Date.now() / 1000)).run();
     } catch (_) {}
-    if (!paid) return json({ code: "poor", error: "poor", need: price }, 402, headers);
   }
   let shields = 0;
   try {
-    await env.DB.prepare("INSERT INTO streak_state (guild_id, discord_id, current, longest, last_day, shields, updated_at) VALUES (?, ?, 0, 0, 0, 1, ?) ON CONFLICT(guild_id, discord_id) DO UPDATE SET shields = shields + 1, updated_at = excluded.updated_at").bind(gid, uid, Math.floor(Date.now() / 1000)).run();
     const r = await env.DB.prepare("SELECT shields FROM streak_state WHERE guild_id = ? AND discord_id = ?").bind(gid, uid).first();
     shields = Number(r && r.shields) || 0;
   } catch (_) {}
-  try { await env.DB.prepare("INSERT INTO streak_events (guild_id, discord_id, kind, meta, created_at) VALUES (?, ?, 'shield_bought', ?, ?)").bind(gid, uid, JSON.stringify({ price: price }), Math.floor(Date.now() / 1000)).run(); } catch (_) {}
   return json({ ok: true, shields: shields, paid: price }, 200, headers);
 }
 
@@ -5735,56 +5742,67 @@ async function handleFeatJob(request, env, headers) {
   return json({ ok: true, id }, 200, headers);
 }
 
+async function adminAuditDiamonds(env, actor, payload, status, error) {
+  let id = null;
+  try {
+    const r = await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at, result, error) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .bind(payload.kind, JSON.stringify(payload), status, actor, Date.now(), JSON.stringify({ before: payload.before, after: payload.after === undefined ? null : payload.after }), error ? String(error).slice(0, 120) : null)
+      .run();
+    id = (r.meta && r.meta.last_row_id) ? r.meta.last_row_id : null;
+  } catch (_) {}
+  return id;
+}
+
 async function handleAdminDiamonds(request, env, headers) {
   if (request.method !== "POST") return json({ error: "method" }, 405, headers);
   const gate = await requireAdmin(request, env, headers);
   if (gate.err) return gate.err;
   let body = null;
-  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
-  if (!body || typeof body !== "object") return json({ error: "bad_json" }, 400, headers);
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json", message: "الطلب غير صالح" }, 400, headers); }
+  if (!body || typeof body !== "object") return json({ error: "bad_json", message: "الطلب غير صالح" }, 400, headers);
   const uid = String(body.discord_id || "").replace(/\D/g, "").slice(0, 32);
-  if (!uid) return json({ error: "bad_user" }, 400, headers);
+  if (!uid) return json({ error: "bad_user", message: "رقم العضو غير صحيح" }, 400, headers);
   const gid = String(body.guild_id || "").replace(/\D/g, "").slice(0, 32);
   const reason = String(body.reason || "").replace(/\s+/g, " ").trim().slice(0, 200);
-  if (reason.length < 3) return json({ error: "reason_required" }, 400, headers);
+  if (reason.length < 3) return json({ error: "reason_required", message: "اكتب سبب المنح" }, 400, headers);
   const delta = Math.trunc(Number(body.delta));
-  if (!Number.isFinite(delta) || delta === 0) return json({ error: "bad_delta" }, 400, headers);
+  if (!Number.isFinite(delta) || delta === 0) return json({ error: "bad_delta", message: "المبلغ لازم يكون رقماً غير صفر" }, 400, headers);
   const cap = 1000;
-  if (Math.abs(delta) > cap) return json({ error: "delta_too_large", cap: cap }, 400, headers);
+  if (Math.abs(delta) > cap) return json({ error: "delta_too_large", message: "المبلغ أكبر من الحد المسموح في المرة", cap: cap }, 400, headers);
   await ensureAiTables(env);
+  const actor = String((gate.session && gate.session.discord_id) || "");
   let before = 0;
   try {
-    const r = await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(uid).first();
-    before = Number(r && r.diamonds) || 0;
+    const info = await readBalanceInfo(env, uid);
+    before = Number(info && info.diamonds) || 0;
   } catch (_) {}
-  let changed = 0;
-  try {
-    if (delta > 0) {
-      const r = await env.DB.prepare("INSERT INTO balances (discord_id, diamonds) VALUES (?, ?) ON CONFLICT(discord_id) DO UPDATE SET diamonds = diamonds + ?").bind(uid, delta, delta).run();
-      changed = Number(r.meta && r.meta.changes) || 1;
-    } else {
-      const r = await env.DB.prepare("UPDATE balances SET diamonds = diamonds + ? WHERE discord_id = ? AND diamonds + ? >= 0").bind(delta, uid, delta).run();
-      changed = Number(r.meta && r.meta.changes) || 0;
-    }
-  } catch (e) {
-    return json({ error: "write_failed" }, 500, headers);
+  if (delta < 0 && before + delta < 0) return json({ code: "poor", error: "poor", message: "رصيد العضو ما يكفي للخصم", balance: before, need: Math.abs(delta) }, 402, headers);
+  const ref = "admin_dia:" + uid + ":" + Date.now() + ":" + Math.floor(Math.random() * 1000000);
+  const payload = { kind: delta > 0 ? "diamonds_grant" : "diamonds_deduct", guild_id: gid, discord_id: uid, delta: delta, reason: reason, before: before, ref: ref };
+  let res = null;
+  if (delta > 0) res = await botCredit(env, uid, delta, ref, "admin_grant", { admin: actor, reason: reason, guild_id: gid });
+  else res = await botSpend(env, uid, -delta, ref, "admin_deduct", { admin: actor, reason: reason, guild_id: gid }, 9000);
+  if (res && res.pending) {
+    const id = await adminAuditDiamonds(env, actor, payload, "pending", null);
+    return json({ ok: false, pending: true, ref: ref, before: before, delta: delta, audit_id: id, message: "الطلب وصل البوت وينتظر التنفيذ" }, 202, headers);
   }
-  if (!changed) return json({ code: "poor", error: "poor", balance: before, need: Math.abs(delta) }, 402, headers);
+  if (!res || !res.ok) {
+    const why = String((res && res.error) || "bot_failed").slice(0, 60);
+    const id = await adminAuditDiamonds(env, actor, payload, "failed", why);
+    return json({ error: "bot_failed", message: "ما قدرنا ننفّذ التعديل عند البوت", why: why, before: before, audit_id: id }, 502, headers);
+  }
   let after = before + delta;
   try {
-    const r = await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(uid).first();
-    if (r) after = Number(r.diamonds) || 0;
+    const r = res && res.result ? Number(res.result.balanceAfter) : NaN;
+    if (Number.isFinite(r)) after = r;
+    else {
+      const info = await readBalanceInfo(env, uid);
+      if (info && Number.isFinite(Number(info.diamonds))) after = Number(info.diamonds);
+    }
   } catch (_) {}
-  const actor = String((gate.session && gate.session.discord_id) || "");
-  const at = Date.now();
-  let auditId = null;
-  try {
-    const r = await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at, result) VALUES ('diamonds_grant', ?, 'done', ?, ?, ?)")
-      .bind(JSON.stringify({ guild_id: gid, discord_id: uid, delta: delta, reason: reason, before: before, after: after, cap: cap }), actor, at, JSON.stringify({ before: before, after: after }))
-      .run();
-    auditId = (r.meta && r.meta.last_row_id) ? r.meta.last_row_id : null;
-  } catch (_) {}
-  return json({ ok: true, discord_id: uid, guild_id: gid, delta: delta, before: before, after: after, reason: reason, actor: actor, audit_id: auditId }, 200, headers);
+  payload.after = after;
+  const id = await adminAuditDiamonds(env, actor, payload, "done", null);
+  return json({ ok: true, discord_id: uid, guild_id: gid, delta: delta, before: before, after: after, reason: reason, actor: actor, ref: ref, audit_id: id }, 200, headers);
 }
 
 async function handleAdminJob(request, env, headers) {
@@ -5807,12 +5825,14 @@ async function handleAdminJobs(request, env, headers) {
   if (gate.err) return gate.err;
   const __own = String(gate.session.discord_id) === ADMIN_ID;
   const rows = __own
-    ? await env.DB.prepare("SELECT id, kind, status, error, result, created_at FROM admin_jobs ORDER BY id DESC LIMIT 20").all()
-    : await env.DB.prepare("SELECT id, kind, status, error, result, created_at FROM admin_jobs WHERE actor_id = ? ORDER BY id DESC LIMIT 20").bind(gate.session.discord_id).all();
+    ? await env.DB.prepare("SELECT id, kind, payload, status, error, result, created_at FROM admin_jobs ORDER BY id DESC LIMIT 20").all()
+    : await env.DB.prepare("SELECT id, kind, payload, status, error, result, created_at FROM admin_jobs WHERE actor_id = ? ORDER BY id DESC LIMIT 20").bind(gate.session.discord_id).all();
   const jobs = (rows.results || []).map((j) => {
     let result = null;
     try { result = j.result ? JSON.parse(j.result) : null; } catch (_) {}
-    return { id: j.id, kind: j.kind, status: j.status, error: j.error || null, result, created_at: j.created_at };
+    let payload = null;
+    try { payload = j.payload ? JSON.parse(j.payload) : null; } catch (_) {}
+    return { id: j.id, kind: j.kind, payload: payload, status: j.status, error: j.error || null, result, created_at: j.created_at };
   });
   return json({ jobs }, 200, headers);
 }
