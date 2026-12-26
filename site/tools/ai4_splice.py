@@ -12,7 +12,7 @@ if j < 0:
     print('ANCHOR_MISSING view line')
     sys.exit(1)
 k = j + len('const view=$("view");')
-branch = '\n  if(hash.indexOf("/ai")===0){ try{ currentRoute="ai"; try{ markNav("ai"); }catch(_){} if(window.__pbAiRender){ window.__pbAiRender(); return; } }catch(_){} }'
+branch = '\n  if(hash.indexOf("/ai")===0){ try{ currentRoute="ai"; try{ markNav("ai"); }catch(_){} if(window.__pbAiRender){ window.__pbAiRender(); } else { view.innerHTML = \'<div class="card pad" style="text-align:center;padding:40px 20px"><p style="color:var(--muted);font-size:13px;margin:0">\u062c\u0627\u0631\u064d \u0627\u0644\u062a\u062d\u0645\u064a\u0644\u2026</p></div>\'; } return; }catch(_){} }'
 if 'window.__pbAiRender' not in app:
     app = app[:k] + branch + app[k:]
     print('spliced the ai route')
