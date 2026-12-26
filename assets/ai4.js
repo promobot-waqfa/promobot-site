@@ -244,11 +244,18 @@
     loadTiers(function () { loadModels(function () { loadGuilds(function () { loadSettings(paint); }); }); });
   }
 
+  function paintSkeleton() {
+    var v = document.getElementById("view");
+    if (!v) return;
+    css();
+    v.innerHTML = '<div class="head"><div><h2>' + T("إعداد المساعد", "Assistant setup") + '</h2><p>' + T("جارٍ التحميل…", "Loading…") + '</p></div></div><div id="' + ROOT + '"><div class="sec"><div class="sub">' + T("نجيب بيانات السيرفر الحين.", "Fetching the server now.") + "</div></div></div>";
+  }
+
   window.__pbAiRender = function () {
     // السيرفر المختار في الموقع يتغيّر من صفحة السيرفرات، فنقرأه كل مرة
     var sel = currentSel();
-    if (sel && sel !== GID) { GID = sel; ST = null; CHANS = null; USAGE = null; GUILDS = GUILDS; enter(); return; }
-    if (!document.getElementById(ROOT)) enter(); else paint();
+    if (sel && sel !== GID) { GID = sel; ST = null; CHANS = null; USAGE = null; paintSkeleton(); enter(); return; }
+    if (!document.getElementById(ROOT)) { paintSkeleton(); enter(); } else paint();
   };
 
   // أول تحميل: الموقع يرسم لوحته قبل ما يوصل المسار لراوتره، فنرسم صفحتنا بنفسنا
