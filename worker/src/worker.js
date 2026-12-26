@@ -3907,8 +3907,15 @@ function aiModelRows(rows, kind) {
     .sort(function (a, b) { return (a.order || 99) - (b.order || 99); });
 }
 
+var aiCatCache = { at: 0, rows: null };
 async function aiCatalog(env) {
-  try { const r = await env.DB.prepare("SELECT id, body FROM ai_models").all(); return aiModelRows(r.results || []); } catch (_) { return []; }
+  if (aiCatCache.rows && Date.now() - aiCatCache.at < 60000) return aiCatCache.rows;
+  try {
+    const r = await env.DB.prepare("SELECT id, body FROM ai_models").all();
+    const rows = aiModelRows(r.results || []);
+    if (rows.length) aiCatCache = { at: Date.now(), rows: rows };
+    return rows;
+  } catch (_) { return aiCatCache.rows || []; }
 }
 
 function aiPickModel(cat, wantId) {
@@ -3949,7 +3956,12 @@ async function aiSummarize(env, gid, chan, uid, model) {
   } catch (_) {}
 }
 
+var aiMemReadyP = null;
 async function aiMemoryReady(env) {
+  if (!aiMemReadyP) aiMemReadyP = aiMemoryReadyDdl(env);
+  try { await aiMemReadyP; } catch (_) {}
+}
+async function aiMemoryReadyDdl(env) {
   try {
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_memory (guild_id TEXT NOT NULL, user_id TEXT NOT NULL, fact TEXT NOT NULL, source TEXT, created_at INTEGER NOT NULL, PRIMARY KEY (guild_id, user_id, fact))").run();
 await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_memory_sum (guild_id TEXT NOT NULL, channel_id TEXT NOT NULL, user_id TEXT NOT NULL, body TEXT, updated_at INTEGER, PRIMARY KEY (guild_id, channel_id, user_id))").run();
@@ -4108,22 +4120,25 @@ function aiDayCap(tier) {
   return t === "premium" ? 1500 : t === "plus" ? 1000 : 100;
 }
 
-async function aiLimits(env, gid, uid, st, premium) {
+async function aiLimits(env, gid, uid, st, premium, tierNow) {
   const day = aiDay();
-  let uu = null;
-  try { uu = await env.DB.prepare("SELECT calls, last_at FROM ai_user_usage WHERE guild_id = ? AND discord_id = ? AND day = ?").bind(gid, uid, day).first(); } catch (_) {}
+  // العدّادات الثلاثة مستقلة: نداء واحد متوازٍ بدل ثلاثة متتالية
+  const q = await Promise.all([
+    env.DB.prepare("SELECT calls, last_at FROM ai_user_usage WHERE guild_id = ? AND discord_id = ? AND day = ?").bind(gid, uid, day).first().catch(function () { return null; }),
+    env.DB.prepare("SELECT COALESCE(SUM(calls),0) AS n FROM ai_usage WHERE guild_id = ? AND day = ?").bind(gid, day).first().catch(function () { return null; }),
+    env.DB.prepare("SELECT COALESCE(SUM(neurons),0) AS n FROM ai_usage WHERE day = ?").bind(day).first().catch(function () { return null; }),
+  ]);
+  const uu = q[0];
   const cd = Math.max(0, Number(st.cooldown_sec) || 0) * 1000;
   const last = Number(uu && uu.last_at) || 0;
   if (cd && last && Date.now() - last < cd) return { status: 429, body: { code: "cooldown", retry_after: Math.ceil((cd - (Date.now() - last)) / 1000) } };
   // ما فيه سقف للعضو. الحد اليومي للسيرفر كامل، ويُحسب على كل الأعضاء.
-  const tierNow = await guildPlanTier(env, gid);
-  const gcap = aiDayCap(tierNow);
-  let gc = 0;
-  try { const r = await env.DB.prepare("SELECT COALESCE(SUM(calls),0) AS n FROM ai_usage WHERE guild_id = ? AND day = ?").bind(gid, day).first(); gc = Number(r && r.n) || 0; } catch (_) {}
-  if (gcap && gc >= gcap) return { status: 429, body: { code: "guild_cap", limit: gcap, tier: tierNow, upgrade: tierNow === "free" } };
-  let tot = 0;
-  try { const r = await env.DB.prepare("SELECT COALESCE(SUM(neurons),0) AS n FROM ai_usage WHERE day = ?").bind(day).first(); tot = Number(r && r.n) || 0; } catch (_) {}
-  if (tot >= (Number(st.global_neurons) || 9000)) return { status: 429, body: { code: "guild_cap", limit: gcap, tier: tierNow, upgrade: true } };
+  const tn = tierNow || await guildPlanTier(env, gid);
+  const gcap = aiDayCap(tn);
+  const gc = Number(q[1] && q[1].n) || 0;
+  if (gcap && gc >= gcap) return { status: 429, body: { code: "guild_cap", limit: gcap, tier: tn, upgrade: tn === "free" } };
+  const tot = Number(q[2] && q[2].n) || 0;
+  if (tot >= (Number(st.global_neurons) || 9000)) return { status: 429, body: { code: "guild_cap", limit: gcap, tier: tn, upgrade: true } };
   return null;
 }
 
@@ -4492,26 +4507,42 @@ async function handleAiTiers(request, env, headers) {
   return json({ tiers: rows, order: ["free", "plus", "premium"] }, 200, headers);
 }
 
-async function buildServerBlock(env, gid) {
+var SB_GUILD = {};
+async function buildServerBlock(env, gid, tierNow) {
   var guild_name = "", member_count = 0, channelNames = {};
-  try {
-    const r = await fetch("https://discord.com/api/v10/guilds/" + gid + "?with_counts=true", { headers: { authorization: "Bot " + env.DISCORD_BOT_TOKEN } });
-    if (r.ok) {
-      const g = await r.json();
-      guild_name = String(g.name || "");
-      member_count = Number(g.approximate_member_count) || 0;
-    }
-  } catch (_) {}
-  try {
-    const cr = await fetch("https://discord.com/api/v10/guilds/" + gid + "/channels", { headers: { authorization: "Bot " + env.DISCORD_BOT_TOKEN } });
-    if (cr.ok) {
-      const list = await cr.json();
-      for (const c of (Array.isArray(list) ? list : [])) channelNames[String(c.id)] = String(c.name || "");
-    }
-  } catch (_) {}
+  const hit = SB_GUILD[gid];
+  if (hit && Date.now() - hit.at < 600000) {
+    guild_name = hit.name;
+    member_count = hit.members;
+    channelNames = hit.channels || {};
+  } else {
+    const dr = await Promise.all([
+      fetch("https://discord.com/api/v10/guilds/" + gid + "?with_counts=true", { headers: { authorization: "Bot " + env.DISCORD_BOT_TOKEN } }).catch(function () { return null; }),
+      fetch("https://discord.com/api/v10/guilds/" + gid + "/channels", { headers: { authorization: "Bot " + env.DISCORD_BOT_TOKEN } }).catch(function () { return null; }),
+    ]);
+    const r = dr[0], cr = dr[1];
+    try {
+      if (r && r.ok) {
+        const g = await r.json();
+        guild_name = String(g.name || "");
+        member_count = Number(g.approximate_member_count) || 0;
+      }
+    } catch (_) {}
+    try {
+      if (cr && cr.ok) {
+        const list = await cr.json();
+        for (const c of (Array.isArray(list) ? list : [])) channelNames[String(c.id)] = String(c.name || "");
+      }
+    } catch (_) {}
+    if (guild_name) SB_GUILD[gid] = { at: Date.now(), name: guild_name, members: member_count, channels: channelNames };
+  }
   var enabled = [], channels = [];
+  const fr = await Promise.all([
+    env.DB.prepare("SELECT body FROM feat_settings WHERE guild_id = ?").bind(gid).first().catch(function () { return null; }),
+    env.DB.prepare("SELECT count(*) AS n FROM tickets WHERE guild_id = ? AND deleted = 0 AND status <> 'closed'").bind(gid).first().catch(function () { return null; }),
+  ]);
+  const row = fr[0];
   try {
-    const row = await env.DB.prepare("SELECT body FROM feat_settings WHERE guild_id = ?").bind(gid).first();
     let cfg = {};
     try { cfg = JSON.parse((row && row.body) || "{}") || {}; } catch (_) {}
     for (const k in cfg) {
@@ -4521,13 +4552,9 @@ async function buildServerBlock(env, gid) {
       if (typeof v.channel === "string" && v.channel) channels.push(channelNames[v.channel] ? "#" + channelNames[v.channel] : k);
     }
   } catch (_) {}
-  var openTickets = 0;
-  try {
-    const t = await env.DB.prepare("SELECT count(*) AS n FROM tickets WHERE guild_id = ? AND deleted = 0 AND status <> 'closed'").bind(gid).first();
-    openTickets = Number(t && t.n) || 0;
-  } catch (_) {}
-  var tier = "free";
-  try { tier = await guildPlanTier(env, gid); } catch (_) {}
+  var openTickets = Number(fr[1] && fr[1].n) || 0;
+  var tier = tierNow || "free";
+  if (!tierNow) { try { tier = await guildPlanTier(env, gid); } catch (_) {} }
   return {
     guild_name: guild_name || "سيرفر",
     member_count: member_count ? String(member_count) : "غير معروف",
@@ -4551,22 +4578,23 @@ async function handleAiChat(request, env, headers) {
   if (!uid) return json({ error: "bad_user" }, 400, headers);
   const __t0 = Date.now();
   await ensureAiTables(env);
-  const cfg = await aiSettingsLoad(env, "ai_settings", gid);
+  const head = await Promise.all([aiSettingsLoad(env, "ai_settings", gid), guildPlanTier(env, gid), aiCatalog(env)]);
+  const cfg = head[0];
   const st = merged(AI_DEFAULTS, cfg.stored);
-  const tier = await guildPlanTier(env, gid);
+  const tier = head[1];
+  const cat = head[2];
   const gate = aiTierOf(tier);
   const premium = tier !== "free";
-  const lim = await aiLimits(env, gid, uid, st, premium);
+  const lim = await aiLimits(env, gid, uid, st, premium, tier);
   if (lim) return json(lim.body, lim.status, headers);
   st.user_cap = Math.min(Number(st.user_cap) || gate.cap, gate.cap);
   if (!gate.embed) { st.embed = false; st.embedRequestedBy = false; }
-  const cat = await aiCatalog(env);
   const model = aiTierModel(cat, gate, st.model, tier);
   if (!model) return json({ code: "no_model", error: "no_model" }, 503, headers);
   if (model.premium && !premium) return json({ code: "premium_only", error: "premium_only" }, 403, headers);
   const msgs = [];
   const tpl = gate.system && st.system && String(st.system).trim() ? String(st.system) : AI_SYSTEM_DEFAULT;
-  const block = await buildServerBlock(env, gid);
+  const block = await buildServerBlock(env, gid, tier);
   let sysTxt = fillPrompt(tpl, block).slice(0, 9000);
   try {
     if (aiSmallModel(model)) {
@@ -4577,7 +4605,14 @@ async function handleAiChat(request, env, headers) {
   msgs.push({ role: "system", content: sysTxt });
   msgs.push({ role: "system", content: AI_ACTION_RULES });
   const chan = String(body.channel_id || body.channelId || "").slice(0, 32) || (body.ticket_id ? "ticket:" + String(body.ticket_id).slice(0, 24) : "guild:" + gid);
-  const tb = await buildTicketBlock(env, gid, String(body.channel_id || body.channelId || "").slice(0, 32), uid);
+  // التذكرة وسياق القناة والملخص والحقائق مستقلة: نجيبها مع بعض بدل أربع رحلات متتالية
+  const par = await Promise.all([
+    buildTicketBlock(env, gid, String(body.channel_id || body.channelId || "").slice(0, 32), uid).catch(function () { return null; }),
+    chan ? env.DB.prepare("SELECT role, body FROM ai_context WHERE guild_id = ? AND channel_id = ? AND discord_id = ? ORDER BY seq DESC LIMIT 60").bind(gid, chan, uid).all().catch(function () { return null; }) : Promise.resolve(null),
+    chan ? aiSummaryGet(env, gid, chan, uid).catch(function () { return ""; }) : Promise.resolve(""),
+    chan ? aiFactsRecall(env, gid, uid, 8).catch(function () { return []; }) : Promise.resolve([]),
+  ]);
+  const tb = par[0];
   block.ticket_block = tb ? tb.line : "لا شيء";
   let sys2 = fillPrompt(tpl, block).slice(0, 9000);
   try {
@@ -4588,13 +4623,12 @@ async function handleAiChat(request, env, headers) {
   if (tb) msgs.push({ role: "system", content: tb.system.slice(0, 1200) });
   if (chan) {
     try {
-      const r = await env.DB.prepare("SELECT role, body FROM ai_context WHERE guild_id = ? AND channel_id = ? AND discord_id = ? ORDER BY seq DESC LIMIT 60").bind(gid, chan, uid).all();
-      const prev = (r.results || []).reverse();
+      const prev = ((par[1] && par[1].results) || []).reverse();
       if (prev.length) msgs.push({ role: "system", content: "الرسائل التالية رسائل سابقة في نفس القناة مع نفس العضو، للسياق فقط. ليست سجل أعمال نفذتها الآن، ولا تصفها بصيغة «سويت» أو «أنشأت»." });
       const olderTurns = prev.slice(0, Math.max(0, prev.length - 30));
       const liveTurns = prev.slice(-30);
       try {
-        const sum = await aiSummaryGet(env, gid, chan, uid);
+        const sum = par[2] || "";
         if (sum) msgs.push({ role: "system", content: "ملخص ما دار بينك وبين هذا العضو في هذه القناة من قبل (خلفية فقط، ليست أعمالًا نفّذتها الآن):\n" + sum });
       } catch (_) {}
       if (olderTurns.length) {
@@ -4602,7 +4636,7 @@ async function handleAiChat(request, env, headers) {
         msgs.push({ role: "system", content: "ملخص ما دار قبل الرسائل الأخيرة في هذه القناة مع هذا العضو (خلفية فقط، ليست أعمالًا نفّذتها الآن):\n" + digest });
       }
       try {
-        const mf = await aiFactsRecall(env, gid, uid, 8);
+        const mf = par[3] || [];
         if (mf.length) msgs.push({ role: "system", content: "أشياء يعرفها المساعد عن هذا العضو من قبل (حقائق محفوظة، استخدمها فقط إذا نفعت، ولا تسردها):\n- " + mf.join("\n- ") });
       } catch (_) {}
       if (liveTurns.length) {
