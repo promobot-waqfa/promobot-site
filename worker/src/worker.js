@@ -4988,7 +4988,10 @@ async function handleStreakSettings(request, env, headers) {
   const gid = aiGid(new URL(request.url).searchParams.get("guild_id"));
   if (!gid) return json({ error: "bad_guild" }, 400, headers);
   const r = await aiSettingsLoad(env, "streak_settings", gid);
-  return json({ settings: merged(STREAK_DEFAULTS, r.stored), updated_at: r.updated_at }, 200, headers);
+  const st = merged(STREAK_DEFAULTS, r.stored);
+  // السعر الفعّال صريحًا: أي جهة تعرضه تقرأه من هنا وما تحتفظ بنسخة
+  const price = Math.max(0, Math.trunc(Number(st.shield_price) || 0));
+  return json({ settings: st, updated_at: r.updated_at, shield_price: price, currency: "diamonds" }, 200, headers);
 }
 
 async function handleStreakSave(request, env, headers) {
@@ -5083,7 +5086,7 @@ async function handleStreakShieldBuy(request, env, headers) {
     const ref = spendRef(uid, "streak_shield", gid, body.request_id || body.rid);
     pay = await botSpend(env, uid, price, ref, "streak_shield", { kind: "streak_shield", guild_id: gid, price: price }, 9000);
     if (pay && pay.pending) return json({ ok: false, pending: true, ref: ref, price: price, message: "الطلب وصل البوت وينتظر التنفيذ" }, 202, headers);
-    if (!pay || !pay.ok) return json({ code: "poor", error: "poor", need: price, message: "رصيدك ما يكفي لشراء الدرع" }, 402, headers);
+    if (!pay || !pay.ok) return json({ code: "poor", error: "poor", need: price, shield_price: price, currency: "diamonds", message: "رصيدك ما يكفي لشراء الدرع" }, 402, headers);
   }
   // الرقم اللي رجّعه البوت هو المرجع؛ نكتبه كمرآة فقط ولا نضيف عليه
   if (!price) { try { await SPEND_GRANTS.streak_shield(env, uid, { guild_id: gid, price: 0 }); } catch (_) {} }
