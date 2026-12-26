@@ -4996,11 +4996,12 @@ async function handleStreakSettings(request, env, headers) {
   if (!gid) return json({ error: "bad_guild" }, 400, headers);
   const r = await aiSettingsLoad(env, "streak_settings", gid);
   const st = merged(STREAK_DEFAULTS, r.stored);
+  const modeRaw = st.mode == null ? "" : String(st.mode);
   st.mode = streakMode(st.mode); // للقراءة فقط، الصف ما ينلمس
   if (!Array.isArray(st.channels)) st.channels = st.channels && typeof st.channels === "object" ? Object.keys(st.channels) : [];
   // السعر الفعّال صريحًا: أي جهة تعرضه تقرأه من هنا وما تحتفظ بنسخة
   const price = Math.max(0, Math.trunc(Number(st.shield_price) || 0));
-  return json({ settings: st, updated_at: r.updated_at, shield_price: price, currency: "diamonds", modes: STREAK_MODES }, 200, headers);
+  return json({ settings: st, mode: st.mode, mode_raw: modeRaw, updated_at: r.updated_at, shield_price: price, currency: "diamonds", modes: STREAK_MODES }, 200, headers);
 }
 
 async function handleStreakSave(request, env, headers) {
