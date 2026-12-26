@@ -1,0 +1,24 @@
+name: site-patch53
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Publish patch53 v4 and bump the three shells
+        run: |
+          cp assets/patch53.v4.js assets/patch53.js
+          md5sum assets/patch53.js
+          sed -i 's/patch53\.js?v=3/patch53.js?v=4/g' index.html ar/index.html en/index.html
+          grep -o 'patch53.js?v=[0-9]*' index.html ar/index.html en/index.html
+      - name: Commit
+        run: |
+          git config user.name promobot
+          git config user.email promobot@users.noreply.github.com
+          git add -A
+          git commit -m "patch53 v4: server step in the plan panel" || echo nothing
+          git push
