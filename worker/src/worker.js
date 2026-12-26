@@ -4019,7 +4019,7 @@ async function aiGuildOwner(env, gid) {
 
 function aiDayCap(tier) {
   const t = String(tier || "free");
-  return t === "premium" ? 3000 : t === "plus" ? 1000 : 100;
+  return t === "premium" ? 1500 : t === "plus" ? 1000 : 100;
 }
 
 async function aiLimits(env, gid, uid, st, premium) {
@@ -4037,7 +4037,7 @@ async function aiLimits(env, gid, uid, st, premium) {
   if (gcap && gc >= gcap) return { status: 429, body: { code: "guild_cap", limit: gcap, tier: tierNow, upgrade: tierNow === "free" } };
   let tot = 0;
   try { const r = await env.DB.prepare("SELECT COALESCE(SUM(neurons),0) AS n FROM ai_usage WHERE day = ?").bind(day).first(); tot = Number(r && r.n) || 0; } catch (_) {}
-  if (tot >= (Number(st.global_neurons) || 9000)) return { status: 503, body: { code: "budget" } };
+  if (tot >= (Number(st.global_neurons) || 9000)) return { status: 429, body: { code: "guild_cap", limit: gcap, tier: tierNow, upgrade: true } };
   return null;
 }
 
