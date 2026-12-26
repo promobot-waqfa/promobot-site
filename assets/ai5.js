@@ -223,6 +223,7 @@
 
   function paint() {
     var v = document.getElementById("view");
+    setTimeout(hideForeignSave, 0);
     if (!v) return;
     css();
     if (!DRAFT && ST) DRAFT = draftFromSt();
@@ -330,6 +331,18 @@
     if (!document.getElementById(ROOT)) { skeleton(); enter(); } else paint();
   };
 
+  // زر حفظ الموقع العائم مكرر علينا: نخفيه على مسار المساعد بس
+  function hideForeignSave() {
+    try {
+      var b = document.getElementById("ubMirror_end");
+      if (!b) return;
+      var wrap = (b.closest && b.closest(".tk-actions")) || b.parentElement;
+      if (!wrap) return;
+      var onAi = String(location.hash || "").indexOf("#/ai") === 0;
+      wrap.style.display = onAi ? "none" : "";
+    } catch (e) {}
+  }
+
   // الهيدر: القوائم بلغة الصفحة نفسها (عربي في الصفحة العربية)
   function fixHeader() {
     try {
@@ -344,10 +357,10 @@
     } catch (e) {}
   }
   try {
-    var run = function () { fixHeader(); };
+    var run = function () { fixHeader(); hideForeignSave(); };
     if (document.readyState === "complete" || document.readyState === "interactive") { [0, 300, 900, 2000].forEach(function (t) { setTimeout(run, t); }); }
     else document.addEventListener("DOMContentLoaded", function () { [0, 300, 900, 2000].forEach(function (t) { setTimeout(run, t); }); });
-    window.addEventListener("hashchange", function () { setTimeout(fixHeader, 60); });
+    window.addEventListener("hashchange", function () { setTimeout(function () { fixHeader(); hideForeignSave(); }, 60); });
   } catch (e) {}
 
   function bootPaint() {
