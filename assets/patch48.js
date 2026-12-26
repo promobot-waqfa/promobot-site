@@ -448,9 +448,17 @@
     var navEntry = (performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || null;
     var startUrl = String((navEntry && navEntry.name) || "");
     if (startUrl.indexOf("#/profile") >= 0) {
-      setTimeout(function () {
-        try { if (String(location.hash || "").indexOf("#/profile") !== 0) location.hash = "#/profile"; } catch (e) {}
-      }, 60);
+      var stop = false;
+      // أي ضغطة على رابط في القائمة تلغي الإرجاع — عشان ما نسحب المستخدم من صفحة اختارها
+      document.addEventListener("click", function (e) {
+        try { if (e.target && e.target.closest && e.target.closest('a[href^="#/"]')) stop = true; } catch (_) {}
+      }, true);
+      [60, 350, 900, 1600].forEach(function (ms) {
+        setTimeout(function () {
+          if (stop) return;
+          try { if (String(location.hash || "").indexOf("#/profile") !== 0) location.hash = "#/profile"; } catch (e) {}
+        }, ms);
+      });
     }
   } catch (e) {}
 
