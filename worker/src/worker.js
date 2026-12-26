@@ -3840,8 +3840,10 @@ async function aiSeedModels(env) {
   } catch (_) { return; }
   const rows = [
     ["cf-llama-3.1-8b", { id: "cf-llama-3.1-8b", label: "Llama 3.1 8B", provider: "workers", model: "@cf/meta/llama-3.1-8b-instruct-fast", premium: false, kind: "chat", rpm: 300, order: 5 }],
+    ["cf-llama-3.2-3b", { id: "cf-llama-3.2-3b", label: "Llama 3.2 3B", provider: "workers", model: "@cf/meta/llama-3.2-3b-instruct", premium: false, kind: "chat", rpm: 300, order: 2 }],
     ["cf-llama-3.3-70b", { id: "cf-llama-3.3-70b", label: "Llama 3.3 70B", provider: "workers", model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", premium: false, kind: "chat", rpm: 300, order: 1 }],
     ["gemini-flash", { id: "gemini-flash", label: "Gemini Flash", provider: "gemini", model: "gemini-3.5-flash", premium: false, kind: "chat", rpm: 10, order: 3 }],
+    ["gemini-pro", { id: "gemini-pro", label: "Gemini Pro", provider: "gemini", model: "gemini-3.5-pro", premium: true, kind: "chat", rpm: 5, order: 4 }],
     ["groq-llama", { id: "groq-llama", label: "Groq Llama 3.1 8B", provider: "groq", model: "llama-3.1-8b-instant", premium: false, kind: "chat", rpm: 10, rpd: 100, order: 9, fallback: true }],
     ["cf-sdxl", { id: "cf-sdxl", label: "SDXL", provider: "workers", model: "@cf/stabilityai/stable-diffusion-xl-base-1.0", premium: true, kind: "image", order: 1 }],
     ["cf-melotts", { id: "cf-melotts", label: "MeloTTS", provider: "workers", model: "@cf/myshell-ai/melotts", premium: true, kind: "tts", order: 1 }],
@@ -4218,9 +4220,18 @@ function aiFallbackModel(cat, gate) {
   return wk[0] || null;
 }
 
+const AI_TIER_PREF = { free: "cf-llama-3.2-3b", plus: "cf-llama-3.3-70b", premium: "gemini-pro" };
+function aiTierPreferred(cat, tier) {
+  const want = AI_TIER_PREF[String(tier || "free")] || AI_TIER_PREF.free;
+  const hit = cat.filter(function (m) { return m.kind === "chat" && m.id === want; })[0];
+  return hit || null;
+}
+
 function aiTierModel(cat, gate, wantId) {
   var chat = cat.filter(function (m) { return m.kind === "chat" && !m.fallback && !m.premium; });
   if (gate.model === "small") {
+    var prefFree = aiTierPreferred(cat, "free");
+    if (prefFree) return prefFree;
     var gm = chat.filter(function (m) { return m.provider === "gemini"; });
     if (gm.length) return gm[0];
     var wk = chat.filter(function (m) { return m.provider === "workers"; });
