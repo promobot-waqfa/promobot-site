@@ -45,6 +45,9 @@
 
     /* ---------- القوائم (السيرفرات، المتجر، التذاكر): صفوف بمسافة حقيقية ---------- */
     "#view .list{display:flex;flex-direction:column;gap:14px}",
+    /* #/top: نفس الصف ونفس الاستدارة، المسافة بين الصفوف فقط أضيق */
+    "html[data-pbtop] #view .list{gap:6px}",
+    "html[data-pbtop] #view .grid{gap:10px}",
     "#view .card.guild{padding:16px 18px;border-radius:20px;display:flex;align-items:center;gap:14px}",
     "#view .gname{font-size:14.5px;font-weight:800}",
 
@@ -74,13 +77,15 @@
     (document.head || document.documentElement).appendChild(st);
   }
 
-  /* الصفحات المستثناة: #/top يرجع لشكله الأصلي بالكامل — الطبقة تنعزل عنه ولا تلمسه */
-  var OPT_OUT = /^#\/top(\/|$|\?)/i;
+  /* #/top: الشكل الجديد يبقى، وتضيق المسافة بين الصفوف فقط */
+  var TOP = /^#\/top(\/|$|\?)/i;
   function scope() {
     var st = document.getElementById("pbThemeCss54");
-    var off = OPT_OUT.test(String(location.hash || ""));
-    if (st) st.disabled = off;
-    document.documentElement.setAttribute("data-pbtheme", off ? "off" : "on");
+    if (st) st.disabled = false;
+    var top = TOP.test(String(location.hash || ""));
+    document.documentElement.setAttribute("data-pbtheme", "on");
+    if (top) document.documentElement.setAttribute("data-pbtop", "1");
+    else document.documentElement.removeAttribute("data-pbtop");
   }
   function apply() { inject(); scope(); }
 
