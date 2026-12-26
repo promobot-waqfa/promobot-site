@@ -154,80 +154,6 @@
     document.head.appendChild(st);
   }
 
-  var ICON2 = {
-    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>',
-    leaf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20c0-8 6-14 16-14 0 10-6 16-16 14z"/><path d="M4 20c4-4 8-7 12-9"/></svg>',
-    bolt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>',
-    crown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l4 3 5-6 5 6 4-3-2 11H5z"/></svg>',
-    spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.2 5.6L20 11l-5.8 2.4L12 19l-2.2-5.6L4 11l5.8-2.4z"/></svg>',
-    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>'
-  };
-
-  function asstStyles() {
-    if (document.getElementById("pbAsstCss")) return;
-    var st = document.createElement("style");
-    st.id = "pbAsstCss";
-    st.textContent =
-      ".pbAsstHero{position:relative;padding:24px 22px 20px;border-radius:22px;margin-bottom:16px;overflow:hidden;" +
-      "border:1px solid rgba(0,255,94,.22);background:linear-gradient(160deg,rgba(0,255,94,.10),rgba(0,255,94,.02) 46%,rgba(0,0,0,0) 78%),#08130d}" +
-      ".pbAsstHero:after{content:'';position:absolute;inset:auto -25% -70% -25%;height:190px;background:radial-gradient(closest-side,rgba(0,255,94,.16),transparent);pointer-events:none}" +
-      ".pbAsstKicker{display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;letter-spacing:.5px;color:var(--neon);margin-bottom:10px;text-transform:uppercase}" +
-      ".pbAsstKicker svg{width:13px;height:13px}" +
-      ".pbAsstTitle{font-size:23px;font-weight:900;letter-spacing:-.3px;margin:0 0 8px;line-height:1.35}" +
-      ".pbAsstLead{font-size:12.5px;color:var(--muted);line-height:2;max-width:560px;margin:0}" +
-      ".pbAsstBar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 18px}" +
-      ".pbAsstBarTxt{font-size:11px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}" +
-      ".pbAsstBarTxt svg{width:12px;height:12px;color:var(--neon)}" +
-      ".pbAsstCards{display:flex;flex-direction:column;gap:16px}" +
-      "@media(min-width:880px){.pbAsstCards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:stretch}}" +
-      ".pbAsstCard{position:relative;display:flex;flex-direction:column;gap:15px;padding:24px 22px;border-radius:22px;" +
-      "border:1px solid rgba(0,255,94,.20);background:linear-gradient(165deg,rgba(0,255,94,.06),rgba(255,255,255,.012) 40%,rgba(0,0,0,0) 72%),#0a1510;" +
-      "transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}" +
-      ".pbAsstCard:hover{transform:translateY(-3px);border-color:rgba(0,255,94,.40);box-shadow:0 16px 36px rgba(0,0,0,.5)}" +
-      ".pbAsstCard.best{border-color:rgba(0,255,94,.50);box-shadow:0 0 0 1px rgba(0,255,94,.22) inset,0 14px 40px rgba(0,255,94,.12)}" +
-      ".pbAsstTop{display:flex;align-items:center;justify-content:space-between;gap:10px}" +
-      ".pbAsstName{font-size:15.5px;font-weight:800;letter-spacing:.1px}" +
-      ".pbAsstIcon{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:var(--neon);" +
-      "background:rgba(0,255,94,.10);border:1px solid rgba(0,255,94,.22)}" +
-      ".pbAsstIcon svg{width:17px;height:17px}" +
-      ".pbAsstPrice{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-height:34px}" +
-      ".pbAsstNum{font-size:34px;font-weight:900;line-height:1;letter-spacing:-1px;white-space:nowrap}" +
-      ".pbAsstCur{font-size:11px;color:var(--muted);display:inline-flex;align-items:center;gap:5px;white-space:nowrap}" +
-      ".pbAsstCur svg,.pbAsstCur .diamond{width:11px;height:11px}" +
-      ".pbAsstFree{font-size:26px;font-weight:900;color:var(--neon);line-height:1}" +
-      ".pbAsstMonth{font-size:11.5px;color:var(--muted);line-height:1.8}" +
-      ".pbSave{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:800;color:#04170c;background:var(--neon);" +
-      "padding:3px 10px;border-radius:20px;white-space:nowrap}" +
-      ".pbAsstFeats{display:flex;flex-direction:column;gap:10px;margin:0;padding-top:14px;border-top:1px solid rgba(0,255,94,.12)}" +
-      ".pbFeat{display:flex;align-items:flex-start;gap:9px;font-size:12px;line-height:1.8;color:var(--muted)}" +
-      ".pbFeat svg{width:13px;height:13px;flex:0 0 auto;margin-top:3px;color:var(--neon)}" +
-      ".pbAsstNote{display:flex;align-items:flex-start;gap:9px;margin-top:18px;padding:14px 16px;border-radius:16px;" +
-      "border:1px solid rgba(0,255,94,.14);background:rgba(0,255,94,.035);font-size:11.5px;color:var(--muted);line-height:1.95}" +
-      ".pbAsstNote svg{width:14px;height:14px;flex:0 0 auto;margin-top:2px;color:var(--neon)}" +
-      "@media(max-width:560px){.pbAsstTitle{font-size:20px}.pbAsstNum{font-size:30px}.pbAsstCard{padding:20px 18px;gap:13px}" +
-      ".pbAsstHero{padding:20px 18px 17px}}";
-    document.head.appendChild(st);
-  }
-
-  function asstCard(o) {
-    return '<section class="pbAsstCard' + (o.best ? " best" : "") + '">' +
-      '<div class="pbAsstTop"><div class="pbAsstName">' + esc(o.name) + '</div>' +
-      '<div class="pbAsstIcon">' + o.icon + "</div></div>" +
-      '<div class="pbAsstPrice">' + o.price + "</div>" +
-      (o.sub ? '<div class="pbAsstMonth">' + o.sub + "</div>" : "") +
-      (o.save ? '<div><span class="pbSave">' + o.save + "</span></div>" : "") +
-      '<div class="pbAsstFeats">' + o.feats.map(function (f) {
-        return '<div class="pbFeat">' + ICON2.check + "<span>" + f + "</span></div>";
-      }).join("") + "</div></section>";
-  }
-
-  function asstSwitch(year) {
-    return '<div class="pbPeriod" role="tablist" aria-label="' + T("مدة باقات المساعد", "Assistant package period") + '">' +
-      '<button type="button" class="pbSeg' + (year ? "" : " on") + '" data-pkgp="m">' + T("شهري", "Monthly") + "</button>" +
-      '<button type="button" class="pbSeg' + (year ? " on" : "") + '" data-pkgp="y">' + T("سنوي", "Yearly") + "</button>" +
-      "</div>";
-  }
-
   function pkgCard(o) {
     pkgStyles();
     return '<section class="pbCard' + (o.on ? " on" : "") + '">' +
@@ -243,7 +169,7 @@
   }
 
   function viewPackages() {
-    pkgStyles(); asstStyles();
+    pkgStyles();
     var m = me() || {};
     var prem = m.premium || {};
     var active = !!prem.active;
@@ -268,77 +194,52 @@
       : T(num(700) + " رد في اليوم لكل سيرفر — أعلى حد، لكل ميزات المساعد.",
           "700 replies a day on every server — the highest limit, with every assistant feature.");
 
-    var plusMonth = Math.round(1999 / 12);
-    var premMonth = Math.round(5499 / 12);
-    var plusSave = Math.round((1 - 1999 / (199 * 12)) * 100);
-    var premSave = Math.round((1 - 5499 / (549 * 12)) * 100);
-    var dia = '<span class="pbAsstCur">' + ICON.diamond + "<span>" + T("دايموند", "diamonds") + "</span></span>";
-    var asstCards = [
-      asstCard({
-        name: T("المجاني", "Free"),
-        icon: ICON2.leaf,
-        price: '<div class="pbAsstFree">' + T("مجاني", "Free") + "</div>",
-        sub: "", save: "",
-        feats: [
-          T(num(100) + " رد مساعد في اليوم لكل سيرفر", "100 assistant replies a day on each server"),
-          T("يشتغل على كل سيرفراتك من غير أي دفع", "Works on every server you own, with no payment")
-        ]
-      }),
-      asstCard({
-        name: T("بلس", "Plus"),
-        icon: ICON2.bolt,
-        price: '<div class="pbAsstNum">' + num(plusPrice) + "</div>" + dia,
-        sub: year ? T("تعادل " + num(plusMonth) + " في الشهر", "Works out to " + num(plusMonth) + " a month") : "",
-        save: year ? T("وفّر " + num(plusSave) + "٪", "Save " + num(plusSave) + "%") : "",
-        feats: [
-          T(num(300) + " رد مساعد في اليوم لكل سيرفر", "300 assistant replies a day on each server"),
-          T("ثلاثة أضعاف حد المجاني", "Three times the free limit"),
-          T("الحد الأعلى لعدد السيرفرات نفسه", "The same server count, a higher limit")
-        ]
-      }),
-      asstCard({
-        name: T("بريميوم", "Premium"),
-        icon: ICON2.crown,
-        best: true,
-        price: '<div class="pbAsstNum">' + num(premPrice) + "</div>" + dia,
-        sub: year ? T("تعادل " + num(premMonth) + " في الشهر", "Works out to " + num(premMonth) + " a month") : "",
-        save: year ? T("وفّر " + num(premSave) + "٪", "Save " + num(premSave) + "%") : "",
-        feats: [
-          T(num(700) + " رد مساعد في اليوم لكل سيرفر", "700 assistant replies a day on each server"),
-          T("أعلى حد متاح، وكل ميزات المساعد", "The highest limit, with every assistant feature"),
-          T("مناسب للسيرفرات الكبيرة والمزدحمة", "Built for big, busy servers")
-        ]
-      })
-    ].join("");
-    var asstBody = '<div class="pbAsstHero">' +
-      '<div class="pbAsstKicker">' + ICON2.spark + "<span>" + T("ردود المساعد", "Assistant replies") + "</span></div>" +
-      '<h2 class="pbAsstTitle">' + T("باقات المساعد", "Assistant packages") + "</h2>" +
-      '<p class="pbAsstLead">' + T("اختر كم رد مساعد ياخذ كل سيرفر تملكه في اليوم. السعر بالدايموند، ويغطي المدة اللي تختارها كاملة.",
-        "Choose how many assistant replies each of your servers gets a day. Priced in diamonds, covering the whole period you pick.") + "</p>" +
-      "</div>" +
-      '<div class="pbAsstBar">' + asstSwitch(year) +
-      '<span class="pbAsstBarTxt">' + ICON2.info + "<span>" + T("الأسعار بالدايموند", "Prices are in diamonds") + "</span></span></div>" +
-      '<div class="pbAsstCards">' + asstCards + "</div>" +
-      '<div class="pbAsstNote">' + ICON2.info + "<span>" +
-      T("باقات المساعد مستقلة عن بريميوم بروبوت: شراء واحدة ما يفتح الثانية، وحد الردود يجي من الباقة وحدها.",
-        "Assistant packages are separate from PromoBot premium: buying one does not unlock the other, and the reply limit comes from the package alone.") +
-      "</span></div>";
+    var aiRows = [
+      { title: T("المجاني", "Free"), desc: T(num(100) + " رد ذكاء اصطناعي في اليوم لكل سيرفر. البداية اللي تكفيك للتجربة.", "100 AI replies a day on every server you own. Enough to try it properly."), price: 0, on: !active, tag: T("اشتراكك الحالي", "Your subscription"), free: T("مجاني", "Free"), unit: "" },
+      { title: T("بلس", "Plus"), desc: plusDesc, price: plusPrice, on: false, tag: "", free: "", unit: T("دايموند", "diamonds") },
+      { title: T("بريميوم", "Premium"), desc: premDesc, price: premPrice, on: false, tag: "", free: "", unit: T("دايموند", "diamonds") }
+    ];
+    var aiCards = aiRows.map(pkgCard).join("");
+    var periodSwitch = '<div class="pbPeriod" role="tablist" aria-label="' + T("مدة باقات المساعد", "Assistant package period") + '">' +
+      '<button type="button" class="pbSeg' + (year ? "" : " on") + '" data-pkgp="m">' + T("شهري", "Monthly") + "</button>" +
+      '<button type="button" class="pbSeg' + (year ? " on" : "") + '" data-pkgp="y">' + T("سنوي", "Yearly") + "</button>" +
+      "</div>";
+
+    return '<div id="pbPlansRoot"><div class="pbPkgWrap"><div id="pbAsstRoot">' +
+      '<div class="pbPkgHead"><i></i><b>' + T("باقات المساعد", "Assistant packages") + "</b></div>" +
+      '<div class="pbPkgSub">' + T("اشتراك مستقل تماماً عن بريميوم بروبوت. تحدده بعدد ردود المساعد في اليوم لكل سيرفر تملكه.",
+        "Completely separate from PromoBot premium. It sets how many assistant replies a day each of your servers gets.") + "</div>" +
+      periodSwitch +
+      aiCards +
+      '<div class="pbPkgSub" style="padding-top:2px">' + T("بريميوم بروبوت ما يفتح باقات المساعد، ولا يزيد حدودها. الحد يجي من الباقة وحدها.",
+        "PromoBot premium does not unlock assistant packages and does not raise their limits. The limit comes from the package alone.") + "</div>" +
+      "</div></div></div>";
+  }
+
+  // بريميوم بروبوت: صفحته الخاصة، بنفس الشكل المعتمد
+  function viewPremium() {
+    pkgStyles();
+    var m2 = me() || {};
+    var prem2 = m2.premium || {};
+    var active2 = !!prem2.active;
     var plans = PREMIUM_PLANS || [];
     var planCards = plans.map(function (p) {
-      var nm = p.id === "1w" ? T("أسبوع", "One week") : p.id === "1m" ? T("شهر", "One month") : p.id === "3m" ? T("ثلاثة أشهر", "Three months") : T("سنة", "One year");
+      var name = p.id === "1w" ? T("أسبوع", "One week") : p.id === "1m" ? T("شهر", "One month") : p.id === "3m" ? T("ثلاثة أشهر", "Three months") : T("سنة", "One year");
       return pkgCard({
-        title: nm,
+        title: name,
         desc: num(p.days) + " " + T("يوم على حسابك، يغطي كل سيرفراتك.", "days on your account, covering every server you own.") + " · " + num(p.per_day) + " " + T("في اليوم", "per day"),
-        price: p.price, on: active && p.id === "1m", tag: T("اشتراكك الحالي", "Your subscription"), free: "", unit: T("دايموند", "diamonds")
+        price: p.price, on: active2 && p.id === "1m", tag: T("اشتراكك الحالي", "Your subscription"), free: "", unit: T("دايموند", "diamonds")
       });
     }).join("");
     if (!planCards) {
       planCards = '<section class="pbCard"><div class="pbMain"><div class="pbDesc">' + T("جاري تحميل المدد…", "Loading durations…") + "</div></div></section>";
     }
-    var state = active
+
+    var state = active2
       ? '<div class="pbPkgSub" style="margin-top:-4px">' + T("حسابك مشترك حتى " + (typeof dateStr === "function" ? dateStr(prem.expires_at) : "") + ".", "Your account is subscribed until " + (typeof dateStr === "function" ? dateStr(prem.expires_at) : "") + ".") + "</div>"
       : "";
-    return '<div id="pbPlansRoot"><div class="pbPkgWrap"><div id="pbAsstRoot">' + asstBody + "</div>" +
+
+    return '<div id="pbPlansRoot"><div class="pbPkgWrap" id="pbPremRoot">' +
       '<div class="pbPkgHead"><i></i><b>' + T("بريميوم بروبوت", "PromoBot premium") + "</b></div>" +
       '<div class="pbPkgSub">' + T("يتبع حسابك ويغطي كل سيرفراتك. ما له علاقة بردود المساعد.",
         "Follows your account and covers every server you own. Nothing to do with assistant replies.") + "</div>" +
@@ -372,6 +273,10 @@
         if (h.indexOf("#/games") === 0) {
           var v = document.getElementById("view");
           if (v) { v.innerHTML = viewGames(); nav(); return; }
+        }
+        if (h.indexOf("#/premium") === 0) {
+          var vp = document.getElementById("view");
+          if (vp) { vp.innerHTML = viewPremium(); nav(); return; }
         }
         if (h.indexOf("#/plans") === 0 || h.indexOf("#/packages") === 0 || wantsAsst(h)) {
           var v2 = document.getElementById("view");
@@ -444,8 +349,10 @@
       if (!v) return;
       if (h.indexOf("#/games") === 0) {
         if (!document.getElementById("pbGamesRoot")) { v.innerHTML = viewGames(); nav(); }
+      } else if (h.indexOf("#/premium") === 0) {
+        if (!document.getElementById("pbPremRoot")) { v.innerHTML = viewPremium(); nav(); }
       } else if (h.indexOf("#/plans") === 0 || h.indexOf("#/packages") === 0 || wantsAsst(h)) {
-        if (!document.getElementById("pbPlansRoot")) { v.innerHTML = viewPackages(); nav(); }
+        if (!document.getElementById("pbAsstRoot")) { v.innerHTML = viewPackages(); nav(); }
         scrollAsst(h);
       }
     } catch (e) {}
