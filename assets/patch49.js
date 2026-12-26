@@ -136,8 +136,8 @@
 
     var aiRows = [
       { ar: "مجاني", en: "Free", q: 100, price: 0, cur: !active ? true : false },
-      { ar: "بلس", en: "Plus", q: 300, price: 200, cur: false },
-      { ar: "بريميوم", en: "Premium", q: 700, price: 550, cur: false }
+      { ar: "بلس", en: "Plus", q: 300, price: 199, cur: false },
+      { ar: "بريميوم", en: "Premium", q: 700, price: 549, cur: false }
     ];
     var aiHead = '<div class="head" style="margin-bottom:8px"><div><h2>' + T("اشتراك الذكاء الاصطناعي", "AI subscription") + "</h2><p>" +
       T("اشتراك مستقل تماماً عن بريميوم الحساب. تحدده بعدد الردود في اليوم لكل سيرفر تملكه.",
