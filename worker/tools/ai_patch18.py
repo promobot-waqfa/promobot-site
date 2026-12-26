@@ -44,25 +44,22 @@ helper = '''function aiDayCap(tier) {
 s = s.replace(a4, helper + a4, 1)
 
 # D) usage for today in the settings response
-a5 = '''  const r = await aiSettingsLoad(env, "ai_settings", gid);
-  return json({ settings: merged(AI_DEFAULTS, r.stored), updated_at: r.updated_at }, 200, headers);'''
+a5 = '''  return json({ settings: merged(AI_DEFAULTS, r.stored), updated_at: r.updated_at, tier: tier, tier_name: aiTierName(tier), gate: gate }, 200, headers);'''
 if a5 not in s:
     print('ANCHOR_MISSING settings response')
     sys.exit(1)
-b5 = '''  const r = await aiSettingsLoad(env, "ai_settings", gid);
-  const stx = merged(AI_DEFAULTS, r.stored);
-  let callsToday = 0;
+b5 = '''  let callsToday = 0;
   try { const u = await env.DB.prepare("SELECT COALESCE(SUM(calls),0) AS n FROM ai_usage WHERE guild_id = ? AND day = ?").bind(gid, aiDay()).first(); callsToday = Number(u && u.n) || 0; } catch (_) {}
-  const tierNow = await guildPlanTier(env, gid);
-  return json({ settings: stx, updated_at: r.updated_at, tier: tierNow, usage: { calls: callsToday, cap: aiDayCap(tierNow), day: aiDay() } }, 200, headers);'''
+  return json({ settings: merged(AI_DEFAULTS, r.stored), updated_at: r.updated_at, tier: tier, tier_name: aiTierName(tier), gate: gate, usage: { calls: callsToday, cap: aiDayCap(tier), day: aiDay() } }, 200, headers);'''
 s = s.replace(a5, b5, 1)
 
 # E) channel names for saved ids that the list misses
-a6 = '  return json({ channels: out }, 200, headers);'
+a6 = '  return json({ guild_id: gid, channels: channels.filter(function (c) { return c.type === 0 || c.type === 5; }) }, 200, headers);'
 if a6 not in s:
     print('ANCHOR_MISSING channels response')
     sys.exit(1)
-b6 = '''  try {
+b6 = '''  const out = channels.filter(function (c) { return c.type === 0 || c.type === 5; });
+  try {
     const cfg = await aiSettingsLoad(env, "ai_settings", gid);
     const saved = merged(AI_DEFAULTS, cfg.stored).chat_channels;
     const list = Array.isArray(saved) ? saved.map(String) : (saved && typeof saved === "object" ? Object.keys(saved) : []);
@@ -75,14 +72,14 @@ b6 = '''  try {
         const cr = await fetch("https://discord.com/api/v10/channels/" + encodeURIComponent(id), { headers: { authorization: "Bot " + env.DISCORD_BOT_TOKEN } });
         if (cr.ok) {
           const cj = await cr.json();
-          if (cj && String(cj.guild_id) === String(gid) && cj.name) { out.push({ id: String(cj.id), name: String(cj.name), type: Number(cj.type) || 0 }); have[String(id)] = 1; }
+          if (cj && String(cj.guild_id) === String(gid) && cj.name) { out.push({ id: String(cj.id), name: String(cj.name), type: 0 }); have[String(id)] = 1; }
         } else if (cr.status === 404) {
           out.push({ id: String(id), name: "", type: -1, missing: true });
         }
       } catch (_) {}
     }
   } catch (_) {}
-  return json({ channels: out }, 200, headers);'''
+  return json({ guild_id: gid, channels: out }, 200, headers);'''
 s = s.replace(a6, b6, 1)
 
 open(p, 'w', encoding='utf-8').write(s)
