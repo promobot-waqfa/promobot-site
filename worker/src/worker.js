@@ -3919,6 +3919,8 @@ function aiPickModel(cat, wantId) {
 }
 
 // نداء المزوّد: Workers AI أولًا، ثم Gemini، ثم Groq كاحتياطي فقط
+let GEMINI_MODEL_OK = "";
+
 async function aiChatCall(env, model, messages, maxTokens) {
   const mt = Math.min(Number(maxTokens) || 700, 1600);
   if (model.provider === "workers") {
@@ -3945,11 +3947,21 @@ async function aiChatCall(env, model, messages, maxTokens) {
     });
     const body = { contents: parts, generationConfig: { maxOutputTokens: mt, temperature: 0.6 } };
     if (sys) body.systemInstruction = { parts: [{ text: sys }] };
-    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model.model) + ":generateContent", {
-      method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body),
-    });
-    const j = await r.json().catch(function () { return null; });
-    if (!r.ok) throw new Error("gemini_" + r.status);
+    const cands = [GEMINI_MODEL_OK || model.model, "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
+    let r = null, j = null, lastStatus = 0;
+    for (const nm of cands) {
+      if (!nm) continue;
+      try {
+        r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(nm) + ":generateContent", {
+          method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body),
+        });
+        j = await r.json().catch(function () { return null; });
+        lastStatus = r.status;
+        if (r.ok) { GEMINI_MODEL_OK = nm; break; }
+        if (r.status !== 404) break;
+      } catch (_) {}
+    }
+    if (!r || !r.ok) throw new Error("gemini_" + (lastStatus || 0));
     const cand = j && j.candidates && j.candidates[0];
     const text = cand && cand.content && cand.content.parts ? cand.content.parts.map(function (p) { return p.text || ""; }).join("") : "";
     const um = (j && j.usageMetadata) || {};
