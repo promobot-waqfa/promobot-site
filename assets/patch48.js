@@ -36,7 +36,7 @@
   function isPrem() { var m = me(); return !!(m && m.premium && m.premium.active); }
   function logged() { try { return typeof token === "function" ? !!token() : false; } catch (e) { return false; } }
 
-  var P = { loaded: false, color: "#FFD700", bio: "", hasBg: false, updatedAt: 0, preview: "", busy: false };
+  var P = { loaded: false, color: "#FFD700", bio: "", hasBg: false, updatedAt: 0, preview: "", busy: false, colorSet: false, bioSet: false, bgSet: false };
 
   function normHex(v) {
     var s = String(v || "").trim().replace(/^#/, "");
@@ -77,6 +77,11 @@
     }).join("");
   }
 
+  function setChip(on) {
+    if (!on) return "";
+    return '<span class="tag bot" style="font-size:10px;padding:1px 7px">' + T("محدد من الموقع", "Set here") + "</span>";
+  }
+
   function gateHTML() {
     return '<section class="card pad" style="text-align:center;padding:26px 18px">' +
       '<div style="color:#ffd35c;margin-bottom:10px;display:flex;justify-content:center">' + ICON.lock + "</div>" +
@@ -106,7 +111,8 @@
       '<section class="card pad" style="margin-bottom:12px">' +
       '<div style="display:flex;align-items:center;gap:8px"><span style="color:var(--neon);display:flex">' + ICON.text + "</span>" +
       '<b style="font-size:14px">' + T("البايو", "Bio") + "</b>" +
-      '<span id="pbBioCount" style="margin-inline-start:auto;font-size:11.5px;color:var(--muted)">' + num(bioLen) + " / " + num(MAX_BIO) + "</span></div>" +
+      '<span style="margin-inline-start:auto;display:flex;align-items:center;gap:6px">' + setChip(P.bioSet) +
+      '<span id="pbBioCount" style="font-size:11.5px;color:var(--muted)">' + num(bioLen) + " / " + num(MAX_BIO) + "</span></span></div>" +
       '<input class="inp" id="pbBio" maxlength="' + MAX_BIO + '" value="' + esc(P.bio) + '" placeholder="' + T("سطر تعرّف فيه عن نفسك", "One line about you") + '" style="margin-top:10px">' +
       '<div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap">' +
       '<button class="btn btn-primary" type="button" id="pbBioSave" style="width:auto">' + T("حفظ البايو", "Save bio") + "</button>" +
@@ -118,7 +124,7 @@
       '<div style="display:flex;align-items:center;gap:8px"><span style="color:var(--neon);display:flex">' + ICON.palette + "</span>" +
       '<b style="font-size:14px">' + T("اللون", "Colour") + "</b>" +
       '<span style="margin-inline-start:auto;font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px">' +
-      T("الحالي", "Current") + '<span id="pbColorChip" style="width:16px;height:16px;border-radius:5px;display:inline-block;border:1px solid rgba(255,255,255,.2);background:' + esc(P.color) + '"></span></span></div>' +
+      setChip(P.colorSet) + T("الحالي", "Current") + '<span id="pbColorChip" style="width:16px;height:16px;border-radius:5px;display:inline-block;border:1px solid rgba(255,255,255,.2);background:' + esc(P.color) + '"></span></span></div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px" id="pbSw">' + swatches() + "</div>" +
       '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:flex-end">' +
       '<div style="flex:1;min-width:150px"><label class="lbl">' + T("لون مخصص", "Custom colour") + '</label><input class="inp" id="pbHex" placeholder="#2ECC71" value="" style="direction:ltr;text-align:start"></div>' +
@@ -132,8 +138,9 @@
       '<section class="card pad" style="margin-bottom:12px">' +
       '<div style="display:flex;align-items:center;gap:8px"><span style="color:var(--neon);display:flex">' + ICON.image + "</span>" +
       '<b style="font-size:14px">' + T("الخلفية", "Background") + "</b>" +
-      '<span id="pbBgTag" class="tag ' + (P.hasBg ? "bot" : "muted") + '" style="margin-inline-start:auto">' +
-      (P.hasBg ? T("محفوظة", "Saved") : T("بدون", "None")) + "</span></div>" +
+      '<span style="margin-inline-start:auto;display:flex;align-items:center;gap:6px">' + setChip(P.bgSet) +
+      '<span id="pbBgTag" class="tag ' + (P.hasBg ? "bot" : "muted") + '">' +
+      (P.hasBg ? T("محفوظة", "Saved") : T("بدون", "None")) + "</span></span></div>" +
       '<div style="font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.9">' +
       T("المقاس ١٠٠٠×٣٧٠ بالضبط، ونقصّ الصورة من الوسط تلقائياً. الحد ٨ ميغا قبل القص.",
         "Exactly 1000×370, cropped from the centre automatically. 8 MB limit before cropping.") + "</div>" +
@@ -201,6 +208,9 @@
         P.bio = String(d.profile.bio || "");
         P.hasBg = !!d.profile.hasBg;
         P.updatedAt = Number(d.profile.updatedAt || 0);
+        P.colorSet = !!d.profile.colorSet;
+        P.bioSet = !!d.profile.bioSet;
+        P.bgSet = !!d.profile.bgSet;
         P.loaded = true;
       } else if (r && d.error === "no_session") {
         P.loaded = true;
@@ -219,6 +229,9 @@
         P.bio = String(d.profile.bio || "");
         P.hasBg = !!d.profile.hasBg;
         P.updatedAt = Number(d.profile.updatedAt || 0);
+        P.colorSet = !!d.profile.colorSet;
+        P.bioSet = !!d.profile.bioSet;
+        P.bgSet = !!d.profile.bgSet;
       }
       return { ok: true };
     }).catch(function () { return { ok: false, code: "network" }; });
@@ -411,6 +424,7 @@
               if (out.d && out.d.profile) {
                 P.hasBg = !!out.d.profile.hasBg;
                 P.updatedAt = Number(out.d.profile.updatedAt || 0);
+                P.bgSet = !!out.d.profile.bgSet;
               }
               paint();
               state("pbBgState", T("انحفظت الخلفية — البوت ياخذها خلال لحظة.", "Background saved — the bot picks it up in a moment."));
