@@ -71,3 +71,5 @@ s = s.replace(a5, a5 + '''
 
 open(p, 'w', encoding='utf-8').write(s)
 print('patched', len(s))
+
+# trigger
