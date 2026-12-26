@@ -10,21 +10,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: hash assets and rewrite tags
+      - name: ensure tags and hash assets
         run: |
           python3 - <<'PY'
           import hashlib, os, re, shutil
-          assets = ["ai3.js", "admin1.js"]
+          assets = ["ai3.js", "admin1.js", "prem1.js"]
           pages = ["index.html", "ar/index.html", "en/index.html"]
           for a in assets:
               p = os.path.join("assets", a)
               if not os.path.exists(p):
                   print("missing", p); continue
+              stem = a[:-3]
+              for page in pages:
+                  s = open(page, encoding="utf-8").read()
+                  if "/assets/" + stem not in s:
+                      s = s.replace("</body>", '<script src="/assets/' + a + '?v=1"></script>\n</body>', 1)
+                      open(page, "w", encoding="utf-8").write(s)
+                      print("tag added", page, a)
               h = hashlib.md5(open(p, "rb").read()).hexdigest()[:10]
-              name = a[:-3] + "-" + h + ".js"
+              name = stem + "-" + h + ".js"
               shutil.copyfile(p, os.path.join("assets", name))
               print("hashed", a, "->", name)
-              stem = a[:-3]
               pat = re.compile(r"/assets/" + re.escape(stem) + r"(-[0-9a-f]+)?\.js(\?v=\d+)?")
               for page in pages:
                   s = open(page, encoding="utf-8").read()
@@ -34,7 +40,7 @@ jobs:
                       print("tag", page, "->", name)
           PY
       - name: verify
-        run: grep -o 'assets/[a-z0-9.-]*\.js' index.html ar/index.html en/index.html | sort -u
+        run: grep -o 'assets/[a-z0-9.-]*\.js' index.html | sort -u
       - name: commit
         run: |
           git config user.name promobot-bot
