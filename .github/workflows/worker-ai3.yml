@@ -1,0 +1,59 @@
+name: worker-ai-models-fix
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Harden Workers AI model calls and refresh the catalog
+        run: |
+          python3 - <<'PY'
+          import sys
+          p = "worker/src/worker.js"
+          s = open(p, encoding="utf-8").read()
+          if "AI_SEED_VER" in s:
+              print("already fixed")
+              sys.exit(0)
+          old_call = '  if (model.provider === "workers") {\n    const res = await env.AI.run(model.model, { messages: messages, max_tokens: mt });'
+          new_call = ('  if (model.provider === "workers") {\n'
+                      '    const tries = [model.model, "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/meta/llama-3.2-3b-instruct", "@cf/meta/llama-3.1-8b-instruct-fast"];\n'
+                      '    let res = null, lastErr = null;\n'
+                      '    for (const name of tries) {\n'
+                      '      try { res = await env.AI.run(name, { messages: messages, max_tokens: mt }); if (res) break; }\n'
+                      '      catch (e) { lastErr = e; }\n'
+                      '    }\n'
+                      '    if (!res) throw new Error(String((lastErr && lastErr.message) || "workers_failed").slice(0, 60));')
+          old_head = ('async function aiSeedModels(env) {\n  try {\n'
+                      '    const c = await env.DB.prepare("SELECT count(*) AS n FROM ai_models").first();\n'
+                      '    if (c && Number(c.n) > 0) return;\n  } catch (_) { return; }')
+          new_head = ('var AI_SEED_VER = 2;\nasync function aiSeedModels(env) {\n  try {\n'
+                      '    const v = await env.DB.prepare("SELECT body FROM ai_models WHERE id = \'__seed\'").first();\n'
+                      '    if (v) { let j = {}; try { j = JSON.parse(v.body) || {}; } catch (_) {} if (Number(j.v) === AI_SEED_VER) return; }\n'
+                      '  } catch (_) { return; }')
+          old_end = '    try { await env.DB.prepare("INSERT OR IGNORE INTO ai_models (id, body) VALUES (?, ?)").bind(id, JSON.stringify(body)).run(); } catch (_) {}\n  }\n}'
+          new_end = ('    try { await env.DB.prepare("INSERT INTO ai_models (id, body) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET body = excluded.body").bind(id, JSON.stringify(body)).run(); } catch (_) {}\n'
+                     '  }\n'
+                     '  try { await env.DB.prepare("INSERT INTO ai_models (id, body) VALUES (\'__seed\', ?) ON CONFLICT(id) DO UPDATE SET body = excluded.body").bind(JSON.stringify({ v: AI_SEED_VER })).run(); } catch (_) {}\n}')
+          old_cat = '.filter(function (m) { return m && (!kind || m.kind === kind); })'
+          new_cat = '.filter(function (m) { return m && m.kind && (!kind || m.kind === kind); })'
+          for a, b in ((old_call, new_call), (old_head, new_head), (old_end, new_end), (old_cat, new_cat)):
+              if a not in s:
+                  print("anchor missing: " + a[:50])
+                  sys.exit(2)
+              s = s.replace(a, b, 1)
+          s = s.replace('model: "@cf/meta/llama-3.1-8b-instruct"', 'model: "@cf/meta/llama-3.1-8b-instruct-fast"', 1)
+          open(p, "w", encoding="utf-8").write(s)
+          print("fixed bytes", len(s.encode()))
+          PY
+          node --check worker/src/worker.js
+      - name: Commit
+        run: |
+          git config user.name promobot
+          git config user.email promobot@users.noreply.github.com
+          git add -A
+          git commit -m "Worker: Workers AI model fallback + catalog refresh" || echo nothing
+          git push
