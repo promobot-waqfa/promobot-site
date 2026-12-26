@@ -11,8 +11,7 @@
 
   var CSS = [
     /* ---------- عنوان القسم: بار أخضر + عنوان أكبر + سطر فرعي ---------- */
-    "#view .head{display:flex;flex-direction:column;gap:6px;margin:6px 2px 18px;position:relative;padding-inline-start:12px}",
-    "#view .head:before{content:'';position:absolute;inset-inline-start:0;top:4px;height:20px;width:3px;border-radius:3px;background:var(--neon);box-shadow:0 0 12px rgba(0,255,94,.65)}",
+    "#view .head{display:flex;flex-direction:column;gap:6px;margin:6px 2px 18px;position:relative}",
     "#view .head h2{font-size:19px;font-weight:900;letter-spacing:-.2px;margin:0;line-height:1.35}",
     "#view .head p{font-size:12px;color:var(--muted);line-height:1.95;margin:0;max-width:560px}",
     "#view .head .count{font-size:11px;color:var(--muted);font-weight:700}",
