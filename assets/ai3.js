@@ -4,7 +4,7 @@
   if (window.__pbAi3) return;
   window.__pbAi3 = 1;
   var ROOT = "pbAi3Root";
-  var GUILDS = null, GID = "", ST = null, AT = 0, USAGE = null, MODELS = null, TIERS = null, TIER = "free", GATE = null, BUSY = false;
+  var GUILDS = null, GID = "", ST = null, AT = 0, USAGE = null, MODELS = null, TIERS = null, TIER = "free", GATE = null, BUSY = false, CHANS = null;
 
   function api() {
     try { if (typeof PB_API !== "undefined" && PB_API) return String(PB_API).replace(/\/+$/, ""); } catch (e) {}
@@ -45,6 +45,11 @@
       "#" + ROOT + " input,#" + ROOT + " select,#" + ROOT + " textarea{width:100%;background:#0d1512;border:1px solid rgba(60,220,120,.22);color:#e8f5ec;border-radius:12px;padding:10px 12px;font-size:13px}" +
       "#" + ROOT + " textarea{min-height:110px;line-height:1.7}" +
       "#" + ROOT + " .lock{border-color:rgba(255,255,255,.08)!important;opacity:.45}" +
+      "#" + ROOT + " .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}" +
+      "#" + ROOT + " .cchip{background:rgba(34,224,106,.14);color:#bff7d2;border-radius:999px;padding:4px 10px;font-size:12px}" +
+      "#" + ROOT + " .cchip b{cursor:pointer;margin-inline-start:6px;color:#8fe0ac}" +
+      "#" + ROOT + " .addrow{display:flex;gap:8px;align-items:center}" +
+      "#" + ROOT + " .addrow select{flex:1}" +
       "#" + ROOT + " .fixedmodel{background:rgba(255,255,255,.04);border:1px dashed rgba(255,255,255,.14);color:#cfe3d6;border-radius:12px;padding:10px 12px;font-size:13px;box-sizing:border-box;width:100%}" +
       "#" + ROOT + " .chip{font-size:10.5px;padding:2px 8px;border-radius:999px;background:rgba(34,224,106,.16);color:#7ff0a8;margin-inline-start:6px;white-space:nowrap}" +
       "#" + ROOT + " .chip.pr{background:rgba(255,205,90,.16);color:#ffd66b}" +
@@ -89,7 +94,14 @@
     }).join("");
     var used = USAGE && USAGE.calls != null ? String(USAGE.calls) : "0";
     var cap = Number(s.user_cap) || 0;
-    var chans = (s.chat_channels || []).length;
+    var sel = (s.chat_channels || []).slice(0);
+    function chanName(id) {
+      for (var i = 0; i < (CHANS || []).length; i++) { if (String(CHANS[i].id) === String(id)) return CHANS[i].name; }
+      return String(id);
+    }
+    var pickOpts = '<option value="">' + T("اختر قناة", "Pick a channel") + "</option>" + (CHANS || []).filter(function (c) { return sel.indexOf(String(c.id)) < 0; }).map(function (c) {
+      return '<option value="' + esc(c.id) + '">#' + esc(c.name) + "</option>";
+    }).join("");
 
     function sec(icon, title, desc, body, feat) {
       return '<div class="c"><div class="sH">' + icon + " " + title + '</div><div class="sD">' + desc + "</div>" + body + (feat ? '<div class="feat">' + feat + "</div>" : "") + "</div>";
@@ -104,7 +116,10 @@
       '<div class="c hero"><img src="/assets/logo.png" alt=""><div><div class="h">' + T("المساعد", "Assistant") + '</div><div class="sub">' + T("مساعد يرد داخل سيرفرك بلهجة أعضائه، وله ذاكرة آخر 12 رسالة في كل قناة.", "An assistant that answers inside your server in your members' dialect, with the last 12 messages of each channel in memory.") + "<br>" + T("الباقة الحالية: ", "Current plan: ") + "<b>" + tierName(TIER) + "</b></div></div></div>" +
       sec("💬", T("المحادثة", "Conversation"), T("وين يشتغل المساعد، وبأي نموذج، وكم رد لكل عضو.", "Where it works, which model, and how many replies per member."),
         '<div class="g">' + (rows || '<span class="sub">' + T("ما عندك سيرفر أنت أدمن فيه.", "You are not an admin of any server.") + "</span>") + "</div>" +
-        '<div class="row"><div><label class="l">' + T("عدد القنوات", "Channels") + needChip("plus") + '</label><input id="a3Ch" type="number" min="0" max="10" value="' + chans + '"' + (lockChans ? ' disabled class="lock"' : "") + ">" + (lockChans ? '<div class="lockline">' + T("مجاني: قناة واحدة. بلس: ٣. بريميوم: ١٠.", "Free: 1 channel. Plus: 3. Premium: 10.") + "</div>" : "") + "</div>" +
+        '<div><label class="l">' + T("القنوات", "Channels") + (TIER === "free" ? needChip("plus") : "") + "</label>" +
+        '<div class="chips">' + (sel.map(function (id) { return '<span class="cchip">#' + esc(chanName(id)) + (lockChans && TIER === "free" ? "" : '<b data-rm="' + esc(id) + '">×</b>') + "</span>"; }).join("") || '<span class="sub">' + T("ما فيه قناة مختارة", "No channel selected") + "</span>") + "</div>" +
+        '<div class="addrow"><select id="a3ChPick">' + pickOpts + '</select><button class="gh" id="a3ChAdd"' + (lockChans ? " disabled" : "") + ">" + T("أضف", "Add") + "</button></div>" +
+        '<div class="lockline">' + sel.length + " " + T("من ", "of ") + (g.channels || 1) + " " + T("قناة مسموحة في باقتك.", "channels allowed on your plan.") + "</div></div>" +
         '<div><label class="l">' + T("النموذج", "Model") + (GATE && GATE.system_prompt ? "" : needChip("premium")) + '</label>' +
         (GATE && GATE.system_prompt
           ? '<select id="a3Model">' + modelOpts + "</select>"
@@ -157,9 +172,18 @@
     fetch(api() + "/api/ai/settings?guild_id=" + encodeURIComponent(GID), { headers: { authorization: "Bearer " + tk() } })
       .then(function (r) { return r.json(); }).then(function (j) {
         ST = (j && j.settings) || {}; AT = Number(j && j.updated_at) || 0;
+        loadChannels();
         TIER = String((j && j.tier) || "free"); GATE = (j && j.gate) || (TIERS && TIERS[TIER]) || null;
         cb && cb();
       }).catch(function () { cb && cb(); });
+  }
+
+  function loadChannels() {
+    if (!GID) return;
+    CHANS = CHANS || [];
+    fetch(api() + "/api/ai/channels?guild_id=" + encodeURIComponent(GID), { headers: { authorization: "Bearer " + tk() } })
+      .then(function (r) { return r.json(); }).then(function (j) { CHANS = (j && j.channels) || []; if (document.getElementById(ROOT)) paint(); })
+      .catch(function () {});
   }
 
   function paint() {
@@ -175,6 +199,25 @@
       var r = document.getElementById("a3Req");
       if (r) { r.disabled = !em.checked || !(GATE && GATE.embed); if (!em.checked) r.checked = false; }
     };
+    var add = document.getElementById("a3ChAdd");
+    if (add) add.onclick = function () {
+      var pk = document.getElementById("a3ChPick");
+      var v = pk ? String(pk.value || "") : "";
+      if (!v) return;
+      var cur = ((ST && ST.chat_channels) || []).slice(0);
+      var lim = (GATE && GATE.channels) || 1;
+      if (cur.length >= lim) { msg(T("وصلت حد باقتك: ", "Plan limit: ") + lim + " " + T("قناة.", "channels."), "err"); return; }
+      cur.push(v);
+      ST = ST || {}; ST.chat_channels = cur;
+      paint();
+    };
+    Array.prototype.forEach.call(document.querySelectorAll("#" + ROOT + " [data-rm]"), function (b) {
+      b.onclick = function () {
+        var id = String(b.getAttribute("data-rm"));
+        ST.chat_channels = ((ST && ST.chat_channels) || []).filter(function (x) { return String(x) !== id; });
+        paint();
+      };
+    });
     var sv = document.getElementById("a3Save");
     if (sv) sv.onclick = doSave;
     var ts = document.getElementById("a3Test");
@@ -195,12 +238,7 @@
     if (capN) patch.user_cap = capN;
     if (!(GATE && !GATE.persona)) { patch.persona_name = val("a3Name"); patch.persona_avatar = val("a3Ava"); patch.persona_banner = val("a3Ban"); }
     if (!(GATE && !GATE.embed)) { patch.embed = chk("a3Embed"); patch.embedRequestedBy = chk("a3Req"); }
-    var chN = Number(val("a3Ch")) || 0;
-    if (chN) {
-      var cur = ((ST && ST.chat_channels) || []).slice(0, chN);
-      while (cur.length < chN) cur.push("ch" + (cur.length + 1));
-      patch.chat_channels = cur;
-    }
+    patch.chat_channels = ((ST && ST.chat_channels) || []).slice(0, (GATE && GATE.channels) || 1);
     var mdl = val("a3Model");
     if (mdl && !(GATE && GATE.model === "small")) patch.model = mdl;
     fetch(api() + "/api/ai/save", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + tk() }, body: JSON.stringify({ guild_id: GID, patch: patch }) })
