@@ -14,6 +14,7 @@
     "#view .head{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:6px 2px 18px;position:relative}",
     "#view .head>div{width:100%;max-width:none;text-align:start}",
     "#view .head h2,#view .head p,#view .head .chip{margin-inline:0}",
+    "#view .head>*:not(:first-child){margin-inline-start:0;align-self:flex-start}",
     "#view .head h2{font-size:19px;font-weight:900;letter-spacing:-.2px;margin:0;line-height:1.35}",
     "#view .head p{font-size:12px;color:var(--muted);line-height:1.95;margin:0;max-width:560px}",
     "#view .head .count{font-size:11px;color:var(--muted);font-weight:700}",
