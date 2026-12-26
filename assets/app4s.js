@@ -411,6 +411,7 @@ async function render(){
   const hash=location.hash.replace(/^#/,"") || "/";
   const view=$("view");
   if(hash.indexOf("/ai")===0){ try{ currentRoute="ai"; try{ markNav("ai"); }catch(_){} if(window.__pbAiRender){ window.__pbAiRender(); } else { view.innerHTML = '<div class="card pad" style="text-align:center;padding:40px 20px"><p style="color:var(--muted);font-size:13px;margin:0">جارٍ التحميل…</p></div>'; } return; }catch(_){} }
+  if(hash.indexOf("/streak")===0){ try{ currentRoute="streak"; try{ markNav("streak"); }catch(_){} if(window.__pbStreakRender){ window.__pbStreakRender(); } else { view.innerHTML = '<div class="card pad" style="text-align:center;padding:40px 20px"><p style="color:var(--muted);font-size:13px;margin:0">جارٍ التحميل…</p></div>'; } return; }catch(_){} }
   if(!token()){
     if(hash.indexOf("/tickets")===0){
       currentRoute="tickets"; markNav("tickets");
