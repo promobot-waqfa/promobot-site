@@ -134,8 +134,7 @@
     var lockSystem = !g.system_prompt;
 
     return '<div id="' + ROOT + '">' +
-      '<div class="c hero"><img src="/assets/logo.png" alt=""><div><div class="h">' + T("المساعد", "Assistant") + '</div><div class="sub">' + T("مساعد يرد داخل سيرفرك بلهجة أعضائه، وله ذاكرة آخر 12 رسالة في كل قناة.", "An assistant that answers inside your server in your members' dialect, with the last 12 messages of each channel in memory.") + "<br>" + T("الباقة الحالية: ", "Current plan: ") + "<b>" + tierName(TIER) + "</b>" +
-      '<div><button class="setup" id="a3Setup">' + T("إعداد المساعد", "Assistant setup") + "</button></div>" +
+      '<div class="c hero"><img src="/assets/logo.png" alt=""><div><div class="h">' + T("المساعد", "Assistant") + '</div><div class="sub">' + T("مساعد يرد داخل سيرفرك بلهجة أعضائه، وله ذاكرة آخر 12 رسالة في كل قناة.", "An assistant that answers inside your server in your members' dialect, with the last 12 messages of each channel in memory.") + "<br>" + T("الباقة الحالية: ", "Current plan: ") + "<b>" + tierName(TIER) + "</b>"
       "</div></div></div>" +
       sec("💬", T("المحادثة", "Conversation"), T("وين يشتغل المساعد، وبأي نموذج، وكم رد لكل عضو.", "Where it works, which model, and how many replies per member."),
         '<div class="g">' + (rows || '<span class="sub">' + T("ما عندك سيرفر أنت أدمن فيه.", "You are not an admin of any server.") + "</span>") + "</div>" +
@@ -355,8 +354,7 @@
         paint();
       };
     });
-    var st = document.getElementById("a3Setup");
-    if (st) st.onclick = openWiz;
+    try { if (String(location.hash || "") === "#/ai/setup" && !WZ) openWiz(); } catch (e) {}
     var sv = document.getElementById("a3Save");
     if (sv) sv.onclick = doSave;
     var ts = document.getElementById("a3Test");
@@ -414,6 +412,31 @@
       .catch(function () { BUSY = false; msg(T("ما وصلنا رد.", "No response."), "err"); });
   }
 
+
+  function ensureMenu() {
+    try {
+      var drawer = document.querySelector(".drawer");
+      if (!drawer || drawer.querySelector("[data-pbai-menu]")) return;
+      var first = drawer.querySelector("a.nav-item");
+      if (!first) return;
+      var a = first.cloneNode(true);
+      a.setAttribute("href", "#/ai/setup");
+      a.setAttribute("data-pbai-menu", "1");
+      a.className = "nav-item";
+      Array.prototype.slice.call(a.childNodes).forEach(function (n) { if (n.nodeType === 3) a.removeChild(n); });
+      a.appendChild(document.createTextNode(T("إعداد المساعد", "Assistant setup")));
+      if (first.parentNode) first.parentNode.insertBefore(a, first.nextSibling);
+    } catch (e) {}
+  }
+  function syncMenu() {
+    try {
+      var m = document.querySelector("[data-pbai-menu]");
+      if (!m) { ensureMenu(); return; }
+      var on = String(location.hash || "").indexOf("#/ai") === 0;
+      m.className = "nav-item" + (on ? " active" : "");
+    } catch (e) {}
+  }
+
   function isAi(h) { return h.indexOf("#/ai") === 0 || h.indexOf("#/dashboard/ai") === 0; }
   function enter() {
     css();
@@ -429,6 +452,6 @@
   function assertRoute() {
     try { if (isAi(String(location.hash || "")) && !document.getElementById(ROOT)) enter(); } catch (e) {}
   }
-  window.addEventListener("hashchange", function () { try { [80, 350, 900].forEach(function (d) { setTimeout(assertRoute, d); }); } catch (e) {} });
-  try { [60, 250, 600, 1200, 2200].forEach(function (d) { setTimeout(assertRoute, d); }); } catch (e) {}
+  window.addEventListener("hashchange", function () { try { [80, 350, 900].forEach(function (d) { setTimeout(function () { assertRoute(); syncMenu(); }, d); }); } catch (e) {} });
+  try { [60, 250, 600, 1200, 2200].forEach(function (d) { setTimeout(function () { assertRoute(); syncMenu(); }, d); }); } catch (e) {}
 })();
