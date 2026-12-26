@@ -60,7 +60,7 @@ function corsHeaders(request, env) {
   return {
     "access-control-allow-origin": allow,
     "access-control-allow-headers": "authorization,content-type",
-    "access-control-allow-methods": "GET,POST,OPTIONS",
+    "access-control-allow-methods": "GET,POST,DELETE,OPTIONS",
     "access-control-max-age": "86400",
     vary: "Origin",
   };
