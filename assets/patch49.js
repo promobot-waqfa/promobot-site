@@ -161,9 +161,9 @@
     var active = !!prem.active;
 
     var aiRows = [
-      { title: T("المجاني", "Free"), desc: T("100 رد ذكاء اصطناعي في اليوم لكل سيرفر. البداية اللي تكفيك للتجربة.", "100 AI replies a day on every server you own. Enough to try it properly."), price: 0, on: !active, tag: T("اشتراكك الحالي", "Your subscription"), free: T("مجاني", "Free"), unit: "" },
-      { title: T("بلس", "Plus"), desc: T("300 رد في اليوم لكل سيرفر — ثلاثة أضعاف المجاني، لنفس السيرفرات.", "300 replies a day on every server — three times the free tier, on the same servers."), price: 199, on: false, tag: "", free: "", unit: T("دايموند", "diamonds") },
-      { title: T("بريميوم", "Premium"), desc: T("700 رد في اليوم لكل سيرفر — أعلى حد، لكل ميزات المساعد.", "700 replies a day on every server — the highest limit, with every assistant feature."), price: 549, on: false, tag: "", free: "", unit: T("دايموند", "diamonds") }
+      { title: T("المجاني", "Free"), desc: T(num(100) + " رد ذكاء اصطناعي في اليوم لكل سيرفر. البداية اللي تكفيك للتجربة.", "100 AI replies a day on every server you own. Enough to try it properly."), price: 0, on: !active, tag: T("اشتراكك الحالي", "Your subscription"), free: T("مجاني", "Free"), unit: "" },
+      { title: T("بلس", "Plus"), desc: T(num(300) + " رد في اليوم لكل سيرفر — ثلاثة أضعاف المجاني، لنفس السيرفرات.", "300 replies a day on every server — three times the free tier, on the same servers."), price: 199, on: false, tag: "", free: "", unit: T("دايموند", "diamonds") },
+      { title: T("بريميوم", "Premium"), desc: T(num(700) + " رد في اليوم لكل سيرفر — أعلى حد، لكل ميزات المساعد.", "700 replies a day on every server — the highest limit, with every assistant feature."), price: 549, on: false, tag: "", free: "", unit: T("دايموند", "diamonds") }
     ];
     var aiCards = aiRows.map(pkgCard).join("");
 
@@ -247,8 +247,9 @@
         pk.removeAttribute("aria-current");
         var lbl = T("باقات المساعد", "Assistant packages");
         var spk = pk.querySelectorAll("span");
-        if (spk.length) spk[spk.length - 1].textContent = lbl;
-        else pk.appendChild(document.createTextNode(" " + lbl));
+        for (var si = 1; si < spk.length; si++) spk[si].parentNode.removeChild(spk[si]);
+        if (spk.length) spk[0].textContent = lbl;
+        else pk.appendChild(document.createTextNode(lbl));
         anchor.parentNode.insertBefore(pk, anchor.nextSibling);
       }
       var g = document.getElementById("navGames") || anchor;
