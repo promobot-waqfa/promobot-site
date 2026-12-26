@@ -4220,14 +4220,16 @@ function aiFallbackModel(cat, gate) {
   return wk[0] || null;
 }
 
-const AI_TIER_PREF = { free: "cf-llama-3.2-3b", plus: "cf-llama-3.3-70b", premium: "gemini-pro" };
+const AI_TIER_PREF = { free: "gemini-flash", plus: "cf-llama-3.3-70b", premium: "gemini-pro" };
 function aiTierPreferred(cat, tier) {
   const want = AI_TIER_PREF[String(tier || "free")] || AI_TIER_PREF.free;
   const hit = cat.filter(function (m) { return m.kind === "chat" && m.id === want; })[0];
   return hit || null;
 }
 
-function aiTierModel(cat, gate, wantId) {
+function aiTierModel(cat, gate, wantId, tier) {
+  var prefAny = aiTierPreferred(cat, tier);
+  if (prefAny) return prefAny;
   var chat = cat.filter(function (m) { return m.kind === "chat" && !m.fallback && !m.premium; });
   if (gate.model === "small") {
     var prefFree = aiTierPreferred(cat, "free");
@@ -4471,7 +4473,7 @@ async function handleAiChat(request, env, headers) {
   st.user_cap = Math.min(Number(st.user_cap) || gate.cap, gate.cap);
   if (!gate.embed) { st.embed = false; st.embedRequestedBy = false; }
   const cat = await aiCatalog(env);
-  const model = aiTierModel(cat, gate, st.model);
+  const model = aiTierModel(cat, gate, st.model, tier);
   if (!model) return json({ code: "no_model", error: "no_model" }, 503, headers);
   if (model.premium && !premium) return json({ code: "premium_only", error: "premium_only" }, 403, headers);
   const msgs = [];
