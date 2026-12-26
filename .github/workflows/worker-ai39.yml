@@ -1,0 +1,37 @@
+name: worker-ai39
+on:
+  push:
+    paths:
+      - 'worker/tools/ai_fix39.py'
+      - '.github/workflows/worker-ai39.yml'
+  workflow_dispatch:
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply fix
+        run: python3 worker/tools/ai_fix39.py
+      - name: syntax check before commit
+        run: cp worker/src/worker.js /tmp/w.mjs && node --check /tmp/w.mjs
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "worker: fix aiMemoryReady syntax so the build deploys"
+          git push
+      - name: assert the route answers after deploy
+        run: |
+          for i in $(seq 1 14); do
+            body=$(curl -s -m 20 "https://promobot.mohammed3032011q.workers.dev/api/ai/memory?guild_id=1" || true)
+            echo "attempt $i: $body" | head -c 400
+            echo
+            if echo "$body" | grep -q '"error"'; then echo "memory route is serving"; exit 0; fi
+            sleep 15
+          done
+          echo "memory route still not serving after deploy"
+          exit 1
