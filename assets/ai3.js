@@ -17,6 +17,15 @@
   function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); }
   function curGid() {
     try {
+      var q = new URLSearchParams(String(location.search || ""));
+      var v = q.get("g") || q.get("guild") || q.get("guild_id");
+      if (v && /^\d{5,25}$/.test(String(v))) return String(v);
+    } catch (e) {}
+    try {
+      var h = String(location.hash || "").match(/[?&](?:g|guild|guild_id)=(\d{5,25})/);
+      if (h) return h[1];
+    } catch (e) {}
+    try {
       var S = window.S || {};
       var c = S.guildId || S.gid || S.current || S.guild;
       if (c && typeof c === "object") c = c.id;
@@ -87,7 +96,9 @@
       "#wz .b2[disabled]{background:rgba(255,255,255,.08);color:#7c8f84;cursor:not-allowed}" +
       "#wz .lockline{font-size:11px;color:#8fa898;margin-top:5px}" +
       "#wz .chip{font-size:10.5px;padding:2px 8px;border-radius:999px;background:rgba(34,224,106,.16);color:#7ff0a8;margin-inline-start:6px}" +
-      "#wz .chip.pr{background:rgba(255,205,90,.16);color:#ffd66b}";
+      "#wz .chip.pr{background:rgba(255,205,90,.16);color:#ffd66b}" +
+      "#wz .srvline{font-size:12.5px;color:#8fa898;margin:2px 0 10px}" +
+      "#wz .srvline b{color:#dff3e6}";
     document.head.appendChild(st);
   }
 
@@ -118,7 +129,7 @@
     var sel = Array.isArray(s.chat_channels) ? s.chat_channels.map(String) : [];
     function chanName(id) {
       for (var i = 0; i < (CHANS || []).length; i++) { if (String(CHANS[i].id) === String(id)) return CHANS[i].name; }
-      return String(id);
+      return T("قناة محذوفة", "deleted channel");
     }
     var pickOpts = '<option value="">' + T("اختر قناة", "Pick a channel") + "</option>" + (CHANS || []).filter(function (c) { return sel.indexOf(String(c.id)) < 0; }).map(function (c) {
       return '<option value="' + esc(c.id) + '">#' + esc(c.name) + "</option>";
@@ -252,9 +263,9 @@
       var opts = (CHANS || []).filter(function (c) { return WZ.ch.indexOf(String(c.id)) < 0; }).map(function (c) { return '<option value="' + esc(c.id) + '">#' + esc(c.name) + "</option>"; }).join("");
       body = '<div class="ws">' + T("وين يرد المساعد؟ اختر القنوات اللي يشتغل فيها.", "Where does it answer? Pick the channels it works in.") + "</div>" +
         '<div class="chips">' + (WZ.ch.map(function (id) {
-          var nm = id;
-          for (var i = 0; i < (CHANS || []).length; i++) { if (String(CHANS[i].id) === String(id)) nm = CHANS[i].name; }
-          return '<span class="cchip">#' + esc(nm) + '<b data-wzrm="' + esc(id) + '">×</b></span>';
+          var nm = "", gone = true;
+          for (var i = 0; i < (CHANS || []).length; i++) { if (String(CHANS[i].id) === String(id)) { nm = CHANS[i].name; gone = false; } }
+          return '<span class="cchip">' + (gone ? esc(T("قناة محذوفة", "deleted channel")) : "#" + esc(nm)) + '<b data-wzrm="' + esc(id) + '">×</b></span>';
         }).join("") || '<span class="ws">' + T("ما فيه قناة بعد", "No channel yet") + "</span>") + "</div>" +
         '<select id="wzPick"><option value="">' + T("اختر قناة", "Pick a channel") + "</option>" + opts + "</select>" +
         '<div class="lockline">' + WZ.ch.length + " " + T("من ", "of ") + lim + " " + T("قناة مسموحة في باقتك (", "channels on your plan (") + tierName(TIER) + ")</div>";
@@ -269,9 +280,9 @@
     } else {
       steps = T("خطوة 3 من 3 · التشغيل", "Step 3 of 3 · Turn it on");
       var nm2 = WZ.ch.map(function (id) {
-        var n = id;
-        for (var i = 0; i < (CHANS || []).length; i++) { if (String(CHANS[i].id) === String(id)) n = CHANS[i].name; }
-        return "#" + n;
+        var n = "", gone = true;
+        for (var i = 0; i < (CHANS || []).length; i++) { if (String(CHANS[i].id) === String(id)) { n = CHANS[i].name; gone = false; } }
+        return gone ? T("قناة محذوفة", "deleted channel") : "#" + n;
       }).join("، ");
       body = '<div class="ws">' + T("هذا اللي راح ينحفظ. تضغط الزر ويشتغل المساعد على طول.", "This is what gets saved. One press and the assistant is on.") + "</div>" +
         '<div class="lockline">' + T("الباقة: ", "Plan: ") + tierName(TIER) + " · " + T("النموذج: ", "Model: ") + esc(fixedModel()) + "</div>" +
@@ -281,7 +292,11 @@
     }
     var nextLabel = WZ.step < 3 ? T("التالي", "Next") : T("شغّل المساعد", "Turn the assistant on");
     var canNext = WZ.step === 1 ? WZ.ch.length > 0 : true;
-    el.innerHTML = '<div class="box"><div class="wh">' + T("إعداد المساعد", "Assistant setup") + '</div><div class="st">' + steps + "</div>" + body +
+    var srvName = "";
+    for (var gi = 0; gi < (GUILDS || []).length; gi++) { if (String(GUILDS[gi].id) === String(GID)) srvName = GUILDS[gi].name; }
+    if (!srvName) srvName = String(GID);
+    el.innerHTML = '<div class="box"><div class="wh">' + T("إعداد المساعد", "Assistant setup") + '</div><div class="st">' + steps + '</div>' +
+      '<div class="srvline">' + T("السيرفر: ", "Server: ") + '<b>' + esc(srvName) + "</b></div>" + body +
       '<div class="nav"><button class="b1" id="wzClose">' + T("إلغاء", "Cancel") + '</button><button class="b2" id="wzNext"' + (canNext ? "" : " disabled") + ">" + nextLabel + "</button></div></div>";
     var pk = document.getElementById("wzPick");
     if (pk) pk.onchange = function () {
