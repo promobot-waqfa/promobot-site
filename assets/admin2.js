@@ -79,7 +79,7 @@
         '<div class="ad2-card"><div class="ad2-h">' + T("السيرفر والباقة", "Server and plan") + "</div>" +
           '<div class="ad2-sub">' + T("نفس الصف اللي تبيعه صفحة الباقات.", "The same row the packages page sells.") + "</div>" +
           '<div class="ad2-lbl">' + T("السيرفر", "Server") + '</div><select id="ad2Guild">' + (opts || '<option value="">—</option>') + "</select>" +
-          '<div class="ad2-lbl">' + T("أو اكتب معرّف السيرفر", "Or type the server id") + '</div><input id="ad2Gid" value="' + esc(GID) + '" dir="ltr">' +
+          '<div class="ad2-lbl">' + T("أو اكتب معرّف السيرفر", "Or type the server id") + '</div><input id="ad2Gid" value="" placeholder="' + T("الصق معرّف السيرفر", "Paste the server id") + '" dir="ltr">' +
           '<div class="ad2-lbl">' + T("الباقة الحالية", "Current plan") + "</div>" +
           '<div class="ad2-now"><span class="ad2-tier' + ((CUR && CUR.tier === "free") || !CUR ? " free" : "") + '">' + (CUR && CUR.tier ? tierName(CUR.tier) : "—") + "</span>" +
           (cur && cur.until ? '<span class="ad2-chip">' + T("تنتهي ", "ends ") + when(cur.until) + "</span>" : "") +
