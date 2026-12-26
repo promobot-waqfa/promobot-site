@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - '.github/workflows/wf-gate.yml'
+      - '.github/tools/wf_gate.py'
   workflow_dispatch:
 jobs:
   gate:
