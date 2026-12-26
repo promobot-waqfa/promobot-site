@@ -1479,11 +1479,26 @@ async function handleProjectsClaim(request, env, headers) {
   let paidOut = 0;
   let bank = 0;
   try { const bk = await env.DB.prepare("SELECT amount FROM proj_bank WHERE discord_id = ?").bind(uid).first(); bank = Math.max(0, Number(bk && bk.amount) || 0); } catch (_) {}
-  if (amount > 0) {
+  // القبض يصير عند البوت: دفعة لكل مستفيد بـref خاص، وإعادة الطلب تكمّل الباقي فقط
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS proj_claims (id TEXT PRIMARY KEY, discord_id TEXT NOT NULL, payouts TEXT NOT NULL, remaining TEXT, status TEXT NOT NULL DEFAULT 'open', created_at INTEGER NOT NULL, updated_at INTEGER)").run();
+  } catch (_) {}
+  let openClaim = null;
+  try { openClaim = await env.DB.prepare("SELECT id, payouts, remaining FROM proj_claims WHERE discord_id = ? AND status = 'open' ORDER BY created_at DESC LIMIT 1").bind(uid).first(); } catch (_) {}
+  let claimId = "";
+  let allPayouts = [];
+  let remaining = [];
+  let gift = 0;
+  if (openClaim) {
+    claimId = String(openClaim.id);
+    try { allPayouts = JSON.parse(openClaim.payouts || "[]"); } catch (_) { allPayouts = []; }
+    try { remaining = JSON.parse(openClaim.remaining || "[]"); } catch (_) { remaining = allPayouts.slice(); }
+    for (const p of allPayouts) { if (p.kind === "gift") gift += Math.trunc(Number(p.amount) || 0); }
+  } else if (amount > 0) {
     const now = Date.now();
-    await env.DB.prepare("INSERT INTO balances (discord_id, diamonds) VALUES (?, 0) ON CONFLICT(discord_id) DO NOTHING").bind(uid).run();
     // الحصص: كل مشروع يوزّع دخله على المستثمرين أولًا، والباقي لصاحبه
     let ownerCut = 0;
+    const sharePayouts = [];
     for (const item of (st.items || [])) {
       if (!item.owned || !item.pending) continue;
       let soldPct = 0;
@@ -1492,9 +1507,7 @@ async function handleProjectsClaim(request, env, headers) {
         for (const row of (sh.results || [])) {
           const cut = Math.floor(Number(item.pending) * Number(row.pct) / 100);
           if (cut > 0) {
-            await env.DB.prepare("INSERT INTO balances (discord_id, diamonds) VALUES (?, 0) ON CONFLICT(discord_id) DO NOTHING").bind(row.investor).run();
-            await env.DB.prepare("UPDATE balances SET diamonds = diamonds + ? WHERE discord_id = ?").bind(cut, row.investor).run();
-            await projLog(env, row.investor, item.id, "share_payout", cut);
+            sharePayouts.push({ to: String(row.investor), amount: cut, kind: "share", type: item.id });
             soldPct += Number(row.pct) || 0;
           }
         }
@@ -1505,24 +1518,52 @@ async function handleProjectsClaim(request, env, headers) {
     let credit = Math.max(0, ownerCut) + bank;
     let keep = 0;
     if (credit > PROJ_CLAIM_CAP) { keep = credit - PROJ_CLAIM_CAP; credit = PROJ_CLAIM_CAP; }
-    await env.DB.prepare("INSERT INTO proj_bank (discord_id, amount) VALUES (?, ?) ON CONFLICT(discord_id) DO UPDATE SET amount = excluded.amount").bind(uid, keep).run();
-    if (credit > 0) await env.DB.prepare("UPDATE balances SET diamonds = diamonds + ? WHERE discord_id = ?").bind(credit, uid).run();
-    paidOut = credit;
-    await projLog(env, uid, "all", "claim", credit);
-    let gift = 0;
-    if (Math.random() < 0.05) {
-      gift = 10 + Math.floor(Math.random() * 41);
-      await env.DB.prepare("UPDATE balances SET diamonds = diamonds + ? WHERE discord_id = ?").bind(gift, uid).run();
-      await projLog(env, uid, "all", "gift", gift);
-    }
+    gift = Math.random() < 0.05 ? 10 + Math.floor(Math.random() * 41) : 0;
+    claimId = "pc:" + String(uid) + ":" + now.toString(36) + ":" + Math.random().toString(36).slice(2, 7);
+    allPayouts = sharePayouts.slice();
+    if (credit > 0) allPayouts.unshift({ to: String(uid), amount: credit, kind: "claim" });
+    if (gift > 0) allPayouts.push({ to: String(uid), amount: gift, kind: "gift" });
+    remaining = allPayouts.slice();
+    // تثبيت العملية قبل أي دفع، حتى لا يعيد الطلب حساب مبلغ ثانٍ
+    const batch = [
+      env.DB.prepare("INSERT INTO proj_claims (id, discord_id, payouts, remaining, status, created_at, updated_at) VALUES (?,?,?,?, 'open', ?, ?)").bind(claimId, String(uid), JSON.stringify(allPayouts), JSON.stringify(remaining), now, now),
+      env.DB.prepare("INSERT INTO proj_bank (discord_id, amount) VALUES (?, ?) ON CONFLICT(discord_id) DO UPDATE SET amount = excluded.amount").bind(uid, keep),
+      env.DB.prepare("UPDATE projects SET last_paid_at = ? WHERE discord_id = ?").bind(now, uid),
+    ];
     for (const item of (st.items || [])) {
       if (!item.owned || !item.pending) continue;
-      await env.DB.prepare("UPDATE projects SET income_total = COALESCE(income_total,0) + ? WHERE discord_id = ? AND type = ?").bind(Number(item.pending) || 0, uid, item.id).run();
+      batch.push(env.DB.prepare("UPDATE projects SET income_total = COALESCE(income_total,0) + ? WHERE discord_id = ? AND type = ?").bind(Number(item.pending) || 0, uid, item.id));
     }
-    await env.DB.prepare("UPDATE projects SET last_paid_at = ? WHERE discord_id = ?").bind(now, uid).run();
+    try { await env.DB.batch(batch); } catch (e) { return json({ error: "claim_setup_failed", message: "ما قدرنا نثبّت عملية القبض، جرّب مرة ثانية" }, 500, headers); }
+  }
+  const still = [];
+  const failed = [];
+  for (const p of remaining) {
+    const to = String(p.to);
+    const amt = Math.trunc(Number(p.amount) || 0);
+    if (!(amt > 0)) continue;
+    const ref = "pc:" + claimId + ":" + to + ":" + String(p.kind || "pay");
+    const res = await botCredit(env, to, amt, ref, "proj_" + String(p.kind || "pay"), { kind: "proj_claim", claim_id: claimId, to: to, amount: amt });
+    if (res && res.ok) {
+      paidOut += amt;
+      try {
+        if (p.kind === "share") await projLog(env, to, String(p.type || "all"), "share_payout", amt);
+        else if (p.kind === "gift") await projLog(env, uid, "all", "gift", amt);
+        else await projLog(env, uid, "all", "claim", amt);
+      } catch (_) {}
+    } else {
+      still.push(p);
+      if (!(res && res.pending)) failed.push({ to: to, amount: amt, why: (res && res.error) || "bot_failed" });
+    }
+  }
+  const pendingLeft = still.reduce(function (s, p) { return s + Math.trunc(Number(p.amount) || 0); }, 0);
+  try { await env.DB.prepare("UPDATE proj_claims SET remaining = ?, status = ?, updated_at = ? WHERE id = ?").bind(JSON.stringify(still), still.length ? "open" : "done", Date.now(), claimId).run(); } catch (_) {}
+  const totalConfirmed = allPayouts.reduce(function (s, p) { return s + Math.trunc(Number(p.amount) || 0); }, 0) - pendingLeft;
+  if (still.length) {
+    return json({ ok: false, pending: true, claim_id: claimId, claimed: totalConfirmed, pendingLeft: pendingLeft, gift: gift, remaining: still, failed: failed, message: "الدفع عند البوت وينتظر التنفيذ" }, 202, headers);
   }
   const after = await projState(env, uid);
-  return json(Object.assign({ claimed: paidOut, pendingLeft: Math.max(0, amount - paidOut), gift: typeof gift !== "undefined" ? gift : 0 }, after), 200, headers);
+  return json(Object.assign({ ok: true, claim_id: claimId, claimed: totalConfirmed, pendingLeft: 0, gift: gift }, after), 200, headers);
 }
 function invYield(price, perDay) {
   const p = Number(price) || 0;
@@ -1608,12 +1649,11 @@ async function handleInvestBuy(request, env, headers) {
   if (exist) return json({ error: "already_share" }, 409, headers);
   // التحويل بين عضوين لازم يكون عملية واحدة عند البوت، وهو ما يسويها الآن:
   // نرفض بدل ما نخصم من طرف ونضيف للثاني في المرآة (المزامنة تمسحها)
+  try {
+    await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at, error) VALUES ('transfer_blocked', ?, 'blocked', ?, ?, ?)")
+      .bind(JSON.stringify({ op: "invest_buy", owner: owner, type: type, price: price, investor: uid }), uid, Date.now(), "member_transfer_not_supported").run();
+  } catch (_) {}
   return json({ error: "transfer_unavailable", message: "التحويل بين الأعضاء موقوف مؤقتًا لين ينتقل الرصيد كامل للبوت", price: price }, 503, headers);
-  await env.DB.prepare("INSERT INTO project_shares (owner, type, investor, pct, cost, at) VALUES (?,?,?,?,?,?)").bind(owner, type, uid, Number(l.pct), price, Date.now()).run();
-  await env.DB.prepare("DELETE FROM project_listings WHERE owner = ? AND type = ?").bind(owner, type).run();
-  await projLog(env, uid, type, "invest", -price);
-  await projLog(env, owner, type, "sold_share", price);
-  return json({ ok: true, pct: Number(l.pct), price }, 200, headers);
 }
 async function handleInvestOffer(request, env, headers) {
   const gate = await requireSession(request, env, headers);
@@ -1649,6 +1689,10 @@ async function handleInvestRespond(request, env, headers) {
   }
   const buyer = String(off.buyer);
   // طرفان في عملية واحدة: البوت ما يقدرها الآن، فما ننفّذ نصف صفقة
+  try {
+    await env.DB.prepare("INSERT INTO admin_jobs (kind, payload, status, actor_id, created_at, error) VALUES ('transfer_blocked', ?, 'blocked', ?, ?, ?)")
+      .bind(JSON.stringify({ op: "company_sale", offer_id: id, buyer: buyer, owner: uid, type: off.type, amount: Number(off.amount) || 0 }), uid, Date.now(), "member_transfer_not_supported").run();
+  } catch (_) {}
   return json({ error: "transfer_unavailable", message: "بيع الشركة بين الأعضاء موقوف مؤقتًا لين ينتقل الرصيد كامل للبوت", amount: Number(off.amount) || 0 }, 503, headers);
 }
 // ===== سوق داخلي محاكى: أصول داخل اللعبة فقط، ما فيه أسعار حقيقية ولا أدوات مالية =====
