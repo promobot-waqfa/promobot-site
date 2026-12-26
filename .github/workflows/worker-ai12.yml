@@ -1,0 +1,25 @@
+name: worker-ai12
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  patch:
+    if: contains(github.event.head_commit.message, 'run-ai12')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply
+        run: python3 worker/tools/ai_patch12.py
+      - name: verify
+        run: |
+          node --check worker/src/worker.js
+          grep -c handleAiChannels worker/src/worker.js
+      - name: commit
+        run: |
+          git config user.name promobot-bot
+          git config user.email bot@promobot.bot.cd
+          git add worker/src/worker.js
+          git commit -m "Worker: assistant channel list for the page picker" || echo skip
+          git push
