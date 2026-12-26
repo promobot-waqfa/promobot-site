@@ -18,6 +18,29 @@ const PLANS = {
 };
 
 const SITE_BUILD = "2026-12-20.96";
+// جمع عربي صحيح للمدة: ١ ثانية واحدة، ٢ ثانيتين، ٣-١٠ ثوانٍ، ١١+ ثانية
+const AR_UNITS = {
+  second: { one: "ثانية واحدة", two: "ثانيتين", few: "ثوانٍ", many: "ثانية" },
+  minute: { one: "دقيقة واحدة", two: "دقيقتين", few: "دقائق", many: "دقيقة" },
+  hour: { one: "ساعة واحدة", two: "ساعتين", few: "ساعات", many: "ساعة" },
+  day: { one: "يوم واحد", two: "يومين", few: "أيام", many: "يوم" },
+};
+function pluralAr(n, unit) {
+  const u = AR_UNITS[unit] || AR_UNITS.second;
+  const v = Math.abs(Math.trunc(Number(n) || 0));
+  if (v === 1) return u.one;
+  if (v === 2) return u.two;
+  if (v >= 3 && v <= 10) return v + " " + u.few;
+  return v + " " + u.many;
+}
+function durationAr(sec) {
+  const s = Math.abs(Math.trunc(Number(sec) || 0));
+  if (s >= 86400) return pluralAr(Math.round(s / 86400), "day");
+  if (s >= 3600) return pluralAr(Math.round(s / 3600), "hour");
+  if (s >= 60) return pluralAr(Math.round(s / 60), "minute");
+  return pluralAr(s, "second");
+}
+
 // جملة عربية لكل كود خطأ: الصفحة تعرضها بدل الكود الداخلي
 const ERR_AR = {
   method: "الطريقة غير مدعومة",
@@ -59,8 +82,10 @@ const json = (data, status = 200, headers = {}) => {
     const code = String(out.error || out.code || "");
     const ar = ERR_AR[code];
     if (ar) {
-      if (code === "cooldown" && Number.isFinite(Number(out.retry_after))) {
-        out = Object.assign({}, out, { message: "جرّب بعد " + Number(out.retry_after) + " ثانية" });
+      if (Number.isFinite(Number(out.retry_after)) && (code === "cooldown" || code === "user_cap" || code === "guild_cap" || code === "budget")) {
+        const when = durationAr(Number(out.retry_after));
+        const msg = code === "cooldown" ? "جرّب بعد " + when : ar + "، يفتح بعد " + when;
+        out = Object.assign({}, out, { message: msg });
       } else {
         out = Object.assign({}, out, { message: ar });
       }
