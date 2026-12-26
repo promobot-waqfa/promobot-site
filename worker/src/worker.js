@@ -7516,6 +7516,7 @@ export default {
     if (p === "/api/ai/save") return request.method === "POST" ? handleAiSave(request, env, headers) : json({ error: "method" }, 405, headers);
     if (p === "/api/ai/models") return handleAiModels(request, env, headers);
     if (p === "/api/ai/tiers") return handleAiTiers(request, env, headers);
+    if (p === "/api/ai/packages") return json({ packages: Object.keys(PLAN_PRICES).map(function (k) { return { tier: k, monthly: Number(PLAN_PRICES[k] && PLAN_PRICES[k].monthly) || 0, yearly: Number(PLAN_PRICES[k] && PLAN_PRICES[k].yearly) || 0 }; }) }, 200, headers);
     if (p === "/api/ai/diag") return handleAiDiag(request, env, headers);
     if (p === "/api/ai/memory") return handleAiMemory(request, env, headers);
     if (p === "/api/ai/channels") return handleAiChannels(request, env, headers);
