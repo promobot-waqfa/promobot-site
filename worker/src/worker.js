@@ -4485,6 +4485,8 @@ async function handleAiTiers(request, env, headers) {
       image: g.image,
       tts: g.tts,
       user_cap: g.cap,
+      server_cap: aiDayCap(k),
+      model_pref: AI_TIER_PREF[k] || "",
     };
   }
   return json({ tiers: rows, order: ["free", "plus", "premium"] }, 200, headers);

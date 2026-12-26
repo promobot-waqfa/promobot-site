@@ -106,9 +106,24 @@
     for (var i = 0; i < (CHANS || []).length; i++) { if (String(CHANS[i].id) === String(id)) return "#" + CHANS[i].name; }
     return T("قناة محذوفة", "deleted channel");
   }
+  function tierRow() { return (TIERS && TIERS[TIER]) || null; }
+  function modelLabel(id) {
+    var v = String(id || "");
+    if (/gemini/i.test(v)) return "Gemini (flash)";
+    if (/70b/i.test(v)) return "Llama 3.3 70B";
+    if (/8b/i.test(v)) return "Llama 8B";
+    return v || T("افتراضي", "default");
+  }
   function fixedModel() {
-    var g = GATE || {};
-    return g.model === "big" ? "70B" : g.model === "mid" ? "32B" : "8B";
+    var r = tierRow();
+    if (r && r.model_pref) return modelLabel(r.model_pref);
+    return TIER === "plus" ? modelLabel("cf-llama-3.3-70b") : modelLabel("gemini-flash");
+  }
+  function serverCap() {
+    if (USAGE && USAGE.cap) return USAGE.cap;
+    var r = tierRow();
+    if (r && r.server_cap) return r.server_cap;
+    return TIER === "premium" ? 1500 : TIER === "plus" ? 1000 : 100;
   }
   function planLimit() { return (GATE && GATE.channels) || 1; }
 
@@ -148,7 +163,7 @@
         '<div class="sum">' + T("الباقة: ", "Plan: ") + tierName(TIER) + " · " + T("النموذج: ", "Model: ") + esc(fixedModel()) + "<br>" +
           T("القنوات: ", "Channels: ") + (sel.map(chanLabel).join("، ") || T("ما اخترت شي", "none picked")) + "<br>" +
           T("الشكل: ", "Shape: ") + (s.embed ? T("داخل إطار", "embed") : T("رسالة عادية", "plain message")) + (s.persona_name ? " · " + esc(s.persona_name) : "") + "<br>" +
-          T("سقف السيرفر: ", "Server cap: ") + ((USAGE && USAGE.cap) || (GATE && GATE.cap) || 10) + T(" رسالة يوميًا", " replies a day") + "<br>" +
+          T("سقف السيرفر: ", "Server cap: ") + serverCap() + T(" رسالة يوميًا", " replies a day") + "<br>" +
           T("استخدام اليوم: ", "Used today: ") + ((USAGE && USAGE.calls != null) ? USAGE.calls : "0") + T(" رسالة", " replies") + "</div>" +
         '<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="ai4On"' + (on ? " checked" : "") + '><span style="font-size:12.5px;color:#cfe8d8">' + T("المساعد شغّال", "Assistant is on") + "</span></label>" +
         '<div class="pbaiBar"><button class="b2" id="ai4SaveOn">' + (on ? T("حفظ", "Save") : T("شغّل المساعد", "Turn the assistant on")) + '</button><span class="msg" id="ai4MsgOn"></span></div></div>' +
