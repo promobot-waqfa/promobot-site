@@ -27,7 +27,7 @@
       "#" + ROOT + " .hero img{width:44px;height:44px;border-radius:12px}" +
       "#" + ROOT + " .h{font-size:20px;font-weight:800;color:#eaf7ee}" +
       "#" + ROOT + " .sub{font-size:12.5px;color:#8fa898;margin-top:6px;line-height:1.7}" +
-      "#" + ROOT + " .tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}" +
+      "#" + ROOT + " .tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;align-items:start}" +
       "#" + ROOT + " .tier{background:linear-gradient(180deg,rgba(20,28,22,.98),rgba(12,18,14,.98));border:1px solid rgba(60,220,120,.22);border-radius:18px;padding:18px}" +
       "#" + ROOT + " .tier.pr{border-color:rgba(255,205,90,.35)}" +
       "#" + ROOT + " .tn{font-size:15px;font-weight:800;color:#eaf7ee}" +
@@ -71,11 +71,15 @@
     if (t.random_reply) feats.push(T("✓ رد عشوائي ووضع المنشن فقط", "✓ Random reply and mention-only"));
     if (t.image) feats.push(T("✓ أدوات الصور", "✓ Image tools"));
     if (t.tts) feats.push(T("✓ تحويل النص لصوت", "✓ Text to speech"));
+    var curTier = STATE && STATE.guild_plan && STATE.guild_plan.tier ? String(STATE.guild_plan.tier) : "free";
+    var isCur = curTier === key && !(curTier === "free" && key === "free" && !(STATE && STATE.guild_plan && STATE.guild_plan.until));
     return '<div class="tier' + (isPremium ? " pr" : "") + '">' +
-      '<div class="tn">' + esc(t.name) + "</div>" +
+      (isPremium ? '<div class="badge">' + T("الأكثر ميزات", "Most features") + "</div>" : "") +
+      '<div class="tn">' + esc(t.name) + (isCur ? '<span class="cur">' + T("باقتك الحالية", "Current plan") + "</span>" : "") + "</div>" +
       (price ? '<div class="tp">' + num(price) + " <small>" + T("دايموند / ", "diamonds / ") + per + "</small></div>" : '<div class="tp">' + T("مجاني", "Free") + "</div>") +
+      (price && PERIOD === "yearly" ? '<div class="sub">' + T("يعني ", "about ") + num(Math.round(price / 12)) + T(" بالشهر، وتوفير ", " a month, saving ") + num((CAT.tiers[key].price.monthly * 12) - price) + T(" في السنة", " a year") + "</div>" : "") +
       '<div class="feat">' + feats.join("<br>") + "</div>" +
-      (price ? '<button class="buy' + (GID ? "" : " off") + '" data-buy="' + esc(key) + '">' + (GID ? T("اشترِ لهذا السيرفر", "Buy for this server") : T("اختر سيرفر أولًا", "Pick a server first")) + "</button>" : "") +
+      (price ? '<button class="buy' + (GID ? "" : " off") + '" data-buy="' + esc(key) + '">' + (GID ? T("ارقّي هذا السيرفر", "Upgrade this server") : T("اختر سيرفر أولًا", "Pick a server first")) + "</button>" : "") +
       "</div>";
   }
 
