@@ -473,4 +473,5 @@
   }
   window.addEventListener("hashchange", function () { try { [80, 350, 900, 1600].forEach(function (d) { setTimeout(function () { assertRoute(); syncMenu(); }, d); }); } catch (e) {} });
   try { [60, 250, 600, 1200, 2200].forEach(function (d) { setTimeout(function () { assertRoute(); syncMenu(); }, d); }); } catch (e) {}
+  try { setInterval(function () { assertRoute(); syncMenu(); }, 500); } catch (e) {}
 })();
