@@ -483,6 +483,130 @@ async function handleFeatSync(request, env) {
   return json({ ok: true, guilds: Object.keys(settings).length });
 }
 
+
+// ================= بروفايل الموقع: الإعدادات + الخلفية (مصدر الحقيقة) =================
+const PROFILE_PRESETS = ["#FFD700","#FF4757","#FF9F43","#2ECC71","#3498DB","#9B59B6","#FF6B9D","#00D2D3","#A3E635","#FFFFFF"];
+const PROFILE_MAX_BIO = 40;
+const PROFILE_MAX_BYTES = 400 * 1024;
+
+async function profileReady(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS profile_settings (discord_id TEXT PRIMARY KEY, color TEXT NOT NULL DEFAULT '#FFD700', bio TEXT NOT NULL DEFAULT '', bg INTEGER NOT NULL DEFAULT 0, bg_jpeg BLOB, updated_at INTEGER NOT NULL DEFAULT 0)").run();
+}
+function profileNormHex(input) {
+  let s = String(input == null ? "" : input).trim().replace(/^#/, "");
+  if (/^[0-9a-fA-F]{3}$/.test(s)) s = s.split("").map((c) => c + c).join("");
+  if (!/^[0-9a-fA-F]{6}$/.test(s)) return null;
+  return "#" + s.toUpperCase();
+}
+function profileTooDark(hex) {
+  const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+  return ((0.299 * r + 0.587 * g + 0.114 * b) / 255) < 0.22;
+}
+async function profileRow(env, id) {
+  const r = await env.DB.prepare("SELECT color, bio, bg, updated_at FROM profile_settings WHERE discord_id = ?").bind(id).first();
+  if (!r) return { color: "#FFD700", bio: "", hasBg: false, updatedAt: 0 };
+  return { color: r.color || "#FFD700", bio: r.bio || "", hasBg: Number(r.bg) === 1, updatedAt: Number(r.updated_at) || 0 };
+}
+async function profileEnsure(env, id) {
+  await profileReady(env);
+  await env.DB.prepare("INSERT INTO profile_settings (discord_id, color, bio, bg, updated_at) VALUES (?, '#FFD700', '', 0, 0) ON CONFLICT(discord_id) DO NOTHING").bind(id).run();
+}
+async function profileIsPremium(env, id) { return Number(await readPremium(env, id) || 0) > Date.now(); }
+
+async function handleProfile(request, env, headers) {
+  if (request.method !== "GET") return json({ error: "method" }, 405, headers);
+  const gate = await requireSession(request, env, headers);
+  if (gate.err) return gate.err;
+  const id = gate.session.discord_id;
+  await profileReady(env);
+  return json({ profile: await profileRow(env, id), premium: await profileIsPremium(env, id), presets: PROFILE_PRESETS, maxBio: PROFILE_MAX_BIO }, 200, headers);
+}
+
+async function handleProfileSave(request, env, headers) {
+  if (request.method !== "POST") return json({ error: "method" }, 405, headers);
+  const gate = await requireSession(request, env, headers);
+  if (gate.err) return gate.err;
+  const id = gate.session.discord_id;
+  if (!(await profileIsPremium(env, id))) return json({ error: "premium_only" }, 403, headers);
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  await profileEnsure(env, id);
+  if (body && body.reset === true) {
+    await env.DB.prepare("UPDATE profile_settings SET color = '#FFD700', bio = '', bg = 0, bg_jpeg = NULL, updated_at = ? WHERE discord_id = ?").bind(Date.now(), id).run();
+    return json({ ok: true, profile: await profileRow(env, id) }, 200, headers);
+  }
+  const remove = String((body && body.remove) || "");
+  let bio = null;
+  if (body && typeof body.bio === "string" && remove !== "bio") {
+    bio = body.bio.trim();
+    if (bio.length > PROFILE_MAX_BIO) return json({ error: "bio_long", max: PROFILE_MAX_BIO }, 400, headers);
+  }
+  let color = null;
+  const rawHex = body && typeof body.hex === "string" && body.hex.trim() ? body.hex : null;
+  const rawColor = body && typeof body.color === "string" && body.color.trim() ? body.color : null;
+  if (rawHex || rawColor) {
+    color = profileNormHex(rawHex || rawColor);
+    if (!color) return json({ error: "bad_color" }, 400, headers);
+    if (profileTooDark(color)) return json({ error: "too_dark" }, 400, headers);
+  }
+  const sets = [], vals = [];
+  if (remove === "background") { sets.push("bg = 0", "bg_jpeg = NULL"); }
+  if (remove === "bio") { sets.push("bio = ''"); }
+  if (remove === "color") { sets.push("color = '#FFD700'"); }
+  if (bio !== null) { sets.push("bio = ?"); vals.push(bio); }
+  if (color && remove !== "color") { sets.push("color = ?"); vals.push(color); }
+  if (!sets.length) return json({ ok: true, profile: await profileRow(env, id) }, 200, headers);
+  sets.push("updated_at = ?"); vals.push(Date.now());
+  await env.DB.prepare("UPDATE profile_settings SET " + sets.join(", ") + " WHERE discord_id = ?").bind(...vals, id).run();
+  return json({ ok: true, profile: await profileRow(env, id) }, 200, headers);
+}
+
+async function handleProfileBg(request, env, headers) {
+  if (request.method !== "POST") return json({ error: "method" }, 405, headers);
+  const gate = await requireSession(request, env, headers);
+  if (gate.err) return gate.err;
+  const id = gate.session.discord_id;
+  if (!(await profileIsPremium(env, id))) return json({ error: "premium_only" }, 403, headers);
+  const ct = String(request.headers.get("content-type") || "").toLowerCase();
+  if (ct.indexOf("image/jpeg") !== 0) return json({ error: "bad_image" }, 400, headers);
+  let buf;
+  try { buf = await request.arrayBuffer(); } catch (_) { return json({ error: "bad_image" }, 400, headers); }
+  if (!buf || buf.byteLength < 512) return json({ error: "bad_image" }, 400, headers);
+  if (buf.byteLength > PROFILE_MAX_BYTES) return json({ error: "too_large" }, 400, headers);
+  const u8 = new Uint8Array(buf);
+  if (!(u8[0] === 0xFF && u8[1] === 0xD8 && u8[u8.length - 2] === 0xFF && u8[u8.length - 1] === 0xD9)) return json({ error: "bad_image" }, 400, headers);
+  await profileEnsure(env, id);
+  await env.DB.prepare("UPDATE profile_settings SET bg = 1, bg_jpeg = ?, updated_at = ? WHERE discord_id = ?").bind(buf, Date.now(), id).run();
+  return json({ ok: true, profile: await profileRow(env, id) }, 200, headers);
+}
+
+async function handleProfilePull(request, env, headers) {
+  const key = env.BACKEND_KEY || "";
+  if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403, headers);
+  const u = new URL(request.url);
+  const id = String(u.searchParams.get("user") || "");
+  if (!/^\d{5,25}$/.test(id)) return json({ error: "bad_user" }, 400, headers);
+  const since = Number(u.searchParams.get("since") || 0) || 0;
+  await profileReady(env);
+  const p = await profileRow(env, id);
+  const changed = Number(p.updatedAt) > since;
+  return json({ user: id, updated_at: p.updatedAt, changed, color: p.color, bio: p.bio, hasBg: p.hasBg, bgUrl: p.hasBg ? ("/api/profile/bg/" + id + ".jpg") : null }, 200, headers);
+}
+
+async function handleProfileBgGet(request, env, headers, id) {
+  const key = env.BACKEND_KEY || "";
+  if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403, headers);
+  if (!/^\d{5,25}$/.test(id)) return json({ error: "bad_user" }, 400, headers);
+  await profileReady(env);
+  const r = await env.DB.prepare("SELECT bg, bg_jpeg, updated_at FROM profile_settings WHERE discord_id = ?").bind(id).first();
+  if (!r || Number(r.bg) !== 1 || !r.bg_jpeg) return json({ error: "no_bg" }, 404, headers);
+  let body = r.bg_jpeg;
+  if (body && body.buffer && !(body instanceof ArrayBuffer)) body = body.buffer.slice(body.byteOffset || 0, (body.byteOffset || 0) + body.byteLength);
+  else if (!(body instanceof ArrayBuffer) && !(body instanceof Uint8Array)) body = new Uint8Array(body || []);
+  const h = Object.assign({}, headers, { "content-type": "image/jpeg", "cache-control": "no-store", "x-profile-updated": String(Number(r.updated_at) || 0) });
+  return new Response(body, { status: 200, headers: h });
+}
+
 function csvCell(v) {
   const s = v === null || v === undefined ? "" : String(v);
   return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
@@ -5523,6 +5647,11 @@ export default {
       }
       return json({ ok: true });
     }
+    if (p === "/api/profile") return handleProfile(request, env, headers);
+    if (p === "/api/profile/save") return handleProfileSave(request, env, headers);
+    if (p === "/api/profile/bg") return handleProfileBg(request, env, headers);
+    if (p === "/api/profile/pull") return handleProfilePull(request, env, headers);
+    if (p.indexOf("/api/profile/bg/") === 0) return handleProfileBgGet(request, env, headers, p.slice("/api/profile/bg/".length).replace(/\.jpg$/i, ""));
     if (p === "/api/sync") return request.method === "POST" ? handleSync(request, env) : json({ error: "method" }, 405);
     if (p === "/api/sync-transfers") return request.method === "POST" ? handleSyncTransfers(request, env) : json({ error: "method" }, 405);
     if (p === "/setup-schema") return handleSetupSchema(request, env);
