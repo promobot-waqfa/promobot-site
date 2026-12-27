@@ -165,7 +165,7 @@
     var b = e.target && e.target.closest ? e.target.closest("[data-lb]") : null;
     if (!b) return;
     LB.metric = b.getAttribute("data-lb");
-    LB.data = null; LB.err = 0; LB.loading = 0;
+    LB.data = null; LB.err = 0; LB.loading = 0; LB.code = "";
     var box = document.getElementById("pbLbWrap"); if (box) box.remove();
     lbTick();
   });
@@ -286,7 +286,7 @@
 
 
   /* ==== #/leaderboard — cross-server leaderboard (data contract pending from the bot) ==== */
-  var LB = { metric: "diamonds", data: null, loading: 0, err: 0 };
+  var LB = { metric: "diamonds", data: null, loading: 0, err: 0, code: "" };
   function lbFmt(n) { return String(n == null ? 0 : n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
   function lbTarget() {
     try {
@@ -321,7 +321,10 @@
       };
       var body;
       if (LB.err) {
-        body = '<div style="font-size:12px;color:#a1a1aa;line-height:2">' + T("الليدربورد قيد التجهيز — ننتظر بيانات البوت (دايموند · XP · سمعة).", "Leaderboard is being set up — waiting on the bot data (diamonds · XP · reputation).") + "</div>";
+        var msg = LB.code === "not_pushed"
+          ? T("البيانات تتحدث كل ٥ دقائق — ننتظر أول لقطة من البوت.", "Data refreshes every 5 minutes — waiting for the bot's first snapshot.")
+          : T("الليدربورد قيد التجهيز — ننتظر بيانات البوت (دايموند · XP · سمعة).", "Leaderboard is being set up — waiting on the bot data (diamonds · XP · reputation).");
+        body = '<div style="font-size:12px;color:#a1a1aa;line-height:2">' + esc(msg) + "</div>";
       } else if (!LB.data) {
         body = '<div style="font-size:12px;color:#a1a1aa">' + T("…", "…") + "</div>";
       } else {
@@ -367,8 +370,8 @@
     LB.loading = 1;
     fetch(API + "/api/public/leaderboard?metric=" + encodeURIComponent(LB.metric) + "&limit=50", { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
-      .then(function (j) { if (!j || j.ok !== true) throw new Error("unavailable"); LB.data = j; LB.err = 0; LB.loading = 0; var b = document.getElementById("pbLbWrap"); if (b) b.remove(); lbRender(); })
-      .catch(function () { LB.err = 1; LB.loading = 0; var b = document.getElementById("pbLbWrap"); if (b) b.remove(); lbRender(); });
+      .then(function (j) { if (!j || j.ok !== true) { LB.code = (j && j.error) || "unavailable"; throw new Error("unavailable"); } LB.data = j; LB.err = 0; LB.loading = 0; var b = document.getElementById("pbLbWrap"); if (b) b.remove(); lbRender(); })
+      .catch(function () { LB.err = 1; LB.code = LB.code || "unavailable"; LB.loading = 0; var b = document.getElementById("pbLbWrap"); if (b) b.remove(); lbRender(); });
   }
   function lbTick() {
     if (!lbTarget()) return;
