@@ -61,12 +61,13 @@
       return '<div class="cm1-cat">' + esc(cat) + "</div>" + byCat[cat].map(function (c) {
         var paid = c.tier && c.tier !== "free";
         var tierTxt = c.tier === "premium" ? T("بريميوم", "Premium") : c.tier === "plus" ? T("بلس", "Plus") : T("مجاني", "Free");
-        return '<div class="cm1-cmd"><div class="cm1-name">' + esc((/^[\/!.]/.test(c.name) || !/^[a-z0-9_-]+$/i.test(c.name)) ? c.name : "/" + c.name)
+        var nm = (/^[\/!.]/.test(c.name) || !/^[a-z0-9_-]+$/i.test(c.name)) ? c.name : "/" + c.name;
+        return '<div class="cm1-cmd"><div class="cm1-name"><bdi dir="ltr">' + esc(nm) + "</bdi>"
           + '<span class="cm1-tier' + (paid ? " paid" : "") + '">' + esc(tierTxt) + "</span></div>"
           + (c.description_ar ? '<div class="cm1-desc">' + esc(c.description_ar) + "</div>" : "")
           + (c.hint ? '<div class="cm1-hint">' + esc(c.hint) + "</div>" : "")
           + '<div class="cm1-meta">'
-          + (c.usage ? "<span>" + esc(c.usage) + "</span>" : "")
+          + (c.usage ? '<span><bdi dir="ltr">' + esc(c.usage) + "</bdi></span>" : "")
           + (c.permissions ? "<span>" + esc(T("يحتاج: ", "needs: ") + c.permissions) + "</span>" : "")
           + ((c.aliases && c.aliases.length) ? "<span>" + esc(T("اختصارات: ", "aliases: ") + c.aliases.join(" · ")) + "</span>" : "")
           + "</div></div>";
