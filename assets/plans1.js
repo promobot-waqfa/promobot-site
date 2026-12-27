@@ -97,6 +97,8 @@
     var tx = state.tax;
     if (tx) {
       var base = Number(tx.base), prem = Number(tx.premium);
+      var pct = function (v) { return v > 0 && v <= 1 ? Math.round(v * 1000) / 10 : v; };
+      base = pct(base); prem = pct(prem);
       if (isFinite(base) && isFinite(prem) && base > 0 && prem >= 0 && prem !== base) {
         out.push(T("ضريبة تحويل " + ar(prem) + "٪ بدل " + ar(base) + "٪", "Transfer tax " + prem + "% instead of " + base + "%"));
       }
