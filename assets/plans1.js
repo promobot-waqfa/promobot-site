@@ -107,6 +107,33 @@
     return out;
   }
 
+
+  /* ==== p2 design system applied to the landing sections (same tokens as #/pricing) ==== */
+  var ALIGN_CSS = [
+    ".lp-hero{border-radius:20px!important;border:1px solid rgba(255,255,255,.08)!important;padding:22px 20px!important}",
+    ".lp-h1{font-size:34px!important;font-weight:800!important;line-height:1.28!important;letter-spacing:-.4px}",
+    ".lp-sub{font-size:13px!important;line-height:1.95!important;color:#a1a1aa!important}",
+    ".lp-eyebrow,.lp-eyebrow2{border-radius:999px!important;border:1px solid rgba(255,255,255,.08)!important;font-size:11px!important;font-weight:800!important;padding:5px 11px!important}",
+    ".lp-sec{border:1px solid rgba(255,255,255,.06)!important;border-radius:18px!important;padding:18px!important;margin:14px 0!important;background:rgba(255,255,255,.015)}",
+    ".lp-sec-head{margin:0 0 14px!important}",
+    ".lp-h2{font-size:15px!important;font-weight:800!important;line-height:1.6!important}",
+    ".lp-lead{font-size:12px!important;color:#a1a1aa!important}",
+    ".lp-stat{border-radius:16px!important;border:1px solid rgba(255,255,255,.06)!important;padding:15px!important}",
+    ".lp-why-card{border-radius:16px!important;border:1px solid rgba(255,255,255,.06)!important;padding:16px!important}",
+    ".lp-how-step{border-radius:16px!important;border:1px solid rgba(255,255,255,.06)!important;padding:16px!important}",
+    ".lp-shot-frame{border-radius:20px!important;border:1px solid rgba(255,255,255,.08)!important}",
+    ".lp-cta{border-radius:14px!important}"
+  ].join("");
+  function alignDesign() {
+    try {
+      if (document.getElementById("pbP2Align")) return;
+      var st = document.createElement("style");
+      st.id = "pbP2Align";
+      st.textContent = ALIGN_CSS;
+      (document.head || document.documentElement).appendChild(st);
+    } catch (e) {}
+  }
+
   function diaStrip() {
     var strip = document.querySelector("#lpPricing .lp-dia-strip");
     if (!strip || !state.prem) return;
@@ -150,6 +177,7 @@
 
   function paint() {
     try { serverLine(); } catch (e) {}
+    try { alignDesign(); } catch (e) {}
     try { diaStrip(); } catch (e) {}
     try { diaHead(); } catch (e) {}
     var cat = state.cat;
