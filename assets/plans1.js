@@ -381,6 +381,17 @@
   function lbNav() {
     try {
       if (document.getElementById("pbLbNav")) return;
+      var now = Date.now();
+      var cached = null;
+      try { cached = JSON.parse(sessionStorage.getItem("pbLbOk") || "null"); } catch (e) {}
+      if (!cached || now - cached.at > 600000) {
+        fetch(API + "/api/public/leaderboard?metric=diamonds&limit=1", { cache: "no-store" })
+          .then(function (r) { return r.json(); })
+          .then(function (j) { try { sessionStorage.setItem("pbLbOk", JSON.stringify({ ok: !!(j && j.ok === true), at: Date.now() })); } catch (e) {} if (j && j.ok === true) lbNav(); })
+          .catch(function () { try { sessionStorage.setItem("pbLbOk", JSON.stringify({ ok: false, at: Date.now() })); } catch (e) {} });
+        if (!cached) return;
+      }
+      if (!cached || !cached.ok) return;
       var bar = document.querySelector("header .nav, header nav, .topbar .links, header");
       if (!bar) return;
       var a = document.createElement("a");
