@@ -82,9 +82,9 @@
     for (var j = 0; j < TYPES.length; j++) html += '<span class="bd1-type">' + esc(T(TYPES[j].ar, TYPES[j].en)) + "</span>";
     html += "</div>"
       + '<div class="bd1-steps">'
-      + '<div class="bd1-step"><b>١</b><span><span class="bd1-code">/build</span> ' + esc(T("تكتبه في السيرفر اللي عليه البوت.", "run it in the server the bot is in.")) + "</span></div>"
-      + '<div class="bd1-step"><b>٢</b><span>' + esc(c && c.hint ? c.hint : T("اكتب /build [النوع]", "type /build [type]")) + "</span></div>"
-      + '<div class="bd1-step"><b>٣</b><span>' + esc(T("البوت ينفّذ البناء على السيرفر.", "the bot applies the build to the server.")) + "</span></div>"
+      + '<div class="bd1-step"><b>' + T("١", "1") + '</b><span><span class="bd1-code">/build</span> ' + esc(T("تكتبه في السيرفر اللي عليه البوت.", "run it in the server the bot is in.")) + "</span></div>"
+      + '<div class="bd1-step"><b>' + T("٢", "2") + '</b><span>' + esc(c && c.hint ? c.hint : T("اكتب /build [النوع]", "type /build [type]")) + "</span></div>"
+      + '<div class="bd1-step"><b>' + T("٣", "3") + '</b><span>' + esc(T("البوت ينفّذ البناء على السيرفر.", "the bot applies the build to the server.")) + "</span></div>"
       + '<div class="bd1-cta"><a class="bd1-btn" href="' + INVITE + '" target="_blank" rel="noopener">' + esc(T("أضف البوت", "Add the bot")) + "</a>"
       + '<a class="bd1-btn ghost" href="#/templates">' + esc(T("القوالب", "Templates")) + "</a>"
       + '<a class="bd1-btn ghost" href="#/cmds">' + esc(T("كل الأوامر", "All commands")) + "</a></div>"
