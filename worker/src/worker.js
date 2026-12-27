@@ -151,11 +151,19 @@ async function handlePublicLeaderboard(request, env, headers) {
   if (_lbCache.body && _lbCache.key === ck && nowP - _lbCache.at < 30000) return json(_lbCache.body, 200, headers);
   let body = null;
   try {
-    const r = await fetch(BOT_BASE + "/api/public/leaderboard?metric=" + encodeURIComponent(metric) + "&limit=" + limit + "&offset=" + offset, {
-      headers: { "x-promobot-key": String(env.BACKEND_KEY || ""), "accept": "application/json" }
-    });
-    if (!r.ok) return json({ ok: false, error: "unavailable", upstream: r.status }, 200, headers);
-    body = await r.json();
+    const key = String(env.BACKEND_KEY || "");
+    const tries = [
+      { "x-promobot-key": key, "accept": "application/json" },
+      { "authorization": "Bearer " + key, "accept": "application/json" },
+      { "x-backend-key": key, "accept": "application/json" }
+    ];
+    let lastStatus = 0;
+    for (let ti = 0; ti < tries.length; ti++) {
+      const r = await fetch(BOT_BASE + "/api/public/leaderboard?metric=" + encodeURIComponent(metric) + "&limit=" + limit + "&offset=" + offset, { headers: tries[ti] });
+      lastStatus = r.status;
+      if (r.ok) { body = await r.json(); break; }
+    }
+    if (!body) return json({ ok: false, error: "unavailable", upstream: lastStatus }, 200, headers);
   } catch (_) {
     return json({ ok: false, error: "unavailable" }, 200, headers);
   }
