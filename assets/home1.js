@@ -5,6 +5,8 @@
   window.__pbHome1 = 1;
 
   var AR = "٠١٢٣٤٥٦٧٨٩";
+  var API = "https://promobot.mohammed3032011q.workers.dev";
+  var CNT = null;
   var SKIP = ".mk,.pb-asm,script,style,svg,input,textarea,select,[data-h1keep]";
 
   function isAR() {
@@ -27,6 +29,25 @@
       if (nv !== v) { nd.nodeValue = nv; c++; }
     }
     return c;
+  }
+
+  /* ---------- عدد الأوامر من السجل المرسل، مو رقم مكتوب ---------- */
+  async function loadCount() {
+    try {
+      var r = await fetch(API + "/api/public/commands", { cache: "no-store" });
+      var j = await r.json();
+      CNT = j && typeof j.count === "number" ? j.count : 0;
+    } catch (e) { CNT = null; }
+  }
+  function applyCount() {
+    if (CNT === null) return;
+    var stats = [].slice.call(document.querySelectorAll("#view .lp-stats .lp-stat"));
+    stats.forEach(function (s) {
+      var lab = (s.querySelector("span") || {}).textContent || "";
+      if (!/أمر|command/i.test(lab)) return;
+      var b = s.querySelector("b");
+      if (b) b.textContent = CNT > 0 ? ar(String(CNT)) : "—";
+    });
   }
 
   /* ---------- 2) شارة الباقة الحالية على بطاقة المجاني ---------- */
@@ -106,6 +127,7 @@
     try { freeBadge(); } catch (e) {}
     try { captions(); } catch (e) {}
     try { digits(lp); } catch (e) {}
+    try { applyCount(); } catch (e) {}
   }
 
   var timer = null;
@@ -113,6 +135,7 @@
 
   function boot() {
     run();
+    loadCount().then(function () { run(); });
     var view = document.getElementById("view");
     if (view && window.MutationObserver) {
       new MutationObserver(function () { soon(); }).observe(view, { childList: true, subtree: false });
