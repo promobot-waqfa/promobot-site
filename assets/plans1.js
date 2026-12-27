@@ -34,7 +34,7 @@
     ];
   }
 
-  var state = { cat: null, cur: "free", signed: false, at: 0 };
+  var state = { cat: null, cur: "free", signed: false, tax: null };
 
   function priceLine(t) {
     var p = t.price;
@@ -92,18 +92,44 @@
       + "</div>";
   }
 
+  function memberFeats() {
+    var out = [];
+    var tx = state.tax;
+    if (tx) {
+      var base = Number(tx.base), prem = Number(tx.premium);
+      if (isFinite(base) && isFinite(prem) && base > 0 && prem >= 0 && prem !== base) {
+        out.push(T("ضريبة تحويل " + ar(prem) + "٪ بدل " + ar(base) + "٪", "Transfer tax " + prem + "% instead of " + base + "%"));
+      }
+    }
+    out.push(T("معروضات البروفايل: سيارات وإطارات وخلفيات", "Profile showcase: cars, frames, backgrounds"));
+    return out;
+  }
+
   function diaHead() {
     var strip = document.querySelector("#lpPricing .lp-dia-strip");
     if (!strip || strip.getAttribute("data-pl1dia") === "1") return;
+    var feats = memberFeats().map(function (f) { return "<li><i>" + CHECK + "</i>" + esc(f) + "</li>"; }).join("");
     var head = document.createElement("div");
     head.className = "pr-diahead";
     head.innerHTML = "<b>" + esc(T("بريميوم حسابك", "Your account premium")) + "</b>"
-      + "<span>" + esc(T("ميزات لحسابك أنت، بالدايموند وبأي مدة — الباقات فوق تخص السيرفر.", "Perks for your own account, in diamonds, any duration — the plans above are for the server.")) + "</span>";
+      + "<span>" + esc(T("تفتح ميزاتك أنت في كل سيرفر تكون فيه.", "Unlocks your own perks in every server you are in.")) + "</span>"
+      + '<ul class="pr-diafeats">' + feats + "</ul>";
     strip.parentNode.insertBefore(head, strip);
     strip.setAttribute("data-pl1dia", "1");
   }
 
+  function serverLine() {
+    var head = document.querySelector("#lpPricing .lp-sec-head");
+    if (!head || head.getAttribute("data-pl1srv") === "1") return;
+    var line = document.createElement("div");
+    line.className = "pr-ownline";
+    line.textContent = T("باقة السيرفر — تفتح ميزات هذا السيرفر.", "Server plan — unlocks this server's features.");
+    head.appendChild(line);
+    head.setAttribute("data-pl1srv", "1");
+  }
+
   function paint() {
+    try { serverLine(); } catch (e) {}
     try { diaHead(); } catch (e) {}
     var cat = state.cat;
     if (!cat) return;
@@ -135,7 +161,10 @@
       ".pr-locknote{margin-top:10px;font-size:11.5px;font-weight:700;color:var(--muted,#8b93a1);border-top:1px dashed rgba(255,255,255,.12);padding-top:8px}" +
       "#lpPricing .pr-cta{display:block;width:100%;text-align:center;justify-content:center;margin-top:14px}" +
       "#lpPricing .pr-cta.is-cur{opacity:.75;cursor:default}" +
-      ".pr-diahead{max-width:760px;margin:26px auto 10px;padding-top:16px;border-top:1px dashed rgba(255,255,255,.12);text-align:center;display:flex;flex-direction:column;gap:5px}" +
+      ".pr-ownline{margin-top:6px;font-size:12.5px;font-weight:700;color:var(--neon,#00ff5e)}" +
+      ".pr-diahead{max-width:760px;margin:40px auto 14px;padding-top:22px;border-top:1px dashed rgba(255,255,255,.22);text-align:center;display:flex;flex-direction:column;gap:6px}" +
+      ".pr-diafeats{list-style:none;margin:8px 0 0;padding:0;display:flex;gap:18px;justify-content:center;flex-wrap:wrap}" +
+      ".pr-diafeats li{font-size:12px;color:var(--muted,#8b93a1);display:flex;gap:6px;align-items:center}" +
       ".pr-diahead b{font-size:14px;color:var(--text,#fff)}" +
       ".pr-diahead span{font-size:11.5px;line-height:1.9;color:var(--muted,#8b93a1)}";
     (document.head || document.documentElement).appendChild(st);
@@ -148,6 +177,11 @@
       if (!j || !j.tiers) return;
       state.cat = j.tiers;
     } catch (e) { return; }
+    try {
+      var rt = await fetch(API + "/api/store/tax", { cache: "no-store" });
+      var jt = await rt.json();
+      if (jt && jt.tax) state.tax = jt.tax;
+    } catch (e) {}
     var t = tok();
     state.signed = !!t;
     state.cur = "free";
