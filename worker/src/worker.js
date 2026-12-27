@@ -4609,8 +4609,8 @@ async function aiGuildOwner(env, gid) {
 
 function aiDayCap(tier) {
   const t = String(tier || "free");
-  return t === "premium" ? 1500 : t === "plus" ? 1000 : 100;
-}
+  return t === "premium" ? 70 : t === "plus" ? 30 : 10;
+} /* AI_CHAIN_V9 */
 
 async function aiLimits(env, gid, uid, st, premium, tierNow) {
   const day = aiDay();
@@ -4626,12 +4626,14 @@ async function aiLimits(env, gid, uid, st, premium, tierNow) {
   const last = Number(uu && uu.last_at) || 0;
   // الـcooldown للسيرفرات المجانية فقط؛ المشترك المدفوع يتخطاه
   if (cd && last && tn === "free" && Date.now() - last < cd) return { status: 429, body: { code: "cooldown", retry_after: Math.ceil((cd - (Date.now() - last)) / 1000) } };
-  // ما فيه سقف للعضو. الحد اليومي للسيرفر كامل، ويُحسب على كل الأعضاء.
+  // ١) السقف العالمي أولًا: يخصّ كل السيرفرات، ولا علاقة له بباقة السيرفر
+  const tot = Number(q[2] && q[2].n) || 0;
+  const gNeur = Number(st.global_neurons) || 9000;
+  if (tot >= gNeur) return { status: 429, body: { code: "global_cap", limit: gNeur, used: tot, tier: tn, upgrade: false, retry_after: aiSecsToNextDay() } };
+  // ٢) سقف السيرفر اليومي (فري ١٠ · بلس ٣٠ · برو ٧٠)، ويُحسب على كل الأعضاء
   const gcap = aiDayCap(tn);
   const gc = Number(q[1] && q[1].n) || 0;
-  if (gcap && gc >= gcap) return { status: 429, body: { code: "guild_cap", limit: gcap, tier: tn, upgrade: tn === "free", retry_after: aiSecsToNextDay() } };
-  const tot = Number(q[2] && q[2].n) || 0;
-  if (tot >= (Number(st.global_neurons) || 9000)) return { status: 429, body: { code: "guild_cap", limit: gcap, tier: tn, upgrade: true, retry_after: aiSecsToNextDay() } };
+  if (gcap && gc >= gcap) return { status: 429, body: { code: "guild_cap", limit: gcap, used: gc, tier: tn, upgrade: tn === "free", retry_after: aiSecsToNextDay() } };
   return null;
 }
 
