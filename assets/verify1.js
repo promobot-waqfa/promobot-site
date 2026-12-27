@@ -2,6 +2,7 @@
 (function () {
   if (window.__pbVf1) return;
   window.__pbVf1 = 1;
+  try { if (String(location.hash || "").replace(/^#/, "").split("?")[0] === "/verify") window.__pbVfWanted = 1; } catch (e) {}
   var API = "https://promobot.mohammed3032011q.workers.dev";
   var INVITE = "https://discord.com/oauth2/authorize?client_id=1331885689821990942&scope=bot%20applications.commands&permissions=1099914538071";
   function isAR() { try { return (document.documentElement.lang || "ar") !== "en"; } catch (e) { return true; } }
