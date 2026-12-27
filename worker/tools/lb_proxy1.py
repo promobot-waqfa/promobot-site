@@ -21,9 +21,9 @@ async function handlePublicLeaderboard(request, env, headers) {
     const base = String(env.BACKEND_URL || BOT_BASE_FALLBACK);
     const key = String(env.BACKEND_KEY || "");
     const tries = [
+      { "accept": "application/json" },
       { "x-promobot-key": key, "accept": "application/json" },
-      { "authorization": "Bearer " + key, "accept": "application/json" },
-      { "x-backend-key": key, "accept": "application/json" }
+      { "authorization": "Bearer " + key, "accept": "application/json" }
     ];
     let lastStatus = 0;
     let lastText = "";
@@ -83,6 +83,13 @@ NEW4 = 'base + "/api/public/leaderboard?metric="'
 if OLD4 in src:
     src = src.replace(OLD4, NEW4, 1)
     changed.append("base-use")
+
+
+OLD5 = '      { "x-promobot-key": key, "accept": "application/json" },\n      { "authorization": "Bearer " + key, "accept": "application/json" },\n      { "x-backend-key": key, "accept": "application/json" }'
+NEW5 = '      { "accept": "application/json" },\n      { "x-promobot-key": key, "accept": "application/json" },\n      { "authorization": "Bearer " + key, "accept": "application/json" }'
+if OLD5 in src:
+    src = src.replace(OLD5, NEW5, 1)
+    changed.append("tries-order")
 
 if changed:
     P.write_text(src, encoding="utf-8")
