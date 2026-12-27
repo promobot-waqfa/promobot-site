@@ -220,9 +220,10 @@
       var val = r[1];
       var ok = val === true, no = val === false;
       var mark = ok ? "✓" : no ? "✕" : "";
-      var txt = ok || no ? r[0] : r[0] + ": " + val;
-      return '<div style="display:flex;align-items:center;gap:8px;font-size:11.5px;line-height:2;color:' + (no ? "#8b93a1" : "inherit") + '">'
-        + '<span style="width:12px;text-align:center;color:' + (no ? "#8b93a1" : "#22c55e") + '">' + mark + '</span><span>' + esc(txt) + "</span></div>";
+      var line = ok || no
+        ? '<span style="color:' + (no ? "#8b93a1" : "#22c55e") + ';font-weight:800;margin-left:6px">' + mark + '</span>' + esc(r[0])
+        : esc(r[0]) + ': <b style="font-weight:800">' + esc(val) + '</b>';
+      return '<div style="font-size:11.5px;line-height:2;color:' + (no ? "#8b93a1" : "inherit") + '">' + line + '</div>';
     }).join("");
   }
   function premiumPage() {
