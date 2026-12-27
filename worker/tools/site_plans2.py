@@ -1,7 +1,7 @@
 """تحميل assets/plans1.js في الصفحات الثلاث (بطاقات الباقات من /api/plans/catalog)."""
 import re
 
-VER = "3"
+VER = "4"
 TAG = '<script src="/assets/plans1.js?v=%s"></script>' % VER
 ANCHOR = '<script src="/assets/guestnav1.js?v=1"></script>'
 
