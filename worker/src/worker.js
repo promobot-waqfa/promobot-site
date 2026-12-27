@@ -136,6 +136,34 @@ async function handlePublicFeatures(env, headers) {
   if (rows.length) _featCache = { at: nowP, body: out };
   return json(out, 200, headers);
 }
+// ---- public leaderboard proxy (bot owns the data; the worker is the only public door) ----
+const BOT_BASE = "http://78.154.103.10:17765";
+const LB_METRICS = ["diamonds", "xp", "reputation"];
+let _lbCache = { at: 0, key: "", body: null };
+async function handlePublicLeaderboard(request, env, headers) {
+  const u = new URL(request.url);
+  const metric = String(u.searchParams.get("metric") || "diamonds");
+  const limit = Math.min(Math.max(Number(u.searchParams.get("limit")) || 50, 1), 100);
+  const offset = Math.max(Number(u.searchParams.get("offset")) || 0, 0);
+  if (LB_METRICS.indexOf(metric) < 0) return json({ ok: false, error: "bad_metric", metric: metric }, 400, headers);
+  const ck = metric + ":" + limit + ":" + offset;
+  const nowP = Date.now();
+  if (_lbCache.body && _lbCache.key === ck && nowP - _lbCache.at < 30000) return json(_lbCache.body, 200, headers);
+  let body = null;
+  try {
+    const r = await fetch(BOT_BASE + "/api/public/leaderboard?metric=" + encodeURIComponent(metric) + "&limit=" + limit + "&offset=" + offset, {
+      headers: { "x-promobot-key": String(env.BACKEND_KEY || ""), "accept": "application/json" }
+    });
+    if (!r.ok) return json({ ok: false, error: "unavailable", upstream: r.status }, 200, headers);
+    body = await r.json();
+  } catch (_) {
+    return json({ ok: false, error: "unavailable" }, 200, headers);
+  }
+  if (!body || body.ok !== true || !Array.isArray(body.rows)) return json({ ok: false, error: "unavailable" }, 200, headers);
+  _lbCache = { at: nowP, key: ck, body: body };
+  return json(body, 200, headers);
+}
+
 async function handlePublicCommands(env, headers) {
   var nowP = Date.now();
   if (_cmdCache.body && nowP - _cmdCache.at < 30000) return json(_cmdCache.body, 200, headers);
