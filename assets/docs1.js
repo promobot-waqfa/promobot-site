@@ -62,7 +62,7 @@
         + '<div class="dc1-meta">'
         + (f.needs ? "<span>" + esc(T("يحتاج: ", "needs: ") + f.needs) + "</span>" : "")
         + (f.limit ? "<span>" + esc(T("الحد: ", "limit: ") + f.limit) + "</span>" : "")
-        + ((f.commands && f.commands.length) ? "<span>" + f.commands.map(function (c) { return '<span class="dc1-cmd">' + esc("/" + c) + "</span>"; }).join(" ") + "</span>" : "")
+        + ((f.commands && f.commands.length) ? "<span>" + f.commands.map(function (c) { var lab = String(c); if (!/^[\/!.]/.test(lab) && /^[a-z0-9_-]+$/i.test(lab)) lab = "/" + lab; return '<span class="dc1-cmd">' + esc(lab) + "</span>"; }).join(" ") + "</span>" : "")
         + "</div></div>";
     }).join("");
     if (!rows.length) body = '<div class="dc1-empty">' + esc(T("ما فيه ميزة تطابق بحثك.", "No feature matches your search.")) + "</div>";
