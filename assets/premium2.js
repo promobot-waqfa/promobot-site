@@ -16,8 +16,7 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
-  function toAr(s) { return String(s).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩".charAt(+d); }).replace(/,/g, "٬"); }
-  function n(x) { var s; try { s = fmt(x); } catch (e) { s = String(x == null ? 0 : x); } return isEn() ? s : toAr(s); }
+  function n(x) { try { return fmt(x); } catch (e) { return String(x == null ? 0 : x); } }
   function dstr(ms) { try { return dateStr(ms); } catch (e) { return ""; } }
   function logged() { try { return !!token(); } catch (e) { return false; } }
   function me() { return (typeof S !== "undefined" && S.me) || null; }
@@ -251,7 +250,7 @@
         '</div>' +
         '<div class="p2-per">' + T("≈ " + n(per) + " دايموند / شهر", "≈ " + n(per) + " diamonds / month") + '</div>' +
         '<div class="p2-per">' + T(n(Math.round(eff / Math.max(1, days))) + " دايموند / يوم", n(Math.round(eff / Math.max(1, days))) + " diamonds / day") + '</div>' +
-        (save > 0 ? '<div class="p2-save">' + T("توفير " + toAr(save) + "٪ عن الأسبوعي", save + "% cheaper than weekly") + '</div>' : '<div class="p2-save" style="color:var(--muted);font-weight:600">' + T("الأساس", "Base rate") + '</div>') +
+        (save > 0 ? '<div class="p2-save">' + T("توفير " + save + "٪ عن الأسبوعي", save + "% cheaper than weekly") + '</div>' : '<div class="p2-save" style="color:var(--muted);font-weight:600">' + T("الأساس", "Base rate") + '</div>') +
         btn +
       '</div>';
     }).join("");
