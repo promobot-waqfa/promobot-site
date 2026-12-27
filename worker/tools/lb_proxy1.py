@@ -1,12 +1,60 @@
+"""Leaderboard storage on the worker side.
+
+The bot cannot be reached from Cloudflare (its firewall blocks CF egress), so the
+bot PUSHES its top-50 per metric into this worker (same pattern as the commands
+registry) and the public page reads what the bot sent. Nothing here invents data:
+if the bot never pushed a metric, the public route says so.
+
+Idempotent: re-running rewrites the block and keeps the routes.
+"""
 import pathlib, sys
 
 P = pathlib.Path("worker/src/worker.js")
 src = P.read_text(encoding="utf-8")
 
-FN = '''// ---- public leaderboard proxy (bot owns the data; the worker is the only public door) ----
-const BOT_BASE_FALLBACK = "http://78.154.103.10:17765";
+BLOCK = '''// ---- leaderboard: the bot pushes, the worker stores, the page reads ----
 const LB_METRICS = ["diamonds", "xp", "reputation"];
 let _lbCache = { at: 0, key: "", body: null };
+
+async function ensureLeaderboardTable(env) {
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS bot_leaderboard (metric TEXT PRIMARY KEY, win TEXT, updated_at TEXT, rows TEXT, totals TEXT, received_at INTEGER NOT NULL DEFAULT 0)"
+  ).run();
+}
+
+async function handleBotLeaderboardPost(request, env, headers) {
+  if (request.method !== "POST") return json({ error: "method" }, 405, headers);
+  const key = String(env.BACKEND_KEY || "");
+  if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403, headers);
+  let body = null;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const items = Array.isArray(body && body.items) ? body.items : (body && body.metric ? [body] : []);
+  if (!items.length) return json({ error: "bad_payload" }, 400, headers);
+  await ensureLeaderboardTable(env);
+  const now = Date.now();
+  const stored = [];
+  const skipped = [];
+  for (const it of items) {
+    const metric = String((it && it.metric) || "");
+    if (LB_METRICS.indexOf(metric) < 0) { skipped.push(metric || "(none)"); continue; }
+    const rows = Array.isArray(it.rows) ? it.rows.slice(0, 200).map(function (r) {
+      return {
+        rank: Number(r && r.rank) || 0,
+        user_id: String((r && r.user_id) || ""),
+        name: r && r.name != null ? String(r.name) : null,
+        value: Number(r && r.value) || 0
+      };
+    }) : [];
+    const totals = (it && it.totals && typeof it.totals === "object") ? it.totals : {};
+    await env.DB.prepare(
+      "INSERT INTO bot_leaderboard (metric, win, updated_at, rows, totals, received_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(metric) DO UPDATE SET win = excluded.win, updated_at = excluded.updated_at, rows = excluded.rows, totals = excluded.totals, received_at = excluded.received_at"
+    ).bind(metric, String((it && it.window) || "all"), String((it && it.updated_at) || ""), JSON.stringify(rows), JSON.stringify(totals), now).run();
+    stored.push({ metric: metric, rows: rows.length });
+  }
+  _lbCache = { at: 0, key: "", body: null };
+  return json({ ok: true, stored: stored, skipped: skipped }, 200, headers);
+}
+
 async function handlePublicLeaderboard(request, env, headers) {
   const u = new URL(request.url);
   const metric = String(u.searchParams.get("metric") || "diamonds");
@@ -16,81 +64,63 @@ async function handlePublicLeaderboard(request, env, headers) {
   const ck = metric + ":" + limit + ":" + offset;
   const nowP = Date.now();
   if (_lbCache.body && _lbCache.key === ck && nowP - _lbCache.at < 30000) return json(_lbCache.body, 200, headers);
-  let body = null;
+  let row = null;
   try {
-    const base = String(env.BACKEND_URL || BOT_BASE_FALLBACK);
-    const key = String(env.BACKEND_KEY || "");
-    const tries = [
-      { "accept": "application/json" },
-      { "x-promobot-key": key, "accept": "application/json" },
-      { "authorization": "Bearer " + key, "accept": "application/json" }
-    ];
-    let lastStatus = 0;
-    let lastText = "";
-    for (let ti = 0; ti < tries.length; ti++) {
-      const r = await fetch(base + "/api/public/leaderboard?metric=" + encodeURIComponent(metric) + "&limit=" + limit + "&offset=" + offset, { headers: tries[ti] });
-      lastStatus = r.status;
-      if (r.ok) { body = await r.json(); break; }
-      try { lastText = await r.text(); } catch (_) {}
-    }
-    if (!body) return json({ ok: false, error: "unavailable", upstream: lastStatus, peek: String(lastText || "").slice(0, 180) }, 200, headers);
+    await ensureLeaderboardTable(env);
+    row = await env.DB.prepare("SELECT metric, win, updated_at, rows, totals, received_at FROM bot_leaderboard WHERE metric = ?").bind(metric).first();
   } catch (_) {
     return json({ ok: false, error: "unavailable" }, 200, headers);
   }
-  if (!body || body.ok !== true || !Array.isArray(body.rows)) return json({ ok: false, error: "unavailable" }, 200, headers);
-  _lbCache = { at: nowP, key: ck, body: body };
-  return json(body, 200, headers);
+  if (!row) return json({ ok: false, error: "not_pushed", metric: metric }, 200, headers);
+  let rows = [];
+  let totals = {};
+  try { rows = JSON.parse(row.rows || "[]"); } catch (_) { rows = []; }
+  try { totals = JSON.parse(row.totals || "{}"); } catch (_) { totals = {}; }
+  const out = {
+    ok: true,
+    metric: metric,
+    window: row.win || "all",
+    updated_at: row.updated_at || null,
+    received_at: Number(row.received_at) || null,
+    limit: limit,
+    offset: offset,
+    rows: rows.slice(offset, offset + limit),
+    total_rows: rows.length,
+    totals: totals
+  };
+  _lbCache = { at: nowP, key: ck, body: out };
+  return json(out, 200, headers);
 }
 
 '''
 
+START = "// ---- public leaderboard"
+START2 = "// ---- leaderboard: the bot pushes"
+END = "async function handlePublicCommands(env, headers) {"
+
+if END not in src:
+    sys.exit("anchor for insertion not found")
+
+i1 = src.find(START)
+i2 = src.find(START2)
+i = i1 if i1 >= 0 else i2
 changed = []
-anchor = "async function handlePublicCommands(env, headers) {"
-if "handlePublicLeaderboard" not in src:
-    if anchor not in src:
-        sys.exit("anchor for function not found")
-    src = src.replace(anchor, FN + anchor, 1)
-    changed.append("function")
+if i >= 0 and i < src.find(END):
+    src = src[:i] + BLOCK + src[src.find(END):]
+    changed.append("block-replaced")
+else:
+    src = src.replace(END, BLOCK + END, 1)
+    changed.append("block-inserted")
 
-route = '    if (p === "/api/public/features") return handlePublicFeatures(env, headers);'
-if "handlePublicLeaderboard(request, env, headers);" not in src:
-    if route not in src:
-        sys.exit("anchor for route not found")
-    src = src.replace(route, route + '\n    if (p === "/api/public/leaderboard") return handlePublicLeaderboard(request, env, headers);', 1)
-    changed.append("route")
+route_pub = '    if (p === "/api/public/leaderboard") return handlePublicLeaderboard(request, env, headers);'
+route_bot = '    if (p === "/api/bot/leaderboard") return handleBotLeaderboardPost(request, env, headers);'
+anchor = '    if (p === "/api/public/features") return handlePublicFeatures(env, headers);'
+if route_pub not in src:
+    src = src.replace(anchor, anchor + "\n" + route_pub, 1)
+    changed.append("route-public")
+if route_bot not in src:
+    src = src.replace(anchor, anchor + "\n" + route_bot, 1)
+    changed.append("route-bot")
 
-
-OLD = '    const r = await fetch(BOT_BASE + "/api/public/leaderboard?metric=" + encodeURIComponent(metric) + "&limit=" + limit + "&offset=" + offset, {\n      headers: { "x-promobot-key": String(env.BACKEND_KEY || ""), "accept": "application/json" }\n    });\n    if (!r.ok) return json({ ok: false, error: "unavailable", upstream: r.status }, 200, headers);\n    body = await r.json();'
-NEW = '    const key = String(env.BACKEND_KEY || "");\n    const tries = [\n      { "x-promobot-key": key, "accept": "application/json" },\n      { "authorization": "Bearer " + key, "accept": "application/json" },\n      { "x-backend-key": key, "accept": "application/json" }\n    ];\n    let lastStatus = 0;\n    for (let ti = 0; ti < tries.length; ti++) {\n      const r = await fetch(BOT_BASE + "/api/public/leaderboard?metric=" + encodeURIComponent(metric) + "&limit=" + limit + "&offset=" + offset, { headers: tries[ti] });\n      lastStatus = r.status;\n      if (r.ok) { body = await r.json(); break; }\n    }\n    if (!body) return json({ ok: false, error: "unavailable", upstream: lastStatus }, 200, headers);'
-if OLD in src:
-    src = src.replace(OLD, NEW, 1)
-    if "repair" not in changed:
-        changed.append("repair")
-
-
-OLD2 = 'const BOT_BASE = "http://78.154.103.10:17765";'
-NEW2 = 'const BOT_BASE_FALLBACK = "http://78.154.103.10:17765";'
-if OLD2 in src:
-    src = src.replace(OLD2, NEW2, 1)
-    changed.append("base-const")
-OLD3 = '    const key = String(env.BACKEND_KEY || "");'
-NEW3 = '    const base = String(env.BACKEND_URL || BOT_BASE_FALLBACK);\n    const key = String(env.BACKEND_KEY || "");'
-if OLD3 in src and "env.BACKEND_URL" not in src:
-    src = src.replace(OLD3, NEW3, 1)
-    changed.append("base-var")
-OLD4 = 'BOT_BASE + "/api/public/leaderboard?metric="'
-NEW4 = 'base + "/api/public/leaderboard?metric="'
-if OLD4 in src:
-    src = src.replace(OLD4, NEW4, 1)
-    changed.append("base-use")
-
-
-OLD5 = '      { "x-promobot-key": key, "accept": "application/json" },\n      { "authorization": "Bearer " + key, "accept": "application/json" },\n      { "x-backend-key": key, "accept": "application/json" }'
-NEW5 = '      { "accept": "application/json" },\n      { "x-promobot-key": key, "accept": "application/json" },\n      { "authorization": "Bearer " + key, "accept": "application/json" }'
-if OLD5 in src:
-    src = src.replace(OLD5, NEW5, 1)
-    changed.append("tries-order")
-
-if changed:
-    P.write_text(src, encoding="utf-8")
-print("changed:", ",".join(changed) or "nothing")
+P.write_text(src, encoding="utf-8")
+print("changed:", ",".join(changed))
