@@ -66,3 +66,5 @@ if t != orig:
     io.open(P, "w", encoding="utf-8").write(t); print("worker written")
 else:
     print("no change")
+
+# retry: raced with site-docs3
