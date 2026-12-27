@@ -136,10 +136,49 @@ async function handlePublicFeatures(env, headers) {
   if (rows.length) _featCache = { at: nowP, body: out };
   return json(out, 200, headers);
 }
-// ---- public leaderboard proxy (bot owns the data; the worker is the only public door) ----
-const BOT_BASE_FALLBACK = "http://78.154.103.10:17765";
+// ---- leaderboard: the bot pushes, the worker stores, the page reads ----
 const LB_METRICS = ["diamonds", "xp", "reputation"];
 let _lbCache = { at: 0, key: "", body: null };
+
+async function ensureLeaderboardTable(env) {
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS bot_leaderboard (metric TEXT PRIMARY KEY, win TEXT, updated_at TEXT, rows TEXT, totals TEXT, received_at INTEGER NOT NULL DEFAULT 0)"
+  ).run();
+}
+
+async function handleBotLeaderboardPost(request, env, headers) {
+  if (request.method !== "POST") return json({ error: "method" }, 405, headers);
+  const key = String(env.BACKEND_KEY || "");
+  if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403, headers);
+  let body = null;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const items = Array.isArray(body && body.items) ? body.items : (body && body.metric ? [body] : []);
+  if (!items.length) return json({ error: "bad_payload" }, 400, headers);
+  await ensureLeaderboardTable(env);
+  const now = Date.now();
+  const stored = [];
+  const skipped = [];
+  for (const it of items) {
+    const metric = String((it && it.metric) || "");
+    if (LB_METRICS.indexOf(metric) < 0) { skipped.push(metric || "(none)"); continue; }
+    const rows = Array.isArray(it.rows) ? it.rows.slice(0, 200).map(function (r) {
+      return {
+        rank: Number(r && r.rank) || 0,
+        user_id: String((r && r.user_id) || ""),
+        name: r && r.name != null ? String(r.name) : null,
+        value: Number(r && r.value) || 0
+      };
+    }) : [];
+    const totals = (it && it.totals && typeof it.totals === "object") ? it.totals : {};
+    await env.DB.prepare(
+      "INSERT INTO bot_leaderboard (metric, win, updated_at, rows, totals, received_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(metric) DO UPDATE SET win = excluded.win, updated_at = excluded.updated_at, rows = excluded.rows, totals = excluded.totals, received_at = excluded.received_at"
+    ).bind(metric, String((it && it.window) || "all"), String((it && it.updated_at) || ""), JSON.stringify(rows), JSON.stringify(totals), now).run();
+    stored.push({ metric: metric, rows: rows.length });
+  }
+  _lbCache = { at: 0, key: "", body: null };
+  return json({ ok: true, stored: stored, skipped: skipped }, 200, headers);
+}
+
 async function handlePublicLeaderboard(request, env, headers) {
   const u = new URL(request.url);
   const metric = String(u.searchParams.get("metric") || "diamonds");
@@ -149,28 +188,32 @@ async function handlePublicLeaderboard(request, env, headers) {
   const ck = metric + ":" + limit + ":" + offset;
   const nowP = Date.now();
   if (_lbCache.body && _lbCache.key === ck && nowP - _lbCache.at < 30000) return json(_lbCache.body, 200, headers);
-  let body = null;
+  let row = null;
   try {
-    const base = String(env.BACKEND_URL || BOT_BASE_FALLBACK);
-    const key = String(env.BACKEND_KEY || "");
-    const tries = [
-      { "accept": "application/json" },
-      { "x-promobot-key": key, "accept": "application/json" },
-      { "authorization": "Bearer " + key, "accept": "application/json" }
-    ];
-    let lastStatus = 0;
-    for (let ti = 0; ti < tries.length; ti++) {
-      const r = await fetch(base + "/api/public/leaderboard?metric=" + encodeURIComponent(metric) + "&limit=" + limit + "&offset=" + offset, { headers: tries[ti] });
-      lastStatus = r.status;
-      if (r.ok) { body = await r.json(); break; }
-    }
-    if (!body) return json({ ok: false, error: "unavailable", upstream: lastStatus }, 200, headers);
+    await ensureLeaderboardTable(env);
+    row = await env.DB.prepare("SELECT metric, win, updated_at, rows, totals, received_at FROM bot_leaderboard WHERE metric = ?").bind(metric).first();
   } catch (_) {
     return json({ ok: false, error: "unavailable" }, 200, headers);
   }
-  if (!body || body.ok !== true || !Array.isArray(body.rows)) return json({ ok: false, error: "unavailable" }, 200, headers);
-  _lbCache = { at: nowP, key: ck, body: body };
-  return json(body, 200, headers);
+  if (!row) return json({ ok: false, error: "not_pushed", metric: metric }, 200, headers);
+  let rows = [];
+  let totals = {};
+  try { rows = JSON.parse(row.rows || "[]"); } catch (_) { rows = []; }
+  try { totals = JSON.parse(row.totals || "{}"); } catch (_) { totals = {}; }
+  const out = {
+    ok: true,
+    metric: metric,
+    window: row.win || "all",
+    updated_at: row.updated_at || null,
+    received_at: Number(row.received_at) || null,
+    limit: limit,
+    offset: offset,
+    rows: rows.slice(offset, offset + limit),
+    total_rows: rows.length,
+    totals: totals
+  };
+  _lbCache = { at: nowP, key: ck, body: out };
+  return json(out, 200, headers);
 }
 
 async function handlePublicCommands(env, headers) {
@@ -7760,6 +7803,7 @@ export default {
     if (p === "/api/public") return handlePublic(env, headers);
     if (p === "/api/public/commands") return handlePublicCommands(env, headers);
     if (p === "/api/public/features") return handlePublicFeatures(env, headers);
+    if (p === "/api/bot/leaderboard") return handleBotLeaderboardPost(request, env, headers);
     if (p === "/api/public/leaderboard") return handlePublicLeaderboard(request, env, headers);
     if (p === "/api/bot/commands") return handleBotCommandsPost(request, env, headers);
     if (p === "/api/protect/pending") return handleProtectPending(request, env);
