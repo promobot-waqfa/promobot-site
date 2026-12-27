@@ -341,8 +341,17 @@
         }
       }
       var totals = LB.data && LB.data.totals ? LB.data.totals : null;
+      var when = "";
+      try {
+        var ua = LB.data && LB.data.updated_at;
+        if (ua) {
+          var d = typeof ua === "number" ? new Date(ua < 1e12 ? ua * 1000 : ua) : new Date(ua);
+          if (!isNaN(d.getTime())) when = d.toLocaleTimeString(isEn ? "en-GB" : "ar-EG", { hour: "2-digit", minute: "2-digit" });
+        }
+      } catch (e) {}
       var meta = totals ? '<div style="font-size:11px;color:#a1a1aa;margin-top:10px">'
-        + esc(T("لاعبين: ", "players: ") + lbFmt(totals.players) + " · " + T("سيرفرات: ", "servers: ") + lbFmt(totals.guilds)) + "</div>" : "";
+        + esc(T("لاعبين مؤهلين: ", "eligible players: ") + lbFmt(totals.players) + " · " + T("سيرفرات: ", "servers: ") + lbFmt(totals.guilds))
+        + (when ? esc(" · " + T("آخر تحديث ", "updated ") + when) : "") + "</div>" : "";
       box.innerHTML = '<div style="' + hero + '">'
         + '<div style="font-size:11px;font-weight:800;border:1px solid rgba(255,255,255,.08);border-radius:999px;padding:5px 11px;display:inline-block;margin-bottom:10px">' + esc(T("ليدربورد PromoBot", "PromoBot leaderboard")) + "</div>"
         + '<div style="font-size:26px;font-weight:800;line-height:1.35">' + esc(T("أفضل اللاعبين عبر كل السيرفرات.", "Top players across every server.")) + "</div>"
@@ -358,7 +367,7 @@
     LB.loading = 1;
     fetch(API + "/api/public/leaderboard?metric=" + encodeURIComponent(LB.metric) + "&limit=50", { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
-      .then(function (j) { LB.data = j; LB.err = 0; LB.loading = 0; var b = document.getElementById("pbLbWrap"); if (b) b.remove(); lbRender(); })
+      .then(function (j) { if (!j || j.ok !== true) throw new Error("unavailable"); LB.data = j; LB.err = 0; LB.loading = 0; var b = document.getElementById("pbLbWrap"); if (b) b.remove(); lbRender(); })
       .catch(function () { LB.err = 1; LB.loading = 0; var b = document.getElementById("pbLbWrap"); if (b) b.remove(); lbRender(); });
   }
   function lbTick() {
@@ -366,6 +375,23 @@
     try { if (location.hash.indexOf("#/leaderboard") !== 0) history.replaceState(null, "", "#/leaderboard"); } catch (e) {}
     if (!LB.data && !LB.err) lbLoad();
     lbRender();
+  }
+
+
+  function lbNav() {
+    try {
+      if (document.getElementById("pbLbNav")) return;
+      var bar = document.querySelector("header .nav, header nav, .topbar .links, header");
+      if (!bar) return;
+      var a = document.createElement("a");
+      a.id = "pbLbNav";
+      a.href = "#/leaderboard";
+      a.textContent = document.documentElement.lang === "en" ? "Leaderboard" : "الليدربورد";
+      a.setAttribute("style", "cursor:pointer");
+      var anchorEl = document.getElementById("hCmds") || document.getElementById("navCmds");
+      if (anchorEl && anchorEl.parentNode) anchorEl.parentNode.insertBefore(a, anchorEl.nextSibling);
+      else bar.appendChild(a);
+    } catch (e) {}
   }
 
   function lbCleanup() {
@@ -475,7 +501,7 @@
   function paint() {
     try { serverLine(); } catch (e) {}
     try { alignDesign(); } catch (e) {}
-    try { contactPage(); premiumPage(); lbTick(); lbCleanup(); premiumCleanup(); tagStatusCards(); normalizeDigits(); setInterval(function () { contactPage(); premiumPage(); lbTick(); lbCleanup(); premiumCleanup(); tagStatusCards(); normalizeDigits(); }, 900); } catch (e) {}
+    try { contactPage(); premiumPage(); lbTick(); lbNav(); lbCleanup(); premiumCleanup(); tagStatusCards(); normalizeDigits(); setInterval(function () { contactPage(); premiumPage(); lbTick(); lbNav(); lbCleanup(); premiumCleanup(); tagStatusCards(); normalizeDigits(); }, 900); } catch (e) {}
     try { diaStrip(); } catch (e) {}
     try { diffLink(); } catch (e) {}
     try { diaHead(); } catch (e) {}
