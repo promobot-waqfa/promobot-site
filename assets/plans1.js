@@ -243,9 +243,10 @@
         var tr = tiers[id] || {};
         var price = tr.price;
         var isBest = id === "premium";
-        var priceLine = price
-          ? '<div style="font-size:23px;font-weight:800;margin:2px 0 0">' + (price.monthly || 0) + ' <span style="font-size:11px;font-weight:700;color:#a1a1aa">' + esc(T("دايموند / شهر", "diamonds / month")) + "</span></div>"
-            + (price.yearly ? '<div style="font-size:11px;color:#a1a1aa;margin-top:2px">' + esc(T("أو ", "or ")) + price.yearly + " " + esc(T("دايموند / سنة", "diamonds / year")) + "</div>" : "")
+        var num = function (v) { return String(v == null ? 0 : v).replace(/\B(?=(\d{3})+(?!\d))/g, ","); };
+      var priceLine = price
+          ? '<div style="font-size:23px;font-weight:800;margin:2px 0 0">' + num(price.monthly || 0) + ' <span style="font-size:11px;font-weight:700;color:#a1a1aa">' + esc(T("دايموند / شهر", "diamonds / month")) + "</span></div>"
+            + (price.yearly ? '<div style="font-size:11px;color:#a1a1aa;margin-top:2px">' + esc(T("أو ", "or ")) + num(price.yearly) + " " + esc(T("دايموند / سنة", "diamonds / year")) + "</div>" : "")
           : '<div style="font-size:23px;font-weight:800;margin:2px 0 0">' + esc(T("مجاني", "Free")) + "</div>";
         return '<div style="' + cardBase + (isBest ? ';border-color:rgba(34,197,94,.45)' : "") + '">'
           + (isBest ? '<div style="font-size:10.5px;font-weight:800;color:#22c55e;margin-bottom:4px">' + esc(T("الأكثر ميزات", "most features")) + "</div>" : "")
