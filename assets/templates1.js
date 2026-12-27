@@ -54,6 +54,14 @@
   function render() {
     var view = document.getElementById("view");
     if (!view) return;
+    var host = document.getElementById("pbTplWrap") || document.getElementById("pbVfWrap");
+    if (!host) {
+      host = document.createElement("div");
+      host.id = "pbTplWrap";
+      view.parentNode.insertBefore(host, view.nextSibling);
+    }
+    view.style.display = "none";
+    view = host;
     style();
     var c = state.cmd;
     var desc = c && c.description_ar ? c.description_ar : T("قوالب سيرفر جاهزة مع معاينة قبل التطبيق.", "Ready-made server templates with a preview before applying.");
@@ -75,6 +83,7 @@
       + '<a class="tp1-btn ghost" href="#/cmds">' + esc(T("كل الأوامر", "All commands")) + "</a></div>"
       + '<div class="tp1-src">' + esc(T("الوصف مأخوذ من سجل أوامر البوت نفسه.", "The description comes from the bot's own command registry.")) + "</div></div></div>";
     view.innerHTML = html;
+    view.setAttribute("data-pbtpl", "1");
     view.setAttribute("data-pbtpl", "1");
   }
 
@@ -124,15 +133,41 @@
   function tick() {
     repin();
     nav(); active();
-    if (isTpl() && !document.querySelector("[data-pbtpl]")) render();
+    try {
+      if (window.__pbTplWanted) {
+        var host = document.getElementById("pbTplWrap");
+        if (!host || !host.getAttribute("data-pbtpl")) render();
+      }
+    } catch (e) {}
+  }
+
+  function cleanup() {
+    try {
+      var host = document.getElementById("pbTplWrap");
+      if (host) host.remove();
+      var v = document.getElementById("view");
+      if (v) v.style.display = "";
+    } catch (e) {}
   }
 
   function boot() {
+    try {
+      var st = sessionStorage.getItem("pbStartHash") || "";
+      if (st.indexOf("#/templates") === 0) window.__pbTplWanted = 1;
+    } catch (e) {}
+    document.addEventListener("click", function (e) {
+      try {
+        var a = e.target && e.target.closest ? e.target.closest('a[href^="#/"]') : null;
+        if (!a) return;
+        var h = a.getAttribute("href") || "";
+        if (h.indexOf("#/templates") === 0) { window.__pbTplWanted = 1; return; }
+        window.__pbTplWanted = 0; cleanup();
+      } catch (_) {}
+    }, true);
+
     load();
     document.addEventListener("hashchange", function () { setTimeout(function () { if (isTpl()) { render(); } }, 120); });
     try { setInterval(tick, 900); } catch (e) {}
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
-
-/* PAGES_V3 */
