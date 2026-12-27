@@ -159,9 +159,38 @@
       .replace(/[0-9]/g, function (d) { return AR_DIGITS[d]; });
   }
 
+
+  var SUPPORT_INVITE = "https://discord.gg/f79FVyQSFj";
+  var SUPPORT_MAIL = "promobotsupport@gmail.com";
+  function contactPage() {
+    try {
+      if (location.hash.indexOf("#/contact") !== 0) return;
+      var view = document.getElementById("view");
+      if (!view) return;
+      if (view.getAttribute("data-pbcontact") === "1") return;
+      var isEn = document.documentElement.lang === "en";
+      var T = function (a, b) { return isEn ? b : a; };
+      var card = 'border:1px solid rgba(255,255,255,.06);border-radius:18px;padding:18px;background:rgba(255,255,255,.015);margin:0 0 14px';
+      var row = 'display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid rgba(255,255,255,.06);border-radius:16px;padding:16px;margin:0 0 10px;text-decoration:none;color:inherit';
+      var ttl = 'font-size:15px;font-weight:800;margin:0 0 6px';
+      var sub = 'font-size:12px;color:#a1a1aa;line-height:1.9;margin:0';
+      var btn = 'border-radius:14px;padding:9px 14px;font-size:12px;font-weight:800;background:#22c55e;color:#04170b;text-decoration:none;white-space:nowrap';
+      var html = '<div style="' + card + '">'
+        + '<div style="' + ttl + '">' + T("تواصل معنا", "Contact us") + '</div>'
+        + '<p style="' + sub + '">' + T("الدعم كله عبر سيرفر ديسكورد — أسرع طريق للرد. البريد للحالات اللي تحتاج مرفقات أو متابعة رسمية.", "Support runs through our Discord server — the fastest way to a reply. Email is for cases that need attachments or an official follow-up.") + '</p>'
+        + '</div>'
+        + '<a style="' + row + '" href="' + SUPPORT_INVITE + '" target="_blank" rel="noopener"><span><b style="font-size:13px;display:block;margin-bottom:4px">' + T("سيرفر الدعم", "Support server") + '</b><span style="font-size:11.5px;color:#a1a1aa">discord.gg/f79FVyQSFj</span></span><span style="' + btn + '">' + T("افتح ديسكورد", "Open Discord") + '</span></a>'
+        + '<a style="' + row + '" href="mailto:' + SUPPORT_MAIL + '"><span><b style="font-size:13px;display:block;margin-bottom:4px">' + T("البريد", "Email") + '</b><span style="font-size:11.5px;color:#a1a1aa" dir="ltr">' + SUPPORT_MAIL + '</span></span><span style="' + btn + '">' + T("أرسل بريد", "Send email") + '</span></a>'
+        + '<a style="' + row + '" href="#/status"><span><b style="font-size:13px;display:block;margin-bottom:4px">' + T("حالة الخدمة", "Service status") + '</b><span style="font-size:11.5px;color:#a1a1aa">' + T("أرقام البوت الحالية", "live bot numbers") + '</span></span><span style="' + btn + '">' + T("افتح الحالة", "Open status") + '</span></a>';
+      view.innerHTML = html;
+      view.setAttribute("data-pbcontact", "1");
+    } catch (e) {}
+  }
+
   function tagStatusCards() {
     try {
-      if (location.hash.indexOf("#/status") !== 0) return;
+      var h = location.hash;
+      if (h.indexOf("#/status") !== 0 && h.indexOf("#/premium") !== 0) return;
       var cs = document.querySelectorAll("#view .card");
       for (var i = 0; i < cs.length; i++) if (cs[i].className.indexOf("pb-p2card") < 0) cs[i].className += " pb-p2card";
     } catch (e) {}
@@ -181,6 +210,23 @@
         }
         for (var i = 0; i < batch.length; i++) batch[i].nodeValue = toArabicDigits(batch[i].nodeValue);
       }
+    } catch (e) {}
+  }
+
+
+  function diffLink() {
+    try {
+      if (location.hash.indexOf("#/pricing") !== 0) return;
+      if (document.getElementById("pbDiffLink")) return;
+      var host = document.querySelector("#lpPricing .p2-plans") || document.querySelector("#lpPricing");
+      if (!host) return;
+      var isEn = document.documentElement.lang === "en";
+      var a = document.createElement("a");
+      a.id = "pbDiffLink";
+      a.href = "#/premium";
+      a.textContent = isEn ? "What is the difference between the packages?" : "شنو الفرق بين الباقات؟";
+      a.setAttribute("style", "display:inline-block;margin:12px 0 0;font-size:12px;font-weight:800;color:#22c55e;text-decoration:none;border:1px solid rgba(34,197,94,.35);border-radius:999px;padding:7px 13px");
+      host.parentNode.insertBefore(a, host.nextSibling);
     } catch (e) {}
   }
 
@@ -228,8 +274,9 @@
   function paint() {
     try { serverLine(); } catch (e) {}
     try { alignDesign(); } catch (e) {}
-    try { tagStatusCards(); normalizeDigits(); setInterval(function () { tagStatusCards(); normalizeDigits(); }, 900); } catch (e) {}
+    try { contactPage(); tagStatusCards(); normalizeDigits(); setInterval(function () { contactPage(); tagStatusCards(); normalizeDigits(); }, 900); } catch (e) {}
     try { diaStrip(); } catch (e) {}
+    try { diffLink(); } catch (e) {}
     try { diaHead(); } catch (e) {}
     var cat = state.cat;
     if (!cat) return;
