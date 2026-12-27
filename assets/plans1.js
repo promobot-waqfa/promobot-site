@@ -198,6 +198,20 @@
 
 
 
+
+  var ASST = { tries: 0 };
+  function assistantKeep() {
+    try {
+      if (String(location.hash || "").indexOf("#/assistant") !== 0) { ASST.tries = 0; return; }
+      var v = document.getElementById("view");
+      if (!v) return;
+      if (document.getElementById("pbAsstRoot") || v.innerText.indexOf("باقات المساعد") > -1) { ASST.tries = 0; return; }
+      if (ASST.tries > 5) return;
+      ASST.tries++;
+      try { window.dispatchEvent(new HashChangeEvent("hashchange")); } catch (e) { window.dispatchEvent(new Event("hashchange")); }
+    } catch (e) {}
+  }
+
   /* ==== assistant packages: the top tier is «برو», never «بريميوم» (that name belongs to personal premium) ==== */
   function assistantRename() {
     try {
@@ -390,7 +404,7 @@
   function paint() {
     try { serverLine(); } catch (e) {}
     try { alignDesign(); } catch (e) {}
-    try { contactPage(); lbTick(); lbNav(); aiNav(); repinStartRoute(); assistantRename(); lbCleanup(); premiumCleanup(); tagStatusCards(); normalizeDigits(); setInterval(function () { contactPage(); lbTick(); lbNav(); aiNav(); assistantRename(); lbCleanup(); premiumCleanup(); tagStatusCards(); normalizeDigits(); }, 900); } catch (e) {}
+    try { contactPage(); lbTick(); lbNav(); aiNav(); repinStartRoute(); assistantKeep(); assistantRename(); lbCleanup(); premiumCleanup(); tagStatusCards(); normalizeDigits(); setInterval(function () { contactPage(); lbTick(); lbNav(); aiNav(); assistantKeep(); assistantRename(); lbCleanup(); premiumCleanup(); tagStatusCards(); normalizeDigits(); }, 900); } catch (e) {}
     try { diaStrip(); } catch (e) {}
     try { diffLink(); } catch (e) {}
     try { diaHead(); } catch (e) {}
