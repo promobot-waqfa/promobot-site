@@ -122,7 +122,12 @@
     ".lp-why-card{border-radius:16px!important;border:1px solid rgba(255,255,255,.06)!important;padding:16px!important}",
     ".lp-how-step{border-radius:16px!important;border:1px solid rgba(255,255,255,.06)!important;padding:16px!important}",
     ".lp-shot-frame{border-radius:20px!important;border:1px solid rgba(255,255,255,.08)!important}",
-    ".lp-cta{border-radius:14px!important}"
+    ".lp-cta{border-radius:14px!important}",
+    ".dc1-card,.cm1-cmd{border-radius:16px!important;border:1px solid rgba(255,255,255,.06)!important;padding:16px!important;background:rgba(255,255,255,.015)!important}",
+    ".dc1-search,.cm1-search{border-radius:14px!important;border:1px solid rgba(255,255,255,.06)!important}",
+    ".dc1-tier,.cm1-tier,.dc1-soon,.cm1-soon,.cm1-soon{border-radius:999px!important;border:1px solid rgba(255,255,255,.08)!important;font-size:11px!important;font-weight:800!important;padding:5px 11px!important}",
+    ".dc1-cmd{border-radius:10px!important;border:1px solid rgba(255,255,255,.08)!important}",
+    ".dc1-empty,.cm1-empty{border-radius:18px!important;border:1px dashed rgba(255,255,255,.08)!important}"
   ].join("");
   function alignDesign() {
     try {
