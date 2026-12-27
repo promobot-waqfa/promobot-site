@@ -4397,12 +4397,15 @@ function aiNextMidnight() { const off = 4 * 3600000; const n = Date.now() + off;
 async function aiDownReady(env) { try { await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_provider_down (provider TEXT PRIMARY KEY, until INTEGER, reason TEXT, ts INTEGER)").run(); } catch (_) {} }
 async function aiDownList(env) { await aiDownReady(env); try { const r = await env.DB.prepare("SELECT provider, until, reason FROM ai_provider_down WHERE until > ?").bind(Date.now()).all(); return (r && r.results) || []; } catch (_) { return []; } }
 async function aiDownIs(env, provider) { try { const r = await env.DB.prepare("SELECT until FROM ai_provider_down WHERE provider = ?").bind(provider).first(); return (Number(r && r.until) || 0) > Date.now(); } catch (_) { return false; } }
-async function aiDownSet(env, provider, reason) { await aiDownReady(env); const until = aiNextMidnight(); try { await env.DB.prepare("INSERT INTO ai_provider_down (provider, until, reason, ts) VALUES (?, ?, ?, ?) ON CONFLICT(provider) DO UPDATE SET until = excluded.until, reason = excluded.reason, ts = excluded.ts").bind(provider, until, String(reason).slice(0, 120), Date.now()).run(); } catch (_) {} return until; }
+async function aiDownSet(env, provider, reason, secs) { await aiDownReady(env); const until = Number(secs) > 0 ? Date.now() + Number(secs) * 1000 : aiNextMidnight(); try { /* AI_CHAIN_V3 */ await env.DB.prepare("INSERT INTO ai_provider_down (provider, until, reason, ts) VALUES (?, ?, ?, ?) ON CONFLICT(provider) DO UPDATE SET until = excluded.until, reason = excluded.reason, ts = excluded.ts").bind(provider, until, String(reason).slice(0, 120), Date.now()).run(); } catch (_) {} return until; }
 async function aiLogReady(env) { try { await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_provider_log (id INTEGER PRIMARY KEY AUTOINCREMENT, provider TEXT, status INTEGER, reason TEXT, guild_id TEXT, user_id TEXT, ts INTEGER)").run(); } catch (_) {} }
 async function aiChainLog(env, provider, status, reason, gid, uid) { await aiLogReady(env); try { await env.DB.prepare("INSERT INTO ai_provider_log (provider, status, reason, guild_id, user_id, ts) VALUES (?, ?, ?, ?, ?, ?)").bind(String(provider), Number(status) || 0, String(reason).slice(0, 160), String(gid || ""), String(uid || ""), Date.now()).run(); } catch (_) {} }
 async function aiChainLogTail(env, n) { await aiLogReady(env); try { const r = await env.DB.prepare("SELECT provider, status, reason, ts FROM ai_provider_log ORDER BY id DESC LIMIT ?").bind(Number(n) || 10).all(); return (r && r.results) || []; } catch (_) { return []; } }
 function aiErrStatus(e) { const m = String((e && e.message) || e || ""); const g = m.match(/(\d{3})/); return g ? Number(g[1]) : 0; }
 function aiChainSkip(e) { const st = aiErrStatus(e); const msg = String((e && e.message) || e || ""); return st === 429 || st === 402 || (st >= 500 && st <= 599) || /no_key|cooldown|bad_provider|quota|used up your daily|4006/.test(msg); } /* AI_CHAIN_V2 */
+function aiChainDayDown(e) { const st = aiErrStatus(e); const msg = String((e && e.message) || e || ""); return st === 429 || st === 402 || /quota|used up your daily|4006/.test(msg); }
+function aiChainShortDown(e) { const st = aiErrStatus(e); return st >= 500 && st <= 599; }
+function aiChainNoKey(e) { return /no_key/.test(String((e && e.message) || e || "")); }
 function aiHasToolCall(text) { const t = String(text || ""); return /"tool_calls"|"function_call"|<tool_call|```tool/i.test(t); }
 async function aiChainCall(env, chain, msgs, maxTokens, opts) {
   opts = opts || {};
@@ -4425,7 +4428,9 @@ async function aiChainCall(env, chain, msgs, maxTokens, opts) {
       const msg = String((e && e.message) || e).slice(0, 120);
       last = msg;
       await aiChainLog(env, m.provider, aiErrStatus(e), msg, opts.gid, opts.uid);
-      if (aiChainSkip(e)) await aiDownSet(env, m.provider, msg);
+      if (aiChainDayDown(e)) await aiDownSet(env, m.provider, msg);
+      else if (aiChainShortDown(e)) await aiDownSet(env, m.provider, msg, 60);
+      else if (aiChainNoKey(e)) { /* لا مفتاح: نتخطاه ولا نعطّله */ }
     }
   }
   const err = new Error(last || "chain_failed");
