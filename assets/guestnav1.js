@@ -8,12 +8,19 @@
 
   function hide() {
     if (tok()) return;
+    if (window.__pbCmdsPublic) { unhideCmds(); return; }
     ["hCmds", "hDocs", "navCmds", "footDocs"].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.style.display = "none";
     });
     var links = document.querySelectorAll('a[href="#/cmds"],a[href="#/docs"]');
     for (var i = 0; i < links.length; i++) links[i].style.display = "none";
+  }
+
+  function unhideCmds() {
+    ["hCmds", "navCmds"].forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = ""; });
+    var ls = document.querySelectorAll('a[href="#/cmds"]');
+    for (var i = 0; i < ls.length; i++) ls[i].style.display = "";
   }
 
   var t = null;
