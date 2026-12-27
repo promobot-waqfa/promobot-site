@@ -161,6 +161,14 @@
   }
 
 
+  document.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest("[data-lb]") : null;
+    if (!b) return;
+    LB.metric = b.getAttribute("data-lb");
+    LB.data = null; LB.err = 0; LB.loading = 0;
+    var box = document.getElementById("pbLbWrap"); if (box) box.remove();
+    lbTick();
+  });
   var SUPPORT_INVITE = "https://discord.gg/f79FVyQSFj";
   var SUPPORT_MAIL = "promobotsupport@gmail.com";
   function contactPage() {
@@ -276,6 +284,88 @@
     } catch (e) {}
   }
 
+
+  /* ==== #/leaderboard — cross-server leaderboard (data contract pending from the bot) ==== */
+  var LB = { metric: "diamonds", data: null, loading: 0, err: 0 };
+  function lbFmt(n) { return String(n == null ? 0 : n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function lbRender() {
+    try {
+      if (location.hash.indexOf("#/leaderboard") !== 0) return;
+      var box = document.getElementById("pbLbWrap");
+      if (!box) {
+        var hostEl = document.getElementById("view");
+        if (!hostEl) return;
+        box = document.createElement("div");
+        box.id = "pbLbWrap";
+        hostEl.parentElement.insertBefore(box, hostEl.nextSibling);
+        hostEl.style.display = "none";
+      }
+      var isEn = document.documentElement.lang === "en";
+      var T = function (a, b) { return isEn ? b : a; };
+      var hero = 'border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:22px 20px;margin:0 0 14px;background:linear-gradient(180deg,rgba(34,197,94,.10),rgba(255,255,255,.01))';
+      var sec = 'border:1px solid rgba(255,255,255,.06);border-radius:18px;padding:18px;margin:0 0 14px;background:rgba(255,255,255,.015)';
+      var tab = function (id, label) {
+        var on = LB.metric === id;
+        return '<button type="button" data-lb="' + id + '" style="border-radius:999px;padding:8px 14px;font-size:12px;font-weight:800;cursor:pointer;'
+          + (on ? 'background:#22c55e;color:#04170b;border:1px solid #22c55e' : 'background:transparent;color:inherit;border:1px solid rgba(255,255,255,.08)')
+          + '">' + label + "</button>";
+      };
+      var body;
+      if (LB.err) {
+        body = '<div style="font-size:12px;color:#a1a1aa;line-height:2">' + T("الليدربورد قيد التجهيز — ننتظر بيانات البوت (دايموند · XP · سمعة).", "Leaderboard is being set up — waiting on the bot data (diamonds · XP · reputation).") + "</div>";
+      } else if (!LB.data) {
+        body = '<div style="font-size:12px;color:#a1a1aa">' + T("…", "…") + "</div>";
+      } else {
+        var rows = Array.isArray(LB.data.rows) ? LB.data.rows : [];
+        if (!rows.length) {
+          body = '<div style="font-size:12px;color:#a1a1aa">' + T("ما فيه لاعبين في هذا المقياس بعد.", "No players on this metric yet.") + "</div>";
+        } else {
+          body = '<div style="display:flex;flex-direction:column;gap:6px">' + rows.map(function (r) {
+            return '<div style="display:flex;align-items:center;gap:10px;border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:10px 12px">'
+              + '<b style="font-size:12px;min-width:28px;text-align:center;color:#22c55e">' + lbFmt(r.rank) + "</b>"
+              + '<span style="flex:1;font-size:12.5px;font-weight:700">' + esc(r.name || r.user_id || "—") + "</span>"
+              + '<span style="font-size:11px;color:#a1a1aa">' + esc(r.guild_name || "") + "</span>"
+              + '<b style="font-size:12.5px">' + lbFmt(r.value) + "</b></div>";
+          }).join("") + "</div>";
+        }
+      }
+      var totals = LB.data && LB.data.totals ? LB.data.totals : null;
+      var meta = totals ? '<div style="font-size:11px;color:#a1a1aa;margin-top:10px">'
+        + esc(T("لاعبين: ", "players: ") + lbFmt(totals.players) + " · " + T("سيرفرات: ", "servers: ") + lbFmt(totals.guilds)) + "</div>" : "";
+      box.innerHTML = '<div style="' + hero + '">'
+        + '<div style="font-size:11px;font-weight:800;border:1px solid rgba(255,255,255,.08);border-radius:999px;padding:5px 11px;display:inline-block;margin-bottom:10px">' + esc(T("ليدربورد PromoBot", "PromoBot leaderboard")) + "</div>"
+        + '<div style="font-size:26px;font-weight:800;line-height:1.35">' + esc(T("أفضل اللاعبين عبر كل السيرفرات.", "Top players across every server.")) + "</div>"
+        + '<p style="font-size:13px;color:#a1a1aa;line-height:1.95;margin:6px 0 0">' + esc(T("ثلاث خانات: الدايموند · الـXP · السمعة. الترتيب من البوت مباشرة.", "Three boards: diamonds · XP · reputation. Ranked straight from the bot.")) + "</p>"
+        + "</div>"
+        + '<div style="' + sec + '">'
+        + '<div style="display:flex;gap:8px;margin-bottom:12px">' + tab("diamonds", T("الدايموند", "Diamonds")) + tab("xp", "XP") + tab("reputation", T("السمعة", "Reputation")) + "</div>"
+        + body + meta + "</div>";
+    } catch (e) {}
+  }
+  function lbLoad() {
+    if (LB.loading) return;
+    LB.loading = 1;
+    fetch(API + "/api/public/leaderboard?metric=" + encodeURIComponent(LB.metric) + "&limit=50", { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
+      .then(function (j) { LB.data = j; LB.err = 0; LB.loading = 0; var b = document.getElementById("pbLbWrap"); if (b) b.remove(); lbRender(); })
+      .catch(function () { LB.err = 1; LB.loading = 0; var b = document.getElementById("pbLbWrap"); if (b) b.remove(); lbRender(); });
+  }
+  function lbTick() {
+    if (location.hash.indexOf("#/leaderboard") !== 0) return;
+    if (!LB.data && !LB.err) lbLoad();
+    lbRender();
+  }
+
+  function lbCleanup() {
+    try {
+      var box = document.getElementById("pbLbWrap");
+      if (!box) return;
+      if (location.hash.indexOf("#/leaderboard") === 0) return;
+      box.remove();
+      var v = document.getElementById("view");
+      if (v) v.style.display = "";
+    } catch (e) {}
+  }
   function premiumCleanup() {
     try {
       var box = document.getElementById("pbPremWrap");
@@ -373,7 +463,7 @@
   function paint() {
     try { serverLine(); } catch (e) {}
     try { alignDesign(); } catch (e) {}
-    try { contactPage(); premiumPage(); premiumCleanup(); tagStatusCards(); normalizeDigits(); setInterval(function () { contactPage(); premiumPage(); premiumCleanup(); tagStatusCards(); normalizeDigits(); }, 900); } catch (e) {}
+    try { contactPage(); premiumPage(); lbTick(); lbCleanup(); premiumCleanup(); tagStatusCards(); normalizeDigits(); setInterval(function () { contactPage(); premiumPage(); lbTick(); lbCleanup(); premiumCleanup(); tagStatusCards(); normalizeDigits(); }, 900); } catch (e) {}
     try { diaStrip(); } catch (e) {}
     try { diffLink(); } catch (e) {}
     try { diaHead(); } catch (e) {}
