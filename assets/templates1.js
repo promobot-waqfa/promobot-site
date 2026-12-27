@@ -137,6 +137,7 @@
     nav(); active();
     try {
       if (window.__pbTplWanted) {
+        try { if (location.hash !== "#/templates") history.replaceState(null, "", "#/templates"); } catch (e) {}
         var host = document.getElementById("pbTplWrap");
         if (!host || !host.getAttribute("data-pbtpl")) render();
       }
