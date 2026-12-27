@@ -264,6 +264,7 @@
   var REPIN = { done: 0 };
   function repinStartRoute() {
     try {
+      if (REPIN.done) return;
       var s = "";
       try { s = sessionStorage.getItem("pbStartHash") || ""; } catch (e) { s = ""; }
       if (s.indexOf("#/assistant") !== 0) return;
