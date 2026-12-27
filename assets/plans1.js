@@ -218,7 +218,7 @@
     try {
       if (location.hash.indexOf("#/pricing") !== 0) return;
       if (document.getElementById("pbDiffLink")) return;
-      var host = document.querySelector("#lpPricing .p2-plans") || document.querySelector("#lpPricing");
+      var host = document.querySelector(".p2-plans") || document.querySelector("#p2") || document.querySelector("#lpPricing");
       if (!host) return;
       var isEn = document.documentElement.lang === "en";
       var a = document.createElement("a");
