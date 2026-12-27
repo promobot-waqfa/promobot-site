@@ -38,10 +38,15 @@
 
   function priceLine(t) {
     var p = t.price;
-    if (!p) return { big: T("٠", "0"), small: T("دايموند · للأبد", "diamonds · forever"), note: "" };
+    if (!p) return { big: T("مجاني", "Free"), small: T("للأبد", "forever"), note: "" };
     var m = Number(p.monthly) || 0, y = Number(p.yearly) || 0;
     var save = (m && y) ? Math.round((1 - y / (m * 12)) * 100) : 0;
     return { big: ar(m), small: T("دايموند / شهر", "diamonds / month"), note: save > 0 ? T("أو " + ar(y) + " في السنة — توفير " + ar(save) + "٪", "or " + y + " a year — save " + save + "%") : "" };
+  }
+
+  function countLabel(n) {
+    if (isAR()) return n === 1 ? "ميزة واحدة" : n === 2 ? "ميزتان" : n <= 10 ? ar(n) + " ميزات" : ar(n) + " ميزة";
+    return n === 1 ? "1 feature" : n + " features";
   }
 
   function bestTierFor(key, cat) {
@@ -58,11 +63,17 @@
     var isCur = k === cur;
     var pl = priceLine(t);
     var hot = k === "premium" ? " hot" : "";
+    var locksBy = {};
     var feats = featsOf(t).map(function (f) {
       if (f.v) return '<li class="ok"><i>' + CHECK + "</i>" + esc(f.label) + "</li>";
-      var by = bestTierFor(f.k, cat);
-      return '<li class="lock"><i>' + LOCK + "</i>" + esc(f.label) + (by ? ' <b class="pr-lockby">' + esc(T("يفتحه " + by, "unlocked by " + by)) + "</b>" : "") + "</li>";
+      var by = bestTierFor(f.k, cat) || "";
+      if (by) locksBy[by] = (locksBy[by] || 0) + 1;
+      return '<li class="lock"><i>' + LOCK + "</i>" + esc(f.label) + "</li>";
     }).join("");
+    var lockNote = "";
+    var parts = [];
+    Object.keys(locksBy).forEach(function (by) { parts.push(countLabel(locksBy[by]) + " " + T("يفتحها " + by, "unlocked by " + by)); });
+    if (parts.length) lockNote = '<div class="pr-locknote">' + esc(parts.join(T(" · ", " · "))) + "</div>";
     var badge = isCur ? '<span class="pr-cur">' + esc(T("باقتك الحالية", "Your current plan")) + "</span>" : "";
     var cta;
     if (isCur) cta = '<span class="btn-lp ghost pr-cta is-cur">' + esc(T("باقتك الحالية", "Your current plan")) + "</span>";
@@ -74,6 +85,7 @@
       + '<div class="pr-price">' + pl.big + "<small> " + esc(pl.small) + "</small></div>"
       + (pl.note ? '<div class="pr-note pr-save">' + esc(pl.note) + "</div>" : "")
       + '<ul class="pr-feats pr-lim">' + feats + "</ul>"
+      + lockNote
       + cta
       + "</div>";
   }
@@ -104,7 +116,7 @@
       ".pr-save{color:var(--gold,#ffcc00);font-weight:700}" +
       "#lpPricing .pr-lim li{display:flex;gap:7px;align-items:flex-start;font-size:12.5px;line-height:1.9}" +
       "#lpPricing .pr-lim li.lock{color:var(--muted,#8b93a1);opacity:.85}" +
-      ".pr-lockby{font-size:10.5px;font-weight:700;color:var(--muted,#8b93a1);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:1px 7px;white-space:nowrap}" +
+      ".pr-locknote{margin-top:10px;font-size:11.5px;font-weight:700;color:var(--muted,#8b93a1);border-top:1px dashed rgba(255,255,255,.12);padding-top:8px}" +
       "#lpPricing .pr-cta{display:block;width:100%;text-align:center;justify-content:center;margin-top:14px}" +
       "#lpPricing .pr-cta.is-cur{opacity:.75;cursor:default}";
     (document.head || document.documentElement).appendChild(st);
