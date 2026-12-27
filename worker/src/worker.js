@@ -154,9 +154,9 @@ async function handlePublicLeaderboard(request, env, headers) {
     const base = String(env.BACKEND_URL || BOT_BASE_FALLBACK);
     const key = String(env.BACKEND_KEY || "");
     const tries = [
+      { "accept": "application/json" },
       { "x-promobot-key": key, "accept": "application/json" },
-      { "authorization": "Bearer " + key, "accept": "application/json" },
-      { "x-backend-key": key, "accept": "application/json" }
+      { "authorization": "Bearer " + key, "accept": "application/json" }
     ];
     let lastStatus = 0;
     for (let ti = 0; ti < tries.length; ti++) {
