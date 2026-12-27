@@ -407,6 +407,7 @@
       else a.classList.remove("active");
     } catch (e) {}
   }
+  try { setInterval(aiNav, 700); } catch (e) {}
   var REPIN = { done: 0 };
   function repinStartRoute() {
     if (REPIN.done) return;
