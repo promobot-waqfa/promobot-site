@@ -1,0 +1,150 @@
+/* PromoBot — بطاقات الباقات من /api/plans/catalog نفسها: حدود رقمية، توفير السنة،
+   الباقة الحالية، والميزة المدفوعة تظهر مقفولة لغير المشترك (ما فيه زر ميت). */
+(function () {
+  if (window.__pbPlans1) return;
+  window.__pbPlans1 = 1;
+
+  var API = "https://promobot.mohammed3032011q.workers.dev";
+  var AR = "٠١٢٣٤٥٦٧٨٩";
+  function ar(s) { return String(s).replace(/[0-9]/g, function (d) { return AR[+d]; }); }
+  function isAR() { try { return (document.documentElement.lang || "ar") !== "en"; } catch (e) { return true; } }
+  function T(a, e) { return isAR() ? a : e; }
+  function tok() { try { return localStorage.getItem("promobot_token") || ""; } catch (e) { return ""; } }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); }
+
+  var CHECK = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><path d="m4 12.5 5.5 5.5L20 6"></path></svg>';
+  var LOCK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><rect x="4" y="10" width="16" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>';
+
+  var ORDER = ["free", "plus", "premium"];
+
+  function featsOf(t) {
+    var n = Number(t.chat_channels) || 0;
+    return [
+      { k: "channels", v: n, label: n === 1 ? T("قناة واحدة للمساعد", "1 assistant channel") : T(ar(n) + " قنوات للمساعد", ar(n) + " assistant channels") },
+      { k: "model", v: t.model, label: t.model === "small" ? T("موديل صغير", "Small model") : t.model === "big" ? T("موديل كبير", "Large model") : T("أي موديل متاح", "Any model") },
+      { k: "cap", v: t.user_cap, label: T(ar(t.user_cap) + " رد لكل عضو في اليوم", ar(t.user_cap) + " replies per member per day") },
+      { k: "persona", v: t.persona, label: T("شخصية للمساعد", "Assistant persona") },
+      { k: "embed", v: t.embed, label: T("ردود بإيمبد", "Embed replies") },
+      { k: "translate", v: t.translate, label: T("ترجمة الردود", "Reply translation") },
+      { k: "random_reply", v: t.random_reply, label: T("يرد من نفسه على رسائل عشوائية", "Replies on its own to random messages") },
+      { k: "mention_only", v: t.mention_only, label: T("يرد على المنشن فقط", "Replies only when mentioned") },
+      { k: "system_prompt", v: t.system_prompt, label: T("برومبت نظام كامل", "Full system prompt") },
+      { k: "image", v: t.image, label: T("توليد صور", "Image generation") },
+      { k: "tts", v: t.tts, label: T("رد صوتي", "Voice replies") }
+    ];
+  }
+
+  var state = { cat: null, cur: "free", signed: false, at: 0 };
+
+  function priceLine(t) {
+    var p = t.price;
+    if (!p) return { big: T("٠", "0"), small: T("دايموند · للأبد", "diamonds · forever"), note: "" };
+    var m = Number(p.monthly) || 0, y = Number(p.yearly) || 0;
+    var save = (m && y) ? Math.round((1 - y / (m * 12)) * 100) : 0;
+    return { big: ar(m), small: T("دايموند / شهر", "diamonds / month"), note: save > 0 ? T("أو " + ar(y) + " في السنة — توفير " + ar(save) + "٪", "or " + y + " a year — save " + save + "%") : "" };
+  }
+
+  function bestTierFor(key, cat) {
+    for (var i = 0; i < ORDER.length; i++) {
+      var t = cat[ORDER[i]];
+      if (t && t[key]) return t.name;
+    }
+    return "";
+  }
+
+  function cardHTML(k, cat, cur, signed) {
+    var t = cat[k];
+    if (!t) return "";
+    var isCur = k === cur;
+    var pl = priceLine(t);
+    var hot = k === "premium" ? " hot" : "";
+    var feats = featsOf(t).map(function (f) {
+      if (f.v) return '<li class="ok"><i>' + CHECK + "</i>" + esc(f.label) + "</li>";
+      var by = bestTierFor(f.k, cat);
+      return '<li class="lock"><i>' + LOCK + "</i>" + esc(f.label) + (by ? ' <b class="pr-lockby">' + esc(T("يفتحه " + by, "unlocked by " + by)) + "</b>" : "") + "</li>";
+    }).join("");
+    var badge = isCur ? '<span class="pr-cur">' + esc(T("باقتك الحالية", "Your current plan")) + "</span>" : "";
+    var cta;
+    if (isCur) cta = '<span class="btn-lp ghost pr-cta is-cur">' + esc(T("باقتك الحالية", "Your current plan")) + "</span>";
+    else if (k === "free") cta = '<a class="btn-lp ghost pr-cta" href="https://discord.com/oauth2/authorize?client_id=1331885689821990942&scope=bot%20applications.commands&permissions=1099914538071" target="_blank" rel="noopener">' + esc(T("ابدأ مجانًا", "Start free")) + "</a>";
+    else if (signed) cta = '<a class="btn-lp ' + (k === "premium" ? "primary" : "ghost") + ' pr-cta" href="#/premium">' + esc(T("رقّي السيرفر", "Upgrade the server")) + "</a>";
+    else cta = '<a class="btn-lp ' + (k === "premium" ? "primary" : "ghost") + ' pr-cta" href="' + API + '/auth">' + esc(T("سجّل دخولك للترقية", "Sign in to upgrade")) + "</a>";
+    return '<div class="pr-card' + hot + '" data-tier="' + k + '">'
+      + '<div class="pr-name">' + esc(t.name) + badge + "</div>"
+      + '<div class="pr-price">' + pl.big + "<small> " + esc(pl.small) + "</small></div>"
+      + (pl.note ? '<div class="pr-note pr-save">' + esc(pl.note) + "</div>" : "")
+      + '<ul class="pr-feats pr-lim">' + feats + "</ul>"
+      + cta
+      + "</div>";
+  }
+
+  function paint() {
+    var cat = state.cat;
+    if (!cat) return;
+    var hosts = document.querySelectorAll("#lpPricing .pr-grid, #lpPricing .pr-cards");
+    if (!hosts.length) return;
+    var html = ORDER.map(function (k) { return cardHTML(k, cat, state.cur, state.signed); }).join("");
+    for (var i = 0; i < hosts.length; i++) {
+      var h = hosts[i];
+      if (h.getAttribute("data-pl1") === "1") continue;
+      h.innerHTML = html;
+      h.setAttribute("data-pl1", "1");
+    }
+  }
+
+  function style() {
+    if (document.getElementById("pbPlans1CSS")) return;
+    var st = document.createElement("style");
+    st.id = "pbPlans1CSS";
+    st.textContent =
+      "#lpPricing .pr-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}" +
+      "@media(max-width:900px){#lpPricing .pr-grid{grid-template-columns:1fr}}" +
+      "#lpPricing .pr-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap}" +
+      ".pr-cur{font-size:11px;font-weight:800;padding:4px 9px;border-radius:999px;background:rgba(0,255,94,.12);color:var(--neon,#00ff5e);border:1px solid rgba(0,255,94,.28)}" +
+      ".pr-save{color:var(--gold,#ffcc00);font-weight:700}" +
+      "#lpPricing .pr-lim li{display:flex;gap:7px;align-items:flex-start;font-size:12.5px;line-height:1.9}" +
+      "#lpPricing .pr-lim li.lock{color:var(--muted,#8b93a1);opacity:.85}" +
+      ".pr-lockby{font-size:10.5px;font-weight:700;color:var(--muted,#8b93a1);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:1px 7px;white-space:nowrap}" +
+      "#lpPricing .pr-cta{display:block;width:100%;text-align:center;justify-content:center;margin-top:14px}" +
+      "#lpPricing .pr-cta.is-cur{opacity:.75;cursor:default}";
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  async function load() {
+    try {
+      var r = await fetch(API + "/api/plans/catalog", { cache: "no-store" });
+      var j = await r.json();
+      if (!j || !j.tiers) return;
+      state.cat = j.tiers;
+    } catch (e) { return; }
+    var t = tok();
+    state.signed = !!t;
+    state.cur = "free";
+    if (t) {
+      try {
+        var r2 = await fetch(API + "/api/plans/state", { headers: { Authorization: "Bearer " + t }, cache: "no-store" });
+        var s2 = await r2.json();
+        var g = s2 && s2.guild_plan && s2.guild_plan.tier;
+        var a = s2 && s2.plan && s2.plan.tier;
+        if (g && ORDER.indexOf(g) >= 0) state.cur = g;
+        else if (a && ORDER.indexOf(a) >= 0) state.cur = a;
+      } catch (e) {}
+    }
+    style();
+    paint();
+  }
+
+  var timer = null;
+  function soon() { clearTimeout(timer); timer = setTimeout(function () { style(); paint(); }, 150); }
+
+  function boot() {
+    load();
+    var host = document.getElementById("view");
+    if (host && window.MutationObserver) new MutationObserver(soon).observe(host, { childList: true, subtree: true });
+    document.addEventListener("hashchange", function () { setTimeout(load, 250); });
+    var n = 0, iv = setInterval(function () { soon(); if (++n > 40) clearInterval(iv); }, 700);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
