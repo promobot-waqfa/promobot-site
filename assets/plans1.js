@@ -187,10 +187,92 @@
     } catch (e) {}
   }
 
+
+  /* ==== #/premium — package page (server tiers) in the p2 design language ==== */
+  var PREM = { data: null, loading: 0 };
+  function loadCatalog() {
+    if (PREM.data || PREM.loading) return;
+    PREM.loading = 1;
+    fetch(API + "/api/plans/catalog", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+      PREM.data = j; PREM.loading = 0;
+      var v = document.getElementById("view");
+      if (v) v.removeAttribute("data-pbprem");
+      premiumPage();
+    }).catch(function () { PREM.loading = 0; });
+  }
+  function featRows(tier) {
+    var isEn = document.documentElement.lang === "en";
+    var T = function (a, b) { return isEn ? b : a; };
+    var rows = [
+      [T("قنوات المحادثة", "chat channels"), String(tier.chat_channels)],
+      [T("حد الأعضاء لكل قناة", "member cap per channel"), String(tier.user_cap)],
+      [T("الموديل", "model"), tier.model === "big" ? T("الموديل الكبير", "large model") : T("الموديل الصغير", "small model")],
+      [T("شخصية مخصصة", "custom persona"), tier.persona],
+      [T("تضمين الصور", "image embed"), tier.embed],
+      [T("ترجمة الردود", "reply translation"), tier.translate],
+      [T("برومبت نظام", "system prompt"), tier.system_prompt],
+      [T("توليد صور", "image generation"), tier.image],
+      [T("رد صوتي", "voice reply"), tier.tts],
+      [T("رد عشوائي", "random reply"), tier.random_reply],
+      [T("يرد على المنشن فقط", "mention only"), tier.mention_only]
+    ];
+    return rows.map(function (r) {
+      var val = r[1];
+      var ok = val === true, no = val === false;
+      var mark = ok ? "✓" : no ? "✕" : "";
+      var txt = ok || no ? r[0] : r[0] + ": " + val;
+      return '<div style="display:flex;align-items:center;gap:8px;font-size:11.5px;line-height:2;color:' + (no ? "#8b93a1" : "inherit") + '">'
+        + '<span style="width:12px;text-align:center;color:' + (no ? "#8b93a1" : "#22c55e") + '">' + mark + '</span><span>' + esc(txt) + "</span></div>";
+    }).join("");
+  }
+  function premiumPage() {
+    try {
+      if (location.hash.indexOf("#/premium") !== 0) return;
+      var view = document.getElementById("view");
+      if (!view) return;
+      if (view.getAttribute("data-pbprem") === "1") return;
+      if (!PREM.data) { loadCatalog(); return; }
+      var isEn = document.documentElement.lang === "en";
+      var T = function (a, b) { return isEn ? b : a; };
+      var j = PREM.data, tiers = j.tiers || {}, order = j.order || Object.keys(tiers);
+      var cur = j.currency === "diamond" ? T("دايموند", "diamonds") : (j.currency || "");
+      var hero = 'border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:22px 20px;margin:0 0 14px;background:linear-gradient(180deg,rgba(34,197,94,.10),rgba(255,255,255,.01))';
+      var sec = 'border:1px solid rgba(255,255,255,.06);border-radius:18px;padding:18px;margin:0 0 14px;background:rgba(255,255,255,.015)';
+      var cardBase = 'border:1px solid rgba(255,255,255,.06);border-radius:16px;padding:22px 14px 15px;background:rgba(255,255,255,.015);display:flex;flex-direction:column;gap:2px';
+      var cards = order.map(function (id) {
+        var tr = tiers[id] || {};
+        var price = tr.price;
+        var isBest = id === "premium";
+        var priceLine = price
+          ? '<div style="font-size:23px;font-weight:800;margin:2px 0 0">' + (price.monthly || 0) + ' <span style="font-size:11px;font-weight:700;color:#a1a1aa">' + esc(T("دايموند / شهر", "diamonds / month")) + "</span></div>"
+            + (price.yearly ? '<div style="font-size:11px;color:#a1a1aa;margin-top:2px">' + esc(T("أو ", "or ")) + price.yearly + " " + esc(T("دايموند / سنة", "diamonds / year")) + "</div>" : "")
+          : '<div style="font-size:23px;font-weight:800;margin:2px 0 0">' + esc(T("مجاني", "Free")) + "</div>";
+        return '<div style="' + cardBase + (isBest ? ';border-color:rgba(34,197,94,.45)' : "") + '">'
+          + (isBest ? '<div style="font-size:10.5px;font-weight:800;color:#22c55e;margin-bottom:4px">' + esc(T("الأكثر ميزات", "most features")) + "</div>" : "")
+          + '<div style="font-size:13px;font-weight:800;text-align:center">' + esc(tr.name || id) + "</div>"
+          + '<div style="text-align:center">' + priceLine + "</div>"
+          + '<div style="margin-top:10px;border-top:1px solid rgba(255,255,255,.06);padding-top:8px">' + featRows(tr) + "</div>"
+          + "</div>";
+      }).join("");
+      view.innerHTML = '<div style="' + hero + '">'
+        + '<div style="font-size:11px;font-weight:800;border:1px solid rgba(255,255,255,.08);border-radius:999px;padding:5px 11px;display:inline-block;margin-bottom:10px">' + esc(T("باقات PromoBot", "PromoBot packages")) + "</div>"
+        + '<div style="font-size:26px;font-weight:800;line-height:1.35">' + esc(T("الباقة على السيرفر، مو على حسابك.", "The package belongs to the server, not your account.")) + "</div>"
+        + '<p style="font-size:13px;color:#a1a1aa;line-height:1.95;margin:6px 0 0">' + esc(T("كل سيرفر يشتري لنفسه، وتفتح الميزات لأعضاء السيرفر كله.", "Each server buys for itself and unlocks the features for all its members.")) + "</p>"
+        + "</div>"
+        + '<div style="' + sec + '"><div style="font-size:15px;font-weight:800;margin-bottom:4px">' + esc(T("شنو تحصل في كل باقة", "What each package gives")) + "</div>"
+        + '<div style="font-size:12px;color:#a1a1aa;margin-bottom:12px">' + esc(T("الأسعار بالـ", "Prices in ") + cur) + "</div>"
+        + '<div style="display:grid;grid-template-columns:repeat(' + Math.min(order.length, 3) + ',1fr);gap:10px">' + cards + "</div></div>"
+        + '<a href="#/pricing" style="' + sec + ';display:block;text-decoration:none;color:inherit">'
+        + '<div style="font-size:15px;font-weight:800">' + esc(T("بريميوم حسابك (بالدايموند)", "Account premium (diamonds)")) + "</div>"
+        + '<div style="font-size:12px;color:#a1a1aa;margin-top:4px">' + esc(T("مدة تفتح حدودك ومزاياك أنت في كل سيرفر — الأسعار والمدد في صفحة الأسعار.", "A duration that unlocks your own limits across every server — prices and durations on the pricing page.")) + "</div></a>";
+      view.setAttribute("data-pbprem", "1");
+    } catch (e) {}
+  }
+
   function tagStatusCards() {
     try {
       var h = location.hash;
-      if (h.indexOf("#/status") !== 0 && h.indexOf("#/premium") !== 0) return;
+      if (h.indexOf("#/status") !== 0) return;
       var cs = document.querySelectorAll("#view .card");
       for (var i = 0; i < cs.length; i++) if (cs[i].className.indexOf("pb-p2card") < 0) cs[i].className += " pb-p2card";
     } catch (e) {}
@@ -274,7 +356,7 @@
   function paint() {
     try { serverLine(); } catch (e) {}
     try { alignDesign(); } catch (e) {}
-    try { contactPage(); tagStatusCards(); normalizeDigits(); setInterval(function () { contactPage(); tagStatusCards(); normalizeDigits(); }, 900); } catch (e) {}
+    try { contactPage(); premiumPage(); tagStatusCards(); normalizeDigits(); setInterval(function () { contactPage(); premiumPage(); tagStatusCards(); normalizeDigits(); }, 900); } catch (e) {}
     try { diaStrip(); } catch (e) {}
     try { diffLink(); } catch (e) {}
     try { diaHead(); } catch (e) {}
