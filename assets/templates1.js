@@ -11,6 +11,8 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); }
   function isTpl() { return String(location.hash || "").replace(/^#/, "").split("?")[0] === "/templates"; }
 
+
+  try { if (String(location.hash || "").replace(/^#/, "").split("?")[0] === "/templates") window.__pbTplWanted = 1; } catch (e) {}
   var NAMES = [
     { k: "gaming", ar: "قيمنق", en: "Gaming" },
     { k: "community", ar: "مجتمع", en: "Community" },
