@@ -33,6 +33,14 @@
   function render() {
     var view = document.getElementById("view");
     if (!view) return;
+    var host = document.getElementById("pbTplWrap") || document.getElementById("pbVfWrap");
+    if (!host) {
+      host = document.createElement("div");
+      host.id = "pbVfWrap";
+      view.parentNode.insertBefore(host, view.nextSibling);
+    }
+    view.style.display = "none";
+    view = host;
     style();
     var c = state.cmd;
     var desc = c && c.description_ar ? c.description_ar : T("نظام التحقق بكابتشا محلية (بلا خدمة خارجية).", "A local captcha verification system, with no external service.");
@@ -45,6 +53,7 @@
       + '<a class="vf1-btn ghost" href="#/cmds">' + esc(T("كل الأوامر", "All commands")) + "</a></div>"
       + '<div class="vf1-src">' + esc(T("الوصف مأخوذ من سجل أوامر البوت نفسه.", "The description comes from the bot's own command registry.")) + "</div></div></div>";
     view.innerHTML = html;
+    view.setAttribute("data-pbvf", "1");
     view.setAttribute("data-pbvf", "1");
   }
 
@@ -94,15 +103,41 @@
   function tick() {
     repin();
     nav(); active();
-    if (isVf() && !document.querySelector("[data-pbvf]")) render();
+    try {
+      if (window.__pbVfWanted) {
+        var host = document.getElementById("pbVfWrap");
+        if (!host || !host.getAttribute("data-pbvf")) render();
+      }
+    } catch (e) {}
+  }
+
+  function cleanup() {
+    try {
+      var host = document.getElementById("pbVfWrap");
+      if (host) host.remove();
+      var v = document.getElementById("view");
+      if (v) v.style.display = "";
+    } catch (e) {}
   }
 
   function boot() {
+    try {
+      var st = sessionStorage.getItem("pbStartHash") || "";
+      if (st.indexOf("#/verify") === 0) window.__pbVfWanted = 1;
+    } catch (e) {}
+    document.addEventListener("click", function (e) {
+      try {
+        var a = e.target && e.target.closest ? e.target.closest('a[href^="#/"]') : null;
+        if (!a) return;
+        var h = a.getAttribute("href") || "";
+        if (h.indexOf("#/verify") === 0) { window.__pbVfWanted = 1; return; }
+        window.__pbVfWanted = 0; cleanup();
+      } catch (_) {}
+    }, true);
+
     load();
     document.addEventListener("hashchange", function () { setTimeout(function () { if (isVf()) render(); }, 120); });
     try { setInterval(tick, 900); } catch (e) {}
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
-
-/* PAGES_V3 */
