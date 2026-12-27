@@ -18,11 +18,19 @@ async function handlePublicLeaderboard(request, env, headers) {
   if (_lbCache.body && _lbCache.key === ck && nowP - _lbCache.at < 30000) return json(_lbCache.body, 200, headers);
   let body = null;
   try {
-    const r = await fetch(BOT_BASE + "/api/public/leaderboard?metric=" + encodeURIComponent(metric) + "&limit=" + limit + "&offset=" + offset, {
-      headers: { "x-promobot-key": String(env.BACKEND_KEY || ""), "accept": "application/json" }
-    });
-    if (!r.ok) return json({ ok: false, error: "unavailable", upstream: r.status }, 200, headers);
-    body = await r.json();
+    const key = String(env.BACKEND_KEY || "");
+    const tries = [
+      { "x-promobot-key": key, "accept": "application/json" },
+      { "authorization": "Bearer " + key, "accept": "application/json" },
+      { "x-backend-key": key, "accept": "application/json" }
+    ];
+    let lastStatus = 0;
+    for (let ti = 0; ti < tries.length; ti++) {
+      const r = await fetch(BOT_BASE + "/api/public/leaderboard?metric=" + encodeURIComponent(metric) + "&limit=" + limit + "&offset=" + offset, { headers: tries[ti] });
+      lastStatus = r.status;
+      if (r.ok) { body = await r.json(); break; }
+    }
+    if (!body) return json({ ok: false, error: "unavailable", upstream: lastStatus }, 200, headers);
   } catch (_) {
     return json({ ok: false, error: "unavailable" }, 200, headers);
   }
@@ -47,6 +55,14 @@ if "handlePublicLeaderboard(request, env, headers);" not in src:
         sys.exit("anchor for route not found")
     src = src.replace(route, route + '\n    if (p === "/api/public/leaderboard") return handlePublicLeaderboard(request, env, headers);', 1)
     changed.append("route")
+
+
+OLD = '    const r = await fetch(BOT_BASE + "/api/public/leaderboard?metric=" + encodeURIComponent(metric) + "&limit=" + limit + "&offset=" + offset, {\n      headers: { "x-promobot-key": String(env.BACKEND_KEY || ""), "accept": "application/json" }\n    });\n    if (!r.ok) return json({ ok: false, error: "unavailable", upstream: r.status }, 200, headers);\n    body = await r.json();'
+NEW = '    const key = String(env.BACKEND_KEY || "");\n    const tries = [\n      { "x-promobot-key": key, "accept": "application/json" },\n      { "authorization": "Bearer " + key, "accept": "application/json" },\n      { "x-backend-key": key, "accept": "application/json" }\n    ];\n    let lastStatus = 0;\n    for (let ti = 0; ti < tries.length; ti++) {\n      const r = await fetch(BOT_BASE + "/api/public/leaderboard?metric=" + encodeURIComponent(metric) + "&limit=" + limit + "&offset=" + offset, { headers: tries[ti] });\n      lastStatus = r.status;\n      if (r.ok) { body = await r.json(); break; }\n    }\n    if (!body) return json({ ok: false, error: "unavailable", upstream: lastStatus }, 200, headers);'
+if OLD in src:
+    src = src.replace(OLD, NEW, 1)
+    if "repair" not in changed:
+        changed.append("repair")
 
 if changed:
     P.write_text(src, encoding="utf-8")
