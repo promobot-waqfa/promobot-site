@@ -92,7 +92,19 @@
       + "</div>";
   }
 
+  function diaHead() {
+    var strip = document.querySelector("#lpPricing .lp-dia-strip");
+    if (!strip || strip.getAttribute("data-pl1dia") === "1") return;
+    var head = document.createElement("div");
+    head.className = "pr-diahead";
+    head.innerHTML = "<b>" + esc(T("بريميوم حسابك", "Your account premium")) + "</b>"
+      + "<span>" + esc(T("ميزات لحسابك أنت، بالدايموند وبأي مدة — الباقات فوق تخص السيرفر.", "Perks for your own account, in diamonds, any duration — the plans above are for the server.")) + "</span>";
+    strip.parentNode.insertBefore(head, strip);
+    strip.setAttribute("data-pl1dia", "1");
+  }
+
   function paint() {
+    try { diaHead(); } catch (e) {}
     var cat = state.cat;
     if (!cat) return;
     var hosts = document.querySelectorAll("#lpPricing .pr-grid, #lpPricing .pr-cards");
@@ -122,7 +134,10 @@
       "#lpPricing .pr-freeprice small{font-size:12px;font-weight:600;color:var(--muted,#8b93a1)}" +
       ".pr-locknote{margin-top:10px;font-size:11.5px;font-weight:700;color:var(--muted,#8b93a1);border-top:1px dashed rgba(255,255,255,.12);padding-top:8px}" +
       "#lpPricing .pr-cta{display:block;width:100%;text-align:center;justify-content:center;margin-top:14px}" +
-      "#lpPricing .pr-cta.is-cur{opacity:.75;cursor:default}";
+      "#lpPricing .pr-cta.is-cur{opacity:.75;cursor:default}" +
+      ".pr-diahead{max-width:760px;margin:26px auto 10px;padding-top:16px;border-top:1px dashed rgba(255,255,255,.12);text-align:center;display:flex;flex-direction:column;gap:5px}" +
+      ".pr-diahead b{font-size:14px;color:var(--text,#fff)}" +
+      ".pr-diahead span{font-size:11.5px;line-height:1.9;color:var(--muted,#8b93a1)}";
     (document.head || document.documentElement).appendChild(st);
   }
 
