@@ -294,7 +294,7 @@
   function normalizeDigits() {
     try {
       if (document.documentElement.lang === "en") return;
-      var roots = document.querySelectorAll("#view, .lp, .p2");
+      var roots = document.querySelectorAll("#view, .lp, .p2, #pbPremWrap, #pbContactRoot");
       for (var r = 0; r < roots.length; r++) {
         var w = document.createTreeWalker(roots[r], NodeFilter.SHOW_TEXT, null);
         var node, batch = [];
