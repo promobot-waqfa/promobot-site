@@ -748,6 +748,8 @@ async function render(){
   }
   if(hash==="/templates"){ currentRoute="templates"; markNav(null); const vt=$("view"); if(vt) vt.innerHTML=""; return; }
   if(hash==="/verify"){ currentRoute="verify"; markNav(null); const vv=$("view"); if(vv) vv.innerHTML=""; return; }
+  if(hash==="/build"){ currentRoute="build"; markNav(null); const vb=$("view"); if(vb) vb.innerHTML=""; return; }
+  if(hash==="/makeover"){ currentRoute="makeover"; markNav(null); const vm=$("view"); if(vm) vm.innerHTML=""; return; }
   location.hash="#/";
 }
 
