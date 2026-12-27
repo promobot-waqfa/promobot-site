@@ -266,7 +266,7 @@
         + '<a href="#/pricing" style="' + sec + ';display:block;text-decoration:none;color:inherit">'
         + '<div style="font-size:15px;font-weight:800">' + esc(T("بريميوم حسابك (بالدايموند)", "Account premium (diamonds)")) + "</div>"
         + '<div style="font-size:12px;color:#a1a1aa;margin-top:4px">' + esc(T("مدة تفتح حدودك ومزاياك أنت في كل سيرفر — الأسعار والمدد في صفحة الأسعار.", "A duration that unlocks your own limits across every server — prices and durations on the pricing page.")) + "</div></a>";
-      view.insertBefore(wrap, view.firstChild);
+      view.appendChild(wrap);
       for (var i = 0; i < view.children.length; i++) { if (view.children[i] !== wrap) view.children[i].style.display = "none"; }
     } catch (e) {}
   }
