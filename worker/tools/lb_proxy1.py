@@ -42,7 +42,7 @@ if "handlePublicLeaderboard" not in src:
     changed.append("function")
 
 route = '    if (p === "/api/public/features") return handlePublicFeatures(env, headers);'
-if "/api/public/leaderboard" not in src:
+if "handlePublicLeaderboard(request, env, headers);" not in src:
     if route not in src:
         sys.exit("anchor for route not found")
     src = src.replace(route, route + '\n    if (p === "/api/public/leaderboard") return handlePublicLeaderboard(request, env, headers);', 1)
