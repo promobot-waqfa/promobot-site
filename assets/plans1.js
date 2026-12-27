@@ -381,6 +381,42 @@
   }
 
 
+
+  /* ==== assistant settings entry + keep #/assistant alive on a fresh load ==== */
+  function aiNav() {
+    try {
+      var isEn = document.documentElement.lang === "en";
+      var pk = document.getElementById("navPkgs") || document.querySelector('a[href="#/assistant"]');
+      var a = document.getElementById("pbAiNav");
+      if (!a) {
+        if (!pk) return;
+        a = document.createElement("a");
+        a.id = "pbAiNav";
+        a.className = "nav-item";
+        a.setAttribute("data-nav", "");
+        a.href = "#/ai";
+        a.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a3 3 0 0 1 3 3v1h2a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V10a3 3 0 0 1 3-3h2V6a3 3 0 0 1 3-3z"/><circle cx="9.5" cy="13" r="1"/><circle cx="14.5" cy="13" r="1"/></svg><span></span><span class="ar"></span>';
+        pk.parentNode.insertBefore(a, pk);
+      }
+      var sp = a.querySelectorAll("span");
+      var main = isEn ? "Assistant setup" : "إعداد المساعد";
+      var sub = isEn ? "Channels and model" : "القنوات والنموذج";
+      if (sp[0] && sp[0].textContent !== main) sp[0].textContent = main;
+      if (sp[1] && sp[1].textContent !== sub) sp[1].textContent = sub;
+      if (String(location.hash || "").indexOf("#/ai") === 0) a.classList.add("active");
+      else a.classList.remove("active");
+    } catch (e) {}
+  }
+  var REPIN = { done: 0 };
+  function repinStartRoute() {
+    if (REPIN.done) return;
+    REPIN.done = 1;
+    try {
+      var s = sessionStorage.getItem("pbStartHash") || "";
+      if (s.indexOf("#/assistant") === 0 && location.hash !== "#/assistant") location.hash = "#/assistant";
+    } catch (e) {}
+  }
+
   function lbNav() {
     try {
       if (document.getElementById("pbLbNav")) return;
@@ -515,7 +551,7 @@
   function paint() {
     try { serverLine(); } catch (e) {}
     try { alignDesign(); } catch (e) {}
-    try { contactPage(); premiumPage(); lbTick(); lbNav(); lbCleanup(); premiumCleanup(); tagStatusCards(); normalizeDigits(); setInterval(function () { contactPage(); premiumPage(); lbTick(); lbNav(); lbCleanup(); premiumCleanup(); tagStatusCards(); normalizeDigits(); }, 900); } catch (e) {}
+    try { contactPage(); premiumPage(); lbTick(); lbNav(); aiNav(); repinStartRoute(); lbCleanup(); premiumCleanup(); tagStatusCards(); normalizeDigits(); setInterval(function () { contactPage(); premiumPage(); lbTick(); lbNav(); aiNav(); lbCleanup(); premiumCleanup(); tagStatusCards(); normalizeDigits(); }, 900); } catch (e) {}
     try { diaStrip(); } catch (e) {}
     try { diffLink(); } catch (e) {}
     try { diaHead(); } catch (e) {}
