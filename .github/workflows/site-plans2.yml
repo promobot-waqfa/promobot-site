@@ -1,0 +1,24 @@
+name: site-plans2
+on:
+  push:
+    paths:
+      - 'worker/tools/site_plans2.py'
+      - '.github/workflows/site-plans2.yml'
+  workflow_dispatch:
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: load plans1.js
+        run: python3 worker/tools/site_plans2.py
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "plans: load plans1.js on the three pages"
+          git push
