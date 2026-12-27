@@ -71,7 +71,7 @@
     var c = state.cmd;
     var desc = c && c.description_ar ? c.description_ar : T("يبني سيرفر كامل حسب نوعه.", "Builds a complete server by type.");
     var html = '<div class="bd1-wrap">'
-      + '<div class="bd1-hero"><h2>' + esc(T("بناء السيرفر", "Server builder")) + ' <span class="bd1-tag">/build</span></h2><p>' + esc(desc) + "</p></div>"
+      + '<div class="bd1-hero"><h2>' + esc(T("بناء السيرفر", "Server builder")) + ' <span class="bd1-tag">' + esc(T("بدون أوامر", "No commands")) + '</span></h2><p>' + esc(desc) + "</p></div>"
       + '<div class="bd1-h3">' + esc(T("وش يبني لك؟", "What it builds")) + "</div><div class=\"bd1-grid\">";
     for (var i = 0; i < PARTS.length; i++) {
       html += '<div class="bd1-card"><div class="bd1-ico">' + PARTS[i].ic + '</div><div class="bd1-name">' + esc(T(PARTS[i].ar, PARTS[i].en)) + "</div></div>";
@@ -82,13 +82,13 @@
     for (var j = 0; j < TYPES.length; j++) html += '<span class="bd1-type">' + esc(T(TYPES[j].ar, TYPES[j].en)) + "</span>";
     html += "</div>"
       + '<div class="bd1-steps">'
-      + '<div class="bd1-step"><b>' + T("١", "1") + '</b><span><span class="bd1-code">/build</span> ' + esc(T("تكتبه في السيرفر اللي عليه البوت.", "run it in the server the bot is in.")) + "</span></div>"
-      + '<div class="bd1-step"><b>' + T("٢", "2") + '</b><span>' + esc(c && c.hint ? c.hint : T("اكتب /build [النوع]", "type /build [type]")) + "</span></div>"
-      + '<div class="bd1-step"><b>' + T("٣", "3") + '</b><span>' + esc(T("البوت ينفّذ البناء على السيرفر.", "the bot applies the build to the server.")) + "</span></div>"
+      + '<div class="bd1-step"><b>' + T("١", "1") + '</b><span>' + esc(T("كلّم المساعد في ديسكورد وقل له: ابنِ سيرفر قيمنق.", "Talk to the assistant in Discord and say: build me a gaming server.")) + "</span></div>"
+      + '<div class="bd1-step"><b>' + T("٢", "2") + '</b><span>' + esc(T("أرسل له صورة سيرفر يعجبك وقل له: ابنِ مثلها.", "Send it a screenshot of a server you like and say: build one like this.")) + "</span></div>"
+      + '<div class="bd1-step"><b>' + T("٣", "3") + '</b><span>' + esc(T("المساعد يبني ويأكد لك.", "The assistant builds it and confirms with you.")) + "</span></div>"
       + '<div class="bd1-cta"><a class="bd1-btn" href="' + INVITE + '" target="_blank" rel="noopener">' + esc(T("أضف البوت", "Add the bot")) + "</a>"
       + '<a class="bd1-btn ghost" href="#/templates">' + esc(T("القوالب", "Templates")) + "</a>"
       + '<a class="bd1-btn ghost" href="#/cmds">' + esc(T("كل الأوامر", "All commands")) + "</a></div>"
-      + '<div class="bd1-src">' + esc(T("الوصف مأخوذ من سجل أوامر البوت نفسه (/build).", "The description comes from the bot's own command registry (/build).")) + "</div></div></div>";
+      + '<div class="bd1-src">' + esc(T("الوصف مأخوذ من وصف الميزة عند البوت نفسه.", "The description comes from the bot's own feature description.")) + "</div></div></div>";
     view.innerHTML = html;
     view.setAttribute("data-pbbd", "1");
   }
