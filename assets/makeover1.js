@@ -86,6 +86,7 @@
   }
 
   function nav() {
+    return; /* الرابط مخفي من القائمة: الأمر غير مسجّل في البوت بعد */
     try {
       if (document.getElementById("pbMoNav")) return;
       var anchor = document.getElementById("pbBdNav") || document.getElementById("navCmds");
