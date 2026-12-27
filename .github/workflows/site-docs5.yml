@@ -1,0 +1,24 @@
+name: site-docs5
+on:
+  push:
+    paths:
+      - 'worker/tools/site_docs5.py'
+      - '.github/workflows/site-docs5.yml'
+  workflow_dispatch:
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: bump
+        run: python3 worker/tools/site_docs5.py
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "commands: arabic section names, no duplicate usage line"
+          git push
