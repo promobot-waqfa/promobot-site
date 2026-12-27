@@ -82,7 +82,9 @@
     else cta = '<a class="btn-lp ' + (k === "premium" ? "primary" : "ghost") + ' pr-cta" href="' + API + '/auth">' + esc(T("سجّل دخولك للترقية", "Sign in to upgrade")) + "</a>";
     return '<div class="pr-card' + hot + '" data-tier="' + k + '" data-h1badge="1">'
       + '<div class="pr-name">' + esc(t.name) + badge + "</div>"
-      + '<div class="pr-price">' + pl.big + "<small> " + esc(pl.small) + "</small></div>"
+      + (k === "free"
+          ? '<div class="pr-price pr-freeprice">' + esc(pl.big) + "<small>" + esc(pl.small) + "</small></div>"
+          : '<div class="pr-price">' + pl.big + "<small> " + esc(pl.small) + "</small></div>")
       + (pl.note ? '<div class="pr-note pr-save">' + esc(pl.note) + "</div>" : "")
       + '<ul class="pr-feats pr-lim">' + feats + "</ul>"
       + lockNote
@@ -116,6 +118,8 @@
       ".pr-save{color:var(--gold,#ffcc00);font-weight:700}" +
       "#lpPricing .pr-lim li{display:flex;gap:7px;align-items:flex-start;font-size:12.5px;line-height:1.9}" +
       "#lpPricing .pr-lim li.lock{color:var(--muted,#8b93a1);opacity:.85}" +
+      "#lpPricing .pr-freeprice{font-size:19px!important;font-weight:800;display:flex;align-items:baseline;gap:7px;margin:6px 0 10px;line-height:1.4}" +
+      "#lpPricing .pr-freeprice small{font-size:12px;font-weight:600;color:var(--muted,#8b93a1)}" +
       ".pr-locknote{margin-top:10px;font-size:11.5px;font-weight:700;color:var(--muted,#8b93a1);border-top:1px dashed rgba(255,255,255,.12);padding-top:8px}" +
       "#lpPricing .pr-cta{display:block;width:100%;text-align:center;justify-content:center;margin-top:14px}" +
       "#lpPricing .pr-cta.is-cur{opacity:.75;cursor:default}";
