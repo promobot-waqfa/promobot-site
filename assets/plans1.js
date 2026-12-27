@@ -288,9 +288,18 @@
   /* ==== #/leaderboard — cross-server leaderboard (data contract pending from the bot) ==== */
   var LB = { metric: "diamonds", data: null, loading: 0, err: 0 };
   function lbFmt(n) { return String(n == null ? 0 : n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function lbTarget() {
+    try {
+      var h = location.hash;
+      if (h.indexOf("#/leaderboard") === 0) return h;
+      var s = sessionStorage.getItem("pbStartHash") || "";
+      if (s.indexOf("#/leaderboard") === 0) return s;
+    } catch (e) {}
+    return "";
+  }
   function lbRender() {
     try {
-      if (location.hash.indexOf("#/leaderboard") !== 0) return;
+      if (!lbTarget()) return;
       var box = document.getElementById("pbLbWrap");
       if (!box) {
         var hostEl = document.getElementById("view");
@@ -351,7 +360,8 @@
       .catch(function () { LB.err = 1; LB.loading = 0; var b = document.getElementById("pbLbWrap"); if (b) b.remove(); lbRender(); });
   }
   function lbTick() {
-    if (location.hash.indexOf("#/leaderboard") !== 0) return;
+    if (!lbTarget()) return;
+    try { if (location.hash.indexOf("#/leaderboard") !== 0) history.replaceState(null, "", "#/leaderboard"); } catch (e) {}
     if (!LB.data && !LB.err) lbLoad();
     lbRender();
   }
@@ -360,7 +370,7 @@
     try {
       var box = document.getElementById("pbLbWrap");
       if (!box) return;
-      if (location.hash.indexOf("#/leaderboard") === 0) return;
+      if (lbTarget()) return;
       box.remove();
       var v = document.getElementById("view");
       if (v) v.style.display = "";
