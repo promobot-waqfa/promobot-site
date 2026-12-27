@@ -12,6 +12,17 @@
   function T(a, e) { return isAR() ? a : e; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); }
 
+  var CAT = {
+    "Applications": "الاستمارات", "Backup": "النسخ الاحتياطي", "Currency": "الاقتصاد",
+    "General": "عام", "Levels": "المستويات", "Moderator": "الإشراف", "Modarator": "الإشراف",
+    "Premium": "البريميوم", "Streak": "الستريك", "TempVoice": "الصوت المؤقت", "Utility": "أدوات"
+  };
+  function catLabel(k) {
+    var v = String(k || "").trim();
+    if (!v) return isAR() ? "عام" : "General";
+    return (isAR() && CAT[v]) ? CAT[v] : v;
+  }
+
   var state = { data: null, q: "", at: 0 };
 
   function style() {
@@ -56,7 +67,7 @@
       return (c.name + " " + c.description_ar + " " + (c.aliases || []).join(" ") + " " + c.category).toLowerCase().indexOf(q) > -1;
     });
     var byCat = {};
-    rows.forEach(function (c) { var k = c.category || T("عام", "General"); (byCat[k] = byCat[k] || []).push(c); });
+    rows.forEach(function (c) { var k = catLabel(c.category); (byCat[k] = byCat[k] || []).push(c); });
     var body = Object.keys(byCat).map(function (cat) {
       return '<div class="cm1-cat">' + esc(cat) + "</div>" + byCat[cat].map(function (c) {
         var paid = c.tier && c.tier !== "free";
@@ -67,7 +78,7 @@
           + (c.description_ar ? '<div class="cm1-desc">' + esc(c.description_ar) + "</div>" : "")
           + (c.hint ? '<div class="cm1-hint">' + esc(c.hint) + "</div>" : "")
           + '<div class="cm1-meta">'
-          + (c.usage ? '<span><bdi dir="ltr">' + esc(c.usage) + "</bdi></span>" : "")
+          + (c.usage && String(c.usage).replace(/^[\/!.]/, "").toLowerCase() !== String(c.name).toLowerCase() ? '<span><bdi dir="ltr">' + esc(c.usage) + "</bdi></span>" : "")
           + (c.permissions ? "<span>" + esc(T("يحتاج: ", "needs: ") + c.permissions) + "</span>" : "")
           + ((c.aliases && c.aliases.length) ? "<span>" + esc(T("اختصارات: ", "aliases: ") + c.aliases.join(" · ")) + "</span>" : "")
           + "</div></div>";
