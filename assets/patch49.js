@@ -309,7 +309,7 @@
         sub: "",
         save: "",
         feats: [
-          T(num(100) + " رد مساعد في اليوم لكل سيرفر", "100 assistant replies a day on each server"),
+          T(num(10) + " رد مساعد في اليوم لكل سيرفر", "10 assistant replies a day on each server"),
           T("يشتغل على كل سيرفراتك من غير أي دفع", "Works on every server you own, with no payment")
         ]
       }),
@@ -322,7 +322,7 @@
         sub: year ? T("تعادل " + num(plusMonth) + " في الشهر", "Works out to " + num(plusMonth) + " a month") : "",
         save: year ? T("وفّر " + num(plusSaveAmt) + " دايموند · " + num(plusSave) + "٪", "Save " + num(plusSaveAmt) + " diamonds · " + num(plusSave) + "%") : "",
         feats: [
-          T(num(300) + " رد مساعد في اليوم لكل سيرفر", "300 assistant replies a day on each server"),
+          T(num(30) + " رد مساعد في اليوم لكل سيرفر", "30 assistant replies a day on each server"),
           T("ثلاثة أضعاف حد المجاني", "Three times the free limit"),
           T("الحد الأعلى لعدد السيرفرات نفسه", "The same server count, a higher limit")
         ]
@@ -337,7 +337,7 @@
         sub: year ? T("تعادل " + num(premMonth) + " في الشهر", "Works out to " + num(premMonth) + " a month") : "",
         save: year ? T("وفّر " + num(premSaveAmt) + " دايموند · " + num(premSave) + "٪", "Save " + num(premSaveAmt) + " diamonds · " + num(premSave) + "%") : "",
         feats: [
-          T(num(700) + " رد مساعد في اليوم لكل سيرفر", "700 assistant replies a day on each server"),
+          T(num(70) + " رد مساعد في اليوم لكل سيرفر", "70 assistant replies a day on each server"),
           T("أعلى حد متاح، وكل ميزات المساعد", "The highest limit, with every assistant feature"),
           T("مناسب للسيرفرات الكبيرة والمزدحمة", "Built for big, busy servers")
         ]
@@ -504,3 +504,5 @@
     try { [80, 350, 900].forEach(function (d) { setTimeout(assertRoute, d); }); } catch (e) {}
   });
 })();
+
+/* CAPS_PAGE_V1 */

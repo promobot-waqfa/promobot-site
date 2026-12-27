@@ -4753,7 +4753,7 @@ async function buildTicketBlock(env, gid, chan, uid) {
 var AI_TIERS = {
   free:    { channels: 1,  model: "small", persona: false, embed: false, translate: false, system: false, cap: 10,  image: false, tts: false },
   plus:    { channels: 3,  model: "big",   persona: true,  embed: true,  translate: true,  system: false, cap: 30,  image: false, tts: false },
-  premium: { channels: 10, model: "any",   persona: true,  embed: true,  translate: true,  system: true,  cap: 100, image: true,  tts: true },
+  premium: { channels: 10, model: "any",   persona: true,  embed: true,  translate: true,  system: true,  cap: 70, image: true,  tts: true }, /* CAPS_PAGE_V1 */
 };
 function aiTierOf(tier) {
   if (tier === "plus") return AI_TIERS.plus;
