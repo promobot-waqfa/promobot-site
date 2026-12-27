@@ -4402,7 +4402,7 @@ async function aiLogReady(env) { try { await env.DB.prepare("CREATE TABLE IF NOT
 async function aiChainLog(env, provider, status, reason, gid, uid) { await aiLogReady(env); try { await env.DB.prepare("INSERT INTO ai_provider_log (provider, status, reason, guild_id, user_id, ts) VALUES (?, ?, ?, ?, ?, ?)").bind(String(provider), Number(status) || 0, String(reason).slice(0, 160), String(gid || ""), String(uid || ""), Date.now()).run(); } catch (_) {} }
 async function aiChainLogTail(env, n) { await aiLogReady(env); try { const r = await env.DB.prepare("SELECT provider, status, reason, ts FROM ai_provider_log ORDER BY id DESC LIMIT ?").bind(Number(n) || 10).all(); return (r && r.results) || []; } catch (_) { return []; } }
 function aiErrStatus(e) { const m = String((e && e.message) || e || ""); const g = m.match(/(\d{3})/); return g ? Number(g[1]) : 0; }
-function aiChainSkip(e) { const st = aiErrStatus(e); const msg = String((e && e.message) || e || ""); return st === 429 || st === 402 || (st >= 500 && st <= 599) || /no_key|cooldown|bad_provider/.test(msg); }
+function aiChainSkip(e) { const st = aiErrStatus(e); const msg = String((e && e.message) || e || ""); return st === 429 || st === 402 || (st >= 500 && st <= 599) || /no_key|cooldown|bad_provider|quota|used up your daily|4006/.test(msg); } /* AI_CHAIN_V2 */
 function aiHasToolCall(text) { const t = String(text || ""); return /"tool_calls"|"function_call"|<tool_call|```tool/i.test(t); }
 async function aiChainCall(env, chain, msgs, maxTokens, opts) {
   opts = opts || {};
@@ -4435,10 +4435,12 @@ async function aiChainCall(env, chain, msgs, maxTokens, opts) {
 function aiChainModels(cat, gate) {
   const out = [];
   const pick = function (prov) { return cat.filter(function (m) { return m.provider === prov && m.kind === "chat"; })[0] || null; };
+  const KILO = { id: "kilo-solar", provider: "kilo", model: "upstage/solar-mini-4-5-free", kind: "chat", premium: false, label: "Kilo Solar mini" };
+  const LOC = { id: "local-ai", provider: "local", model: "local", kind: "chat", premium: false, label: "Local" };
   const gem = pick("gemini"); if (gem) out.push(gem);
   const wk = aiFallbackModel(cat, gate); if (wk) out.push(wk);
-  const kil = pick("kilo"); if (kil) out.push(kil);
-  const loc = pick("local"); if (loc) out.push(loc);
+  out.push(pick("kilo") || KILO);
+  out.push(pick("local") || LOC);
   return out;
 }
 
