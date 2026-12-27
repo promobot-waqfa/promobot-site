@@ -78,10 +78,10 @@
     var cta;
     if (isCur) cta = '<span class="btn-lp ghost pr-cta is-cur">' + esc(T("باقتك الحالية", "Your current plan")) + "</span>";
     else if (k === "free") cta = '<a class="btn-lp ghost pr-cta" href="https://discord.com/oauth2/authorize?client_id=1331885689821990942&scope=bot%20applications.commands&permissions=1099914538071" target="_blank" rel="noopener">' + esc(T("ابدأ مجانًا", "Start free")) + "</a>";
-    else if (signed) cta = '<a class="btn-lp ' + (k === "premium" ? "primary" : "ghost") + ' pr-cta" href="#/premium">' + esc(T("رقّي السيرفر", "Upgrade the server")) + "</a>";
+    else if (signed) cta = '<a class="btn-lp ' + (k === "premium" ? "primary" : "ghost") + ' pr-cta" href="#/assistant">' + esc(T("رقّي السيرفر", "Upgrade the server")) + "</a>";
     else cta = '<a class="btn-lp ' + (k === "premium" ? "primary" : "ghost") + ' pr-cta" href="' + API + '/auth">' + esc(T("سجّل دخولك للترقية", "Sign in to upgrade")) + "</a>";
     return '<div class="pr-card' + hot + '" data-tier="' + k + '" data-h1badge="1">'
-      + '<div class="pr-name">' + esc(t.name) + badge + "</div>"
+      + '<div class="pr-name">' + esc(k === "premium" ? T("برو", "Pro") : t.name) + badge + "</div>"
       + (k === "free"
           ? '<div class="pr-price pr-freeprice">' + esc(pl.big) + "<small>" + esc(pl.small) + "</small></div>"
           : '<div class="pr-price">' + pl.big + "<small> " + esc(pl.small) + "</small></div>")
@@ -197,190 +197,28 @@
   }
 
 
-  /* ==== #/premium — package page (server tiers) in the p2 design language ==== */
-  var PREM = { data: null, loading: 0 };
-  function loadCatalog() {
-    if (PREM.data || PREM.loading) return;
-    PREM.loading = 1;
-    fetch(API + "/api/plans/catalog", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
-      PREM.data = j; PREM.loading = 0;
+
+  /* ==== assistant packages: the top tier is «برو», never «بريميوم» (that name belongs to personal premium) ==== */
+  function assistantRename() {
+    try {
+      var h = String(location.hash || "");
+      if (h.indexOf("#/assistant") !== 0) return;
       var v = document.getElementById("view");
-      if (v) v.removeAttribute("data-pbprem");
-      premiumPage();
-    }).catch(function () { PREM.loading = 0; });
-  }
-  function featRows(tier) {
-    var isEn = document.documentElement.lang === "en";
-    var T = function (a, b) { return isEn ? b : a; };
-    var rows = [
-      [T("قنوات المحادثة", "chat channels"), String(tier.chat_channels)],
-      [T("الموديل", "model"), tier.model === "big" ? T("الموديل الكبير", "large model") : T("الموديل الصغير", "small model")],
-      [T("شخصية مخصصة", "custom persona"), tier.persona],
-      [T("تضمين الصور", "image embed"), tier.embed],
-      [T("ترجمة الردود", "reply translation"), tier.translate],
-      [T("برومبت نظام", "system prompt"), tier.system_prompt],
-      [T("توليد صور", "image generation"), tier.image],
-      [T("رد صوتي", "voice reply"), tier.tts],
-      [T("رد عشوائي", "random reply"), tier.random_reply],
-      [T("يرد على المنشن فقط", "mention only"), tier.mention_only]
-    ];
-    return rows.map(function (r) {
-      var val = r[1];
-      var ok = val === true, no = val === false;
-      var mark = ok ? "✓" : no ? "✕" : "";
-      var missing = val === null || val === undefined || val === "";
-      if (!ok && !no && missing) return "";
-      var line = ok || no
-        ? '<span style="color:' + (no ? "#8b93a1" : "#22c55e") + ';font-weight:800;margin-left:6px">' + mark + '</span>' + esc(r[0])
-        : esc(r[0]) + ': <b style="font-weight:800">' + esc(val) + '</b>';
-      return '<div style="font-size:11.5px;line-height:2;color:' + (no ? "#8b93a1" : "inherit") + '">' + line + '</div>';
-    }).join("");
-  }
-  function premiumPage() {
-    try {
-      if (location.hash.indexOf("#/premium") !== 0) return;
-      var view = document.getElementById("view");
-      if (!view) return;
-      if (document.getElementById("pbPremWrap")) return;
-      if (!PREM.data) { loadCatalog(); return; }
-      var isEn = document.documentElement.lang === "en";
-      var T = function (a, b) { return isEn ? b : a; };
-      var j = PREM.data, tiers = j.tiers || {}, order = j.order || Object.keys(tiers);
-      var cur = j.currency === "diamond" ? T("دايموند", "diamonds") : (j.currency || "");
-      var hero = 'border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:22px 20px;margin:0 0 14px;background:linear-gradient(180deg,rgba(34,197,94,.10),rgba(255,255,255,.01))';
-      var sec = 'border:1px solid rgba(255,255,255,.06);border-radius:18px;padding:18px;margin:0 0 14px;background:rgba(255,255,255,.015)';
-      var cardBase = 'border:1px solid rgba(255,255,255,.06);border-radius:16px;padding:22px 14px 15px;background:rgba(255,255,255,.015);display:flex;flex-direction:column;gap:2px';
-      var cards = order.map(function (id) {
-        var tr = tiers[id] || {};
-        var price = tr.price;
-        var isBest = id === "premium";
-        var num = function (v) { return String(v == null ? 0 : v).replace(/\B(?=(\d{3})+(?!\d))/g, ","); };
-      var priceLine = price
-          ? '<div style="font-size:23px;font-weight:800;margin:2px 0 0">' + num(price.monthly || 0) + ' <span style="font-size:11px;font-weight:700;color:#a1a1aa">' + esc(T("دايموند / شهر", "diamonds / month")) + "</span></div>"
-            + (price.yearly ? '<div style="font-size:11px;color:#a1a1aa;margin-top:2px">' + esc(T("أو ", "or ")) + num(price.yearly) + " " + esc(T("دايموند / سنة", "diamonds / year")) + "</div>" : "")
-          : '<div style="font-size:23px;font-weight:800;margin:2px 0 0">' + esc(T("مجاني", "Free")) + "</div>";
-        return '<div style="' + cardBase + (isBest ? ';border-color:rgba(34,197,94,.45)' : "") + '">'
-          + (isBest ? '<div style="font-size:10.5px;font-weight:800;color:#22c55e;margin-bottom:4px">' + esc(T("الأكثر ميزات", "most features")) + "</div>" : "")
-          + '<div style="font-size:13px;font-weight:800;text-align:center">' + esc(tr.name || id) + "</div>"
-          + '<div style="text-align:center">' + priceLine + "</div>"
-          + '<div style="margin-top:10px;border-top:1px solid rgba(255,255,255,.06);padding-top:8px">' + featRows(tr) + "</div>"
-          + "</div>";
-      }).join("");
-      var hostEl = view; var box = document.getElementById("pbPremWrap");
-      if (!box) { box = document.createElement("div"); box.id = "pbPremWrap"; hostEl.parentElement.insertBefore(box, hostEl.nextSibling); }
-      var wrap = box;
-      wrap.innerHTML = '<div style="' + hero + '">'
-        + '<div style="font-size:11px;font-weight:800;border:1px solid rgba(255,255,255,.08);border-radius:999px;padding:5px 11px;display:inline-block;margin-bottom:10px">' + esc(T("باقات PromoBot", "PromoBot packages")) + "</div>"
-        + '<div style="font-size:26px;font-weight:800;line-height:1.35">' + esc(T("الباقة على السيرفر، مو على حسابك.", "The package belongs to the server, not your account.")) + "</div>"
-        + '<p style="font-size:13px;color:#a1a1aa;line-height:1.95;margin:6px 0 0">' + esc(T("كل سيرفر يشتري لنفسه، وتفتح الميزات لأعضاء السيرفر كله.", "Each server buys for itself and unlocks the features for all its members.")) + "</p>"
-        + "</div>"
-        + '<div style="' + sec + '"><div style="font-size:15px;font-weight:800;margin-bottom:4px">' + esc(T("شنو تحصل في كل باقة", "What each package gives")) + "</div>"
-        + '<div style="font-size:12px;color:#a1a1aa;margin-bottom:12px">' + esc(T("الأسعار بالـ", "Prices in ") + cur) + "</div>"
-        + '<div style="display:grid;grid-template-columns:repeat(' + Math.min(order.length, 3) + ',1fr);gap:10px">' + cards + "</div></div>"
-        + '<a href="#/pricing" style="' + sec + ';display:block;text-decoration:none;color:inherit">'
-        + '<div style="font-size:15px;font-weight:800">' + esc(T("بريميوم حسابك (بالدايموند)", "Account premium (diamonds)")) + "</div>"
-        + '<div style="font-size:12px;color:#a1a1aa;margin-top:4px">' + esc(T("مدة تفتح حدودك ومزاياك أنت في كل سيرفر — الأسعار والمدد في صفحة الأسعار.", "A duration that unlocks your own limits across every server — prices and durations on the pricing page.")) + "</div></a>";
-      hostEl.style.display = "none";
-    } catch (e) {}
-  }
-
-
-  /* ==== #/leaderboard — cross-server leaderboard (data contract pending from the bot) ==== */
-  var LB = { metric: "diamonds", data: null, loading: 0, err: 0, code: "" };
-  function lbFmt(n) { return String(n == null ? 0 : n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
-  function lbTarget() {
-    try {
-      var h = location.hash;
-      if (h.indexOf("#/leaderboard") === 0) return h;
-      var s = sessionStorage.getItem("pbStartHash") || "";
-      if (s.indexOf("#/leaderboard") === 0) return s;
-    } catch (e) {}
-    return "";
-  }
-  function lbRender() {
-    try {
-      if (!lbTarget()) return;
-      var box = document.getElementById("pbLbWrap");
-      if (!box) {
-        var hostEl = document.getElementById("view");
-        if (!hostEl) return;
-        box = document.createElement("div");
-        box.id = "pbLbWrap";
-        hostEl.parentElement.insertBefore(box, hostEl.nextSibling);
-        hostEl.style.display = "none";
+      if (!v) return;
+      var w = document.createTreeWalker(v, NodeFilter.SHOW_TEXT, null);
+      var node, batch = [];
+      while ((node = w.nextNode())) {
+        var s = node.nodeValue || "";
+        if (s.indexOf("بريميوم") < 0 && s.indexOf("Premium") < 0) continue;
+        var p = node.parentElement;
+        if (p && /^(BDI|CODE|PRE|INPUT|TEXTAREA|SCRIPT|STYLE)$/.test(p.tagName)) continue;
+        batch.push(node);
       }
-      var isEn = document.documentElement.lang === "en";
-      var T = function (a, b) { return isEn ? b : a; };
-      var hero = 'border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:22px 20px;margin:0 0 14px;background:linear-gradient(180deg,rgba(34,197,94,.10),rgba(255,255,255,.01))';
-      var sec = 'border:1px solid rgba(255,255,255,.06);border-radius:18px;padding:18px;margin:0 0 14px;background:rgba(255,255,255,.015)';
-      var tab = function (id, label) {
-        var on = LB.metric === id;
-        return '<button type="button" data-lb="' + id + '" style="border-radius:999px;padding:8px 14px;font-size:12px;font-weight:800;cursor:pointer;'
-          + (on ? 'background:#22c55e;color:#04170b;border:1px solid #22c55e' : 'background:transparent;color:inherit;border:1px solid rgba(255,255,255,.08)')
-          + '">' + label + "</button>";
-      };
-      var body;
-      if (LB.err) {
-        var msg = LB.code === "not_pushed"
-          ? T("البيانات تتحدث كل ٥ دقائق — ننتظر أول لقطة من البوت.", "Data refreshes every 5 minutes — waiting for the bot's first snapshot.")
-          : T("الليدربورد قيد التجهيز — ننتظر بيانات البوت (دايموند · XP · سمعة).", "Leaderboard is being set up — waiting on the bot data (diamonds · XP · reputation).");
-        body = '<div style="font-size:12px;color:#a1a1aa;line-height:2">' + esc(msg) + "</div>";
-      } else if (!LB.data) {
-        body = '<div style="font-size:12px;color:#a1a1aa">' + T("…", "…") + "</div>";
-      } else {
-        var rows = Array.isArray(LB.data.rows) ? LB.data.rows : [];
-        if (!rows.length) {
-          body = '<div style="font-size:12px;color:#a1a1aa">' + T("ما فيه لاعبين في هذا المقياس بعد.", "No players on this metric yet.") + "</div>";
-        } else {
-          body = '<div style="display:flex;flex-direction:column;gap:6px">' + rows.map(function (r) {
-            var nm = r.name && String(r.name).trim()
-              ? esc(String(r.name))
-              : (r.user_id ? '<bdi dir="ltr">#' + esc(String(r.user_id).slice(0, 6)) + "…</bdi>" : "—");
-            return '<div style="display:flex;align-items:center;gap:10px;border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:10px 12px">'
-              + '<b style="font-size:12px;min-width:28px;text-align:center;color:#22c55e">' + lbFmt(r.rank) + "</b>"
-              + '<span style="flex:1;font-size:12.5px;font-weight:700">' + nm + "</span>"
-              + '<b style="font-size:12.5px">' + lbFmt(r.value) + "</b></div>";
-          }).join("") + "</div>";
-        }
+      for (var i = 0; i < batch.length; i++) {
+        batch[i].nodeValue = batch[i].nodeValue.replace(/بريميوم/g, "برو").replace(/Premium/g, "Pro");
       }
-      var totals = LB.data && LB.data.totals ? LB.data.totals : null;
-      var when = "";
-      try {
-        var ua = LB.data && LB.data.updated_at;
-        if (ua) {
-          var d = typeof ua === "number" ? new Date(ua < 1e12 ? ua * 1000 : ua) : new Date(ua);
-          if (!isNaN(d.getTime())) when = d.toLocaleTimeString(isEn ? "en-GB" : "ar-EG", { hour: "2-digit", minute: "2-digit" });
-        }
-      } catch (e) {}
-      var meta = totals ? '<div style="font-size:11px;color:#a1a1aa;margin-top:10px">'
-        + esc(T("لاعبين مؤهلين: ", "eligible players: ") + lbFmt(totals.players) + " · " + T("سيرفرات: ", "servers: ") + lbFmt(totals.guilds))
-        + (when ? esc(" · " + T("آخر تحديث ", "updated ") + when) : "") + "</div>" : "";
-      box.innerHTML = '<div style="' + hero + '">'
-        + '<div style="font-size:11px;font-weight:800;border:1px solid rgba(255,255,255,.08);border-radius:999px;padding:5px 11px;display:inline-block;margin-bottom:10px">' + esc(T("ليدربورد PromoBot", "PromoBot leaderboard")) + "</div>"
-        + '<div style="font-size:26px;font-weight:800;line-height:1.35">' + esc(T("أفضل اللاعبين عبر كل السيرفرات.", "Top players across every server.")) + "</div>"
-        + '<p style="font-size:13px;color:#a1a1aa;line-height:1.95;margin:6px 0 0">' + esc(T("ثلاث خانات: الدايموند · الـXP · السمعة. الترتيب من البوت مباشرة.", "Three boards: diamonds · XP · reputation. Ranked straight from the bot.")) + "</p>"
-        + "</div>"
-        + '<div style="' + sec + '">'
-        + '<div style="display:flex;gap:8px;margin-bottom:12px">' + tab("diamonds", T("الدايموند", "Diamonds")) + tab("xp", "XP") + tab("reputation", T("السمعة", "Reputation")) + "</div>"
-        + body + meta + "</div>";
     } catch (e) {}
   }
-  function lbLoad() {
-    if (LB.loading) return;
-    LB.loading = 1;
-    fetch(API + "/api/public/leaderboard?metric=" + encodeURIComponent(LB.metric) + "&limit=50", { cache: "no-store" })
-      .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
-      .then(function (j) { if (!j || j.ok !== true) { LB.code = (j && j.error) || "unavailable"; throw new Error("unavailable"); } LB.data = j; LB.err = 0; LB.loading = 0; var b = document.getElementById("pbLbWrap"); if (b) b.remove(); lbRender(); })
-      .catch(function () { LB.err = 1; LB.code = LB.code || "unavailable"; LB.loading = 0; var b = document.getElementById("pbLbWrap"); if (b) b.remove(); lbRender(); });
-  }
-  function lbTick() {
-    if (!lbTarget()) return;
-    try { if (location.hash.indexOf("#/leaderboard") !== 0) history.replaceState(null, "", "#/leaderboard"); } catch (e) {}
-    if (!LB.data && !LB.err) lbLoad();
-    lbRender();
-  }
-
-
 
   /* ==== assistant settings entry + keep #/assistant alive on a fresh load ==== */
   function aiNav() {
@@ -552,7 +390,7 @@
   function paint() {
     try { serverLine(); } catch (e) {}
     try { alignDesign(); } catch (e) {}
-    try { contactPage(); premiumPage(); lbTick(); lbNav(); aiNav(); repinStartRoute(); lbCleanup(); premiumCleanup(); tagStatusCards(); normalizeDigits(); setInterval(function () { contactPage(); premiumPage(); lbTick(); lbNav(); aiNav(); lbCleanup(); premiumCleanup(); tagStatusCards(); normalizeDigits(); }, 900); } catch (e) {}
+    try { contactPage(); lbTick(); lbNav(); aiNav(); repinStartRoute(); assistantRename(); lbCleanup(); premiumCleanup(); tagStatusCards(); normalizeDigits(); setInterval(function () { contactPage(); lbTick(); lbNav(); aiNav(); assistantRename(); lbCleanup(); premiumCleanup(); tagStatusCards(); normalizeDigits(); }, 900); } catch (e) {}
     try { diaStrip(); } catch (e) {}
     try { diffLink(); } catch (e) {}
     try { diaHead(); } catch (e) {}
