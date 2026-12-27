@@ -5113,12 +5113,13 @@ async function handleAiChat(request, env, headers) {
     }
   } catch (_) {}
   msgs.push({ role: "system", content: sysTxt });
-  msgs.push({ role: "system", content: AI_ACTION_RULES });
+  const __execMode = body.exec === true || body.require_tool === true;
+  if (__execMode) msgs.push({ role: "system", content: AI_ACTION_RULES });
   const chan = String(body.channel_id || body.channelId || "").slice(0, 32) || (body.ticket_id ? "ticket:" + String(body.ticket_id).slice(0, 24) : "guild:" + gid);
   // التذكرة وسياق القناة والملخص والحقائق مستقلة: نجيبها مع بعض بدل أربع رحلات متتالية
   const par = await Promise.all([
     buildTicketBlock(env, gid, String(body.channel_id || body.channelId || "").slice(0, 32), uid).catch(function () { return null; }),
-    chan ? env.DB.prepare("SELECT role, body FROM ai_context WHERE guild_id = ? AND channel_id = ? AND discord_id = ? ORDER BY seq DESC LIMIT 60").bind(gid, chan, uid).all().catch(function () { return null; }) : Promise.resolve(null),
+    chan ? env.DB.prepare("SELECT role, body FROM ai_context WHERE guild_id = ? AND channel_id = ? AND discord_id = ? ORDER BY seq DESC LIMIT 12").bind(gid, chan, uid).all() /* AI_CHAIN_V6 */.catch(function () { return null; }) : Promise.resolve(null),
     chan ? aiSummaryGet(env, gid, chan, uid).catch(function () { return ""; }) : Promise.resolve(""),
     chan ? aiFactsRecall(env, gid, uid, 8).catch(function () { return []; }) : Promise.resolve([]),
   ]);
@@ -5135,8 +5136,8 @@ async function handleAiChat(request, env, headers) {
     try {
       const prev = ((par[1] && par[1].results) || []).reverse();
       if (prev.length) msgs.push({ role: "system", content: "الرسائل التالية رسائل سابقة في نفس القناة مع نفس العضو، للسياق فقط. ليست سجل أعمال نفذتها الآن، ولا تصفها بصيغة «سويت» أو «أنشأت»." });
-      const olderTurns = prev.slice(0, Math.max(0, prev.length - 30));
-      const liveTurns = prev.slice(-30);
+      const olderTurns = [];
+      const liveTurns = prev.slice(-6);
       try {
         const sum = par[2] || "";
         if (sum) msgs.push({ role: "system", content: "ملخص ما دار بينك وبين هذا العضو في هذه القناة من قبل (خلفية فقط، ليست أعمالًا نفّذتها الآن):\n" + sum });
@@ -5161,8 +5162,13 @@ async function handleAiChat(request, env, headers) {
   let out = null, pfb = "";
   const __t1 = Date.now();
   const __chain = [model].concat(aiChainModels(cat, gate));
+  const __cap = __execMode ? 900 : 300;
+  const __mt = Math.min(Number(body.max_tokens) || __cap, __cap);
+  let __chars = 0;
+  try { for (const mm of msgs) __chars += String(mm.content || "").length; } catch (_) {}
+  const __stats = { msgs: msgs.length, chars: __chars, exec: __execMode, max_tokens: __mt };
   try {
-    out = await aiChainCall(env, __chain, msgs, body.max_tokens, { requireTool: body.require_tool === true || body.exec === true, gid: gid, uid: uid });
+    out = await aiChainCall(env, __chain, msgs, __mt, { requireTool: __execMode, gid: gid, uid: uid });
   } catch (e) {
     pfb = String(e.message || e).slice(0, 120);
     LAST_FALLBACK = pfb;
@@ -5214,7 +5220,7 @@ async function handleAiChat(request, env, headers) {
   const cap = Number(st.user_cap) || 0;
   let used = 0;
   try { const r = await env.DB.prepare("SELECT calls FROM ai_user_usage WHERE guild_id = ? AND discord_id = ? AND day = ?").bind(gid, uid, aiDay()).first(); used = Number(r && r.calls) || 0; } catch (_) {}
-  return json({ reply: out.text, model: out.model, provider: out.provider, memory_key: chan, ticket: tb ? tb.summary : null, tier: tier, tier_name: aiTierName(tier), usage: { in_tokens: out.in_tokens, out_tokens: out.out_tokens, neurons: out.neurons }, remaining: cap ? Math.max(0, cap - used) : null, embed: st.embed === true, embed_requested_by: st.embed === true && st.embedRequestedBy === true, provider_fallback: pfb || null, timing: { pre_ms: (typeof __t1 === "number" ? __t1 - __t0 : null), model_ms: (typeof __t1 === "number" ? Date.now() - __t1 : null) }, requested_by: String(uid) }, 200, headers);
+  return json({ reply: out.text, model: out.model, provider: out.provider, memory_key: chan, ticket: tb ? tb.summary : null, tier: tier, tier_name: aiTierName(tier), usage: { in_tokens: out.in_tokens, out_tokens: out.out_tokens, neurons: out.neurons }, remaining: cap ? Math.max(0, cap - used) : null, embed: st.embed === true, embed_requested_by: st.embed === true && st.embedRequestedBy === true, provider_fallback: pfb || null, prompt: __stats, timing: { pre_ms: (typeof __t1 === "number" ? __t1 - __t0 : null), model_ms: (typeof __t1 === "number" ? Date.now() - __t1 : null) }, requested_by: String(uid) }, 200, headers);
 }
 
 async function handleAiTranslate(request, env, headers) {
