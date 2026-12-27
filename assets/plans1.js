@@ -123,7 +123,7 @@
     ".lp-how-step{border-radius:16px!important;border:1px solid rgba(255,255,255,.06)!important;padding:16px!important}",
     ".lp-shot-frame{border-radius:20px!important;border:1px solid rgba(255,255,255,.08)!important}",
     ".lp-cta{border-radius:14px!important}",
-    ".lv7 > .card{border-radius:16px!important;border:1px solid rgba(255,255,255,.06)!important;padding:16px!important;background:rgba(255,255,255,.015)!important}",
+    ".pb-p2card{border-radius:16px!important;border:1px solid rgba(255,255,255,.06)!important;padding:16px!important;background:rgba(255,255,255,.015)!important}",
     ".dc1-card,.cm1-cmd{border-radius:16px!important;border:1px solid rgba(255,255,255,.06)!important;padding:16px!important;background:rgba(255,255,255,.015)!important}",
     ".dc1-search,.cm1-search{border-radius:14px!important;border:1px solid rgba(255,255,255,.06)!important}",
     ".dc1-tier,.cm1-tier,.dc1-soon,.cm1-soon,.cm1-soon{border-radius:999px!important;border:1px solid rgba(255,255,255,.08)!important;font-size:11px!important;font-weight:800!important;padding:5px 11px!important}",
@@ -158,6 +158,15 @@
       .replace(/([0-9])(?:(,)([0-9]))/g, function (m, a, c, b) { return AR_DIGITS[a] + "٬" + AR_DIGITS[b]; })
       .replace(/[0-9]/g, function (d) { return AR_DIGITS[d]; });
   }
+
+  function tagStatusCards() {
+    try {
+      if (location.hash.indexOf("#/status") !== 0) return;
+      var cs = document.querySelectorAll("#view .card");
+      for (var i = 0; i < cs.length; i++) if (cs[i].className.indexOf("pb-p2card") < 0) cs[i].className += " pb-p2card";
+    } catch (e) {}
+  }
+
   function normalizeDigits() {
     try {
       if (document.documentElement.lang === "en") return;
@@ -219,7 +228,7 @@
   function paint() {
     try { serverLine(); } catch (e) {}
     try { alignDesign(); } catch (e) {}
-    try { normalizeDigits(); setInterval(normalizeDigits, 900); } catch (e) {}
+    try { tagStatusCards(); normalizeDigits(); setInterval(function () { tagStatusCards(); normalizeDigits(); }, 900); } catch (e) {}
     try { diaStrip(); } catch (e) {}
     try { diaHead(); } catch (e) {}
     var cat = state.cat;
