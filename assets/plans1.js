@@ -69,7 +69,7 @@
     else if (k === "free") cta = '<a class="btn-lp ghost pr-cta" href="https://discord.com/oauth2/authorize?client_id=1331885689821990942&scope=bot%20applications.commands&permissions=1099914538071" target="_blank" rel="noopener">' + esc(T("ابدأ مجانًا", "Start free")) + "</a>";
     else if (signed) cta = '<a class="btn-lp ' + (k === "premium" ? "primary" : "ghost") + ' pr-cta" href="#/premium">' + esc(T("رقّي السيرفر", "Upgrade the server")) + "</a>";
     else cta = '<a class="btn-lp ' + (k === "premium" ? "primary" : "ghost") + ' pr-cta" href="' + API + '/auth">' + esc(T("سجّل دخولك للترقية", "Sign in to upgrade")) + "</a>";
-    return '<div class="pr-card' + hot + '" data-tier="' + k + '">'
+    return '<div class="pr-card' + hot + '" data-tier="' + k + '" data-h1badge="1">'
       + '<div class="pr-name">' + esc(t.name) + badge + "</div>"
       + '<div class="pr-price">' + pl.big + "<small> " + esc(pl.small) + "</small></div>"
       + (pl.note ? '<div class="pr-note pr-save">' + esc(pl.note) + "</div>" : "")
