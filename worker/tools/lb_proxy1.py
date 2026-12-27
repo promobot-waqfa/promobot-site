@@ -4,7 +4,7 @@ P = pathlib.Path("worker/src/worker.js")
 src = P.read_text(encoding="utf-8")
 
 FN = '''// ---- public leaderboard proxy (bot owns the data; the worker is the only public door) ----
-const BOT_BASE = "http://78.154.103.10:17765";
+const BOT_BASE_FALLBACK = "http://78.154.103.10:17765";
 const LB_METRICS = ["diamonds", "xp", "reputation"];
 let _lbCache = { at: 0, key: "", body: null };
 async function handlePublicLeaderboard(request, env, headers) {
@@ -18,6 +18,7 @@ async function handlePublicLeaderboard(request, env, headers) {
   if (_lbCache.body && _lbCache.key === ck && nowP - _lbCache.at < 30000) return json(_lbCache.body, 200, headers);
   let body = null;
   try {
+    const base = String(env.BACKEND_URL || BOT_BASE_FALLBACK);
     const key = String(env.BACKEND_KEY || "");
     const tries = [
       { "x-promobot-key": key, "accept": "application/json" },
@@ -27,12 +28,12 @@ async function handlePublicLeaderboard(request, env, headers) {
     let lastStatus = 0;
     let lastText = "";
     for (let ti = 0; ti < tries.length; ti++) {
-      const r = await fetch(BOT_BASE + "/api/public/leaderboard?metric=" + encodeURIComponent(metric) + "&limit=" + limit + "&offset=" + offset, { headers: tries[ti] });
+      const r = await fetch(base + "/api/public/leaderboard?metric=" + encodeURIComponent(metric) + "&limit=" + limit + "&offset=" + offset, { headers: tries[ti] });
       lastStatus = r.status;
       if (r.ok) { body = await r.json(); break; }
       try { lastText = await r.text(); } catch (_) {}
     }
-    if (!body) return json({ ok: false, error: "unavailable", upstream: lastStatus, url: BOT_BASE + "/api/public/leaderboard", peek: String(lastText || "").slice(0, 180) }, 200, headers);
+    if (!body) return json({ ok: false, error: "unavailable", upstream: lastStatus, peek: String(lastText || "").slice(0, 180) }, 200, headers);
   } catch (_) {
     return json({ ok: false, error: "unavailable" }, 200, headers);
   }
@@ -65,6 +66,23 @@ if OLD in src:
     src = src.replace(OLD, NEW, 1)
     if "repair" not in changed:
         changed.append("repair")
+
+
+OLD2 = 'const BOT_BASE = "http://78.154.103.10:17765";'
+NEW2 = 'const BOT_BASE_FALLBACK = "http://78.154.103.10:17765";'
+if OLD2 in src:
+    src = src.replace(OLD2, NEW2, 1)
+    changed.append("base-const")
+OLD3 = '    const key = String(env.BACKEND_KEY || "");'
+NEW3 = '    const base = String(env.BACKEND_URL || BOT_BASE_FALLBACK);\n    const key = String(env.BACKEND_KEY || "");'
+if OLD3 in src and "env.BACKEND_URL" not in src:
+    src = src.replace(OLD3, NEW3, 1)
+    changed.append("base-var")
+OLD4 = 'BOT_BASE + "/api/public/leaderboard?metric="'
+NEW4 = 'base + "/api/public/leaderboard?metric="'
+if OLD4 in src:
+    src = src.replace(OLD4, NEW4, 1)
+    changed.append("base-use")
 
 if changed:
     P.write_text(src, encoding="utf-8")
