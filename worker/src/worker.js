@@ -44,11 +44,18 @@ async function handleBotCommandsPost(request, env, headers) {
   var now = Date.now();
   var stmts = [];
   var seen = {};
-  if (list) stmts.push(env.DB.prepare("DELETE FROM bot_commands"));
+  var skippedNoName = 0;
+  var sampleKeys = null;
+  if (list && list.length) stmts.push(env.DB.prepare("DELETE FROM bot_commands"));
   for (var j = 0; list && j < list.length; j++) {
     var c = list[j] || {};
-    var name = String(c.name || "").trim().slice(0, 64);
-    if (!name || seen[name]) continue;
+    var name = String(c.name || c.command || c.cmd || c.key || "").trim().slice(0, 64);
+    if (!name) {
+      skippedNoName++;
+      if (!sampleKeys) { try { sampleKeys = Object.keys(c).slice(0, 12).join(","); } catch (_) { sampleKeys = "?"; } }
+      continue;
+    }
+    if (seen[name]) continue;
     seen[name] = 1;
     stmts.push(env.DB.prepare(
       "INSERT INTO bot_commands (name, description_ar, category, usage, permissions, tier, aliases, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
@@ -86,7 +93,13 @@ async function handleBotCommandsPost(request, env, headers) {
   try { await env.DB.batch(stmts); } catch (e) { return json({ error: "db_failed" }, 500, headers); }
   _cmdCache = { at: 0, body: null };
   _featCache = { at: 0, body: null };
-  return json({ ok: true, commands: list ? Object.keys(seen).length : null, features: feat ? Object.keys(seenF).length : null, updated_at: now }, 200, headers);
+  return json({
+    ok: true,
+    commands: list ? { received: list.length, written: Object.keys(seen).length, skipped_no_name: skippedNoName, sample_keys: sampleKeys } : null,
+    features: feat ? { received: feat.length, written: Object.keys(seenF).length } : null,
+    kept_commands: (list && !list.length) ? true : undefined,
+    updated_at: now
+  }, 200, headers);
 }
 async function handlePublicFeatures(env, headers) {
   var nowP = Date.now();
