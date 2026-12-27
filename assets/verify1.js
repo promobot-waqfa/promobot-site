@@ -106,6 +106,7 @@
     nav(); active();
     try {
       if (window.__pbVfWanted) {
+        try { if (location.hash !== "#/verify") history.replaceState(null, "", "#/verify"); } catch (e) {}
         var host = document.getElementById("pbVfWrap");
         if (!host || !host.getAttribute("data-pbvf")) render();
       }
