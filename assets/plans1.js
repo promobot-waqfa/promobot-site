@@ -34,7 +34,7 @@
     ];
   }
 
-  var state = { cat: null, cur: "free", signed: false, tax: null };
+  var state = { cat: null, cur: "free", signed: false, tax: null, prem: null };
 
   function priceLine(t) {
     var p = t.price;
@@ -107,6 +107,18 @@
     return out;
   }
 
+  function diaStrip() {
+    var strip = document.querySelector("#lpPricing .lp-dia-strip");
+    if (!strip || !state.prem) return;
+    var html = state.prem.map(function (p) {
+      var save = Number(p.saving) || 0;
+      return '<div class="lp-dia-cell"><b>' + ar(p.price) + "</b><span>" + ar(p.days) + " " + esc(T("يوم", "days")) + "</span>"
+        + (save > 0 ? '<i class="pr-diasave">' + esc(T("توفير " + ar(save) + "٪", "save " + save + "%")) + "</i>" : "")
+        + "</div>";
+    }).join("");
+    if (strip.getAttribute("data-sig") !== html) { strip.innerHTML = html; strip.setAttribute("data-sig", html); }
+  }
+
   function diaHead() {
     var strip = document.querySelector("#lpPricing .lp-dia-strip");
     if (!strip) return;
@@ -138,6 +150,7 @@
 
   function paint() {
     try { serverLine(); } catch (e) {}
+    try { diaStrip(); } catch (e) {}
     try { diaHead(); } catch (e) {}
     var cat = state.cat;
     if (!cat) return;
@@ -172,6 +185,7 @@
       ".pr-ownline{margin-top:6px;font-size:12.5px;font-weight:700;color:var(--neon,#00ff5e)}" +
       ".pr-diahead{max-width:760px;margin:40px auto 14px;padding-top:22px;border-top:1px dashed rgba(255,255,255,.22);text-align:center;display:flex;flex-direction:column;gap:6px}" +
       ".pr-diafeats{list-style:none;margin:8px 0 0;padding:0;display:flex;gap:18px;justify-content:center;flex-wrap:wrap}" +
+      ".pr-diasave{display:block;margin-top:3px;font-size:10.5px;font-style:normal;font-weight:700;color:var(--gold,#ffcc00)}" +
       ".pr-diafeats li{font-size:12px;color:var(--muted,#8b93a1);display:flex;gap:6px;align-items:center}" +
       ".pr-diahead b{font-size:14px;color:var(--text,#fff)}" +
       ".pr-diahead span{font-size:11.5px;line-height:1.9;color:var(--muted,#8b93a1)}";
@@ -185,6 +199,11 @@
       if (!j || !j.tiers) return;
       state.cat = j.tiers;
     } catch (e) { return; }
+    try {
+      var rp = await fetch(API + "/api/premium/plans", { cache: "no-store" });
+      var jp = await rp.json();
+      if (jp && Array.isArray(jp.plans) && jp.plans.length) state.prem = jp.plans;
+    } catch (e) {}
     try {
       var rt = await fetch(API + "/api/store/tax", { cache: "no-store" });
       var jt = await rt.json();
