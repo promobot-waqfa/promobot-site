@@ -10,6 +10,18 @@
   function ar(s) { return String(s).replace(/[0-9]/g, function (d) { return AR[+d]; }); }
   function isAR() { try { return (document.documentElement.lang || "ar") !== "en"; } catch (e) { return true; } }
   function T(a, e) { return isAR() ? a : e; }
+  function tierName(v) {
+    return v === "premium" ? T("بريميوم", "Premium") : v === "plus" ? T("بلس", "Plus") : T("مجاني", "Free");
+  }
+  function norm(s) { return String(s == null ? "" : s).replace(/[\s\u200f\u200e]+/g, " ").replace(/[.،,؛;:!?…]+$/g, "").trim(); }
+  function hintTxt(c) {
+    var h = norm(c.hint), d = norm(c.description_ar);
+    if (!h) return "";
+    if (!d) return c.hint;
+    if (h === d) return "";
+    if (d.indexOf(h) === 0 || h.indexOf(d) === 0) return "";
+    return c.hint;
+  }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); }
 
   var CAT = {
@@ -40,6 +52,7 @@
       ".cm1-tier{font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.16);color:var(--muted,#8b93a1)}" +
       ".cm1-tier.paid{color:var(--gold,#ffcc00);border-color:rgba(255,204,0,.35)}" +
       ".cm1-desc{font-size:12.5px;line-height:1.9;color:#cfd5df;margin-top:5px}" +
+      ".cm1-soon{font-size:10.5px;font-weight:700;color:#ffcc00;margin-top:5px}" +
       ".cm1-hint{font-size:11.5px;line-height:1.85;color:var(--muted,#8b93a1);margin-top:4px}" +
       ".cm1-meta{font-size:11px;color:var(--muted,#8b93a1);margin-top:6px;display:flex;gap:14px;flex-wrap:wrap}" +
       ".cm1-empty{border:1px dashed rgba(255,255,255,.18);border-radius:14px;padding:26px;text-align:center;color:var(--muted,#8b93a1);font-size:13px;line-height:2}";
@@ -71,12 +84,13 @@
     var body = Object.keys(byCat).map(function (cat) {
       return '<div class="cm1-cat">' + esc(cat) + "</div>" + byCat[cat].map(function (c) {
         var paid = c.tier && c.tier !== "free";
-        var tierTxt = c.tier === "premium" ? T("بريميوم", "Premium") : c.tier === "plus" ? T("بلس", "Plus") : T("مجاني", "Free");
+        var tierTxt = tierName(c.tier);
         var nm = (/^[\/!.]/.test(c.name) || !/^[a-z0-9_-]+$/i.test(c.name)) ? c.name : "/" + c.name;
         return '<div class="cm1-cmd"><div class="cm1-name"><bdi dir="ltr">' + esc(nm) + "</bdi>"
           + '<span class="cm1-tier' + (paid ? " paid" : "") + '">' + esc(tierTxt) + "</span></div>"
           + (c.description_ar ? '<div class="cm1-desc">' + esc(c.description_ar) + "</div>" : "")
-          + (c.hint ? '<div class="cm1-hint">' + esc(c.hint) + "</div>" : "")
+          + (hintTxt(c) ? '<div class="cm1-hint">' + esc(hintTxt(c)) + "</div>" : "")
+          + (c.tier_planned ? '<div class="cm1-soon">' + esc(T("قريبًا: ", "soon: ") + tierName(c.tier_planned)) + "</div>" : "")
           + '<div class="cm1-meta">'
           + (c.usage && String(c.usage).replace(/^[\/!.]/, "").toLowerCase() !== String(c.name).toLowerCase() ? '<span><bdi dir="ltr">' + esc(c.usage) + "</bdi></span>" : "")
           + (c.permissions ? "<span>" + esc(T("يحتاج: ", "needs: ") + c.permissions) + "</span>" : "")
