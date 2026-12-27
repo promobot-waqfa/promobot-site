@@ -141,3 +141,6 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
+
+
+  try { if (String(location.hash || "").replace(/^#/, "").split("?")[0] === "/verify") window.__pbVfWanted = 1; } catch (e) {}
