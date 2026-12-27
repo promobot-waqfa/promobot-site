@@ -25,12 +25,14 @@ async function handlePublicLeaderboard(request, env, headers) {
       { "x-backend-key": key, "accept": "application/json" }
     ];
     let lastStatus = 0;
+    let lastText = "";
     for (let ti = 0; ti < tries.length; ti++) {
       const r = await fetch(BOT_BASE + "/api/public/leaderboard?metric=" + encodeURIComponent(metric) + "&limit=" + limit + "&offset=" + offset, { headers: tries[ti] });
       lastStatus = r.status;
       if (r.ok) { body = await r.json(); break; }
+      try { lastText = await r.text(); } catch (_) {}
     }
-    if (!body) return json({ ok: false, error: "unavailable", upstream: lastStatus }, 200, headers);
+    if (!body) return json({ ok: false, error: "unavailable", upstream: lastStatus, url: BOT_BASE + "/api/public/leaderboard", peek: String(lastText || "").slice(0, 180) }, 200, headers);
   } catch (_) {
     return json({ ok: false, error: "unavailable" }, 200, headers);
   }
