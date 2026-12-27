@@ -29,6 +29,7 @@
       ".cm1-tier{font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.16);color:var(--muted,#8b93a1)}" +
       ".cm1-tier.paid{color:var(--gold,#ffcc00);border-color:rgba(255,204,0,.35)}" +
       ".cm1-desc{font-size:12.5px;line-height:1.9;color:#cfd5df;margin-top:5px}" +
+      ".cm1-hint{font-size:11.5px;line-height:1.85;color:var(--muted,#8b93a1);margin-top:4px}" +
       ".cm1-meta{font-size:11px;color:var(--muted,#8b93a1);margin-top:6px;display:flex;gap:14px;flex-wrap:wrap}" +
       ".cm1-empty{border:1px dashed rgba(255,255,255,.18);border-radius:14px;padding:26px;text-align:center;color:var(--muted,#8b93a1);font-size:13px;line-height:2}";
     (document.head || document.documentElement).appendChild(st);
@@ -63,6 +64,7 @@
         return '<div class="cm1-cmd"><div class="cm1-name">' + esc((/^[\/!.]/.test(c.name) || !/^[a-z0-9_-]+$/i.test(c.name)) ? c.name : "/" + c.name)
           + '<span class="cm1-tier' + (paid ? " paid" : "") + '">' + esc(tierTxt) + "</span></div>"
           + (c.description_ar ? '<div class="cm1-desc">' + esc(c.description_ar) + "</div>" : "")
+          + (c.hint ? '<div class="cm1-hint">' + esc(c.hint) + "</div>" : "")
           + '<div class="cm1-meta">'
           + (c.usage ? "<span>" + esc(c.usage) + "</span>" : "")
           + (c.permissions ? "<span>" + esc(T("يحتاج: ", "needs: ") + c.permissions) + "</span>" : "")
