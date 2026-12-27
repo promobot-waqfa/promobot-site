@@ -330,10 +330,12 @@
           body = '<div style="font-size:12px;color:#a1a1aa">' + T("ما فيه لاعبين في هذا المقياس بعد.", "No players on this metric yet.") + "</div>";
         } else {
           body = '<div style="display:flex;flex-direction:column;gap:6px">' + rows.map(function (r) {
-            var nm = r.name && String(r.name).trim() ? String(r.name) : (r.user_id ? "#" + String(r.user_id).slice(0, 6) + "…" : "—");
+            var nm = r.name && String(r.name).trim()
+              ? esc(String(r.name))
+              : (r.user_id ? '<bdi dir="ltr">#' + esc(String(r.user_id).slice(0, 6)) + "…</bdi>" : "—");
             return '<div style="display:flex;align-items:center;gap:10px;border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:10px 12px">'
               + '<b style="font-size:12px;min-width:28px;text-align:center;color:#22c55e">' + lbFmt(r.rank) + "</b>"
-              + '<span style="flex:1;font-size:12.5px;font-weight:700">' + esc(nm) + "</span>"
+              + '<span style="flex:1;font-size:12.5px;font-weight:700">' + nm + "</span>"
               + '<b style="font-size:12.5px">' + lbFmt(r.value) + "</b></div>";
           }).join("") + "</div>";
         }
