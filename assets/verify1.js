@@ -81,7 +81,17 @@
     if (!a) return;
     if (isVf()) a.classList.add("active"); else a.classList.remove("active");
   }
+  var REPIN_UNTIL = Date.now() + 9000; /* REPIN_PAGES */
+  function repin() {
+    try {
+      var st = sessionStorage.getItem("pbStartHash") || "";
+      if (st.indexOf("#/verify") !== 0) return;
+      if (Date.now() > REPIN_UNTIL) return;
+      if (String(location.hash || "") !== "#/verify") location.hash = "#/verify";
+    } catch (e) {}
+  }
   function tick() {
+    repin();
     nav(); active();
     if (isVf() && !document.querySelector("[data-pbvf]")) render();
   }
@@ -94,4 +104,4 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
 
-/* PAGES_V1 */
+/* PAGES_V2 */
