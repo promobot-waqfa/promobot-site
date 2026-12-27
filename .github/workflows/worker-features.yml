@@ -1,0 +1,26 @@
+name: worker-features
+on:
+  push:
+    paths:
+      - 'worker/tools/commands_features.py'
+      - '.github/workflows/worker-features.yml'
+  workflow_dispatch:
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply patch
+        run: python3 worker/tools/commands_features.py
+      - name: syntax check
+        run: node --check worker/src/worker.js
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "commands+features: BACKEND_KEY, features table, public features route"
+          git push
