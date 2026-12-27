@@ -7751,6 +7751,7 @@ export default {
     if (p === "/api/public") return handlePublic(env, headers);
     if (p === "/api/public/commands") return handlePublicCommands(env, headers);
     if (p === "/api/public/features") return handlePublicFeatures(env, headers);
+    if (p === "/api/public/leaderboard") return handlePublicLeaderboard(request, env, headers);
     if (p === "/api/bot/commands") return handleBotCommandsPost(request, env, headers);
     if (p === "/api/protect/pending") return handleProtectPending(request, env);
     if (p === "/api/protect/done") return handleProtectDone(request, env);
