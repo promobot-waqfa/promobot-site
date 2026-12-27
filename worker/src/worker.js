@@ -4441,11 +4441,13 @@ function aiChainModels(cat, gate) {
   const out = [];
   const pick = function (prov) { return cat.filter(function (m) { return m.provider === prov && m.kind === "chat"; })[0] || null; };
   const KILO = { id: "kilo-solar", provider: "kilo", model: "upstage/solar-mini-4-5-free", kind: "chat", premium: false, label: "Kilo Solar mini" };
+  const POLLI = { id: "polli-openai", provider: "polli", model: "openai", kind: "chat", premium: false, label: "Pollinations" };
   const LOC = { id: "local-ai", provider: "local", model: "local", kind: "chat", premium: false, label: "Local" };
   const gem = pick("gemini"); if (gem) out.push(gem);
   const wk = aiFallbackModel(cat, gate); if (wk) out.push(wk);
   out.push(pick("kilo") || KILO);
-  out.push(pick("local") || LOC);
+  out.push(pick("polli") || POLLI);
+  out.push(pick("local") || LOC); /* AI_CHAIN_V5 */
   return out;
 }
 
@@ -4513,17 +4515,32 @@ async function aiChatCall(env, model, messages, maxTokens) {
   }
   if (model.provider === "kilo") {
     const key = env.KILO_KEY || env.KILO_API_KEY || env.KILO_GATEWAY_KEY || env.AI_GATEWAY_KEY || "";
-    if (!key) throw new Error("no_key_kilo");
     const base = String(env.KILO_URL || "https://ai-gateway.kilo.ai/api/v1").replace(/\/$/, "");
+    const hdrs = { "content-type": "application/json" };
+    if (key) hdrs.authorization = "Bearer " + key;
     const r = await fetch(base + "/chat/completions", {
-      method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + key },
+      method: "POST", headers: hdrs,
       body: JSON.stringify({ model: model.model, messages: messages, max_tokens: mt, temperature: 0.6 }),
     });
     const j = await r.json().catch(function () { return null; });
+    if (r.status === 401 || r.status === 403) throw new Error("no_key_kilo_" + r.status);
     if (!r.ok) throw new Error("kilo_" + r.status);
     const ch = j && j.choices && j.choices[0] && j.choices[0].message;
     const u = (j && j.usage) || {};
     return { text: String((ch && ch.content) || ""), provider: "kilo", model: model.id, in_tokens: Number(u.prompt_tokens || 0), out_tokens: Number(u.completion_tokens || 0), neurons: 0 };
+  }
+  if (model.provider === "polli") {
+    const base = String(env.POLLI_URL || "https://text.pollinations.ai/openai").replace(/\/$/, "");
+    const r = await fetch(base, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ model: String(env.POLLI_MODEL || "openai"), messages: messages, max_tokens: mt, temperature: 0.6 }),
+    });
+    const j = await r.json().catch(function () { return null; });
+    if (r.status === 401 || r.status === 403) throw new Error("no_key_polli_" + r.status);
+    if (!r.ok) throw new Error("polli_" + r.status);
+    const ch = j && j.choices && j.choices[0] && j.choices[0].message;
+    const u = (j && j.usage) || {};
+    return { text: String((ch && ch.content) || ""), provider: "polli", model: "openai", in_tokens: Number(u.prompt_tokens || 0), out_tokens: Number(u.completion_tokens || 0), neurons: 0 };
   }
   if (model.provider === "local") {
     const base = String(env.LOCAL_AI_URL || "").replace(/\/$/, "");
@@ -4847,6 +4864,23 @@ async function handleAiGrant(request, env, headers) {
   await env.DB.prepare("INSERT INTO plan_grants (guild_id, tier, days, until, granted_by, granted_at, revoked_at, revoked_by) VALUES (?, ?, ?, ?, ?, ?, NULL, NULL)").bind(gid, tier, days, until, by, now).run();
   await env.DB.prepare("INSERT INTO guild_plan_state (guild_id, tier, period, until, updated_at) VALUES (?, ?, 'admin', ?, ?) ON CONFLICT(guild_id) DO UPDATE SET tier = excluded.tier, period = excluded.period, until = excluded.until, updated_at = excluded.updated_at").bind(gid, tier, until, now).run();
   return json({ ok: true, guild_id: gid, tier: tier, tier_name: aiTierName(tier), days: days, forever: forever, until: until, by: by, at: now }, 200, headers);
+}
+
+async function handleAiChainReset(request, env, headers) {
+  const gate = await requireAdmin(request, env, headers);
+  if (gate.err) return gate.err;
+  if (request.method !== "POST") return json({ error: "method" }, 405, headers);
+  const body = await aiBody(request);
+  await aiDownReady(env);
+  let cleared = 0;
+  try {
+    const prov = body && body.provider ? String(body.provider).slice(0, 20) : "";
+    const r = prov
+      ? await env.DB.prepare("DELETE FROM ai_provider_down WHERE provider = ?").bind(prov).run()
+      : await env.DB.prepare("DELETE FROM ai_provider_down").run();
+    cleared = Number(r && r.meta && r.meta.changes) || 0;
+  } catch (_) {}
+  return json({ ok: true, cleared: cleared, down: await aiDownList(env) }, 200, headers);
 }
 
 async function handleAiChannels(request, env, headers) {
@@ -7927,6 +7961,7 @@ export default {
     if (p === "/api/ai/memory") return handleAiMemory(request, env, headers);
     if (p === "/api/ai/channels") return handleAiChannels(request, env, headers);
     if (p === "/api/admin/ai-grant") return handleAiGrant(request, env, headers);
+    if (p === "/api/admin/ai-chain-reset") return handleAiChainReset(request, env, headers);
     if (p === "/api/admin/diamonds") return handleAdminDiamonds(request, env, headers);
     if (p === "/api/admin/ai-usage-reset") return handleAiUsageReset(request, env, headers);
     if (p === "/api/ai/chat") return handleAiChat(request, env, headers);
