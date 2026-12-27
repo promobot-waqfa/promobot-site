@@ -4404,7 +4404,7 @@ async function aiChainLogTail(env, n) { await aiLogReady(env); try { const r = a
 function aiErrStatus(e) { const m = String((e && e.message) || e || ""); const g = m.match(/(\d{3})/); return g ? Number(g[1]) : 0; }
 function aiChainSkip(e) { const st = aiErrStatus(e); const msg = String((e && e.message) || e || ""); return st === 429 || st === 402 || (st >= 500 && st <= 599) || /no_key|cooldown|bad_provider|quota|used up your daily|4006/.test(msg); } /* AI_CHAIN_V2 */
 function aiChainDayDown(e) { const st = aiErrStatus(e); const msg = String((e && e.message) || e || ""); return st === 429 || st === 402 || /quota|used up your daily|4006/.test(msg); }
-function aiChainShortDown(e) { const st = aiErrStatus(e); return st >= 500 && st <= 599; }
+function aiChainShortDown(e) { const st = aiErrStatus(e); return (st >= 500 && st <= 599) || /^timeout_/.test(String((e && e.message) || e || "")); }
 function aiChainNoKey(e) { return /no_key/.test(String((e && e.message) || e || "")); }
 function aiHasToolCall(text) { const t = String(text || ""); return /"tool_calls"|"function_call"|<tool_call|```tool/i.test(t); }
 async function aiChainCall(env, chain, msgs, maxTokens, opts) {
@@ -4418,7 +4418,10 @@ async function aiChainCall(env, chain, msgs, maxTokens, opts) {
     tried.push(key);
     if (await aiDownIs(env, m.provider)) { last = "down_" + m.provider; continue; }
     try {
-      const out = await aiChatCall(env, m, msgs, maxTokens);
+      const out = await Promise.race([
+        aiChatCall(env, m, msgs, maxTokens),
+        new Promise(function (_, rej) { setTimeout(function () { rej(new Error("timeout_" + m.provider)); }, Number(opts.timeoutMs) || 8000); }),
+      ]);
       const txt = String((out && out.text) || "").trim();
       if (!txt) { last = "empty_" + m.provider; await aiChainLog(env, m.provider, 0, "empty_text", opts.gid, opts.uid); continue; }
       if (opts.requireTool && !aiHasToolCall(txt)) { last = "no_tool_" + m.provider; await aiChainLog(env, m.provider, 0, "no_tool_call", opts.gid, opts.uid); continue; }
@@ -4443,11 +4446,11 @@ function aiChainModels(cat, gate) {
   const KILO = { id: "kilo-solar", provider: "kilo", model: "upstage/solar-mini-4-5-free", kind: "chat", premium: false, label: "Kilo Solar mini" };
   const POLLI = { id: "polli-openai", provider: "polli", model: "openai", kind: "chat", premium: false, label: "Pollinations" };
   const LOC = { id: "local-ai", provider: "local", model: "local", kind: "chat", premium: false, label: "Local" };
+  out.push(pick("kilo") || KILO);
   const gem = pick("gemini"); if (gem) out.push(gem);
   const wk = aiFallbackModel(cat, gate); if (wk) out.push(wk);
-  out.push(pick("kilo") || KILO);
   out.push(pick("polli") || POLLI);
-  out.push(pick("local") || LOC); /* AI_CHAIN_V5 */
+  out.push(pick("local") || LOC); /* AI_CHAIN_V7 */
   return out;
 }
 
@@ -4618,11 +4621,12 @@ async function aiLimits(env, gid, uid, st, premium, tierNow) {
     env.DB.prepare("SELECT COALESCE(SUM(neurons),0) AS n FROM ai_usage WHERE day = ?").bind(day).first().catch(function () { return null; }),
   ]);
   const uu = q[0];
+  const tn = tierNow || await guildPlanTier(env, gid);
   const cd = Math.max(0, Number(st.cooldown_sec) || 0) * 1000;
   const last = Number(uu && uu.last_at) || 0;
-  if (cd && last && Date.now() - last < cd) return { status: 429, body: { code: "cooldown", retry_after: Math.ceil((cd - (Date.now() - last)) / 1000) } };
+  // الـcooldown للسيرفرات المجانية فقط؛ المشترك المدفوع يتخطاه
+  if (cd && last && tn === "free" && Date.now() - last < cd) return { status: 429, body: { code: "cooldown", retry_after: Math.ceil((cd - (Date.now() - last)) / 1000) } };
   // ما فيه سقف للعضو. الحد اليومي للسيرفر كامل، ويُحسب على كل الأعضاء.
-  const tn = tierNow || await guildPlanTier(env, gid);
   const gcap = aiDayCap(tn);
   const gc = Number(q[1] && q[1].n) || 0;
   if (gcap && gc >= gcap) return { status: 429, body: { code: "guild_cap", limit: gcap, tier: tn, upgrade: tn === "free", retry_after: aiSecsToNextDay() } };
