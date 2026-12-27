@@ -63,7 +63,7 @@
     }
     var html = '<div class="mo1-wrap">'
       + '<div class="mo1-hero"><h2>' + esc(T("تجميل السيرفر", "Server makeover")) + ' <span class="mo1-tag">/makeover</span></h2><p>'
-      + esc(c && c.description_ar ? c.description_ar : T("تحديث شكل السيرفر وتنظيمه.", "Refresh and tidy up the server.")) + "</p></div>"
+      + esc(c && c.description_ar ? c.description_ar : T("الصفحة تنتظر تسجيل الأمر /makeover في سجل أوامر البوت.", "This page is waiting for /makeover to be registered in the bot's command registry.")) + "</p></div>"
       + body
       + '<div class="mo1-cta"><a class="mo1-btn" href="' + INVITE + '" target="_blank" rel="noopener">' + esc(T("أضف البوت", "Add the bot")) + "</a>"
       + '<a class="mo1-btn ghost" href="#/build">' + esc(T("بناء السيرفر", "Build")) + "</a>"
