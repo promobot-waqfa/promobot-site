@@ -132,3 +132,5 @@ if t != orig:
     print("worker written")
 else:
     print("no change")
+
+# re-run: main moved during the first attempt
