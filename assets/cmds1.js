@@ -60,7 +60,7 @@
       return '<div class="cm1-cat">' + esc(cat) + "</div>" + byCat[cat].map(function (c) {
         var paid = c.tier && c.tier !== "free";
         var tierTxt = c.tier === "premium" ? T("بريميوم", "Premium") : c.tier === "plus" ? T("بلس", "Plus") : T("مجاني", "Free");
-        return '<div class="cm1-cmd"><div class="cm1-name">' + esc("/" + c.name)
+        return '<div class="cm1-cmd"><div class="cm1-name">' + esc((/^[\/!.]/.test(c.name) || !/^[a-z0-9_-]+$/i.test(c.name)) ? c.name : "/" + c.name)
           + '<span class="cm1-tier' + (paid ? " paid" : "") + '">' + esc(tierTxt) + "</span></div>"
           + (c.description_ar ? '<div class="cm1-desc">' + esc(c.description_ar) + "</div>" : "")
           + '<div class="cm1-meta">'
