@@ -270,13 +270,20 @@
       if (s.indexOf("#/assistant") !== 0) return;
       var v = document.getElementById("view");
       var mounted = !!(v && v.innerText && v.innerText.indexOf("باقات المساعد") > -1);
-      if (mounted && String(location.hash || "").indexOf("#/assistant") === 0) { REPIN.done = 1; return; }
+      var okHash = String(location.hash || "").indexOf("#/assistant") === 0;
+      if (mounted && okHash) {
+        REPIN.ok = (REPIN.ok || 0) + 1;
+        if (REPIN.ok >= 3) { REPIN.done = 1; return; }
+        return;
+      }
+      REPIN.ok = 0;
       if (REPIN.tries === undefined) REPIN.tries = 0;
-      if (REPIN.tries > 20) return;
+      if (REPIN.tries > 25) return;
       REPIN.tries++;
-      if (String(location.hash || "") !== "#/assistant") location.hash = "#/assistant";
+      if (!okHash) location.hash = "#/assistant";
     } catch (e) {}
   }
+
 
 
   function lbNav() {
