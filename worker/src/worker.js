@@ -137,7 +137,7 @@ async function handlePublicFeatures(env, headers) {
   return json(out, 200, headers);
 }
 // ---- public leaderboard proxy (bot owns the data; the worker is the only public door) ----
-const BOT_BASE = "http://78.154.103.10:17765";
+const BOT_BASE_FALLBACK = "http://78.154.103.10:17765";
 const LB_METRICS = ["diamonds", "xp", "reputation"];
 let _lbCache = { at: 0, key: "", body: null };
 async function handlePublicLeaderboard(request, env, headers) {
@@ -151,6 +151,7 @@ async function handlePublicLeaderboard(request, env, headers) {
   if (_lbCache.body && _lbCache.key === ck && nowP - _lbCache.at < 30000) return json(_lbCache.body, 200, headers);
   let body = null;
   try {
+    const base = String(env.BACKEND_URL || BOT_BASE_FALLBACK);
     const key = String(env.BACKEND_KEY || "");
     const tries = [
       { "x-promobot-key": key, "accept": "application/json" },
@@ -159,7 +160,7 @@ async function handlePublicLeaderboard(request, env, headers) {
     ];
     let lastStatus = 0;
     for (let ti = 0; ti < tries.length; ti++) {
-      const r = await fetch(BOT_BASE + "/api/public/leaderboard?metric=" + encodeURIComponent(metric) + "&limit=" + limit + "&offset=" + offset, { headers: tries[ti] });
+      const r = await fetch(base + "/api/public/leaderboard?metric=" + encodeURIComponent(metric) + "&limit=" + limit + "&offset=" + offset, { headers: tries[ti] });
       lastStatus = r.status;
       if (r.ok) { body = await r.json(); break; }
     }
