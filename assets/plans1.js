@@ -167,7 +167,7 @@
       if (location.hash.indexOf("#/contact") !== 0) return;
       var view = document.getElementById("view");
       if (!view) return;
-      if (view.getAttribute("data-pbcontact") === "1") return;
+      if (document.getElementById("pbContactRoot")) return;
       var isEn = document.documentElement.lang === "en";
       var T = function (a, b) { return isEn ? b : a; };
       var card = 'border:1px solid rgba(255,255,255,.06);border-radius:18px;padding:18px;background:rgba(255,255,255,.015);margin:0 0 14px';
@@ -175,7 +175,7 @@
       var ttl = 'font-size:15px;font-weight:800;margin:0 0 6px';
       var sub = 'font-size:12px;color:#a1a1aa;line-height:1.9;margin:0';
       var btn = 'border-radius:14px;padding:9px 14px;font-size:12px;font-weight:800;background:#22c55e;color:#04170b;text-decoration:none;white-space:nowrap';
-      var html = '<div style="' + card + '">'
+      var html = '<div id="pbContactRoot"><div style="' + card + '">'
         + '<div style="' + ttl + '">' + T("تواصل معنا", "Contact us") + '</div>'
         + '<p style="' + sub + '">' + T("الدعم كله عبر سيرفر ديسكورد — أسرع طريق للرد. البريد للحالات اللي تحتاج مرفقات أو متابعة رسمية.", "Support runs through our Discord server — the fastest way to a reply. Email is for cases that need attachments or an official follow-up.") + '</p>'
         + '</div>'
@@ -230,7 +230,7 @@
       if (location.hash.indexOf("#/premium") !== 0) return;
       var view = document.getElementById("view");
       if (!view) return;
-      if (view.getAttribute("data-pbprem") === "1") return;
+      if (document.getElementById("pbPremRoot")) return;
       if (!PREM.data) { loadCatalog(); return; }
       var isEn = document.documentElement.lang === "en";
       var T = function (a, b) { return isEn ? b : a; };
@@ -254,7 +254,7 @@
           + '<div style="margin-top:10px;border-top:1px solid rgba(255,255,255,.06);padding-top:8px">' + featRows(tr) + "</div>"
           + "</div>";
       }).join("");
-      view.innerHTML = '<div style="' + hero + '">'
+      view.innerHTML = '<div id="pbPremRoot"><div style="' + hero + '">'
         + '<div style="font-size:11px;font-weight:800;border:1px solid rgba(255,255,255,.08);border-radius:999px;padding:5px 11px;display:inline-block;margin-bottom:10px">' + esc(T("باقات PromoBot", "PromoBot packages")) + "</div>"
         + '<div style="font-size:26px;font-weight:800;line-height:1.35">' + esc(T("الباقة على السيرفر، مو على حسابك.", "The package belongs to the server, not your account.")) + "</div>"
         + '<p style="font-size:13px;color:#a1a1aa;line-height:1.95;margin:6px 0 0">' + esc(T("كل سيرفر يشتري لنفسه، وتفتح الميزات لأعضاء السيرفر كله.", "Each server buys for itself and unlocks the features for all its members.")) + "</p>"
@@ -264,8 +264,7 @@
         + '<div style="display:grid;grid-template-columns:repeat(' + Math.min(order.length, 3) + ',1fr);gap:10px">' + cards + "</div></div>"
         + '<a href="#/pricing" style="' + sec + ';display:block;text-decoration:none;color:inherit">'
         + '<div style="font-size:15px;font-weight:800">' + esc(T("بريميوم حسابك (بالدايموند)", "Account premium (diamonds)")) + "</div>"
-        + '<div style="font-size:12px;color:#a1a1aa;margin-top:4px">' + esc(T("مدة تفتح حدودك ومزاياك أنت في كل سيرفر — الأسعار والمدد في صفحة الأسعار.", "A duration that unlocks your own limits across every server — prices and durations on the pricing page.")) + "</div></a>";
-      view.setAttribute("data-pbprem", "1");
+        + '<div style="font-size:12px;color:#a1a1aa;margin-top:4px">' + esc(T("مدة تفتح حدودك ومزاياك أنت في كل سيرفر — الأسعار والمدد في صفحة الأسعار.", "A duration that unlocks your own limits across every server — prices and durations on the pricing page.")) + "</div></a></div>";
     } catch (e) {}
   }
 
