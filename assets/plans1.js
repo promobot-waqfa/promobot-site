@@ -260,13 +260,18 @@
     } catch (e) {}
   }
   try { setInterval(aiNav, 700); } catch (e) {}
+  try { setInterval(function () { try { repinStartRoute(); } catch (e) {} try { assistantKeep(); } catch (e) {} try { assistantRename(); } catch (e) {} }, 800); } catch (e) {}
   var REPIN = { done: 0 };
   function repinStartRoute() {
-    if (REPIN.done) return;
-    REPIN.done = 1;
     try {
-      var s = sessionStorage.getItem("pbStartHash") || "";
-      if (s.indexOf("#/assistant") === 0 && location.hash !== "#/assistant") location.hash = "#/assistant";
+      var s = "";
+      try { s = sessionStorage.getItem("pbStartHash") || ""; } catch (e) { s = ""; }
+      if (s.indexOf("#/assistant") !== 0) return;
+      if (String(location.hash || "").indexOf("#/assistant") === 0) { REPIN.done = 1; return; }
+      if (REPIN.tries === undefined) REPIN.tries = 0;
+      if (REPIN.tries > 15) return;
+      REPIN.tries++;
+      location.hash = "#/assistant";
     } catch (e) {}
   }
 
