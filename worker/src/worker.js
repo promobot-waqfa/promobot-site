@@ -4226,6 +4226,8 @@ async function aiSeedModels(env) {
     ["gemini-flash", { id: "gemini-flash", label: "Gemini Flash", provider: "gemini", model: "gemini-3.5-flash", premium: false, kind: "chat", rpm: 10, order: 3 }],
     ["gemini-pro", { id: "gemini-pro", label: "Gemini Pro", provider: "gemini", model: "gemini-3.5-pro", premium: true, kind: "chat", rpm: 5, order: 4 }],
     ["groq-llama", { id: "groq-llama", label: "Groq Llama 3.1 8B", provider: "groq", model: "llama-3.1-8b-instant", premium: false, kind: "chat", rpm: 10, rpd: 100, order: 9, fallback: true }],
+    ["kilo-solar", { id: "kilo-solar", label: "Kilo Solar mini", provider: "kilo", model: "upstage/solar-mini-4-5-free", premium: false, kind: "chat", rpm: 30, order: 10, fallback: true }],
+    ["local-ai", { id: "local-ai", label: "Local", provider: "local", model: "local", premium: false, kind: "chat", rpm: 60, order: 11, fallback: true }],
     ["cf-sdxl", { id: "cf-sdxl", label: "SDXL", provider: "workers", model: "@cf/stabilityai/stable-diffusion-xl-base-1.0", premium: true, kind: "image", order: 1 }],
     ["cf-melotts", { id: "cf-melotts", label: "MeloTTS", provider: "workers", model: "@cf/myshell-ai/melotts", premium: true, kind: "tts", order: 1 }],
   ];
@@ -4390,6 +4392,55 @@ async function aiGeminiCool(env, sec) {
 let LAST_GEMINI = "";
 let GEMINI_COOLDOWN_UNTIL = 0;
 let LAST_FALLBACK = "";
+/* ==== AI_CHAIN_V1: سلسلة المزوّدين Gemini → Workers AI → Kilo → محلي ==== */
+function aiNextMidnight() { const off = 4 * 3600000; const n = Date.now() + off; return Math.floor(n / 86400000) * 86400000 + 86400000 - off; }
+async function aiDownReady(env) { try { await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_provider_down (provider TEXT PRIMARY KEY, until INTEGER, reason TEXT, ts INTEGER)").run(); } catch (_) {} }
+async function aiDownList(env) { await aiDownReady(env); try { const r = await env.DB.prepare("SELECT provider, until, reason FROM ai_provider_down WHERE until > ?").bind(Date.now()).all(); return (r && r.results) || []; } catch (_) { return []; } }
+async function aiDownIs(env, provider) { try { const r = await env.DB.prepare("SELECT until FROM ai_provider_down WHERE provider = ?").bind(provider).first(); return (Number(r && r.until) || 0) > Date.now(); } catch (_) { return false; } }
+async function aiDownSet(env, provider, reason) { await aiDownReady(env); const until = aiNextMidnight(); try { await env.DB.prepare("INSERT INTO ai_provider_down (provider, until, reason, ts) VALUES (?, ?, ?, ?) ON CONFLICT(provider) DO UPDATE SET until = excluded.until, reason = excluded.reason, ts = excluded.ts").bind(provider, until, String(reason).slice(0, 120), Date.now()).run(); } catch (_) {} return until; }
+async function aiLogReady(env) { try { await env.DB.prepare("CREATE TABLE IF NOT EXISTS ai_provider_log (id INTEGER PRIMARY KEY AUTOINCREMENT, provider TEXT, status INTEGER, reason TEXT, guild_id TEXT, user_id TEXT, ts INTEGER)").run(); } catch (_) {} }
+async function aiChainLog(env, provider, status, reason, gid, uid) { await aiLogReady(env); try { await env.DB.prepare("INSERT INTO ai_provider_log (provider, status, reason, guild_id, user_id, ts) VALUES (?, ?, ?, ?, ?, ?)").bind(String(provider), Number(status) || 0, String(reason).slice(0, 160), String(gid || ""), String(uid || ""), Date.now()).run(); } catch (_) {} }
+async function aiChainLogTail(env, n) { await aiLogReady(env); try { const r = await env.DB.prepare("SELECT provider, status, reason, ts FROM ai_provider_log ORDER BY id DESC LIMIT ?").bind(Number(n) || 10).all(); return (r && r.results) || []; } catch (_) { return []; } }
+function aiErrStatus(e) { const m = String((e && e.message) || e || ""); const g = m.match(/(\d{3})/); return g ? Number(g[1]) : 0; }
+function aiChainSkip(e) { const st = aiErrStatus(e); const msg = String((e && e.message) || e || ""); return st === 429 || st === 402 || (st >= 500 && st <= 599) || /no_key|cooldown|bad_provider/.test(msg); }
+function aiHasToolCall(text) { const t = String(text || ""); return /"tool_calls"|"function_call"|<tool_call|```tool/i.test(t); }
+async function aiChainCall(env, chain, msgs, maxTokens, opts) {
+  opts = opts || {};
+  const tried = [];
+  let last = "";
+  for (const m of chain) {
+    if (!m) continue;
+    const key = String(m.provider) + ":" + String(m.id);
+    if (tried.indexOf(key) > -1) continue;
+    tried.push(key);
+    if (await aiDownIs(env, m.provider)) { last = "down_" + m.provider; continue; }
+    try {
+      const out = await aiChatCall(env, m, msgs, maxTokens);
+      const txt = String((out && out.text) || "").trim();
+      if (!txt) { last = "empty_" + m.provider; await aiChainLog(env, m.provider, 0, "empty_text", opts.gid, opts.uid); continue; }
+      if (opts.requireTool && !aiHasToolCall(txt)) { last = "no_tool_" + m.provider; await aiChainLog(env, m.provider, 0, "no_tool_call", opts.gid, opts.uid); continue; }
+      out.chain = tried.slice();
+      return out;
+    } catch (e) {
+      const msg = String((e && e.message) || e).slice(0, 120);
+      last = msg;
+      await aiChainLog(env, m.provider, aiErrStatus(e), msg, opts.gid, opts.uid);
+      if (aiChainSkip(e)) await aiDownSet(env, m.provider, msg);
+    }
+  }
+  const err = new Error(last || "chain_failed");
+  err.chain = tried;
+  throw err;
+}
+function aiChainModels(cat, gate) {
+  const out = [];
+  const pick = function (prov) { return cat.filter(function (m) { return m.provider === prov && m.kind === "chat"; })[0] || null; };
+  const gem = pick("gemini"); if (gem) out.push(gem);
+  const wk = aiFallbackModel(cat, gate); if (wk) out.push(wk);
+  const kil = pick("kilo"); if (kil) out.push(kil);
+  const loc = pick("local"); if (loc) out.push(loc);
+  return out;
+}
 
 async function aiChatCall(env, model, messages, maxTokens) {
   const mt = Math.min(Number(maxTokens) || 260, 1600);
@@ -4452,6 +4503,33 @@ async function aiChatCall(env, model, messages, maxTokens) {
     const text = j && j.choices && j.choices[0] && j.choices[0].message ? j.choices[0].message.content : "";
     const u = (j && j.usage) || {};
     return { text: String(text || ""), provider: "groq", model: model.id, in_tokens: Number(u.prompt_tokens || 0), out_tokens: Number(u.completion_tokens || 0), neurons: 0 };
+  }
+  if (model.provider === "kilo") {
+    const key = env.KILO_KEY || env.KILO_API_KEY || env.KILO_GATEWAY_KEY || env.AI_GATEWAY_KEY || "";
+    if (!key) throw new Error("no_key_kilo");
+    const base = String(env.KILO_URL || "https://ai-gateway.kilo.ai/api/v1").replace(/\/$/, "");
+    const r = await fetch(base + "/chat/completions", {
+      method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + key },
+      body: JSON.stringify({ model: model.model, messages: messages, max_tokens: mt, temperature: 0.6 }),
+    });
+    const j = await r.json().catch(function () { return null; });
+    if (!r.ok) throw new Error("kilo_" + r.status);
+    const ch = j && j.choices && j.choices[0] && j.choices[0].message;
+    const u = (j && j.usage) || {};
+    return { text: String((ch && ch.content) || ""), provider: "kilo", model: model.id, in_tokens: Number(u.prompt_tokens || 0), out_tokens: Number(u.completion_tokens || 0), neurons: 0 };
+  }
+  if (model.provider === "local") {
+    const base = String(env.LOCAL_AI_URL || "").replace(/\/$/, "");
+    if (!base) throw new Error("no_key_local");
+    const r = await fetch(base + "/chat/completions", {
+      method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + String(env.LOCAL_AI_KEY || "local") },
+      body: JSON.stringify({ model: model.model || "local", messages: messages, max_tokens: mt, temperature: 0.6 }),
+    });
+    const j = await r.json().catch(function () { return null; });
+    if (!r.ok) throw new Error("local_" + r.status);
+    const ch = j && j.choices && j.choices[0] && j.choices[0].message;
+    const u = (j && j.usage) || {};
+    return { text: String((ch && ch.content) || ""), provider: "local", model: model.id, in_tokens: Number(u.prompt_tokens || 0), out_tokens: Number(u.completion_tokens || 0), neurons: 0 };
   }
   throw new Error("bad_provider");
 }
@@ -4859,6 +4937,10 @@ async function handleAiDiag(request, env, headers) {
     gemini_model_ok: GEMINI_MODEL_OK || null,
     last_gemini_status: LAST_GEMINI || null,
     last_fallback: LAST_FALLBACK || null,
+    chain_down: await aiDownList(env),
+    chain_log: await aiChainLogTail(env, 10),
+    kilo_key: !!(env.KILO_KEY || env.KILO_API_KEY || env.KILO_GATEWAY_KEY || env.AI_GATEWAY_KEY),
+    local_url: !!env.LOCAL_AI_URL,
   }, 200, headers);
 }
 
@@ -5037,17 +5119,14 @@ async function handleAiChat(request, env, headers) {
   if (!incoming.length) return json({ error: "no_messages" }, 400, headers);
   let out = null, pfb = "";
   const __t1 = Date.now();
-  try { out = await aiChatCall(env, model, msgs, body.max_tokens); }
-  catch (e) {
-    pfb = String(e.message || e).slice(0, 60);
+  const __chain = [model].concat(aiChainModels(cat, gate));
+  try {
+    out = await aiChainCall(env, __chain, msgs, body.max_tokens, { requireTool: body.require_tool === true || body.exec === true, gid: gid, uid: uid });
+  } catch (e) {
+    pfb = String(e.message || e).slice(0, 120);
     LAST_FALLBACK = pfb;
-    if (model && model.provider !== "workers") {
-      try {
-        const wk = aiFallbackModel(cat, gate);
-        if (wk) out = await aiChatCall(env, wk, msgs, body.max_tokens);
-      } catch (e2) { pfb = pfb + "/" + String(e2.message || e2).slice(0, 40); }
-    }
-    if (!out) return json({ code: "provider_failed", error: pfb }, 502, headers);
+    await aiChainLog(env, "chain", 0, "all_failed:" + pfb, gid, uid);
+    return json({ code: "provider_failed", error: pfb }, 502, headers);
   }
   try {
     const q0 = String(incoming[incoming.length - 1].content || "");
