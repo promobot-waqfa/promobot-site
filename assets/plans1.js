@@ -109,15 +109,21 @@
 
   function diaHead() {
     var strip = document.querySelector("#lpPricing .lp-dia-strip");
-    if (!strip || strip.getAttribute("data-pl1dia") === "1") return;
+    if (!strip) return;
     var feats = memberFeats().map(function (f) { return "<li><i>" + CHECK + "</i>" + esc(f) + "</li>"; }).join("");
-    var head = document.createElement("div");
-    head.className = "pr-diahead";
-    head.innerHTML = "<b>" + esc(T("بريميوم حسابك", "Your account premium")) + "</b>"
+    var html = "<b>" + esc(T("بريميوم حسابك", "Your account premium")) + "</b>"
       + "<span>" + esc(T("تفتح ميزاتك أنت في كل سيرفر تكون فيه.", "Unlocks your own perks in every server you are in.")) + "</span>"
       + '<ul class="pr-diafeats">' + feats + "</ul>";
+    var head = document.querySelector("#lpPricing .pr-diahead");
+    if (head) {
+      if (head.getAttribute("data-sig") !== html) { head.innerHTML = html; head.setAttribute("data-sig", html); }
+      return;
+    }
+    head = document.createElement("div");
+    head.className = "pr-diahead";
+    head.innerHTML = html;
+    head.setAttribute("data-sig", html);
     strip.parentNode.insertBefore(head, strip);
-    strip.setAttribute("data-pl1dia", "1");
   }
 
   function serverLine() {
