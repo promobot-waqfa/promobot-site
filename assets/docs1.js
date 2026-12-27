@@ -26,6 +26,7 @@
       ".dc1-title{font-size:14px;font-weight:800;color:#fff;display:flex;gap:8px;align-items:center;flex-wrap:wrap}" +
       ".dc1-tier{font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.16);color:var(--muted,#8b93a1)}" +
       ".dc1-tier.paid{color:var(--gold,#ffcc00);border-color:rgba(255,204,0,.35)}" +
+      ".dc1-soon{font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;border:1px dashed rgba(255,255,255,.28);color:var(--muted,#8b93a1)}" +
       ".dc1-body{font-size:12.5px;line-height:1.95;color:#cfd5df;margin-top:6px}" +
       ".dc1-meta{font-size:11px;color:var(--muted,#8b93a1);margin-top:8px;display:flex;gap:14px;flex-wrap:wrap}" +
       ".dc1-cmd{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:1px 7px}" +
@@ -56,8 +57,11 @@
     var body = rows.map(function (f) {
       var paid = f.tier && f.tier !== "free";
       var tierTxt = f.tier === "premium" ? T("بريميوم", "Premium") : f.tier === "plus" ? T("بلس", "Plus") : T("مجاني", "Free");
+      var planned = String(f.tier_planned || "");
+      var planTxt = planned === "premium" ? T("بريميوم", "Premium") : planned === "plus" ? T("بلس", "Plus") : "";
+      var soon = (planned && planned !== "free" && planned !== String(f.tier || "")) ? '<span class="dc1-soon">' + esc(T("قريبًا", "soon") + (planTxt ? ": " + planTxt : "")) + "</span>" : "";
       return '<div class="dc1-card"><div class="dc1-title">' + esc(f.title_ar || f.key)
-        + '<span class="dc1-tier' + (paid ? " paid" : "") + '">' + esc(tierTxt) + "</span></div>"
+        + '<span class="dc1-tier' + (paid ? " paid" : "") + '">' + esc(tierTxt) + "</span>" + soon + "</div>"
         + (f.what_it_does ? '<div class="dc1-body">' + esc(f.what_it_does) + "</div>" : "")
         + '<div class="dc1-meta">'
         + (f.needs ? "<span>" + esc(T("يحتاج: ", "needs: ") + f.needs) + "</span>" : "")
