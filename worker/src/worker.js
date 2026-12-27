@@ -23,10 +23,12 @@ var _cmdCache = { at: 0, body: null };
 var _featCache = { at: 0, body: null };
 async function ensureCommandsTable(env) {
   await env.DB.prepare(
-    "CREATE TABLE IF NOT EXISTS bot_commands (name TEXT PRIMARY KEY, description_ar TEXT, category TEXT, usage TEXT, permissions TEXT, tier TEXT, aliases TEXT, updated_at INTEGER NOT NULL DEFAULT 0)"
+    "CREATE TABLE IF NOT EXISTS bot_commands (name TEXT PRIMARY KEY, description_ar TEXT, category TEXT, usage TEXT, permissions TEXT, tier TEXT, aliases TEXT, hint TEXT, updated_at INTEGER NOT NULL DEFAULT 0)"
   ).run();
+  try { await env.DB.prepare("ALTER TABLE bot_commands ADD COLUMN hint TEXT").run(); } catch (_) {}
+  try { await env.DB.prepare("ALTER TABLE bot_features ADD COLUMN tier_planned TEXT").run(); } catch (_) {}
   await env.DB.prepare(
-    "CREATE TABLE IF NOT EXISTS bot_features (key TEXT PRIMARY KEY, title_ar TEXT, what_it_does TEXT, needs TEXT, commands TEXT, tier TEXT, limit_text TEXT, updated_at INTEGER NOT NULL DEFAULT 0)"
+    "CREATE TABLE IF NOT EXISTS bot_features (key TEXT PRIMARY KEY, title_ar TEXT, what_it_does TEXT, needs TEXT, commands TEXT, tier TEXT, limit_text TEXT, tier_planned TEXT, updated_at INTEGER NOT NULL DEFAULT 0)"
   ).run();
 }
 async function handleBotCommandsPost(request, env, headers) {
@@ -58,7 +60,7 @@ async function handleBotCommandsPost(request, env, headers) {
     if (seen[name]) continue;
     seen[name] = 1;
     stmts.push(env.DB.prepare(
-      "INSERT INTO bot_commands (name, description_ar, category, usage, permissions, tier, aliases, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+      "INSERT INTO bot_commands (name, description_ar, category, usage, permissions, tier, aliases, hint, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
     ).bind(
       name,
       String(c.description_ar || "").slice(0, 400),
@@ -67,6 +69,7 @@ async function handleBotCommandsPost(request, env, headers) {
       String(c.permissions || "").slice(0, 120),
       String(c.tier || "").slice(0, 24),
       Array.isArray(c.aliases) ? c.aliases.slice(0, 12).join(",").slice(0, 200) : String(c.aliases || "").slice(0, 200),
+      String(c.commands_hint || c.hint || "").slice(0, 300),
       now
     ));
   }
@@ -78,7 +81,7 @@ async function handleBotCommandsPost(request, env, headers) {
     if (!fk || seenF[fk]) continue;
     seenF[fk] = 1;
     stmts.push(env.DB.prepare(
-      "INSERT INTO bot_features (key, title_ar, what_it_does, needs, commands, tier, limit_text, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+      "INSERT INTO bot_features (key, title_ar, what_it_does, needs, commands, tier, limit_text, tier_planned, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
     ).bind(
       fk,
       String(f.title_ar || "").slice(0, 160),
@@ -87,6 +90,7 @@ async function handleBotCommandsPost(request, env, headers) {
       Array.isArray(f.commands) ? f.commands.slice(0, 20).join(",").slice(0, 400) : String(f.commands || "").slice(0, 400),
       String(f.tier || "").slice(0, 24),
       String(f.limit || "").slice(0, 120),
+      String(f.tier_planned || "").slice(0, 24),
       now
     ));
   }
@@ -107,7 +111,7 @@ async function handlePublicFeatures(env, headers) {
   var rows = [];
   try {
     await ensureCommandsTable(env);
-    var r = await env.DB.prepare("SELECT key, title_ar, what_it_does, needs, commands, tier, limit_text, updated_at FROM bot_features ORDER BY title_ar").all();
+    var r = await env.DB.prepare("SELECT key, title_ar, what_it_does, needs, commands, tier, limit_text, tier_planned, updated_at FROM bot_features ORDER BY title_ar").all();
     rows = r.results || [];
   } catch (_) {
     return json({ ok: false, error: "db_failed", features: [] }, 200, headers);
@@ -124,7 +128,8 @@ async function handlePublicFeatures(env, headers) {
         needs: x.needs || "",
         commands: x.commands ? String(x.commands).split(",").filter(Boolean) : [],
         tier: x.tier || "",
-        limit: x.limit_text || ""
+        limit: x.limit_text || "",
+        tier_planned: x.tier_planned || ""
       };
     })
   };
@@ -137,7 +142,7 @@ async function handlePublicCommands(env, headers) {
   var rows = [];
   try {
     await ensureCommandsTable(env);
-    var r = await env.DB.prepare("SELECT name, description_ar, category, usage, permissions, tier, aliases, updated_at FROM bot_commands ORDER BY category, name").all();
+    var r = await env.DB.prepare("SELECT name, description_ar, category, usage, permissions, tier, aliases, hint, updated_at FROM bot_commands ORDER BY category, name").all();
     rows = r.results || [];
   } catch (_) {
     return json({ ok: false, error: "db_failed", commands: [] }, 200, headers);
@@ -154,7 +159,8 @@ async function handlePublicCommands(env, headers) {
         usage: x.usage || "",
         permissions: x.permissions || "",
         tier: x.tier || "",
-        aliases: x.aliases ? String(x.aliases).split(",").filter(Boolean) : []
+        aliases: x.aliases ? String(x.aliases).split(",").filter(Boolean) : [],
+        hint: x.hint || ""
       };
     })
   };
