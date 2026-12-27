@@ -221,9 +221,10 @@
       var val = r[1];
       var ok = val === true, no = val === false;
       var mark = ok ? "✓" : no ? "✕" : "";
+      var missing = val === null || val === undefined || val === "";
       var line = ok || no
         ? '<span style="color:' + (no ? "#8b93a1" : "#22c55e") + ';font-weight:800;margin-left:6px">' + mark + '</span>' + esc(r[0])
-        : esc(r[0]) + ': <b style="font-weight:800">' + esc(val) + '</b>';
+        : esc(r[0]) + ': <b style="font-weight:800">' + esc(missing ? T("بلا حد", "no limit") : val) + '</b>';
       return '<div style="font-size:11.5px;line-height:2;color:' + (no ? "#8b93a1" : "inherit") + '">' + line + '</div>';
     }).join("");
   }
