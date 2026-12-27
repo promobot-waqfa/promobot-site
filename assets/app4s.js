@@ -746,8 +746,8 @@ async function render(){
     if(!S.transfers){ try{ const {data}=await api("/api/transfers"); S.transfers=data.transfers||[]; }catch(e){ S.transfers=[]; } if(currentRoute==="transfers") view.innerHTML=viewTransfers(); }
     return;
   }
-  if(hash==="/templates"){ currentRoute="templates"; markNav(null); const vt=$("view"); if(vt) vt.innerHTML=""; try{ window.dispatchEvent(new HashChangeEvent("hashchange")); }catch(e){} return; }
-  if(hash==="/verify"){ currentRoute="verify"; markNav(null); const vv=$("view"); if(vv) vv.innerHTML=""; try{ window.dispatchEvent(new HashChangeEvent("hashchange")); }catch(e){} return; }
+  if(hash==="/templates"){ currentRoute="templates"; markNav(null); const vt=$("view"); if(vt) vt.innerHTML=""; return; }
+  if(hash==="/verify"){ currentRoute="verify"; markNav(null); const vv=$("view"); if(vv) vv.innerHTML=""; return; }
   location.hash="#/";
 }
 
