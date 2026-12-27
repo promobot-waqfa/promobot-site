@@ -268,13 +268,16 @@
       var s = "";
       try { s = sessionStorage.getItem("pbStartHash") || ""; } catch (e) { s = ""; }
       if (s.indexOf("#/assistant") !== 0) return;
-      if (String(location.hash || "").indexOf("#/assistant") === 0) { REPIN.done = 1; return; }
+      var v = document.getElementById("view");
+      var mounted = !!(v && v.innerText && v.innerText.indexOf("باقات المساعد") > -1);
+      if (mounted && String(location.hash || "").indexOf("#/assistant") === 0) { REPIN.done = 1; return; }
       if (REPIN.tries === undefined) REPIN.tries = 0;
-      if (REPIN.tries > 15) return;
+      if (REPIN.tries > 20) return;
       REPIN.tries++;
-      location.hash = "#/assistant";
+      if (String(location.hash || "") !== "#/assistant") location.hash = "#/assistant";
     } catch (e) {}
   }
+
 
   function lbNav() {
     try {
