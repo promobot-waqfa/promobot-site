@@ -22,7 +22,7 @@
     return [
       { k: "channels", v: n, label: n === 1 ? T("قناة واحدة للمساعد", "1 assistant channel") : T(ar(n) + " قنوات للمساعد", ar(n) + " assistant channels") },
       { k: "model", v: t.model, label: t.model === "small" ? T("موديل صغير", "Small model") : t.model === "big" ? T("موديل كبير", "Large model") : T("أي موديل متاح", "Any model") },
-      { k: "cap", v: t.user_cap, label: T(ar(t.user_cap) + " رد لكل عضو في اليوم", ar(t.user_cap) + " replies per member per day") },
+      { k: "replies", v: t.daily_replies, label: t.daily_replies ? T(ar(t.daily_replies) + " رد لكل عضو في اليوم", ar(t.daily_replies) + " replies per member per day") : "" },
       { k: "persona", v: t.persona, label: T("شخصية للمساعد", "Assistant persona") },
       { k: "embed", v: t.embed, label: T("ردود بإيمبد", "Embed replies") },
       { k: "translate", v: t.translate, label: T("ترجمة الردود", "Reply translation") },
@@ -64,7 +64,7 @@
     var pl = priceLine(t);
     var hot = k === "premium" ? " hot" : "";
     var locksBy = {};
-    var feats = featsOf(t).map(function (f) {
+    var feats = featsOf(t).filter(function (f) { return !!f.label; }).map(function (f) {
       if (f.v) return '<li class="ok"><i>' + CHECK + "</i>" + esc(f.label) + "</li>";
       var by = bestTierFor(f.k, cat) || "";
       if (by) locksBy[by] = (locksBy[by] || 0) + 1;
@@ -214,7 +214,6 @@
     var T = function (a, b) { return isEn ? b : a; };
     var rows = [
       [T("قنوات المحادثة", "chat channels"), String(tier.chat_channels)],
-      [T("حد الأعضاء لكل قناة", "member cap per channel"), String(tier.user_cap)],
       [T("الموديل", "model"), tier.model === "big" ? T("الموديل الكبير", "large model") : T("الموديل الصغير", "small model")],
       [T("شخصية مخصصة", "custom persona"), tier.persona],
       [T("تضمين الصور", "image embed"), tier.embed],
@@ -230,9 +229,10 @@
       var ok = val === true, no = val === false;
       var mark = ok ? "✓" : no ? "✕" : "";
       var missing = val === null || val === undefined || val === "";
+      if (!ok && !no && missing) return "";
       var line = ok || no
         ? '<span style="color:' + (no ? "#8b93a1" : "#22c55e") + ';font-weight:800;margin-left:6px">' + mark + '</span>' + esc(r[0])
-        : esc(r[0]) + ': <b style="font-weight:800">' + esc(missing ? T("بلا حد", "no limit") : val) + '</b>';
+        : esc(r[0]) + ': <b style="font-weight:800">' + esc(val) + '</b>';
       return '<div style="font-size:11.5px;line-height:2;color:' + (no ? "#8b93a1" : "inherit") + '">' + line + '</div>';
     }).join("");
   }
@@ -330,10 +330,10 @@
           body = '<div style="font-size:12px;color:#a1a1aa">' + T("ما فيه لاعبين في هذا المقياس بعد.", "No players on this metric yet.") + "</div>";
         } else {
           body = '<div style="display:flex;flex-direction:column;gap:6px">' + rows.map(function (r) {
+            var nm = r.name && String(r.name).trim() ? String(r.name) : (r.user_id ? "#" + String(r.user_id).slice(0, 6) + "…" : "—");
             return '<div style="display:flex;align-items:center;gap:10px;border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:10px 12px">'
               + '<b style="font-size:12px;min-width:28px;text-align:center;color:#22c55e">' + lbFmt(r.rank) + "</b>"
-              + '<span style="flex:1;font-size:12.5px;font-weight:700">' + esc(r.name || r.user_id || "—") + "</span>"
-              + '<span style="font-size:11px;color:#a1a1aa">' + esc(r.guild_name || "") + "</span>"
+              + '<span style="flex:1;font-size:12.5px;font-weight:700">' + esc(nm) + "</span>"
               + '<b style="font-size:12.5px">' + lbFmt(r.value) + "</b></div>";
           }).join("") + "</div>";
         }
