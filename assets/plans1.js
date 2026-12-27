@@ -123,6 +123,7 @@
     ".lp-how-step{border-radius:16px!important;border:1px solid rgba(255,255,255,.06)!important;padding:16px!important}",
     ".lp-shot-frame{border-radius:20px!important;border:1px solid rgba(255,255,255,.08)!important}",
     ".lp-cta{border-radius:14px!important}",
+    ".lv7 > .card{border-radius:16px!important;border:1px solid rgba(255,255,255,.06)!important;padding:16px!important;background:rgba(255,255,255,.015)!important}",
     ".dc1-card,.cm1-cmd{border-radius:16px!important;border:1px solid rgba(255,255,255,.06)!important;padding:16px!important;background:rgba(255,255,255,.015)!important}",
     ".dc1-search,.cm1-search{border-radius:14px!important;border:1px solid rgba(255,255,255,.06)!important}",
     ".dc1-tier,.cm1-tier,.dc1-soon,.cm1-soon,.cm1-soon{border-radius:999px!important;border:1px solid rgba(255,255,255,.08)!important;font-size:11px!important;font-weight:800!important;padding:5px 11px!important}",
@@ -136,6 +137,41 @@
       st.id = "pbP2Align";
       st.textContent = ALIGN_CSS;
       (document.head || document.documentElement).appendChild(st);
+    } catch (e) {}
+  }
+
+
+  /* ==== one number system per page: Arabic-Indic digits everywhere, except command codes / bdi / mono ==== */
+  var AR_DIGITS = { "0": "٠", "1": "١", "2": "٢", "3": "٣", "4": "٤", "5": "٥", "6": "٦", "7": "٧", "8": "٨", "9": "٩" };
+  function skipNode(el) {
+    for (var n = el; n && n.nodeType === 1; n = n.parentElement) {
+      var tag = n.tagName;
+      if (tag === "BDI" || tag === "CODE" || tag === "PRE" || tag === "SCRIPT" || tag === "STYLE" || tag === "TEXTAREA" || tag === "INPUT" || tag === "OPTION") return true;
+      if (n.getAttribute && n.getAttribute("dir") === "ltr") return true;
+      var cls = String(n.className || "");
+      if (/(^|\s)(mono|pb-mono|cm1-name|dc1-cmd|cm1-soon)(\s|$)/.test(cls)) return true;
+    }
+    return false;
+  }
+  function toArabicDigits(s) {
+    return String(s)
+      .replace(/([0-9])(?:(,)([0-9]))/g, function (m, a, c, b) { return AR_DIGITS[a] + "٬" + AR_DIGITS[b]; })
+      .replace(/[0-9]/g, function (d) { return AR_DIGITS[d]; });
+  }
+  function normalizeDigits() {
+    try {
+      if (document.documentElement.lang === "en") return;
+      var roots = document.querySelectorAll("#view, .lp, .p2");
+      for (var r = 0; r < roots.length; r++) {
+        var w = document.createTreeWalker(roots[r], NodeFilter.SHOW_TEXT, null);
+        var node, batch = [];
+        while ((node = w.nextNode())) {
+          if (!/[0-9]/.test(node.nodeValue)) continue;
+          if (skipNode(node.parentElement)) continue;
+          batch.push(node);
+        }
+        for (var i = 0; i < batch.length; i++) batch[i].nodeValue = toArabicDigits(batch[i].nodeValue);
+      }
     } catch (e) {}
   }
 
@@ -183,6 +219,7 @@
   function paint() {
     try { serverLine(); } catch (e) {}
     try { alignDesign(); } catch (e) {}
+    try { normalizeDigits(); setInterval(normalizeDigits, 900); } catch (e) {}
     try { diaStrip(); } catch (e) {}
     try { diaHead(); } catch (e) {}
     var cat = state.cat;
