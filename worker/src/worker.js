@@ -149,10 +149,27 @@ async function ensureLeaderboardTable(env) {
 async function handleBotLeaderboardPost(request, env, headers) {
   if (request.method !== "POST") return json({ error: "method" }, 405, headers);
   const key = String(env.BACKEND_KEY || "");
-  if (!key || request.headers.get("x-promobot-key") !== key) return json({ error: "forbidden" }, 403, headers);
+  const h1 = request.headers.get("x-promobot-key");
+  const h2 = request.headers.get("x-backend-key");
+  if (!key || (h1 !== key && h2 !== key)) return json({ error: "forbidden" }, 403, headers);
   let body = null;
   try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
-  const items = Array.isArray(body && body.items) ? body.items : (body && body.metric ? [body] : []);
+  const gTotals = (body && body.totals && typeof body.totals === "object") ? body.totals : {};
+  const gWindow = String((body && body.window) || "all");
+  const gUpdated = (body && body.updated_at) ? String(body.updated_at) : "";
+  let items = [];
+  if (body && body.metrics && typeof body.metrics === "object") {
+    items = Object.keys(body.metrics).map(function (m) {
+      const v = body.metrics[m] || {};
+      const tot = Object.assign({}, gTotals);
+      if (v.total_players != null) tot.players = Number(v.total_players) || 0;
+      return { metric: m, window: gWindow, updated_at: gUpdated, rows: v.rows, totals: tot };
+    });
+  } else if (Array.isArray(body && body.items)) {
+    items = body.items;
+  } else if (body && body.metric) {
+    items = [body];
+  }
   if (!items.length) return json({ error: "bad_payload" }, 400, headers);
   await ensureLeaderboardTable(env);
   const now = Date.now();
