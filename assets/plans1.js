@@ -230,7 +230,7 @@
       if (location.hash.indexOf("#/premium") !== 0) return;
       var view = document.getElementById("view");
       if (!view) return;
-      if (document.getElementById("pbPremRoot")) return;
+      if (document.getElementById("pbPremWrap")) return;
       if (!PREM.data) { loadCatalog(); return; }
       var isEn = document.documentElement.lang === "en";
       var T = function (a, b) { return isEn ? b : a; };
@@ -254,7 +254,9 @@
           + '<div style="margin-top:10px;border-top:1px solid rgba(255,255,255,.06);padding-top:8px">' + featRows(tr) + "</div>"
           + "</div>";
       }).join("");
-      var wrap = document.createElement("div"); wrap.id = "pbPremRoot";
+      var hostEl = view; var box = document.getElementById("pbPremWrap");
+      if (!box) { box = document.createElement("div"); box.id = "pbPremWrap"; hostEl.parentElement.insertBefore(box, hostEl.nextSibling); }
+      var wrap = box;
       wrap.innerHTML = '<div style="' + hero + '">'
         + '<div style="font-size:11px;font-weight:800;border:1px solid rgba(255,255,255,.08);border-radius:999px;padding:5px 11px;display:inline-block;margin-bottom:10px">' + esc(T("باقات PromoBot", "PromoBot packages")) + "</div>"
         + '<div style="font-size:26px;font-weight:800;line-height:1.35">' + esc(T("الباقة على السيرفر، مو على حسابك.", "The package belongs to the server, not your account.")) + "</div>"
@@ -266,11 +268,20 @@
         + '<a href="#/pricing" style="' + sec + ';display:block;text-decoration:none;color:inherit">'
         + '<div style="font-size:15px;font-weight:800">' + esc(T("بريميوم حسابك (بالدايموند)", "Account premium (diamonds)")) + "</div>"
         + '<div style="font-size:12px;color:#a1a1aa;margin-top:4px">' + esc(T("مدة تفتح حدودك ومزاياك أنت في كل سيرفر — الأسعار والمدد في صفحة الأسعار.", "A duration that unlocks your own limits across every server — prices and durations on the pricing page.")) + "</div></a>";
-      view.appendChild(wrap);
-      for (var i = 0; i < view.children.length; i++) { if (view.children[i] !== wrap) view.children[i].style.display = "none"; }
+      hostEl.style.display = "none";
     } catch (e) {}
   }
 
+  function premiumCleanup() {
+    try {
+      var box = document.getElementById("pbPremWrap");
+      if (!box) return;
+      if (location.hash.indexOf("#/premium") === 0) return;
+      box.remove();
+      var v = document.getElementById("view");
+      if (v) v.style.display = "";
+    } catch (e) {}
+  }
   function tagStatusCards() {
     try {
       var h = location.hash;
@@ -358,7 +369,7 @@
   function paint() {
     try { serverLine(); } catch (e) {}
     try { alignDesign(); } catch (e) {}
-    try { contactPage(); premiumPage(); tagStatusCards(); normalizeDigits(); setInterval(function () { contactPage(); premiumPage(); tagStatusCards(); normalizeDigits(); }, 900); } catch (e) {}
+    try { contactPage(); premiumPage(); premiumCleanup(); tagStatusCards(); normalizeDigits(); setInterval(function () { contactPage(); premiumPage(); premiumCleanup(); tagStatusCards(); normalizeDigits(); }, 900); } catch (e) {}
     try { diaStrip(); } catch (e) {}
     try { diffLink(); } catch (e) {}
     try { diaHead(); } catch (e) {}
