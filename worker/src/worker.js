@@ -8028,7 +8028,7 @@ export default {
     if (p === "/api/streak") return handleStreak(request, env, headers);
     if (p === "/api/streak/checkin") return handleStreakCheckin(request, env, headers);
     if (p === "/api/streak/leaderboard") return handleStreakLeaderboard(request, env, headers);
-    if (p === "/api/streak/settings") return handleStreakSettingsAi(request, env, headers);
+    if (p === "/api/streak/guild") return handleStreakSettingsAi(request, env, headers);
     if (p === "/api/hot") return handleHotProjects(request, env, headers);
     if (p === "/api/projects/rate") return request.method === "POST" ? handleRateProject(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/projects/partner") return request.method === "POST" ? handlePartnerProject(request, env, headers) : json({ error: "method" }, 405);
