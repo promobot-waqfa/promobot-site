@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>كل ميزات PromoBot</title>
+<meta name="description" content="كل ميزات PromoBot في صفحة وحدة، بأرقام حقيقية من البوت: الميزات، الأوامر، وما تحتاجه كل ميزة." />
+<style>
+:root{--accent:#00E356;--gold:#FFD35C;--ink:#08080F;--panel:#0b0b12;--line:rgba(255,255,255,.09);--muted:#9a9aa5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:#e9e9ef;font-family:Changa,Cairo,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;line-height:1.7}
+html[lang="en"] body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px 64px}
+header{display:flex;align-items:center;gap:10px;padding:14px 0 6px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:16px}
+.brand img{width:26px;height:26px}
+.grow{flex:1}
+.nav{display:flex;gap:16px;align-items:center;font-size:13.5px;color:#c9c9d4}
+.nav a:hover{color:#fff}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:#c9c9d4;border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:700}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--accent);color:#04170b;font-weight:900;border:0;border-radius:12px;padding:11px 18px;font-size:13.5px;cursor:pointer;font-family:inherit}
+.btn.ghost{background:rgba(255,255,255,.05);color:#e9e9ef;border:1px solid var(--line)}
+.hero{padding:22px 0 8px}
+h1{font-size:clamp(26px,4vw,42px);line-height:1.15;margin:0 0 8px}
+.lead{color:var(--muted);font-size:14.5px;margin:0;max-width:760px}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.stat{border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:12px;padding:8px 13px;font-size:12.5px;color:var(--muted);font-weight:800}
+.stat b{color:var(--accent);font-size:16px;margin-inline-start:6px;font-variant-numeric:tabular-nums}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:18px 0 16px}
+.in{flex:1 1 240px;min-width:200px;font-family:inherit;font-size:14px;font-weight:700;color:#eef3f8;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:11px 14px;outline:none}
+.in:focus{border-color:rgba(0,227,86,.6);box-shadow:0 0 0 4px rgba(0,227,86,.12)}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{font-family:inherit;font-size:12.5px;font-weight:800;color:#c9d0da;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer}
+.chip.on{color:#04170b;background:var(--accent);border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{display:flex;flex-direction:column;gap:9px;padding:16px;border-radius:16px;background:linear-gradient(180deg,rgba(0,227,86,.06),rgba(255,255,255,.02));border:1px solid rgba(0,227,86,.14)}
+.card:hover{border-color:rgba(0,227,86,.4)}
+.ic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:var(--accent);background:rgba(0,227,86,.12);border:1px solid rgba(0,227,86,.22)}
+.card h3{margin:0;font-size:15.5px;font-weight:900}
+.card p{margin:0;font-size:12.5px;line-height:1.85;color:var(--muted)}
+.cmds{display:flex;gap:6px;flex-wrap:wrap}
+.cmd{font-size:11px;font-weight:800;color:var(--accent);background:rgba(0,227,86,.1);border:1px solid rgba(0,227,86,.22);border-radius:6px;padding:2px 7px;direction:ltr}
+.foot{margin-top:auto;padding-top:6px;border-top:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.badge{font-size:10.5px;font-weight:900;border-radius:6px;padding:2px 8px;background:rgba(0,227,86,.14);color:var(--accent);border:1px solid rgba(0,227,86,.3)}
+.badge.paid{background:rgba(255,211,92,.14);color:var(--gold);border-color:rgba(255,211,92,.3)}
+.needs{font-size:11px;font-weight:700;color:#7a7a86;margin-inline-start:auto;text-align:end}
+.empty{grid-column:1/-1;text-align:center;color:#7a7a86;font-size:13px;padding:30px 0}
+.note{margin-top:22px;border:1px solid var(--line);background:rgba(255,255,255,.03);border-radius:16px;padding:18px}
+.note h2{margin:0 0 6px;font-size:16px}
+.note p{margin:0 0 12px;color:var(--muted);font-size:13px}
+.note .row{display:flex;gap:10px;flex-wrap:wrap}
+footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-size:11.5px;color:#7a7a86;display:flex;gap:12px;flex-wrap:wrap}
+.cta{position:fixed;inset-inline-start:16px;inset-block-end:16px;z-index:40;background:var(--accent);color:#04170b;font-weight:900;border-radius:12px;padding:12px 20px;font-size:13.5px;box-shadow:0 14px 34px rgba(0,227,86,.3)}
+@media (min-width:900px){.cta{display:none}}
+@media (max-width:899px){.cta{inset-inline:12px;width:calc(100% - 24px);text-align:center}}
+@media (max-width:899px){.wrap{padding-bottom:104px}}
+@media (max-width:560px){.grid{grid-template-columns:1fr}.nav{display:none}}
+@media (prefers-reduced-motion:no-preference){.card{animation:up .4s cubic-bezier(.22,.61,.36,1) both}@keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="brand" href="/"><img src="/assets/cars/logo.webp" alt="" />PromoBot</a>
+  <div class="grow"></div>
+  <nav class="nav">
+    <a href="/features" id="navFeat">الميزات</a>
+    <a href="/#/pricing" id="navPrice">الأسعار</a>
+    <a href="https://discord.gg/f79FVyQSFj" id="navSup">الدعم</a>
+  </nav>
+  <a class="pill" id="langBtn" href="?lang=en">English</a>
+  <a class="btn" id="addBtn" href="https://discord.com/oauth2/authorize?client_id=1331885689821990942&amp;scope=bot%20applications.commands&amp;permissions=1099914538071">أضف البوت</a>
+</header>
+<section class="hero">
+  <h1 id="h1">كل ميزاتنا، في بوت واحد.</h1>
+  <p class="lead" id="lead">هذه القائمة الكاملة، بأرقام حقيقية من البوت نفسه: كل ميزة، أوامرها، واللي تحتاجه عشان تشتغل.</p>
+  <div class="stats" id="stats"></div>
+</section>
+<div class="tools">
+  <input class="in" id="q" type="search" placeholder="ابحث عن ميزة أو أمر…" />
+  <div class="chips" id="chips">
+    <button class="chip on" data-f="all" type="button">الكل</button>
+    <button class="chip" data-f="free" type="button">مجاني</button>
+    <button class="chip" data-f="paid" type="button">بريميوم</button>
+  </div>
+</div>
+<main class="grid" id="grid"></main>
+<section class="note">
+  <h2 id="noteH">أضفه، وجهّزه من الموقع.</h2>
+  <p id="noteP">سجّل دخول بديسكورد وكل قسم فوق قدامك — بدون أوامر تحفظها.</p>
+  <div class="row"><a class="btn" id="noteAdd" href="https://discord.com/oauth2/authorize?client_id=1331885689821990942&amp;scope=bot%20applications.commands&amp;permissions=1099914538071">أضف البوت</a><a class="btn ghost" href="/login/" id="noteSign">تسجيل الدخول بديسكورد</a></div>
+</section>
+<footer>
+  <span>PromoBot</span>
+  <a href="/terms" id="fTerms">الشروط</a>
+  <a href="/privacy" id="fPriv">الخصوصية</a>
+  <a href="/refund" id="fRef">سياسة الاسترداد</a>
+</footer>
+</div>
+<a class="cta" id="cta" href="https://discord.com/oauth2/authorize?client_id=1331885689821990942&amp;scope=bot%20applications.commands&amp;permissions=1099914538071">أضف البوت</a>
+<script>
+(function () {
+  var EN = /(?:^|[?&])lang=en(?:&|$)/.test(location.search);
+  document.documentElement.lang = EN ? "en" : "ar";
+  document.documentElement.dir = EN ? "ltr" : "rtl";
+  var W = "https://promobot.mohammed3032011q.workers.dev";
+  var ENMAP = {
+    birthdays: ["Birthdays", "Members save their birthday and get one congratulation on the day, in a set channel."],
+    games: ["Games", "In-chat games like tic-tac-toe and connect 4, fully free: no fees, no diamonds, no bets."],
+    achievements: ["Achievements & badges", "One-time badges for a first message, levels 5/10/25/50 and boosts, announced in a channel."],
+    applications: ["Applications", "A form with text, choice, rating and file questions, pre-submit conditions, a staff review thread and CSV export."],
+    suggestions: ["Suggestions", "Posts a member's idea in a set channel with approve and reject reactions and keeps the result."],
+    reports: ["Reports", "A member reports a rule-breaker; the report lands in a staff channel with claim and close buttons."],
+    tickets: ["Tickets", "A ticket panel: press a button or pick a type, get a private room with support, then claim, transfer, rate, archive and export."],
+    reminders: ["Reminders", "A personal reminder after whatever delay the member picks."],
+    welcome: ["Welcome & goodbye", "A welcome message with an image card, a goodbye message, optional DM welcome and automatic roles."],
+    protection: ["Protection & automod", "Automod for spam, links, invites, mass mentions, caps, repeats and blocked words, plus raid protection and an audit log."],
+    reactionRoles: ["Reaction & button roles", "Members pick a role with a button, a reaction or a dropdown."],
+    autorespond: ["Auto-responder", "Automatic replies to a set word or phrase, with a chance setting and exact matching."],
+    scheduled: ["Scheduled messages", "A message posted at a set time or on a repeat."],
+    starboard: ["Starboard", "Counts a chosen emoji and posts a card in the starboard channel once a message hits the threshold."],
+    streak: ["Streak", "A daily activity streak with leaderboards, notices, a daily reminder and a diamond-bought shield."],
+    tempVoice: ["Temporary voice channels", "A member joins the lobby and gets a private voice room that disappears when empty."],
+    giveaways: ["Giveaways", "A prize, a duration and a winner count; first to press the button wins, with early end, reroll and cancel."],
+    aiAssistant: ["AI assistant", "Understands Arabic and the member's dialect, runs server commands from chat with a plan and a confirmation, and answers about the server."],
+    levels: ["Levels & XP", "XP from messages and voice, weekly and all-time ranking, and reward roles granted automatically."],
+    joinGate: ["Join gate", "Accounts younger than a set number of days get a timeout on join instead of walking in."],
+    invites: ["Invite tracking", "Shows who invited whom, how many, and the ranking."],
+    afk: ["AFK status", "A member sets an away reason, the bot answers anyone who mentions them, and it clears when they type."],
+    boosts: ["Boost thanks", "An automatic thank-you on a member's first boost with {user}, {count} and {server}."],
+    counter: ["Member counter", "A voice channel whose name always shows the member count."],
+    statsChannels: ["Stats channels", "Up to three voice channels whose names update with members, online and boosts."],
+    voicePanel: ["Voice panel", "One message that refreshes every five minutes with who is in voice and where."],
+    store: ["Diamond store & profile", "Diamonds from /daily and activity, with titles, frames, badges, a transaction log and a verified seller."]
+  };
+  var TXT = {
+    h1: ["كل ميزاتنا، في بوت واحد.", "Every feature, one bot."],
+    lead: ["هذه القائمة الكاملة، بأرقام حقيقية من البوت نفسه: كل ميزة، أوامرها، واللي تحتاجه عشان تشتغل.", "The full list, read live from the bot itself: every feature, its commands, and what it needs to run."],
+    feats: ["ميزة", "Features"], cmds: ["أمر سلاش", "Slash commands"],
+    q: ["ابحث عن ميزة أو أمر…", "Search a feature or command…"],
+    all: ["الكل", "All"], free: ["مجاني", "Free"], paid: ["بريميوم", "Premium"],
+    needs: ["يحتاج: ", "Needs: "], add: ["أضف البوت", "Add the bot"],
+    noteH: ["أضفه، وجهّزه من الموقع.", "Add it, then set it up from the site."],
+    noteP: ["سجّل دخول بديسكورد وكل قسم فوق قدامك — بدون أوامر تحفظها.", "Sign in with Discord and every section above is in front of you, no commands to memorise."],
+    sign: ["تسجيل الدخول بديسكورد", "Sign in with Discord"],
+    feat: ["الميزات", "Features"], price: ["الأسعار", "Pricing"], sup: ["الدعم", "Support"],
+    lang: ["English", "العربية"], empty: ["ما فيه نتيجة مطابقة", "No matching result"],
+    terms: ["الشروط", "Terms"], priv: ["الخصوصية", "Privacy"], ref: ["سياسة الاسترداد", "Refund policy"]
+  };
+  function t(k) { return TXT[k] ? TXT[k][EN ? 1 : 0] : k; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function num(n) { return '<bdi dir="ltr">' + esc(n) + "</bdi>"; }
+  var ICONS = [
+    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V8z"/><path d="M12 6v12"/></svg>',
+    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>',
+    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
+    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 8h16l-1 12H5L4 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>',
+    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>',
+    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 3h12l3 6-9 12L3 9l3-6z"/><path d="M3 9h18M9 3l3 6 3-6M12 9v12"/></svg>',
+    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>',
+    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M9 9v11"/></svg>',
+    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>'
+  ];
+  function icon(k) { var h = 0; for (var i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) % 997; return ICONS[h % ICONS.length]; }
+  function card(f) {
+    var en = ENMAP[f.key] || [f.key, ""];
+    var title = EN ? en[0] : (f.title_ar || en[0]);
+    var desc = EN ? en[1] : (f.what_it_does || "");
+    var paid = String(f.tier || "free").toLowerCase() !== "free";
+    var cmds = (f.commands || []).slice(0, 4).map(function (c) { return '<span class="cmd">' + esc(c) + "</span>"; }).join("");
+    var needs = !EN && f.needs && f.needs !== "ما يحتاج إعداد" ? '<span class="needs">' + esc(t("needs") + f.needs) + "</span>" : "";
+    return '<article class="card" data-t="' + esc((title + " " + desc + " " + (f.commands || []).join(" ")).toLowerCase()) + '" data-tier="' + (paid ? "paid" : "free") + '">'
+      + '<div class="ic">' + icon(String(f.key || "x")) + "</div>"
+      + "<h3>" + esc(title) + "</h3>"
+      + (desc ? "<p>" + esc(desc) + "</p>" : "")
+      + (cmds ? '<div class="cmds">' + cmds + "</div>" : "")
+      + '<div class="foot"><span class="badge' + (paid ? " paid" : "") + '">' + esc(paid ? t("paid") : t("free")) + "</span>" + needs + "</div></article>";
+  }
+  function id(x) { return document.getElementById(x); }
+  id("h1").textContent = t("h1"); id("lead").textContent = t("lead");
+  id("q").placeholder = t("q");
+  id("noteH").textContent = t("noteH"); id("noteP").textContent = t("noteP");
+  id("noteSign").textContent = t("sign");
+  id("navFeat").textContent = t("feat"); id("navPrice").textContent = t("price"); id("navSup").textContent = t("sup");
+  id("fTerms").textContent = t("terms"); id("fPriv").textContent = t("priv"); id("fRef").textContent = t("ref");
+  var lb = id("langBtn"); lb.textContent = t("lang"); lb.href = EN ? "/features" : "/features?lang=en";
+  [id("addBtn"), id("noteAdd"), id("cta")].forEach(function (a) { if (a) a.textContent = t("add"); });
+  var chips = id("chips");
+  chips.children[0].textContent = t("all"); chips.children[1].textContent = t("free"); chips.children[2].textContent = t("paid");
+  document.title = EN ? "All PromoBot features" : "كل ميزات PromoBot";
+  Promise.all([
+    fetch(W + "/api/public/features?cb=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).catch(function () { return null; }),
+    fetch(W + "/api/public/commands?cb=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).catch(function () { return null; })
+  ]).then(function (res) {
+    var feats = (res[0] && res[0].features) || [];
+    var cmds = (res[1] && res[1].commands) || [];
+    id("stats").innerHTML = '<span class="stat">' + esc(t("feats")) + "<b>" + num(feats.length) + "</b></span>"
+      + '<span class="stat">' + esc(t("cmds")) + "<b>" + num(cmds.length) + "</b></span>";
+    var grid = id("grid");
+    grid.innerHTML = feats.map(card).join("") + '<div class="empty" id="empty" style="display:none">' + esc(t("empty")) + "</div>";
+    var mode = "all";
+    function apply() {
+      var s = (id("q").value || "").trim().toLowerCase(), shown = 0;
+      var cards = grid.querySelectorAll(".card");
+      for (var i = 0; i < cards.length; i++) {
+        var okT = mode === "all" || cards[i].getAttribute("data-tier") === mode;
+        var okQ = !s || (cards[i].getAttribute("data-t") || "").indexOf(s) >= 0;
+        cards[i].style.display = okT && okQ ? "" : "none";
+        if (okT && okQ) shown++;
+      }
+      id("empty").style.display = shown ? "none" : "";
+    }
+    id("q").addEventListener("input", apply);
+    chips.addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("[data-f]") : null;
+      if (!b) return;
+      mode = b.getAttribute("data-f");
+      for (var i = 0; i < chips.children.length; i++) chips.children[i].className = "chip" + (chips.children[i] === b ? " on" : "");
+      apply();
+    });
+  });
+})();
+</script>
+</body>
+</html>
