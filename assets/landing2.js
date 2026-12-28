@@ -706,6 +706,627 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();
+      ".ld2-trust{display:flex!important;gap:14px!important;flex-wrap:wrap;margin-top:18px;color:#8f97a5;font-size:12px}" +
+      ".ld2-trust span{display:inline-flex!important;align-items:center;gap:6px!important}" +
+      ".ld2-trust svg{width:14px;height:14px;color:#00ff5e}" +
+      ".ld2-stats{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important;margin-top:26px}" +
+      "@media(max-width:760px){.ld2-stats{gap:8px!important}}" +
+      ".ld2-stat{border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px 14px;background:rgba(255,255,255,.02);text-align:center}" +
+      ".ld2-stat b{display:block!important;font-size:26px;font-weight:900;color:#fff}" +
+      "@media(max-width:760px){.ld2-stat b{font-size:19px}}" +
+      ".ld2-stat i{font-style:normal;font-size:11.5px;color:#8f97a5}" +
+      ".ld2-sec{margin-top:46px}" +
+      ".ld2-h2{font-size:24px;font-weight:900;margin:0 0 6px}" +
+      "@media(max-width:760px){.ld2-h2{font-size:19px}}" +
+      ".ld2-p{color:#8f97a5;font-size:13px;margin:0 0 18px;line-height:1.9}" +
+      ".ld2-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important}" +
+      "@media(max-width:900px){.ld2-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}" +
+      "@media(max-width:560px){.ld2-grid{grid-template-columns:1fr!important}}" +
+      ".ld2-card{border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:18px;background:rgba(255,255,255,.02);transition:.18s}" +
+      ".ld2-card:hover{border-color:rgba(0,255,94,.35);transform:translateY(-2px)}" +
+      ".ld2-ic{width:38px;height:38px;border-radius:12px;display:flex!important;align-items:center;justify-content:center;color:#00ff5e;border:1px solid rgba(0,255,94,.25);background:rgba(0,255,94,.07);margin-bottom:12px!important}" +
+      ".ld2-t{font-size:14.5px;font-weight:900;margin-bottom:6px!important}" +
+      ".ld2-d{font-size:12.5px;color:#a9b1bf;line-height:1.95}" +
+      ".ld2-tpl{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important}" +
+      "@media(max-width:760px){.ld2-tpl{grid-template-columns:repeat(2,minmax(0,1fr))!important}}" +
+      ".ld2-tplc{border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px 14px;background:rgba(255,255,255,.02);display:flex!important;align-items:center;gap:10px!important;text-decoration:none;color:inherit}" +
+      ".ld2-tplc:hover{border-color:rgba(0,255,94,.35)}" +
+      ".ld2-cta2{margin-top:44px;border:1px solid rgba(0,255,94,.18);border-radius:22px;padding:30px 24px;text-align:center;background:radial-gradient(80% 120% at 50% 0%,rgba(0,255,94,.12),rgba(0,0,0,0))}" +
+      ".ld2-glow{position:absolute;inset:auto -10% -40% -10%;height:320px;background:radial-gradient(60% 100% at 50% 0%,rgba(0,255,94,.20),rgba(0,255,94,0));filter:blur(30px);pointer-events:none}" +
+      ".ld2-rev{opacity:0;transform:translateY(14px);transition:opacity .5s ease,transform .5s ease}" +
+      ".ld2-rev.on{opacity:1;transform:none}" +
+      "@media(prefers-reduced-motion:reduce){.ld2-rev{opacity:1;transform:none;transition:none}.ld2-tabdot,.ld2-typing span{animation:none!important}}" +
+      ".ld2-steps3{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important}" +
+      "@media(max-width:760px){.ld2-steps3{grid-template-columns:1fr!important}}" +
+      ".ld2-step3{border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:18px;background:rgba(255,255,255,.02);position:relative}" +
+      ".ld2-num{width:30px;height:30px;border-radius:50%;display:flex!important;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#04170b;background:#00ff5e;margin-bottom:10px!important}" +
+      ".ld2-tk{border:1px solid rgba(255,255,255,.08);border-radius:18px;overflow:hidden;background:#0d1117}" +
+      ".ld2-tkbar{display:flex!important;align-items:center;gap:8px!important;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.07);font-size:12px;color:#9aa3b2}" +
+      ".ld2-tkbar i{width:8px;height:8px;border-radius:50%;background:#2f3542;display:inline-block!important;font-style:normal}" +
+      ".ld2-tabs{display:flex!important;gap:6px!important;padding:10px 14px 0;flex-wrap:wrap}" +
+      ".ld2-tab{font-size:11.5px;font-weight:800;border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:6px 12px;color:#9aa3b2;background:transparent;cursor:pointer}" +
+      ".ld2-tab.act{color:#04170b;background:#00ff5e;border-color:#00ff5e}" +
+      ".ld2-tkbody{padding:14px}" +
+      ".ld2-msg{display:flex!important;gap:10px!important;margin-bottom:12px!important}" +
+      ".ld2-av{width:32px;height:32px;border-radius:50%;background:rgba(0,255,94,.15);border:1px solid rgba(0,255,94,.35);display:flex!important;align-items:center;justify-content:center;color:#00ff5e;font-weight:900;font-size:12px;flex:0 0 auto}" +
+      ".ld2-mn{font-size:12.5px;font-weight:800;color:#fff;margin-bottom:2px!important}" +
+      ".ld2-mn span{font-size:10px;color:#00ff5e;background:rgba(0,255,94,.12);border-radius:5px;padding:1px 5px;margin-inline-start:6px}" +
+      ".ld2-mt{font-size:12.5px;color:#c9d0da;line-height:1.9}" +
+      ".ld2-embed{border-inline-start:3px solid #00ff5e;background:rgba(255,255,255,.03);border-radius:8px;padding:10px 12px;margin-top:4px}" +
+      ".ld2-embed b{display:block!important;font-size:12.5px;color:#fff;margin-bottom:4px!important}" +
+      ".ld2-typing{display:inline-flex!important;gap:3px!important;align-items:center}" +
+      ".ld2-typing span{width:5px;height:5px;border-radius:50%;background:#00ff5e;opacity:.4;animation:ld2ty 1.1s infinite}" +
+      ".ld2-typing span:nth-child(2){animation-delay:.18s}.ld2-typing span:nth-child(3){animation-delay:.36s}" +
+      "@keyframes ld2ty{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-2px)}}" +
+      ".ld2-why{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}" +
+      "@media(max-width:760px){.ld2-why{grid-template-columns:1fr!important}}" +
+      ".ld2-whyc{display:flex!important;gap:10px!important;align-items:flex-start;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:14px;background:rgba(255,255,255,.02)}" +
+      ".ld2-whyc b{font-size:13px;display:block!important;margin-bottom:3px!important}" +
+      ".ld2-whyc span{font-size:12px;color:#a9b1bf;line-height:1.85}" +
+      ".ld2-sticky{position:fixed;inset-inline-start:50%;transform:translateX(-50%) translateY(90px);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:60;display:inline-flex!important;align-items:center;gap:8px!important;border-radius:14px;padding:10px 18px;font-size:13px;font-weight:900;background:#00ff5e;color:#04170b;text-decoration:none;box-shadow:0 14px 40px rgba(0,255,94,.3);opacity:0;transition:.25s}" +
+      ".ld2-sticky.on{opacity:1;transform:translateX(-50%) translateY(0)}" +
+      "@media(prefers-reduced-motion:reduce){.ld2-sticky{transition:none}}" +
+      ".ld2-grp{margin-bottom:22px!important}" +
+      ".ld2-grph{display:flex!important;align-items:center;gap:10px!important;margin:0 0 10px}" +
+      ".ld2-gico{width:30px;height:30px;border-radius:9px;display:flex!important;align-items:center;justify-content:center;color:#00ff5e;border:1px solid rgba(0,255,94,.25);background:rgba(0,255,94,.07)}" +
+      ".ld2-gico svg{width:18px;height:18px}" +
+      ".ld2-grpt{font-size:14.5px;font-weight:900}" +
+      ".ld2-morebtn{margin-top:8px;font-size:12px;font-weight:800;color:#00ff5e;background:transparent;border:1px solid rgba(0,255,94,.28);border-radius:999px;padding:6px 12px;cursor:pointer}" +
+      ".ld2-rest{margin-top:10px;font-size:11.5px;color:#8f97a5;line-height:1.9}" +
+      ".ld2-gv{display:grid!important;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)!important;gap:16px!important;align-items:start!important}" +
+      "@media(max-width:820px){.ld2-gv{grid-template-columns:1fr!important}}" +
+      ".ld2-gvimg{border:1px solid rgba(255,255,255,.09);border-radius:18px;overflow:hidden;background:#0a0e12;display:flex!important;align-items:center!important;justify-content:center!important;min-height:260px}" +
+      ".ld2-gvimg img{width:100%;max-width:100%;max-height:460px;height:auto;object-fit:contain;display:block}" +
+      ".ld2-gvside{display:flex!important;flex-direction:column!important;gap:12px;align-items:flex-start!important}" +
+      ".ld2-gvtabs{display:flex!important;flex-wrap:wrap!important;gap:6px}" +
+      ".ld2-gvdesc{margin:0;font-size:13px;color:#a9b1bf;line-height:1.95;border-inline-start:3px solid rgba(0,255,94,.45);padding-inline-start:10px;min-height:52px}" +
+      ".ld2-fxtabs{display:flex!important;flex-wrap:wrap!important;gap:6px}" +
+      ".ld2-gmore{margin-top:16px}" +
+      ".ld2-chip{display:inline-block!important;font-size:11px;font-weight:800;color:#c9d0da;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);border-radius:999px;padding:2px 9px;margin-inline-start:6px;margin-top:4px}" +
+      "@media(max-width:760px){.ld2-grp{margin-bottom:26px!important;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.06)}.ld2-grp:last-child{border-bottom:0}}" +
+      ".ld2-cta2 h3{font-size:22px;margin:0 0 8px;font-weight:900}" +
+      ".ld2-cta2 p{color:#a9b1bf;font-size:13px;margin:0 0 18px}";
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  function tkRow(o) {
+    var bd = o.badge ? '<span style="font-size:9.5px;font-weight:900;color:#04170b;background:' + (o.badgeBg || "#00ff5e") + ';border-radius:4px;padding:1px 5px">' + esc(o.badge) + "</span>" : "";
+    return '<div style="display:flex;gap:11px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.055)">'
+      + '<div style="flex:0 0 38px;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#fff;background:' + o.bg + '">' + esc(o.init) + "</div>"
+      + '<div style="min-width:0;flex:1">'
+      + '<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">'
+      + '<b style="font-size:13.5px;font-weight:800;color:' + (o.nameColor || "#f2f3f5") + '">' + esc(o.name) + "</b>" + bd
+      + '<span style="font-size:10.5px;color:#949ba4">' + o.time + "</span></div>"
+      + '<div style="font-size:12.5px;line-height:1.9;color:#dbdee1;margin-top:4px">' + o.text + "</div>"
+      + (o.embed || "") + "</div></div>";
+  }
+  function tkEmbed(title, line, stars) {
+    return '<div style="margin-top:9px;border-inline-start:3px solid #00ff5e;background:rgba(255,255,255,.035);border-radius:8px;padding:10px 12px">'
+      + '<b style="display:block;font-size:12.5px;color:#fff;margin-bottom:4px">' + title + "</b>"
+      + '<div style="font-size:11.5px;color:#b5bac1;line-height:1.85">' + line + "</div>" + (stars || "") + "</div>";
+  }
+  function tkNum(m) { return '<span dir="ltr" data-h1keep="1" style="font-variant-numeric:tabular-nums">' + m + "</span>"; }
+  function tkHtml(i) {
+    var st = '<svg viewBox="0 0 24 24" width="13" height="13" fill="#00ff5e" stroke="none"><path d="M12 2l3 6.5 7 .9-5 4.8 1.2 7L12 17.8 5.8 21.2 7 14.2 2 9.4l7-.9L12 2z"/></svg>';
+    var stars = '<div style="display:flex;gap:3px;margin-top:6px">' + st + st + st + st + st + "</div>";
+    var MEM = { init: T("م", "M"), name: T("عضو", "Member"), bg: "#5865f2", time: tkNum("12:04") };
+    var BOT = { init: "P", name: "PromoBot", badge: "BOT", bg: "#00a838", nameColor: "#00ff5e" };
+    var STAFF = { init: T("س", "S"), name: T("سارة", "Sara"), badge: "STAFF", badgeBg: "#f0b232", bg: "#f0b232", nameColor: "#f0b232" };
+    function mk(base, extra) { var o = {}; for (var k in base) o[k] = base[k]; for (var k2 in extra) o[k2] = extra[k2]; return o; }
+    if (i === 1) {
+      return tkRow(mk(BOT, { time: tkNum("12:06"), text: esc(T("تم استلام التذكرة بواسطة سارة.", "Ticket claimed by Sara.")) }))
+        + tkRow(mk(STAFF, { time: tkNum("12:07"), text: esc(T("استلمت التذكرة، أطّلع على الطلب الحين وأرد عليك.", "Claimed this ticket, checking your order now and I'll get back to you.")) }));
+    }
+    if (i === 2) {
+      return tkRow(mk(STAFF, { time: tkNum("12:11"), text: esc(T("انحلت المشكلة، أقفل التذكرة.", "All sorted, closing the ticket.")) }))
+        + tkRow(mk(BOT, { time: tkNum("12:12"), text: esc(T("أُغلقت التذكرة. قيّم الخدمة من الخاص.", "Ticket closed. Rate the service in DM.")), embed: tkEmbed(esc(T("تقييم 5/5", "Rated 5/5")), esc(T("شكرًا لك، تقييمك يوصل للإدارة.", "Thanks, your rating goes to the team.")), stars) }));
+    }
+    return tkRow(mk(MEM, { time: tkNum("12:04"), text: esc(T("أبغى مساعدة بخصوص الشراء.", "I need help with a purchase.")) }))
+      + tkRow(mk(BOT, { time: tkNum("12:04"), text: esc(T("فتحت لك قناة خاصة. اكتب مشكلتك وفريق الدعم يوصلك.", "Opened a private channel for you. Describe the issue and support will reach you.")), embed: tkEmbed(esc(T("تذكرة", "Ticket")) + " #" + tkNum("0142"), esc(T("النوع: شراء · الأولوية: عادية · الحالة: مفتوحة", "Type: purchase · Priority: normal · Status: open"))) }));
+  }
+
+  function bind(root) {
+    try {
+      var reduce = false;
+      try { reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+      var els = root.querySelectorAll(".ld2-rev");
+      if (reduce || !("IntersectionObserver" in window)) {
+        for (var i = 0; i < els.length; i++) els[i].classList.add("on");
+      } else {
+        var io = new IntersectionObserver(function (entries) {
+          for (var k = 0; k < entries.length; k++) {
+            if (entries[k].isIntersecting) {
+              (function (el, idx) { setTimeout(function () { el.classList.add("on"); }, (idx % 3) * 90); })(entries[k].target, k);
+              io.unobserve(entries[k].target);
+            }
+          }
+        }, { rootMargin: "0px 0px -10% 0px", threshold: 0.08 });
+        for (var j = 0; j < els.length; j++) io.observe(els[j]);
+      }
+      var moreBtns = root.querySelectorAll(".ld2-morebtn");
+      for (var b = 0; b < moreBtns.length; b++) {
+        moreBtns[b].addEventListener("click", function () {
+          try {
+            var g = this.getAttribute("data-more");
+            var cards = root.querySelectorAll('.ld2-more[data-grp="' + g + '"]');
+            for (var c = 0; c < cards.length; c++) cards[c].style.display = "";
+            this.style.display = "none";
+          } catch (e) {}
+        });
+      }
+      try {
+        var fxr = root.querySelector("#ld2Fx");
+        if (fxr) {
+          fxPaint();
+          fxr.addEventListener("click", function (ev) {
+            var t2 = ev.target;
+            while (t2 && t2 !== fxr && !t2.getAttribute) t2 = t2.parentNode;
+            if (!t2 || !t2.getAttribute) return;
+            var f = t2.getAttribute("data-fx");
+            if (f !== null && f !== undefined && f !== "" && t2.className && String(t2.className).indexOf("ld2-fxtab") >= 0) { FXS.cur = Number(f); fxPaint(); return; }
+            var a = t2.getAttribute("data-fx");
+            if (a) fxAct(a, t2);
+          });
+          var prot = fxr.querySelectorAll("[data-p]");
+          for (var pp = 0; pp < prot.length; pp++) prot[pp].addEventListener("click", function () { fxAct("prot", this); });
+        }
+      } catch (e) {}
+      var gs = root.querySelector("#ld2Games");
+      if (gs) {
+        ensureGames();
+        try {
+          if ("IntersectionObserver" in window) {
+            var gio = new IntersectionObserver(function (en) {
+              for (var q = 0; q < en.length; q++) if (en[q].isIntersecting) { ensureGames(); gio.unobserve(en[q].target); }
+            }, { rootMargin: "300px" });
+            gio.observe(gs);
+          }
+        } catch (e) {}
+        var gtabs = root.querySelectorAll(".ld2-gtab");
+        for (var gt = 0; gt < gtabs.length; gt++) {
+          (function (n) { gtabs[n].addEventListener("click", function () { ensureGames(); paintStage(n); }); })(gt);
+        }
+        paintStage(0);
+        setTimeout(function () { try { paintStage(curStage); } catch (e) {} }, 1500);
+      }
+      var body = root.querySelector("#ld2TkBody");
+      var tabs = root.querySelectorAll(".ld2-tab");
+      var idx = 0;
+      function show(n) {
+        idx = n;
+        if (body) body.innerHTML = tkHtml(n);
+        for (var t = 0; t < tabs.length; t++) {
+          var on = t === n;
+          tabs[t].classList.toggle("act", on);
+          tabs[t].style.background = on ? "#00ff5e" : "transparent";
+          tabs[t].style.borderColor = on ? "#00ff5e" : "rgba(255,255,255,.1)";
+          tabs[t].style.color = on ? "#04170b" : "#b5bac1";
+        }
+      }
+      for (var t2 = 0; t2 < tabs.length; t2++) {
+        (function (n) { tabs[n].addEventListener("click", function () { try { clearInterval(window.__ld2Tk); } catch (e) {} show(n); }); })(t2);
+      }
+      if (body) {
+        show(0);
+        try { clearInterval(window.__ld2Tk); } catch (e) {}
+        window.__ld2Tk = setInterval(function () { try { show((idx + 1) % 3); } catch (e) {} }, 4200);
+      }
+    } catch (e) {}
+  }
+
+  function sticky() {
+    try {
+      if (document.getElementById("ld2Sticky")) return;
+      var a = document.createElement("a");
+      a.id = "ld2Sticky";
+      a.className = "ld2-sticky";
+      a.style.fontFamily = "inherit";
+      a.href = INVITE;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = T("أضف البوت", "Add the bot");
+      document.body.appendChild(a);
+      function coversText() {
+        var bad = false;
+        try {
+          var w = a.offsetWidth, h = a.offsetHeight;
+          if (!w || !h) return false;
+          var left = (window.innerWidth - w) / 2;
+          var bottom = window.innerHeight - 20;
+          var top = bottom - h;
+          var pts = [[left + 6, top + 6], [left + w - 6, top + 6], [left + 6, bottom - 6], [left + w - 6, bottom - 6], [left + w / 2, top + h / 2], [left + w / 2, top + 5], [left + w / 2, bottom - 5]];
+          a.style.visibility = "hidden";
+          for (var i = 0; i < pts.length; i++) {
+            var cr = document.caretRangeFromPoint ? document.caretRangeFromPoint(pts[i][0], pts[i][1]) : null;
+            var node = cr && cr.startContainer;
+            if (!node || node.nodeType !== 3 || !node.nodeValue || !node.nodeValue.replace(/\s+/g, "").length) continue;
+            var el = node.parentElement;
+            if (!el || el.closest("#ld2Sticky")) continue;
+            var cs = getComputedStyle(el);
+            if (cs.visibility === "hidden" || cs.display === "none" || parseFloat(cs.opacity) === 0) continue;
+            bad = true; break;
+          }
+        } catch (e) { bad = false; }
+        a.style.visibility = "";
+        return bad;
+      }
+      var queued = 0;
+      function upd() {
+        queued = 0;
+        try {
+          var docH = document.documentElement.scrollHeight;
+          var nearEnd = (window.scrollY + window.innerHeight) > (docH - 320);
+          var show = window.scrollY > 620 && !nearEnd && isGuest() && isHome();
+          if (show && coversText()) show = false;
+          a.classList.toggle("on", show);
+        } catch (e) {}
+      }
+      function onScroll() {
+        if (queued) return;
+        queued = 1;
+        if (window.requestAnimationFrame) requestAnimationFrame(upd); else setTimeout(upd, 80);
+      }
+      window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("resize", onScroll, { passive: true });
+      setTimeout(upd, 400);
+    } catch (e) {}
+  }
+
+  var GROUPS = [
+    { k: "support", ar: "التذاكر والدعم", en: "Tickets and support", ic: "ticket", keys: ["tickets", "applications", "reports", "reminders"] },
+    { k: "admin", ar: "الحماية والإدارة", en: "Protection and admin", ic: "shield", keys: ["protection", "joinGate", "invites", "afk"] },
+    { k: "community", ar: "المجتمع والتفاعل", en: "Community and engagement", ic: "users", keys: ["welcome", "reactionRoles", "starboard", "giveaways", "levels", "birthdays", "achievements", "suggestions", "games"] },
+    { k: "economy", ar: "الاقتصاد والمتجر", en: "Economy and store", ic: "store", keys: ["store", "streak"] },
+    { k: "site", ar: "الإحصاء واللوحة", en: "Stats and dashboard", ic: "chart", keys: ["statsChannels", "counter", "voicePanel", "tempVoice", "autorespond", "scheduled", "boosts", "aiAssistant"] }
+  ];
+  var ICONS2 = { users: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M21 20c0-2.5-1.7-4.6-4-5.2"/></svg>' };
+
+  function shortLine(txt) {
+    var t = String(txt || "").replace(/\s+/g, " ").trim();
+    var cut = t.split(/[\u2014\u0614]/)[0];
+    if (cut.length > 78) cut = cut.slice(0, 76).replace(/\s+\S*$/, "") + "\u2026";
+    return cut || t.slice(0, 78);
+  }
+
+  function featGroups() {
+    var f = state.feats || [];
+    if (!f.length) return '<section class="ld2-sec ld2-rev"><h2 class="ld2-h2">' + esc(T("وش يسوي لك", "What it does for you")) + '</h2><p class="ld2-p">' + esc(T("جارٍ التحميل…", "Loading…")) + "</p></section>";
+    var byKey = {};
+    for (var i = 0; i < f.length; i++) byKey[f[i].key] = f[i];
+    var html = '<section class="ld2-sec ld2-rev"><h2 class="ld2-h2">' + esc(T("وش يسوي لك", "What it does for you")) + "</h2>"
+      + '<p class="ld2-p">' + esc(T("مجمّعة حسب الاستخدام — من سجل ميزات البوت نفسه.", "Grouped by what you need — straight from the bot's own feature registry.")) + "</p>";
+    for (var g = 0; g < GROUPS.length; g++) {
+      var grp = GROUPS[g];
+      var items = [];
+      for (var k = 0; k < grp.keys.length; k++) if (byKey[grp.keys[k]]) items.push(byKey[grp.keys[k]]);
+      if (!items.length) continue;
+      var icon = ICONS2[grp.ic] || IC[grp.ic] || IC.bolt;
+      html += '<div class="ld2-grp"><div class="ld2-grph"><div class="ld2-gico">' + icon + "</div><div class=\"ld2-grpt\">" + esc(T(grp.ar, grp.en)) + "</div></div><div class=\"ld2-grid\">";
+      var rest = [];
+      for (var m = 0; m < items.length; m++) {
+        if (m < 3) {
+          html += '<div class="ld2-card ld2-rev"><div class="ld2-t">' + esc(items[m].title_ar || items[m].key) + '</div><div class="ld2-d">' + esc(shortLine(items[m].what_it_does)) + "</div></div>";
+        } else { rest.push(items[m]); }
+      }
+      html += "</div>";
+      if (rest.length) {
+        html += '<div class="ld2-rest">' + esc(T("أيضًا", "Also")) + ": ";
+        for (var r = 0; r < rest.length; r++) html += '<span class="ld2-chip">' + esc(rest[r].title_ar || rest[r].key) + "</span>";
+        html += "</div>";
+      }
+      html += "</div>";
+    }
+    return html + "</section>";
+  }
+
+  var GSTAGES = [
+    ["lobby", "اللوبي", "Lobby", "اضغط «انضم» وخذ مقعدك — البوتات تكمّل الطاولة إذا نقص لاعبين.", "Tap join and take your seat — bots fill the table if players are short."],
+    ["night", "الليل", "Night", "المافيا تختار ضحيتها بالسر، وكل دور يتحرك في وقته.", "The mafia picks its target in secret, each role acts in turn."],
+    ["day", "النهار", "Day", "المدينة تناقش وتكشف المشتبه فيهم بالأصوات.", "The town debates and exposes suspects by vote."],
+    ["vote", "التصويت", "Voting", "تصويت سري، والعدّ ظاهر بدون أسماء.", "Secret ballot, with the tally shown without names."],
+    ["result", "النتيجة", "Result", "المدينة فازت — وكل الأدوار تنكشف في النهاية.", "The town wins — every role is revealed at the end."]
+  ];
+  function ensureGames() {}
+  var curStage = 0;
+  function paintStage(i) {
+    try {
+      curStage = i;
+      var st = GSTAGES[i] || GSTAGES[0];
+      var img = document.getElementById("ld2GImg");
+      var dsc = document.getElementById("ld2GDesc");
+      var g = GAMES_DATA || {};
+      if (img) {
+        if (g[st[0]]) { img.src = g[st[0]]; img.style.visibility = "visible"; }
+        else { img.style.visibility = "hidden"; }
+      }
+      if (dsc) dsc.textContent = T(st[3], st[4]);
+      var bs = document.querySelectorAll(".ld2-gtab");
+      for (var b2 = 0; b2 < bs.length; b2++) {
+        var on = Number(bs[b2].getAttribute("data-stage")) === i;
+        bs[b2].style.background = on ? "#00ff5e" : "transparent";
+        bs[b2].style.color = on ? "#04170b" : "#b5bac1";
+        bs[b2].style.borderColor = on ? "#00ff5e" : "rgba(255,255,255,.1)";
+      }
+    } catch (e) {}
+  }
+  function gamesSection() {
+    var tabs = "";
+    for (var i = 0; i < GSTAGES.length; i++) {
+      tabs += '<button class="ld2-gtab" data-stage="' + i + '" style="font-size:11.5px;font-weight:800;font-family:inherit;border-radius:8px;padding:7px 13px;cursor:pointer;border:1px solid rgba(255,255,255,.1);background:transparent;color:#b5bac1">' + esc(T(GSTAGES[i][1], GSTAGES[i][2])) + "</button>";
+    }
+    return '<section class="ld2-sec ld2-rev" id="ld2Games"><h2 class="ld2-h2">' + esc(T("الألعاب داخل البوت", "Games inside the bot")) + "</h2>"
+      + '<p class="ld2-p">' + esc(T("المافيا وغيرها — ألعاب جماعية تشتغل بالبوت نفسه، بدون أي إضافة أو بوت ثاني.", "Mafia and more — group games that run on the bot itself, with no extra app or second bot.")) + "</p>"
+      + '<div class="ld2-gv"><div class="ld2-gvimg"><img id="ld2GImg" alt="' + esc(T("المافيا داخل ديسكورد", "Mafia inside Discord")) + '" loading="lazy" decoding="async" style="visibility:hidden"></div>'
+      + '<div class="ld2-gvside"><div class="ld2-gvtabs">' + tabs + '</div><p class="ld2-gvdesc" id="ld2GDesc">' + esc(T(GSTAGES[0][3], GSTAGES[0][4])) + "</p>"
+      + '<a class="ld2-btn ghost" href="#/cmds">' + esc(T("كل الألعاب", "All games")) + "</a></div></div></section>";
+  }
+
+
+  var FX = [
+    { k: "tickets", ar: "التذاكر", en: "Tickets", link: "#/tickets" },
+    { k: "protect", ar: "الحماية", en: "Protection", link: "#/mod" },
+    { k: "giveaway", ar: "الهدايا", en: "Giveaways", link: "#/cmds" },
+    { k: "levels", ar: "المستويات", en: "Levels", link: "#/cmds" },
+    { k: "roles", ar: "الأدوار التفاعلية", en: "Reaction roles", link: "#/cmds" },
+    { k: "auto", ar: "الرسائل التلقائية", en: "Auto replies", link: "#/cmds" }
+  ];
+  var FXS = { cur: 0, gv: 0, gvDone: false, xp: 40, lvl: 1, roles: {}, prot: { spam: 1, links: 1, raid: 1 }, auto: -1, menu: false, tstage: 0 };
+  var FONTI = "font-family:inherit";
+
+  function fxBtn(label, act, on) {
+    return '<button data-fx="' + act + '" style="' + FONTI + ';font-size:12px;font-weight:800;border-radius:8px;padding:7px 13px;cursor:pointer;border:1px solid ' + (on ? "#00ff5e" : "rgba(255,255,255,.12)") + ';background:' + (on ? "#00ff5e" : "transparent") + ';color:' + (on ? "#04170b" : "#c9d0da") + '">' + esc(label) + "</button>";
+  }
+  function fxRow(left, right) {
+    return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06)">' + left + right + "</div>";
+  }
+  function fxPill(on) {
+    return '<span style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:' + (on ? "#00ff5e" : "#8f97a5") + '"><span style="width:34px;height:18px;border-radius:999px;background:' + (on ? "rgba(0,255,94,.35)" : "rgba(255,255,255,.1)") + ';display:inline-flex;align-items:center;justify-content:' + (on ? "flex-end" : "flex-start") + ';padding:2px"><span style="width:14px;height:14px;border-radius:50%;background:' + (on ? "#00ff5e" : "#6b7280") + ';display:block"></span></span>' + (on ? esc(T("مفعّل", "On")) : esc(T("موقوف", "Off"))) + "</span>";
+  }
+  function fxBody(k) {
+    if (k === "tickets") {
+      var st = FXS.tstage;
+      var line = st === 0 ? T("تذكرة مفتوحة — بانتظار الاستلام", "Ticket open — waiting to be claimed") : st === 1 ? T("استلمها سارة · قيد المعالجة", "Claimed by Sara · in progress") : T("مغلقة · التقييم أُرسل بالخاص", "Closed · rating sent in DM");
+      var rows = '<div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.055)"><div style="width:32px;height:32px;border-radius:50%;background:#5865f2;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;color:#fff">' + esc(T("م", "M")) + '</div><div><b style="font-size:12.5px;color:#f2f3f5">' + esc(T("عضو", "Member")) + '</b><div style="font-size:12px;color:#dbdee1;margin-top:3px">' + esc(T("أبغى مساعدة بخصوص الشراء.", "I need help with a purchase.")) + "</div></div></div>"
+        + '<div style="display:flex;gap:10px;padding:8px 0"><div style="width:32px;height:32px;border-radius:50%;background:#00a838;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;color:#fff">P</div><div><b style="font-size:12.5px;color:#00ff5e">PromoBot</b><div style="font-size:12px;color:#dbdee1;margin-top:3px">' + esc(line) + "</div></div></div>";
+      var menu = FXS.menu ? '<div style="margin-top:8px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:#2b2d31;padding:6px">'
+        + [T("إغلاق التذكرة", "Close ticket"), T("إضافة عضو", "Add member"), T("تحويل للدعم الفني", "Transfer to tech support")].map(function (x) { return '<div style="font-size:12px;color:#c9d0da;padding:6px 8px;border-radius:6px">' + esc(x) + "</div>"; }).join("") + "</div>" : "";
+      return rows + menu;
+    }
+    if (k === "protect") {
+      var tg = function (pk) { return '<button data-fx="prot" data-p="' + pk + '" style="' + FONTI + ';background:transparent;border:0;cursor:pointer;padding:0">' + fxPill(FXS.prot[pk]) + "</button>"; };
+      return fxRow('<span style="font-size:12.5px;color:#dbdee1">' + esc(T("مكافحة السبام", "Anti-spam")) + "</span>", tg("spam"))
+        + fxRow('<span style="font-size:12.5px;color:#dbdee1">' + esc(T("منع الروابط", "Link filter")) + "</span>", tg("links"))
+        + fxRow('<span style="font-size:12.5px;color:#dbdee1">' + esc(T("حماية الغارات", "Raid shield")) + "</span>", tg("raid"))
+        + '<div style="margin-top:10px;font-size:11.5px;color:#8f97a5">' + esc(T("آخر إجراء: حظر تلقائي لعضو أرسل 6 رسائل متكررة.", "Last action: auto-banned a member after 6 repeated messages.")) + "</div>";
+    }
+    if (k === "giveaway") {
+      var win = FXS.gvDone ? '<div style="margin-top:10px;border:1px solid rgba(0,255,94,.35);background:rgba(0,255,94,.07);border-radius:10px;padding:10px 12px;font-size:12.5px;color:#bfffdb">' + esc(T("الفائز: محمد · نيترو شهر", "Winner: Mohammed · 1 month Nitro")) + "</div>" : "";
+      return '<div style="font-size:13px;font-weight:900;color:#fff;margin-bottom:4px">' + esc(T("نيترو شهر", "1 month Nitro")) + "</div>"
+        + '<div style="font-size:11.5px;color:#8f97a5">' + esc(T("ينتهي بعد 3 أيام · شرط: عضو في السيرفر", "Ends in 3 days · requirement: server member")) + "</div>"
+        + '<div style="margin-top:10px;font-size:12.5px;color:#dbdee1">' + esc(T("المشاركون", "Entries")) + ": <b dir=\"ltr\" data-h1keep=\"1\">" + fmt(FXS.gv) + "</b></div>" + win;
+    }
+    if (k === "levels") {
+      var pct = Math.min(100, FXS.xp);
+      return '<div style="display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:#dbdee1"><span>' + esc(T("المستوى", "Level")) + " <b dir=\"ltr\" data-h1keep=\"1\">" + fmt(FXS.lvl) + '</b></span><span dir="ltr" data-h1keep="1">' + fmt(FXS.xp) + " / 100 XP</span></div>"
+        + '<div style="height:8px;border-radius:999px;background:rgba(255,255,255,.09);margin-top:8px;overflow:hidden"><div style="height:100%;width:' + pct + '%;background:#00ff5e"></div></div>'
+        + '<div style="margin-top:10px;font-size:11.5px;color:#8f97a5">' + esc(T("كل رسالة تزيد XP · الرتب تُمنح تلقائيًا.", "Every message adds XP · roles are granted automatically.")) + "</div>";
+    }
+    if (k === "roles") {
+      var names = [[T("قيمنق", "Gaming"), 0], [T("مجتمع", "Community"), 1], [T("إشعارات", "Notifications"), 2]];
+      var picked = 0; for (var rk in FXS.roles) if (FXS.roles[rk]) picked++;
+      return '<div style="display:flex;gap:8px;flex-wrap:wrap">' + names.map(function (n) {
+        var on = !!FXS.roles[n[1]];
+        return '<button data-fx="role" data-r="' + n[1] + '" style="' + FONTI + ';font-size:12px;font-weight:800;border-radius:999px;padding:7px 13px;cursor:pointer;border:1px solid ' + (on ? "#00ff5e" : "rgba(255,255,255,.12)") + ';background:' + (on ? "rgba(0,255,94,.14)" : "transparent") + ';color:' + (on ? "#bfffdb" : "#c9d0da") + '">' + (on ? "✓ " : "") + esc(n[0]) + "</button>";
+      }).join("") + "</div>"
+        + '<div style="margin-top:10px;font-size:11.5px;color:#8f97a5">' + esc(T("مختار", "Selected")) + ': <b dir="ltr" data-h1keep="1">' + fmt(picked) + "</b></div>";
+    }
+    var Q = [[T("السلام عليكم", "hello"), T("وعليكم السلام، حيّاك 👋", "Hey, welcome aboard 👋")],
+             [T("سعر البريميوم", "premium price"), T("البريميوم بالدايموند، بدون بطاقة.", "Premium runs on diamonds, no card.")],
+             [T("أبغى دعم", "support"), T("افتح تذكرة من قناة الدعم وأوصلك.", "Open a ticket in the support channel and I'll be there.")]];
+    var rep = FXS.auto >= 0 ? '<div style="margin-top:10px;background:rgba(0,255,94,.07);border:1px solid rgba(0,255,94,.3);border-radius:10px;padding:10px 12px"><b style="font-size:11.5px;color:#00ff5e">PromoBot</b><div style="font-size:12px;color:#dbdee1;margin-top:3px">' + esc(Q[FXS.auto][1]) + "</div></div>" : "";
+    return '<div style="display:flex;gap:8px;flex-wrap:wrap">' + Q.map(function (q, i) { return '<button data-fx="auto" data-a="' + i + '" style="' + FONTI + ';font-size:11.5px;font-weight:800;border-radius:8px;padding:6px 11px;cursor:pointer;border:1px solid rgba(255,255,255,.12);background:transparent;color:#c9d0da">' + esc(T("جرّب: ", "Try: ") + q[0]) + "</button>"; }).join("") + "</div>" + rep;
+  }
+  function fxFooter(k) {
+    if (k === "tickets") return fxBtn(T("فتح", "Open"), "t0", FXS.tstage === 0) + fxBtn(T("استلام", "Claim"), "t1", FXS.tstage === 1) + fxBtn(T("إغلاق", "Close"), "t2", FXS.tstage === 2) + fxBtn(T("قائمة", "Menu"), "menu", FXS.menu);
+    if (k === "giveaway") return fxBtn(T("شارك", "Join"), "gjoin", false) + fxBtn(T("اسحب الفائز", "Draw winner"), "gdraw", false);
+    if (k === "levels") return fxBtn(T("أرسل رسالة", "Send a message"), "xp", false);
+    return "";
+  }
+  function fxPaint() {
+    try {
+      var k = FX[FXS.cur].k;
+      var b = document.getElementById("ld2FxBody"), f = document.getElementById("ld2FxFoot");
+      if (b) b.innerHTML = fxBody(k);
+      if (f) f.innerHTML = fxFooter(k);
+      var tabs = document.querySelectorAll(".ld2-fxtab");
+      for (var i = 0; i < tabs.length; i++) {
+        var on = Number(tabs[i].getAttribute("data-fx")) === FXS.cur;
+        tabs[i].style.background = on ? "#00ff5e" : "transparent";
+        tabs[i].style.color = on ? "#04170b" : "#b5bac1";
+        tabs[i].style.borderColor = on ? "#00ff5e" : "rgba(255,255,255,.1)";
+      }
+      var lnk = document.getElementById("ld2FxLink");
+      if (lnk) lnk.setAttribute("href", FX[FXS.cur].link);
+      latinize(document.getElementById("ld2Fx"), true);
+    } catch (e) {}
+  }
+  function fxAct(a, el) {
+    try {
+      if (a === "t0") { FXS.tstage = 0; FXS.menu = false; }
+      else if (a === "t1") { FXS.tstage = 1; FXS.menu = false; }
+      else if (a === "t2") { FXS.tstage = 2; FXS.menu = false; }
+      else if (a === "menu") { FXS.menu = !FXS.menu; }
+      else if (a === "gjoin") { if (!FXS.gvDone) FXS.gv = Math.min(999, FXS.gv + 1); }
+      else if (a === "gdraw") { FXS.gvDone = true; }
+      else if (a === "xp") { FXS.xp += 15; if (FXS.xp >= 100) { FXS.xp = FXS.xp - 100; FXS.lvl += 1; } }
+      else if (a === "role") { var r = el.getAttribute("data-r"); FXS.roles[r] = !FXS.roles[r]; }
+      else if (a === "auto") { FXS.auto = Number(el.getAttribute("data-a")); }
+      else if (a === "prot") { var pk = el.getAttribute("data-p"); FXS.prot[pk] = FXS.prot[pk] ? 0 : 1; }
+      fxPaint();
+    } catch (e) {}
+  }
+  function fxSection() {
+    var tabs = "";
+    for (var i = 0; i < FX.length; i++) tabs += '<button class="ld2-fxtab" data-fx="' + i + '" style="' + FONTI + ';font-size:11.5px;font-weight:800;border-radius:8px;padding:7px 13px;cursor:pointer;border:1px solid rgba(255,255,255,.1);background:transparent;color:#b5bac1">' + esc(T(FX[i].ar, FX[i].en)) + "</button>";
+    var protRows = "";
+    return '<section class="ld2-sec ld2-rev" id="ld2Fx"><h2 class="ld2-h2">' + esc(T("جرّب المميزات", "Try the features")) + "</h2>"
+      + '<p class="ld2-p">' + esc(T("كل ميزة قدامك تشتغل الآن — اضغط الأزرار وشوف النتيجة، بدون تسجيل دخول.", "Every feature here works right now — press the buttons and see the result, no sign-in needed.")) + "</p>"
+      + '<div class="ld2-fxtabs">' + tabs + "</div>"
+      + '<div style="border:1px solid rgba(255,255,255,.1);border-radius:16px;overflow:hidden;background:#313338;box-shadow:0 20px 50px rgba(0,0,0,.4);max-width:720px;margin:14px auto 0">'
+      + '<div style="display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;background:#2b2d31;border-bottom:1px solid rgba(0,0,0,.35)"><b style="font-size:13px;font-weight:800;color:#f2f3f5">PromoBot</b><span style="font-size:10px;font-weight:900;color:#04170b;background:#00ff5e;border-radius:4px;padding:1px 5px">APP</span><span style="margin-inline-start:auto;font-size:11px;color:#949ba4">' + esc(T("معاينة حيّة", "Live preview")) + "</span></div>"
+      + '<div id="ld2FxBody" style="padding:14px 16px;min-height:170px"></div>'
+      + '<div id="ld2FxFoot" style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px;background:#2b2d31;border-top:1px solid rgba(0,0,0,.35)"></div></div>'
+      + '<div style="margin-top:14px;text-align:center"><a id="ld2FxLink" class="ld2-btn ghost" href="#/tickets">' + esc(T("افتح الميزة كاملة", "Open the full feature")) + "</a></div>"
+      + "</section>";
+  }
+
+  function heroHtml() {
+    var f = state.feats || [];
+    var s2 = state.stats || { guilds: null, members: null, cmds: null };
+    if (s2.cmds == null && state.cmds != null) s2.cmds = state.cmds;
+    var TPL = [["قيمنق", "Gaming"], ["مجتمع", "Community"], ["صانع محتوى", "Creator"], ["متجر", "Store"]];
+    var tplHtml = "";
+    for (var j = 0; j < TPL.length; j++) {
+      tplHtml += '<a class="ld2-tplc" href="#/templates"><div class="ld2-ic" style="margin:0">' + IC.tpl + "</div><div><div class=\"ld2-t\">" + esc(T(TPL[j][0], TPL[j][1])) + "</div><div class=\"ld2-d\">" + esc(T("قالب جاهز", "Ready template")) + "</div></div></a>";
+    }
+    var featHtml = "";
+    for (var i = 0; i < f.length && i < 6; i++) {
+      var it = f[i];
+      var icon = [IC.ticket, IC.shield, IC.form, IC.chart, IC.store, IC.bolt][i] || IC.bolt;
+      featHtml += '<div class="ld2-card ld2-rev"><div class="ld2-ic">' + icon + "</div>"
+        + '<div class="ld2-t">' + esc(it.title_ar || it.key) + "</div>"
+        + '<div class="ld2-d">' + esc(String(it.what_it_does || "").slice(0, 130)) + "</div></div>";
+    }
+    var num = function (v) { return '<bdi dir="ltr" data-h1keep="1" style="font-variant-numeric:tabular-nums">' + fmt(v) + "</bdi>"; };
+    return '<div class="ld2-hero"><div class="ld2-glow"></div>'
+      + '<span class="ld2-eyebrow"><span class="ld2-dot"></span>' + esc(T("بوت ديسكورد عربي متكامل", "A complete Arabic-first Discord bot")) + "</span>"
+      + "<h1>" + esc(T("أدر", "Run")) + " <span style=\"color:#00ff5e\">" + esc(T("سيرفرك", "your server")) + "</span> " + esc(T("كله من مكان واحد", "from one place")) + "</h1>"
+      + '<p class="ld2-sub">' + esc(T("تذاكر، استمارات، حماية، متجر، تحليلات وقوالب جاهزة — عربي وإنجليزي، سريع وبلا تعقيد. تفتح البوت وتشتغل من الموقع على طول.", "Tickets, forms, protection, a store, analytics and ready templates — Arabic and English, fast and simple. Add the bot and run everything from the site.")) + "</p>"
+      + '<div class="ld2-cta">'
+      + '<a class="ld2-btn" href="' + INVITE + '" target="_blank" rel="noopener">' + esc(T("أضف البوت", "Add the bot")) + "</a>"
+      + '<a class="ld2-btn ghost" href="#/pricing">' + esc(T("الأسعار", "Pricing")) + "</a>"
+      + '<a class="ld2-btn ghost" href="#/cmds">' + esc(T("كل الأوامر", "All commands")) + "</a></div>"
+      + '<div class="ld2-trust">'
+      + "<span>" + IC.gem + esc(T("البريميوم بالدايموند", "Premium with diamonds")) + "</span>"
+      + "<span>" + IC.globe + esc(T("عربي وإنجليزي", "Arabic and English")) + "</span>"
+      + "<span>" + IC.shield + esc(T("بياناتك عندك", "Your data stays yours")) + "</span></div>"
+      + '<div class="ld2-stats">'
+      + '<div class="ld2-stat"><b>' + num(s2.guilds) + "</b><i>" + esc(T("سيرفر", "servers")) + "</i></div>"
+      + '<div class="ld2-stat"><b>' + num(s2.members) + "</b><i>" + esc(T("عضو", "members")) + "</i></div>"
+      + '<div class="ld2-stat"><b>' + num(s2.cmds) + "</b><i>" + esc(T("أمر", "commands")) + "</i></div>"
+      + "</div></div>"
+      + '<section class="ld2-sec ld2-rev"><h2 class="ld2-h2">' + esc(T("شوفه وهو يشتغل", "See it working")) + "</h2>"
+      + '<p class="ld2-p">' + esc(T("نافذة تذاكر مثل اللي يشوفها أعضاؤك داخل ديسكورد.", "A ticket view like the one your members see inside Discord.")) + "</p>"
+      + '<div style="border:1px solid rgba(255,255,255,.1);border-radius:16px;overflow:hidden;background:#313338;box-shadow:0 22px 60px rgba(0,0,0,.45);text-align:start;max-width:760px;margin:0 auto">'
+      + '<div style="display:flex;align-items:center;gap:8px;padding:0 14px;height:46px;background:#2b2d31;border-bottom:1px solid rgba(0,0,0,.35)">'
+      + '<span style="display:inline-flex;color:#949ba4"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>'
+      + '<b style="font-size:13.5px;font-weight:800;color:#f2f3f5">' + esc(T("تذكرة", "ticket")) + "-" + tkNum("0142") + '</b>'
+      + '<span style="font-size:10.5px;color:#949ba4;border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:1px 6px">' + esc(T("قناة خاصة", "private channel")) + '</span>'
+      + '<span style="margin-inline-start:auto;font-size:11px;color:#949ba4">' + esc(T("عضوين", "2 members")) + '</span></div>'
+      + '<div id="ld2TkBody" style="padding:12px 16px 4px"></div>'
+      + '<div style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px;background:#2b2d31;border-top:1px solid rgba(0,0,0,.35)">'
+      + '<button class="ld2-tab" data-tk="0" style="font-size:11.5px;font-weight:800;border-radius:8px;padding:6px 12px;cursor:pointer;font-family:inherit;border:1px solid rgba(255,255,255,.1);background:transparent;color:#b5bac1">' + esc(T("فتح تذكرة", "Open a ticket")) + '</button>'
+      + '<button class="ld2-tab" data-tk="1" style="font-size:11.5px;font-weight:800;border-radius:8px;padding:6px 12px;cursor:pointer;font-family:inherit;border:1px solid rgba(255,255,255,.1);background:transparent;color:#b5bac1">' + esc(T("استلام", "Claim")) + '</button>'
+      + '<button class="ld2-tab" data-tk="2" style="font-size:11.5px;font-weight:800;border-radius:8px;padding:6px 12px;cursor:pointer;font-family:inherit;border:1px solid rgba(255,255,255,.1);background:transparent;color:#b5bac1">' + esc(T("إغلاق وتقييم", "Close and rate")) + '</button></div></div></section>'
+      + gamesSection()
+      + fxSection()
+      + '<section class="ld2-sec ld2-rev"><h2 class="ld2-h2">' + esc(T("كيف يشتغل", "How it works")) + "</h2>"
+      + '<p class="ld2-p">' + esc(T("ثلاث خطوات وخلاص.", "Three steps and you are done.")) + "</p>"
+      + '<div class="ld2-steps3">'
+      + '<div class="ld2-step3"><div class="ld2-num">1</div><div class="ld2-t">' + esc(T("أضف البوت", "Add the bot")) + '</div><div class="ld2-d">' + esc(T("اختر سيرفرك ووافق على الصلاحيات.", "Pick your server and approve the permissions.")) + "</div></div>"
+      + '<div class="ld2-step3"><div class="ld2-num">2</div><div class="ld2-t">' + esc(T("اختر سيرفرك", "Pick your server")) + '</div><div class="ld2-d">' + esc(T("سجّل دخول واختر السيرفر من قائمتك.", "Sign in and pick the server from your list.")) + "</div></div>"
+      + '<div class="ld2-step3"><div class="ld2-num">3</div><div class="ld2-t">' + esc(T("اضبط كل شي من الموقع", "Set everything from the site")) + '</div><div class="ld2-d">' + esc(T("تذاكر، رتب، إمبدات، حماية — بدون حفظ أوامر.", "Tickets, roles, embeds, protection — no command memorising.")) + "</div></div>"
+      + "</div></section>"
+      + '<section class="ld2-sec ld2-rev"><h2 class="ld2-h2">' + esc(T("ليش PromoBot", "Why PromoBot")) + "</h2>"
+      + '<div class="ld2-why">'
+      + '<div class="ld2-whyc"><div class="ld2-ic" style="margin:0">' + IC.globe + "</div><div><b>" + esc(T("عربي أولًا", "Arabic first")) + "</b><span>" + esc(T("القوائم والرسائل عربية، والموقع عربي وإنجليزي.", "Menus and messages in Arabic, and the site in Arabic and English.")) + "</span></div></div>"
+      + '<div class="ld2-whyc"><div class="ld2-ic" style="margin:0">' + IC.gem + "</div><div><b>" + esc(T("بريميوم بالدايموند", "Premium with diamonds")) + "</b><span>" + esc(T("بدون بطاقة وبدون تجديد تلقائي.", "No card, no auto-renewal.")) + "</span></div></div>"
+      + '<div class="ld2-whyc"><div class="ld2-ic" style="margin:0">' + IC.tpl + "</div><div><b>" + esc(T("قوالب سيرفر", "Server templates")) + "</b><span>" + esc(T("قيمنق، مجتمع، صانع محتوى، متجر — بمعاينة قبل التطبيق.", "Gaming, community, creator, store — previewed before applying.")) + "</span></div></div>"
+      + '<div class="ld2-whyc"><div class="ld2-ic" style="margin:0">' + IC.bolt + "</div><div><b>" + esc(T("إعداد من الموقع", "Configured from the site")) + "</b><span>" + esc(T("كل شي بأزرار ولوحات، بدون حفظ أوامر.", "Everything in buttons and panels, no commands to memorise.")) + "</span></div></div>"
+      + "</div></section>"
+      + featGroups()
+      + '<section class="ld2-sec"><h2 class="ld2-h2">' + esc(T("قوالب سيرفر جاهزة", "Ready-made server templates")) + "</h2>"
+      + '<p class="ld2-p">' + esc(T("اختر نوع سيرفرك والبوت يبني الأقسام والرومات والرتب — ومعاينة قبل أي تغيير.", "Pick your server type and the bot builds the sections, channels and roles — with a preview before anything changes.")) + "</p>"
+      + '<div class="ld2-tpl">' + tplHtml + "</div></section>";
+  }
+
+  function render() {
+    var view = document.getElementById("view");
+    if (!view) return;
+    if (document.getElementById("pbLd2Hero")) return;
+    if (!state.stats) { var gs = grabStats(); if (gs.guilds || gs.members) state.stats = { guilds: gs.guilds, members: gs.members, cmds: state.cmds }; }
+    style();
+    var h1 = view.querySelector("h1");
+    var box = document.createElement("div");
+    box.id = "pbLd2Hero";
+    box.innerHTML = heroHtml();
+    // hide the site's own guest home block so nothing stacks or leaks a half-clipped number
+    try {
+      var legacy = view.querySelectorAll(".lp,.lv7,.lwrap");
+      for (var z = 0; z < legacy.length; z++) legacy[z].style.display = "none";
+      if (h1) { var lpHost = h1.closest ? h1.closest(".lp") : null; if (lpHost) lpHost.style.display = "none"; }
+    } catch (e) {}
+    view.insertBefore(box, view.firstChild);
+    box.setAttribute("data-pbld", "1");
+    bind(box);
+    sticky();
+    latinize(view, true);
+  }
+
+  function readStats() {
+    try {
+      var v = document.getElementById("view");
+      if (!v) return;
+      var nums = (v.innerText || "").match(/[\d٠-٩,٬]{1,9}/g) || [];
+      return nums;
+    } catch (e) { return []; }
+  }
+
+  async function load() {
+    try {
+      var r = await fetch(API + "/api/public/features", { cache: "no-store" });
+      var j = await r.json();
+      if (j && Array.isArray(j.features)) state.feats = j.features;
+    } catch (e) {}
+    try {
+      var r2 = await fetch(API + "/api/public/commands", { cache: "no-store" });
+      var j2 = await r2.json();
+      if (j2 && Array.isArray(j2.commands)) state.cmds = j2.commands.length;
+    } catch (e) {}
+    state.loaded = true;
+    try { var h = document.getElementById("pbLd2Hero"); if (h) { h.innerHTML = heroHtml(); bind(h); } latinize(document.getElementById("view"), true); } catch (e) {}
+    if (isGuest() && isHome()) render();
+  }
+
+  function fixLogin() {
+    try {
+      var lt = document.getElementById("loginTop");
+      if (!lt || window.innerWidth >= 520) return;
+      var short = T("دخول", "Sign in");
+      for (var i = 0; i < lt.childNodes.length; i++) {
+        var nd = lt.childNodes[i];
+        if (nd.nodeType === 3 && (nd.nodeValue || "").replace(/\s+/g, "").length > 0) {
+          if ((nd.nodeValue || "").replace(/\s+/g, "") !== short) nd.nodeValue = " " + short;
+          return;
+        }
+      }
+    } catch (e) {}
+  }
+  function tick() {
+    try {
+      if (!isGuest() || !isHome()) return;
+      fixLogin();
+      if (!document.getElementById("pbLd2Hero")) render();
+      else { TICKN++; if (TICKN % 2 === 0) latinize(document.getElementById("view"), true); }
+    } catch (e) {}
+  }
+  function boot() {
+    fixLogin();
+    load();
+    try { setInterval(tick, 1200); } catch (e) {}
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+})();
       var m = t.match(/([\d٠-٩][\d٠-٩,٬]*)\s*عضو/) || t.match(/([\d٠-٩][\d٠-٩,٬]*)\s*members/i);
       if (g) out.guilds = toLatin(g[1]);
       if (m) out.members = toLatin(m[1]);
