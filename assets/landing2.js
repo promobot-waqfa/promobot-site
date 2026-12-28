@@ -69,7 +69,7 @@
     var st = document.createElement("style");
     st.id = "pbLd2CSS";
     st.textContent =
-      ".ld2{max-width:1120px;margin:0 auto;padding:6px 14px 60px;font-family:inherit}" +
+      ".ld2{max-width:1120px;margin:0 auto;padding:6px 14px 118px;font-family:inherit}" +
       "#pbLd2Hero,#pbLd2Hero *{font-family:inherit!important}" +
       "#ld2Sticky{font-family:inherit!important}" +
       ".ld2-tab{font-family:inherit!important}" +
@@ -142,7 +142,7 @@
       ".ld2-whyc{display:flex!important;gap:10px!important;align-items:flex-start;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:14px;background:rgba(255,255,255,.02)}" +
       ".ld2-whyc b{font-size:13px;display:block!important;margin-bottom:3px!important}" +
       ".ld2-whyc span{font-size:12px;color:#a9b1bf;line-height:1.85}" +
-      ".ld2-sticky{position:fixed;inset-inline-start:50%;transform:translateX(-50%) translateY(90px);bottom:18px;z-index:60;display:inline-flex!important;align-items:center;gap:8px!important;border-radius:16px;padding:12px 22px;font-size:14px;font-weight:900;background:#00ff5e;color:#04170b;text-decoration:none;box-shadow:0 14px 40px rgba(0,255,94,.3);opacity:0;transition:.25s}" +
+      ".ld2-sticky{position:fixed;inset-inline-start:50%;transform:translateX(-50%) translateY(90px);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:60;display:inline-flex!important;align-items:center;gap:8px!important;border-radius:14px;padding:10px 18px;font-size:13px;font-weight:900;background:#00ff5e;color:#04170b;text-decoration:none;box-shadow:0 14px 40px rgba(0,255,94,.3);opacity:0;transition:.25s}" +
       ".ld2-sticky.on{opacity:1;transform:translateX(-50%) translateY(0)}" +
       "@media(prefers-reduced-motion:reduce){.ld2-sticky{transition:none}}" +
       ".ld2-grp{margin-bottom:22px!important}" +
@@ -306,7 +306,11 @@
       a.textContent = T("أضف البوت", "Add the bot");
       document.body.appendChild(a);
       window.addEventListener("scroll", function () {
-        try { a.classList.toggle("on", window.scrollY > 620 && isGuest() && isHome()); } catch (e) {}
+        try {
+          var docH = document.documentElement.scrollHeight;
+          var nearEnd = (window.scrollY + window.innerHeight) > (docH - 320);
+          a.classList.toggle("on", window.scrollY > 620 && !nearEnd && isGuest() && isHome());
+        } catch (e) {}
       }, { passive: true });
     } catch (e) {}
   }
