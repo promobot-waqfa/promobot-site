@@ -2075,6 +2075,110 @@ async function weeklyState(env, uid) {
   } catch (_) {}
   return { kind: row.kind, label: def.label, target: def.target, reward: def.reward, progress: Math.min(progress, def.target), claimed: !!Number(row.claimed), done: progress >= def.target };
 }
+/* ---------------- ستريك الحضور (الموقع) ---------------- */
+async function streakReady(env) {
+  try {
+    await env.DB.batch([
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS streak_members (guild_id TEXT NOT NULL, discord_id TEXT NOT NULL, current INTEGER NOT NULL DEFAULT 0, longest INTEGER NOT NULL DEFAULT 0, last_day INTEGER NOT NULL DEFAULT 0, updated_at INTEGER, PRIMARY KEY (guild_id, discord_id))"),
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS streak_checkins (guild_id TEXT NOT NULL, discord_id TEXT NOT NULL, day INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (guild_id, discord_id, day))"),
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS streak_guilds (guild_id TEXT PRIMARY KEY, channel_id TEXT, reward INTEGER NOT NULL DEFAULT 0, tz TEXT, enabled INTEGER NOT NULL DEFAULT 1, updated_at INTEGER)")
+    ]);
+  } catch (_) {}
+}
+async function streakGuild(env, gid) {
+  let g = null;
+  try { g = await env.DB.prepare("SELECT channel_id, reward, tz, enabled FROM streak_guilds WHERE guild_id = ?").bind(gid).first(); } catch (_) {}
+  return { channel_id: (g && g.channel_id) || null, reward: Math.max(0, Number(g && g.reward) || 0), tz: (g && g.tz) || null, enabled: g ? Number(g.enabled) !== 0 : true };
+}
+async function streakState(env, gid, uid) {
+  await streakReady(env);
+  const g = await streakGuild(env, gid);
+  let row = null;
+  try { row = await env.DB.prepare("SELECT current, longest, last_day FROM streak_members WHERE guild_id = ? AND discord_id = ?").bind(gid, uid).first(); } catch (_) {}
+  const today = projDay(Date.now());
+  const lastDay = row ? Number(row.last_day) || 0 : 0;
+  let current = row ? Number(row.current) || 0 : 0;
+  const longest = row ? Number(row.longest) || 0 : 0;
+  if (lastDay > 0 && today - lastDay > 1) current = 0;
+  return { guild_id: gid, discord_id: uid, today: today, streak: current, longest: longest, done_today: lastDay === today, last_day: lastDay, next_ready_at: (today + 1) * 86400000, guild: g };
+}
+function streakServiceOk(request, env) {
+  const key = String(env.BACKEND_KEY || "");
+  return !!key && request.headers.get("x-promobot-key") === key;
+}
+async function handleStreak(request, env, headers) {
+  const u = new URL(request.url);
+  const gid = String(u.searchParams.get("guild_id") || "");
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  let uid = String(u.searchParams.get("discord_id") || "");
+  if (!/^\d{5,25}$/.test(uid)) {
+    const gate = await requireSession(request, env, headers);
+    if (gate.err) return gate.err;
+    uid = String(gate.session.discord_id);
+  }
+  return json(Object.assign({ ok: true }, await streakState(env, gid, uid)), 200, headers);
+}
+async function handleStreakCheckin(request, env, headers) {
+  if (request.method !== "POST") return json({ error: "method" }, 405, headers);
+  let body = {};
+  try { body = await request.json(); } catch (_) {}
+  const gid = String(body.guild_id || "");
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  let uid = String(body.discord_id || "");
+  const svc = streakServiceOk(request, env);
+  if (!svc || !/^\d{5,25}$/.test(uid)) {
+    const gate = await requireSession(request, env, headers);
+    if (gate.err) return gate.err;
+    uid = String(gate.session.discord_id);
+  }
+  const st = await streakState(env, gid, uid);
+  if (!st.guild.enabled) return json(Object.assign({ ok: false, error: "disabled" }, st), 409, headers);
+  if (st.done_today) return json(Object.assign({ ok: true, already: true }, st), 200, headers);
+  const today = st.today;
+  const next = st.last_day === today - 1 ? st.streak + 1 : 1;
+  const longest = Math.max(st.longest, next);
+  const now = Date.now();
+  try {
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO streak_members (guild_id, discord_id, current, longest, last_day, updated_at) VALUES (?,?,?,?,?,?) ON CONFLICT(guild_id, discord_id) DO UPDATE SET current = excluded.current, longest = excluded.longest, last_day = excluded.last_day, updated_at = excluded.updated_at").bind(gid, uid, next, longest, today, now),
+      env.DB.prepare("INSERT OR IGNORE INTO streak_checkins (guild_id, discord_id, day, at) VALUES (?,?,?,?)").bind(gid, uid, today, now)
+    ]);
+  } catch (e) { return json({ error: "checkin_failed" }, 500, headers); }
+  const after = await streakState(env, gid, uid);
+  return json(Object.assign({ ok: true, already: false, counted: true }, after), 200, headers);
+}
+async function handleStreakLeaderboard(request, env, headers) {
+  const u = new URL(request.url);
+  const gid = String(u.searchParams.get("guild_id") || "");
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  await streakReady(env);
+  let rows = [];
+  try { rows = ((await env.DB.prepare("SELECT discord_id, current, longest FROM streak_members WHERE guild_id = ? ORDER BY current DESC, longest DESC LIMIT 10").bind(gid).all()).results) || []; } catch (_) {}
+  return json({ ok: true, guild_id: gid, today: projDay(Date.now()), top: rows.map(function (r) { return { discord_id: String(r.discord_id), streak: Number(r.current) || 0, longest: Number(r.longest) || 0 }; }) }, 200, headers);
+}
+async function handleStreakSettings(request, env, headers) {
+  const u = new URL(request.url);
+  let body = {};
+  if (request.method === "POST") { try { body = await request.json(); } catch (_) {} }
+  const gid = String(body.guild_id || u.searchParams.get("guild_id") || "");
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  const gate = await requireSession(request, env, headers);
+  if (gate.err) return gate.err;
+  let allowed = String(gate.session.discord_id) === String(ADMIN_ID);
+  if (!allowed) { try { const c = await canManageGuild(env, gate.session, gid); allowed = !!(c && c.ok); } catch (_) {} }
+  if (!allowed) return json({ error: "forbidden" }, 403, headers);
+  await streakReady(env);
+  if (request.method === "POST") {
+    const channel = body.channel_id == null || body.channel_id === "" ? null : String(body.channel_id);
+    const reward = Math.max(0, Math.min(1000, Math.trunc(Number(body.reward) || 0)));
+    const enabled = body.enabled === undefined ? 1 : (body.enabled ? 1 : 0);
+    try {
+      await env.DB.prepare("INSERT INTO streak_guilds (guild_id, channel_id, reward, enabled, updated_at) VALUES (?,?,?,?,?) ON CONFLICT(guild_id) DO UPDATE SET channel_id = excluded.channel_id, reward = excluded.reward, enabled = excluded.enabled, updated_at = excluded.updated_at").bind(gid, channel, reward, enabled, Date.now()).run();
+    } catch (e) { return json({ error: "save_failed" }, 500, headers); }
+  }
+  return json({ ok: true, guild_id: gid, guild: await streakGuild(env, gid) }, 200, headers);
+}
+
 async function handleWeekly(request, env, headers) {
   const gate = await requireSession(request, env, headers);
   if (gate.err) return gate.err;
@@ -7921,6 +8025,10 @@ export default {
     if (p === "/api/market") return handleMarket(request, env, headers);
     if (p === "/api/daily") return request.method === "POST" ? handleDaily(request, env, headers) : handleDailyState(request, env, headers);
     if (p === "/api/weekly") return handleWeekly(request, env, headers);
+    if (p === "/api/streak") return handleStreak(request, env, headers);
+    if (p === "/api/streak/checkin") return handleStreakCheckin(request, env, headers);
+    if (p === "/api/streak/leaderboard") return handleStreakLeaderboard(request, env, headers);
+    if (p === "/api/streak/settings") return handleStreakSettings(request, env, headers);
     if (p === "/api/hot") return handleHotProjects(request, env, headers);
     if (p === "/api/projects/rate") return request.method === "POST" ? handleRateProject(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/projects/partner") return request.method === "POST" ? handlePartnerProject(request, env, headers) : json({ error: "method" }, 405);
