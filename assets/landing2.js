@@ -156,9 +156,10 @@
       "@media(max-width:820px){.ld2-gv{grid-template-columns:1fr!important}}" +
       ".ld2-gvimg{border:1px solid rgba(255,255,255,.09);border-radius:18px;overflow:hidden;background:#0a0e12;display:flex!important;align-items:center!important;justify-content:center!important;min-height:260px}" +
       ".ld2-gvimg img{width:100%;max-width:100%;max-height:460px;height:auto;object-fit:contain;display:block}" +
-      ".ld2-gvside{display:flex!important;flex-direction:column!important;gap:12px}" +
+      ".ld2-gvside{display:flex!important;flex-direction:column!important;gap:12px;align-items:flex-start!important}" +
       ".ld2-gvtabs{display:flex!important;flex-wrap:wrap!important;gap:6px}" +
       ".ld2-gvdesc{margin:0;font-size:13px;color:#a9b1bf;line-height:1.95;border-inline-start:3px solid rgba(0,255,94,.45);padding-inline-start:10px;min-height:52px}" +
+      ".ld2-fxtabs{display:flex!important;flex-wrap:wrap!important;gap:6px}" +
       ".ld2-gmore{margin-top:16px}" +
       ".ld2-chip{display:inline-block!important;font-size:11px;font-weight:800;color:#c9d0da;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);border-radius:999px;padding:2px 9px;margin-inline-start:6px;margin-top:4px}" +
       "@media(max-width:760px){.ld2-grp{margin-bottom:26px!important;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.06)}.ld2-grp:last-child{border-bottom:0}}" +
@@ -232,6 +233,23 @@
           } catch (e) {}
         });
       }
+      try {
+        var fxr = root.querySelector("#ld2Fx");
+        if (fxr) {
+          fxPaint();
+          fxr.addEventListener("click", function (ev) {
+            var t2 = ev.target;
+            while (t2 && t2 !== fxr && !t2.getAttribute) t2 = t2.parentNode;
+            if (!t2 || !t2.getAttribute) return;
+            var f = t2.getAttribute("data-fx");
+            if (f !== null && f !== undefined && f !== "" && t2.className && String(t2.className).indexOf("ld2-fxtab") >= 0) { FXS.cur = Number(f); fxPaint(); return; }
+            var a = t2.getAttribute("data-fx");
+            if (a) fxAct(a, t2);
+          });
+          var prot = fxr.querySelectorAll("[data-p]");
+          for (var pp = 0; pp < prot.length; pp++) prot[pp].addEventListener("click", function () { fxAct("prot", this); });
+        }
+      } catch (e) {}
       var gs = root.querySelector("#ld2Games");
       if (gs) {
         ensureGames();
@@ -382,6 +400,125 @@
       + '<a class="ld2-btn ghost" href="#/cmds">' + esc(T("كل الألعاب", "All games")) + "</a></div></div></section>";
   }
 
+
+  var FX = [
+    { k: "tickets", ar: "التذاكر", en: "Tickets", link: "#/tickets" },
+    { k: "protect", ar: "الحماية", en: "Protection", link: "#/mod" },
+    { k: "giveaway", ar: "الهدايا", en: "Giveaways", link: "#/cmds" },
+    { k: "levels", ar: "المستويات", en: "Levels", link: "#/cmds" },
+    { k: "roles", ar: "الأدوار التفاعلية", en: "Reaction roles", link: "#/cmds" },
+    { k: "auto", ar: "الرسائل التلقائية", en: "Auto replies", link: "#/cmds" }
+  ];
+  var FXS = { cur: 0, gv: 0, gvDone: false, xp: 40, lvl: 1, roles: {}, prot: { spam: 1, links: 1, raid: 1 }, auto: -1, menu: false, tstage: 0 };
+  var FONTI = "font-family:inherit";
+
+  function fxBtn(label, act, on) {
+    return '<button data-fx="' + act + '" style="' + FONTI + ';font-size:12px;font-weight:800;border-radius:8px;padding:7px 13px;cursor:pointer;border:1px solid ' + (on ? "#00ff5e" : "rgba(255,255,255,.12)") + ';background:' + (on ? "#00ff5e" : "transparent") + ';color:' + (on ? "#04170b" : "#c9d0da") + '">' + esc(label) + "</button>";
+  }
+  function fxRow(left, right) {
+    return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06)">' + left + right + "</div>";
+  }
+  function fxPill(on) {
+    return '<span style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:' + (on ? "#00ff5e" : "#8f97a5") + '"><span style="width:34px;height:18px;border-radius:999px;background:' + (on ? "rgba(0,255,94,.35)" : "rgba(255,255,255,.1)") + ';display:inline-flex;align-items:center;justify-content:' + (on ? "flex-end" : "flex-start") + ';padding:2px"><span style="width:14px;height:14px;border-radius:50%;background:' + (on ? "#00ff5e" : "#6b7280") + ';display:block"></span></span>' + (on ? esc(T("مفعّل", "On")) : esc(T("موقوف", "Off"))) + "</span>";
+  }
+  function fxBody(k) {
+    if (k === "tickets") {
+      var st = FXS.tstage;
+      var line = st === 0 ? T("تذكرة مفتوحة — بانتظار الاستلام", "Ticket open — waiting to be claimed") : st === 1 ? T("استلمها سارة · قيد المعالجة", "Claimed by Sara · in progress") : T("مغلقة · التقييم أُرسل بالخاص", "Closed · rating sent in DM");
+      var rows = '<div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.055)"><div style="width:32px;height:32px;border-radius:50%;background:#5865f2;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;color:#fff">' + esc(T("م", "M")) + '</div><div><b style="font-size:12.5px;color:#f2f3f5">' + esc(T("عضو", "Member")) + '</b><div style="font-size:12px;color:#dbdee1;margin-top:3px">' + esc(T("أبغى مساعدة بخصوص الشراء.", "I need help with a purchase.")) + "</div></div></div>"
+        + '<div style="display:flex;gap:10px;padding:8px 0"><div style="width:32px;height:32px;border-radius:50%;background:#00a838;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;color:#fff">P</div><div><b style="font-size:12.5px;color:#00ff5e">PromoBot</b><div style="font-size:12px;color:#dbdee1;margin-top:3px">' + esc(line) + "</div></div></div>";
+      var menu = FXS.menu ? '<div style="margin-top:8px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:#2b2d31;padding:6px">'
+        + [T("إغلاق التذكرة", "Close ticket"), T("إضافة عضو", "Add member"), T("تحويل للدعم الفني", "Transfer to tech support")].map(function (x) { return '<div style="font-size:12px;color:#c9d0da;padding:6px 8px;border-radius:6px">' + esc(x) + "</div>"; }).join("") + "</div>" : "";
+      return rows + menu;
+    }
+    if (k === "protect") {
+      var tg = function (pk) { return '<button data-fx="prot" data-p="' + pk + '" style="' + FONTI + ';background:transparent;border:0;cursor:pointer;padding:0">' + fxPill(FXS.prot[pk]) + "</button>"; };
+      return fxRow('<span style="font-size:12.5px;color:#dbdee1">' + esc(T("مكافحة السبام", "Anti-spam")) + "</span>", tg("spam"))
+        + fxRow('<span style="font-size:12.5px;color:#dbdee1">' + esc(T("منع الروابط", "Link filter")) + "</span>", tg("links"))
+        + fxRow('<span style="font-size:12.5px;color:#dbdee1">' + esc(T("حماية الغارات", "Raid shield")) + "</span>", tg("raid"))
+        + '<div style="margin-top:10px;font-size:11.5px;color:#8f97a5">' + esc(T("آخر إجراء: حظر تلقائي لعضو أرسل 6 رسائل متكررة.", "Last action: auto-banned a member after 6 repeated messages.")) + "</div>";
+    }
+    if (k === "giveaway") {
+      var win = FXS.gvDone ? '<div style="margin-top:10px;border:1px solid rgba(0,255,94,.35);background:rgba(0,255,94,.07);border-radius:10px;padding:10px 12px;font-size:12.5px;color:#bfffdb">' + esc(T("الفائز: محمد · نيترو شهر", "Winner: Mohammed · 1 month Nitro")) + "</div>" : "";
+      return '<div style="font-size:13px;font-weight:900;color:#fff;margin-bottom:4px">' + esc(T("نيترو شهر", "1 month Nitro")) + "</div>"
+        + '<div style="font-size:11.5px;color:#8f97a5">' + esc(T("ينتهي بعد 3 أيام · شرط: عضو في السيرفر", "Ends in 3 days · requirement: server member")) + "</div>"
+        + '<div style="margin-top:10px;font-size:12.5px;color:#dbdee1">' + esc(T("المشاركون", "Entries")) + ": <b dir=\"ltr\" data-h1keep=\"1\">" + fmt(FXS.gv) + "</b></div>" + win;
+    }
+    if (k === "levels") {
+      var pct = Math.min(100, FXS.xp);
+      return '<div style="display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:#dbdee1"><span>' + esc(T("المستوى", "Level")) + " <b dir=\"ltr\" data-h1keep=\"1\">" + fmt(FXS.lvl) + '</b></span><span dir="ltr" data-h1keep="1">' + fmt(FXS.xp) + " / 100 XP</span></div>"
+        + '<div style="height:8px;border-radius:999px;background:rgba(255,255,255,.09);margin-top:8px;overflow:hidden"><div style="height:100%;width:' + pct + '%;background:#00ff5e"></div></div>'
+        + '<div style="margin-top:10px;font-size:11.5px;color:#8f97a5">' + esc(T("كل رسالة تزيد XP · الرتب تُمنح تلقائيًا.", "Every message adds XP · roles are granted automatically.")) + "</div>";
+    }
+    if (k === "roles") {
+      var names = [[T("قيمنق", "Gaming"), 0], [T("مجتمع", "Community"), 1], [T("إشعارات", "Notifications"), 2]];
+      var picked = 0; for (var rk in FXS.roles) if (FXS.roles[rk]) picked++;
+      return '<div style="display:flex;gap:8px;flex-wrap:wrap">' + names.map(function (n) {
+        var on = !!FXS.roles[n[1]];
+        return '<button data-fx="role" data-r="' + n[1] + '" style="' + FONTI + ';font-size:12px;font-weight:800;border-radius:999px;padding:7px 13px;cursor:pointer;border:1px solid ' + (on ? "#00ff5e" : "rgba(255,255,255,.12)") + ';background:' + (on ? "rgba(0,255,94,.14)" : "transparent") + ';color:' + (on ? "#bfffdb" : "#c9d0da") + '">' + (on ? "✓ " : "") + esc(n[0]) + "</button>";
+      }).join("") + "</div>"
+        + '<div style="margin-top:10px;font-size:11.5px;color:#8f97a5">' + esc(T("مختار", "Selected")) + ': <b dir="ltr" data-h1keep="1">' + fmt(picked) + "</b></div>";
+    }
+    var Q = [[T("السلام عليكم", "hello"), T("وعليكم السلام، حيّاك 👋", "Hey, welcome aboard 👋")],
+             [T("سعر البريميوم", "premium price"), T("البريميوم بالدايموند، بدون بطاقة.", "Premium runs on diamonds, no card.")],
+             [T("أبغى دعم", "support"), T("افتح تذكرة من قناة الدعم وأوصلك.", "Open a ticket in the support channel and I'll be there.")]];
+    var rep = FXS.auto >= 0 ? '<div style="margin-top:10px;background:rgba(0,255,94,.07);border:1px solid rgba(0,255,94,.3);border-radius:10px;padding:10px 12px"><b style="font-size:11.5px;color:#00ff5e">PromoBot</b><div style="font-size:12px;color:#dbdee1;margin-top:3px">' + esc(Q[FXS.auto][1]) + "</div></div>" : "";
+    return '<div style="display:flex;gap:8px;flex-wrap:wrap">' + Q.map(function (q, i) { return '<button data-fx="auto" data-a="' + i + '" style="' + FONTI + ';font-size:11.5px;font-weight:800;border-radius:8px;padding:6px 11px;cursor:pointer;border:1px solid rgba(255,255,255,.12);background:transparent;color:#c9d0da">' + esc(T("جرّب: ", "Try: ") + q[0]) + "</button>"; }).join("") + "</div>" + rep;
+  }
+  function fxFooter(k) {
+    if (k === "tickets") return fxBtn(T("فتح", "Open"), "t0", FXS.tstage === 0) + fxBtn(T("استلام", "Claim"), "t1", FXS.tstage === 1) + fxBtn(T("إغلاق", "Close"), "t2", FXS.tstage === 2) + fxBtn(T("قائمة", "Menu"), "menu", FXS.menu);
+    if (k === "giveaway") return fxBtn(T("شارك", "Join"), "gjoin", false) + fxBtn(T("اسحب الفائز", "Draw winner"), "gdraw", false);
+    if (k === "levels") return fxBtn(T("أرسل رسالة", "Send a message"), "xp", false);
+    return "";
+  }
+  function fxPaint() {
+    try {
+      var k = FX[FXS.cur].k;
+      var b = document.getElementById("ld2FxBody"), f = document.getElementById("ld2FxFoot");
+      if (b) b.innerHTML = fxBody(k);
+      if (f) f.innerHTML = fxFooter(k);
+      var tabs = document.querySelectorAll(".ld2-fxtab");
+      for (var i = 0; i < tabs.length; i++) {
+        var on = Number(tabs[i].getAttribute("data-fx")) === FXS.cur;
+        tabs[i].style.background = on ? "#00ff5e" : "transparent";
+        tabs[i].style.color = on ? "#04170b" : "#b5bac1";
+        tabs[i].style.borderColor = on ? "#00ff5e" : "rgba(255,255,255,.1)";
+      }
+      var lnk = document.getElementById("ld2FxLink");
+      if (lnk) lnk.setAttribute("href", FX[FXS.cur].link);
+      latinize(document.getElementById("ld2Fx"), true);
+    } catch (e) {}
+  }
+  function fxAct(a, el) {
+    try {
+      if (a === "t0") { FXS.tstage = 0; FXS.menu = false; }
+      else if (a === "t1") { FXS.tstage = 1; FXS.menu = false; }
+      else if (a === "t2") { FXS.tstage = 2; FXS.menu = false; }
+      else if (a === "menu") { FXS.menu = !FXS.menu; }
+      else if (a === "gjoin") { if (!FXS.gvDone) FXS.gv = Math.min(999, FXS.gv + 1); }
+      else if (a === "gdraw") { FXS.gvDone = true; }
+      else if (a === "xp") { FXS.xp += 15; if (FXS.xp >= 100) { FXS.xp = FXS.xp - 100; FXS.lvl += 1; } }
+      else if (a === "role") { var r = el.getAttribute("data-r"); FXS.roles[r] = !FXS.roles[r]; }
+      else if (a === "auto") { FXS.auto = Number(el.getAttribute("data-a")); }
+      else if (a === "prot") { var pk = el.getAttribute("data-p"); FXS.prot[pk] = FXS.prot[pk] ? 0 : 1; }
+      fxPaint();
+    } catch (e) {}
+  }
+  function fxSection() {
+    var tabs = "";
+    for (var i = 0; i < FX.length; i++) tabs += '<button class="ld2-fxtab" data-fx="' + i + '" style="' + FONTI + ';font-size:11.5px;font-weight:800;border-radius:8px;padding:7px 13px;cursor:pointer;border:1px solid rgba(255,255,255,.1);background:transparent;color:#b5bac1">' + esc(T(FX[i].ar, FX[i].en)) + "</button>";
+    var protRows = "";
+    return '<section class="ld2-sec ld2-rev" id="ld2Fx"><h2 class="ld2-h2">' + esc(T("جرّب المميزات", "Try the features")) + "</h2>"
+      + '<p class="ld2-p">' + esc(T("كل ميزة قدامك تشتغل الآن — اضغط الأزرار وشوف النتيجة، بدون تسجيل دخول.", "Every feature here works right now — press the buttons and see the result, no sign-in needed.")) + "</p>"
+      + '<div class="ld2-fxtabs">' + tabs + "</div>"
+      + '<div style="border:1px solid rgba(255,255,255,.1);border-radius:16px;overflow:hidden;background:#313338;box-shadow:0 20px 50px rgba(0,0,0,.4);max-width:720px;margin:14px auto 0">'
+      + '<div style="display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;background:#2b2d31;border-bottom:1px solid rgba(0,0,0,.35)"><b style="font-size:13px;font-weight:800;color:#f2f3f5">PromoBot</b><span style="font-size:10px;font-weight:900;color:#04170b;background:#00ff5e;border-radius:4px;padding:1px 5px">APP</span><span style="margin-inline-start:auto;font-size:11px;color:#949ba4">' + esc(T("معاينة حيّة", "Live preview")) + "</span></div>"
+      + '<div id="ld2FxBody" style="padding:14px 16px;min-height:170px"></div>'
+      + '<div id="ld2FxFoot" style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px;background:#2b2d31;border-top:1px solid rgba(0,0,0,.35)"></div></div>'
+      + '<div style="margin-top:14px;text-align:center"><a id="ld2FxLink" class="ld2-btn ghost" href="#/tickets">' + esc(T("افتح الميزة كاملة", "Open the full feature")) + "</a></div>"
+      + "</section>";
+  }
+
   function heroHtml() {
     var f = state.feats || [];
     var s2 = state.stats || { guilds: null, members: null, cmds: null };
@@ -431,6 +568,7 @@
       + '<button class="ld2-tab" data-tk="1" style="font-size:11.5px;font-weight:800;border-radius:8px;padding:6px 12px;cursor:pointer;font-family:inherit;border:1px solid rgba(255,255,255,.1);background:transparent;color:#b5bac1">' + esc(T("استلام", "Claim")) + '</button>'
       + '<button class="ld2-tab" data-tk="2" style="font-size:11.5px;font-weight:800;border-radius:8px;padding:6px 12px;cursor:pointer;font-family:inherit;border:1px solid rgba(255,255,255,.1);background:transparent;color:#b5bac1">' + esc(T("إغلاق وتقييم", "Close and rate")) + '</button></div></div></section>'
       + gamesSection()
+      + fxSection()
       + '<section class="ld2-sec ld2-rev"><h2 class="ld2-h2">' + esc(T("كيف يشتغل", "How it works")) + "</h2>"
       + '<p class="ld2-p">' + esc(T("ثلاث خطوات وخلاص.", "Three steps and you are done.")) + "</p>"
       + '<div class="ld2-steps3">'
