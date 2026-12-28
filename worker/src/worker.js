@@ -2156,7 +2156,7 @@ async function handleStreakLeaderboard(request, env, headers) {
   try { rows = ((await env.DB.prepare("SELECT discord_id, current, longest FROM streak_members WHERE guild_id = ? ORDER BY current DESC, longest DESC LIMIT 10").bind(gid).all()).results) || []; } catch (_) {}
   return json({ ok: true, guild_id: gid, today: projDay(Date.now()), top: rows.map(function (r) { return { discord_id: String(r.discord_id), streak: Number(r.current) || 0, longest: Number(r.longest) || 0 }; }) }, 200, headers);
 }
-async function handleStreakSettings(request, env, headers) {
+async function handleStreakSettingsAi(request, env, headers) {
   const u = new URL(request.url);
   let body = {};
   if (request.method === "POST") { try { body = await request.json(); } catch (_) {} }
@@ -8028,7 +8028,7 @@ export default {
     if (p === "/api/streak") return handleStreak(request, env, headers);
     if (p === "/api/streak/checkin") return handleStreakCheckin(request, env, headers);
     if (p === "/api/streak/leaderboard") return handleStreakLeaderboard(request, env, headers);
-    if (p === "/api/streak/settings") return handleStreakSettings(request, env, headers);
+    if (p === "/api/streak/settings") return handleStreakSettingsAi(request, env, headers);
     if (p === "/api/hot") return handleHotProjects(request, env, headers);
     if (p === "/api/projects/rate") return request.method === "POST" ? handleRateProject(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/projects/partner") return request.method === "POST" ? handlePartnerProject(request, env, headers) : json({ error: "method" }, 405);
