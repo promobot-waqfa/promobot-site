@@ -1028,6 +1028,7 @@ async function handleBotProfilePull(request, env, headers) {
     hasBg: p.hasBg, bgSet: p.bgSet,
     bgUrl: p.hasBg ? ("/api/profile/bg/" + id + ".jpg") : null,
     badgesVisible: (await badgeListFor(env, id)).filter((b) => b.visible).map((b) => b.id),
+    badgesOwned: await badgeListFor(env, id),
   }, 200, headers);
 }
 
