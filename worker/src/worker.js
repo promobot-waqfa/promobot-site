@@ -864,13 +864,53 @@ async function profileEnsure(env, id) {
 }
 async function profileIsPremium(env, id) { return Number(await readPremium(env, id) || 0) > Date.now(); }
 
+const MAX_VISIBLE_BADGES = 4;
+async function badgeListFor(env, id) {
+  try { await shopReady(env); } catch (_) {}
+  const rows = await env.DB.prepare("SELECT badge_id, hidden FROM profile_badges WHERE discord_id = ?").bind(id).all();
+  const hid = {};
+  for (const r of (rows.results || [])) hid[r.badge_id] = Number(r.hidden) || 0;
+  const list = [];
+  for (const b of SPECIAL_BADGES) {
+    if (hid[b.id] !== undefined) list.push({ id: b.id, name: b.name, tier: b.tier, visible: !hid[b.id] });
+  }
+  let premium = false;
+  try { premium = await profileIsPremium(env, id); } catch (_) {}
+  if (premium) list.push({ id: "premium", name: "بريميوم", tier: "premium", visible: hid["premium"] === undefined ? true : !hid["premium"] });
+  return list;
+}
+async function handleBadgeVisibility(request, env, headers) {
+  if (request.method !== "POST") return json({ error: "method" }, 405, headers);
+  const gate = await requireSession(request, env, headers);
+  if (gate.err) return gate.err;
+  const id = gate.session.discord_id;
+  let body;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const bid = String((body && body.badgeId) || "");
+  const visible = !!(body && body.visible);
+  const def = SPECIAL_BADGES.find((x) => x.id === bid);
+  if (!def && bid !== "premium") return json({ error: "bad_badge" }, 400, headers);
+  const list = await badgeListFor(env, id);
+  const target = list.find((x) => x.id === bid);
+  if (!target) return json({ error: "not_owned" }, 403, headers);
+  if (visible && !target.visible) {
+    const shown = list.filter((x) => x.visible).length;
+    if (shown >= MAX_VISIBLE_BADGES) return json({ error: "max_badges", max: MAX_VISIBLE_BADGES }, 400, headers);
+  }
+  try { await shopReady(env); } catch (_) {}
+  await env.DB.prepare("INSERT INTO profile_badges (discord_id, badge_id, at, by_id, hidden) VALUES (?, ?, ?, ?, ?) ON CONFLICT(discord_id, badge_id) DO UPDATE SET hidden = excluded.hidden")
+    .bind(id, bid, Date.now(), "", visible ? 0 : 1).run();
+  const after = await badgeListFor(env, id);
+  return json({ ok: true, max: MAX_VISIBLE_BADGES, badges: after, badgesVisible: after.filter((x) => x.visible).map((x) => x.id) }, 200, headers);
+}
 async function handleMyProfile(request, env, headers) {
   if (request.method !== "GET") return json({ error: "method" }, 405, headers);
   const gate = await requireSession(request, env, headers);
   if (gate.err) return gate.err;
   const id = gate.session.discord_id;
   await profileReady(env);
-  return json({ profile: await profileRow(env, id), premium: await profileIsPremium(env, id), presets: PROFILE_PRESETS, maxBio: PROFILE_MAX_BIO }, 200, headers);
+  const premium = await profileIsPremium(env, id);
+  return json({ profile: await profileRow(env, id), premium, presets: PROFILE_PRESETS, maxBio: PROFILE_MAX_BIO, badges: await badgeListFor(env, id), maxBadges: MAX_VISIBLE_BADGES }, 200, headers);
 }
 
 async function handleMyProfileSave(request, env, headers) {
@@ -987,6 +1027,7 @@ async function handleBotProfilePull(request, env, headers) {
     bio: p.bio, bioSet: p.bioSet,
     hasBg: p.hasBg, bgSet: p.bgSet,
     bgUrl: p.hasBg ? ("/api/profile/bg/" + id + ".jpg") : null,
+    badgesVisible: (await badgeListFor(env, id)).filter((b) => b.visible).map((b) => b.id),
   }, 200, headers);
 }
 
@@ -1259,6 +1300,7 @@ async function shopReady(env) {
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS profile_items (discord_id TEXT, item_id TEXT, at INTEGER, PRIMARY KEY (discord_id, item_id))").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS profile_equip (discord_id TEXT, slot TEXT, item_id TEXT, PRIMARY KEY (discord_id, slot))").run();
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS profile_badges (discord_id TEXT, badge_id TEXT, at INTEGER, by_id TEXT, PRIMARY KEY (discord_id, badge_id))").run();
+  try { await env.DB.prepare("ALTER TABLE profile_badges ADD COLUMN hidden INTEGER DEFAULT 0").run(); } catch (_) {}
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS profile_orders (id INTEGER PRIMARY KEY AUTOINCREMENT, discord_id TEXT, item_id TEXT, price INTEGER, list_price INTEGER, coupon_code TEXT, coupon_pct INTEGER, at INTEGER)").run();
 }
 
@@ -7946,6 +7988,7 @@ export default {
     if (p === "/api/me") return handleMe(request, env, headers);
     if (p === "/api/profile/me") return handleMyProfile(request, env, headers);
     if (p === "/api/profile/me/save") return handleMyProfileSave(request, env, headers);
+  if (p === "/api/profile/badges/visibility") return handleBadgeVisibility(request, env, headers);
     if (p === "/api/profile/me/bg") return request.method === "POST" ? handleMyProfileBg(request, env, headers) : handleMyProfileBgGet(request, env, headers);
     if (p === "/api/profile/pull") return handleBotProfilePull(request, env, headers);
     if (p.indexOf("/api/profile/bg/") === 0) return handleBotProfileBg(request, env, headers, p.slice("/api/profile/bg/".length).replace(/\.jpg$/i, ""));
