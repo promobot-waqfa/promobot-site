@@ -906,6 +906,56 @@ async function handleBadgeVisibility(request, env, headers) {
   const after = await badgeListFor(env, id);
   return json({ ok: true, max: MAX_VISIBLE_BADGES, badges: after, badgesVisible: after.filter((x) => x.visible).map((x) => x.id) }, 200, headers);
 }
+function backendBase(env) { return String(env.BACKEND_URL || "").replace(/\/+$/, ""); }
+
+async function handleCardPng(request, env, headers) {
+  if (request.method !== "GET") return json({ error: "method" }, 405, headers);
+  const gate = await requireSession(request, env, headers);
+  if (gate.err) return gate.err;
+  const u = new URL(request.url);
+  const raw = String(u.searchParams.get("discord_id") || gate.session.discord_id);
+  const id = raw.replace(/\D/g, "");
+  if (!/^\d{5,25}$/.test(id)) return json({ error: "bad_user" }, 400, headers);
+  if (id !== String(gate.session.discord_id)) return json({ error: "forbidden" }, 403, headers);
+  const key = env.BACKEND_KEY || "";
+  const base = backendBase(env);
+  if (!key || !base) return json({ error: "no_backend" }, 503, headers);
+  let r;
+  try {
+    r = await fetch(base + "/card/" + id + ".png", { headers: { "x-promobot-key": key } });
+  } catch (_) { return json({ error: "backend_unreachable" }, 502, headers); }
+  if (!r.ok) return json({ error: "no_card", upstream: r.status }, 404, headers);
+  const buf = await r.arrayBuffer();
+  const ct = String(r.headers.get("content-type") || "image/png");
+  if (ct.indexOf("image/") !== 0) return json({ error: "no_card" }, 404, headers);
+  return new Response(buf, { status: 200, headers: Object.assign({}, headers, { "content-type": ct, "cache-control": "no-store" }) });
+}
+
+async function handleActivitySettings(request, env, headers) {
+  if (request.method !== "GET" && request.method !== "POST") return json({ error: "method" }, 405, headers);
+  const gate = await requireSession(request, env, headers);
+  if (gate.err) return gate.err;
+  const u = new URL(request.url);
+  const gid = String(u.searchParams.get("guild_id") || "").replace(/\D/g, "");
+  if (!/^\d{5,25}$/.test(gid)) return json({ error: "bad_guild" }, 400, headers);
+  if (!(await canManageGuild(env, gate.session, gid))) return json({ error: "forbidden" }, 403, headers);
+  const key = env.BACKEND_KEY || "";
+  const base = backendBase(env);
+  if (!key || !base) return json({ error: "no_backend" }, 503, headers);
+  const init = { method: request.method, headers: { "x-promobot-key": key } };
+  if (request.method === "POST") {
+    const body = await request.text();
+    if (body.length > 200000) return json({ error: "too_large" }, 413, headers);
+    init.headers["content-type"] = "application/json";
+    init.body = body;
+  }
+  let r;
+  try { r = await fetch(base + "/api/activity/settings?guild_id=" + gid, init); }
+  catch (_) { return json({ error: "backend_unreachable" }, 502, headers); }
+  const txt = await r.text();
+  return new Response(txt, { status: r.status, headers: Object.assign({}, headers, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }) });
+}
+
 async function handleCardSave(request, env, headers) {
   if (request.method !== "POST") return json({ error: "method" }, 405, headers);
   const gate = await requireSession(request, env, headers);
@@ -8064,6 +8114,8 @@ export default {
     if (p === "/api/profile/me/save") return handleMyProfileSave(request, env, headers);
   if (p === "/api/profile/badges/visibility") return handleBadgeVisibility(request, env, headers);
   if (p === "/api/profile/card/save") return handleCardSave(request, env, headers);
+  if (p === "/api/profile/card.png") return handleCardPng(request, env, headers);
+  if (p === "/api/activity/settings") return handleActivitySettings(request, env, headers);
     if (p === "/api/profile/me/bg") return request.method === "POST" ? handleMyProfileBg(request, env, headers) : handleMyProfileBgGet(request, env, headers);
     if (p === "/api/profile/pull") return handleBotProfilePull(request, env, headers);
     if (p.indexOf("/api/profile/bg/") === 0) return handleBotProfileBg(request, env, headers, p.slice("/api/profile/bg/".length).replace(/\.jpg$/i, ""));
