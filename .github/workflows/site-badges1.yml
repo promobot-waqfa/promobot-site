@@ -1,0 +1,28 @@
+name: site-badges1
+on:
+  push:
+    paths:
+      - 'worker/tools/site_badges1.py'
+      - '.github/workflows/site-badges1.yml'
+  workflow_dispatch:
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: publish badge ui
+        run: python3 worker/tools/site_badges1.py
+      - name: sanity
+        run: |
+          test -s assets/badges1.js
+          grep -c 'badges1.js?v=1' index.html ar/index.html en/index.html
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "profile badges: badge visibility UI (assets/badges1.js + script tag)"
+          git push
