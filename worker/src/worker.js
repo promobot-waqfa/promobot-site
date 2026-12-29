@@ -876,7 +876,10 @@ async function badgeListFor(env, id) {
   }
   let premium = false;
   try { premium = await profileIsPremium(env, id); } catch (_) {}
-  if (premium) list.push({ id: "premium", name: "بريميوم", tier: "premium", visible: hid["premium"] === undefined ? true : !hid["premium"] });
+  if (premium) {
+    const shownSoFar = list.filter((x) => x.visible).length;
+    list.push({ id: "premium", name: "بريميوم", tier: "premium", visible: hid["premium"] === undefined ? shownSoFar < MAX_VISIBLE_BADGES : !hid["premium"] });
+  }
   return list;
 }
 async function handleBadgeVisibility(request, env, headers) {
