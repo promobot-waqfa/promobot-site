@@ -928,11 +928,24 @@ async function handleBadgeVisibility(request, env, headers) {
     const shown = list.filter((x) => x.visible).length;
     if (shown >= MAX_VISIBLE_BADGES) return json({ error: "max_badges", max: MAX_VISIBLE_BADGES }, 400, headers);
   }
+  const nextVisible = list.filter((x) => x.visible).map((x) => x.id);
+  const at = nextVisible.indexOf(bid);
+  if (visible && at < 0) nextVisible.push(bid);
+  if (!visible && at >= 0) nextVisible.splice(at, 1);
+  const bot = await botProfileSave(env, id, { badges: nextVisible });
+  if (bot.status !== 200) return json(bot.data || { error: "bot_error" }, bot.status, headers);
   try { await shopReady(env); } catch (_) {}
   await env.DB.prepare("INSERT INTO profile_badges (discord_id, badge_id, at, by_id, hidden) VALUES (?, ?, ?, ?, ?) ON CONFLICT(discord_id, badge_id) DO UPDATE SET hidden = excluded.hidden")
     .bind(id, bid, Date.now(), "", visible ? 0 : 1).run();
   const after = await badgeListFor(env, id);
-  return json({ ok: true, max: MAX_VISIBLE_BADGES, badges: after, badgesVisible: after.filter((x) => x.visible).map((x) => x.id) }, 200, headers);
+  return json({
+    ok: true,
+    max: MAX_VISIBLE_BADGES,
+    badges: after,
+    badgesVisible: (bot.data && bot.data.badges_visible) || nextVisible,
+    applied_on_card: bot.data ? bot.data.applied_on_card !== false : true,
+    premium_active: bot.data ? !!bot.data.premium_active : null,
+  }, 200, headers);
 }
 // رابط البوت الثابت (Sillydev). يمكن تجاوزه بمتغيّر BOT_BASE في بيئة الوركر.
 const BOT_BASE = "http://node2.sillydev.co.uk:6429";
@@ -1042,42 +1055,65 @@ async function handleActivitySettings(request, env, headers) {
   return new Response(txt, { status: r.status, headers: Object.assign({}, headers, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }) });
 }
 
+async function botProfileSave(env, id, body) {
+  const key = env.BACKEND_KEY || "";
+  const base = backendBase(env);
+  if (!key || !base) return { status: 503, data: { error: "no_backend" } };
+  const out = { discord_id: id };
+  if (body && typeof body.color === "string" && body.color.trim()) out.color = String(body.color).trim();
+  if (body && typeof body.bio === "string") out.bio = String(body.bio);
+  let badges = null;
+  if (body && Array.isArray(body.badges)) badges = body.badges.map(String);
+  else if (body && body.badges && typeof body.badges === "object") badges = Object.keys(body.badges).filter((k) => !!body.badges[k]);
+  if (badges) out.badges = badges.slice(0, MAX_VISIBLE_BADGES);
+  let r;
+  try {
+    r = await fetch(base + "/api/profile/save", {
+      method: "POST",
+      headers: { "x-promobot-key": key, "content-type": "application/json" },
+      body: JSON.stringify(out),
+      cache: "no-store",
+    });
+  } catch (_) { return { status: 502, data: { error: "backend_unreachable" } }; }
+  const txt = await r.text();
+  let data = null;
+  try { data = JSON.parse(txt); } catch (_) {}
+  if (r.status === 404) return { status: 502, data: { error: "bot_route_missing", upstream: 404 } };
+  if (!r.ok) return { status: r.status, data: data || { error: "bot_error", upstream: r.status } };
+  return { status: 200, data: data || { ok: true } };
+}
+
 async function handleCardSave(request, env, headers) {
   if (request.method !== "POST") return json({ error: "method" }, 405, headers);
   const gate = await requireSession(request, env, headers);
   if (gate.err) return gate.err;
   const id = gate.session.discord_id;
-  if (!(await profileIsPremium(env, id))) return json({ error: "premium_only" }, 403, headers);
   let body;
   try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
-  await profileEnsure(env, id);
-  try { await shopReady(env); } catch (_) {}
-  const now = Date.now();
-  const stmts = [];
 
-  const sets = [], vals = [];
-  if (body && typeof body.bio === "string") {
-    const bio = body.bio.trim();
-    if (bio.length > PROFILE_MAX_BIO) return json({ error: "bio_long", max: PROFILE_MAX_BIO }, 400, headers);
-    sets.push("bio = ?", "bio_set = 1"); vals.push(bio);
-  }
-  if (body && typeof body.color === "string" && body.color.trim()) {
-    const color = profileNormHex(body.color);
-    if (!color) return json({ error: "bad_color" }, 400, headers);
-    if (profileTooDark(color)) return json({ error: "too_dark" }, 400, headers);
-    sets.push("color = ?", "color_set = 1"); vals.push(color);
-  }
-  if (sets.length) {
-    sets.push("updated_at = ?"); vals.push(now);
-    stmts.push(env.DB.prepare("UPDATE profile_settings SET " + sets.join(", ") + " WHERE discord_id = ?").bind(...vals, id));
+  const hasColor = !!(body && typeof body.color === "string" && body.color.trim());
+  const hasBio = !!(body && typeof body.bio === "string");
+  const hasBadges = !!(body && (Array.isArray(body.badges) || (body.badges && typeof body.badges === "object")));
+  const hasEquip = !!(body && body.equipped && typeof body.equipped === "object");
+  if (!hasColor && !hasBio && !hasBadges && !hasEquip) return json({ error: "nothing_to_save" }, 400, headers);
+
+  // اللون والوصف والشارات تُحفظ عند البوت — هو مصدر البطاقة الحقيقي
+  let saved = null;
+  if (hasColor || hasBio || hasBadges) {
+    const bot = await botProfileSave(env, id, body);
+    if (bot.status !== 200) return json(bot.data || { error: "bot_error" }, bot.status, headers);
+    saved = bot.data || {};
   }
 
-  const SLOTS = ["car", "frame", "bg", "fx"];
-  if (body && body.equipped && typeof body.equipped === "object") {
+  // تجهيزات الموقع (سيارة/إطار/خلفية/تأثير) تبقى في D1
+  if (hasEquip) {
+    await profileEnsure(env, id);
+    try { await shopReady(env); } catch (_) {}
+    const stmts = [];
     const owned = await env.DB.prepare("SELECT item_id FROM profile_items WHERE discord_id = ?").bind(id).all();
     const have = {};
     for (const r of (owned.results || [])) have[r.item_id] = 1;
-    for (const slot of SLOTS) {
+    for (const slot of ["car", "frame", "bg", "fx"]) {
       if (!Object.prototype.hasOwnProperty.call(body.equipped, slot)) continue;
       const raw = body.equipped[slot];
       if (raw === null || raw === "") {
@@ -1089,27 +1125,22 @@ async function handleCardSave(request, env, headers) {
       if (!have[it.id]) return json({ error: "not_owned", item: it.id }, 403, headers);
       stmts.push(env.DB.prepare("INSERT INTO profile_equip (discord_id, slot, item_id) VALUES (?,?,?) ON CONFLICT(discord_id, slot) DO UPDATE SET item_id=excluded.item_id").bind(id, slot, it.id));
     }
+    if (stmts.length) await env.DB.batch(stmts);
   }
 
-  if (body && body.badges && typeof body.badges === "object") {
-    const list = await badgeListFor(env, id);
-    const cur = {}, target = {};
-    for (const b of list) { cur[b.id] = !!b.visible; target[b.id] = !!b.visible; }
-    for (const k of Object.keys(body.badges)) {
-      if (cur[k] === undefined) return json({ error: "not_owned", badge: k }, 403, headers);
-      target[k] = !!body.badges[k];
-    }
-    let shown = 0;
-    for (const k of Object.keys(target)) if (target[k]) shown++;
-    if (shown > MAX_VISIBLE_BADGES) return json({ error: "max_badges", max: MAX_VISIBLE_BADGES }, 400, headers);
-    for (const k of Object.keys(target)) {
-      if (target[k] === cur[k]) continue;
-      stmts.push(env.DB.prepare("INSERT INTO profile_badges (discord_id, badge_id, at, by_id, hidden) VALUES (?, ?, ?, ?, ?) ON CONFLICT(discord_id, badge_id) DO UPDATE SET hidden = excluded.hidden").bind(id, k, now, "", target[k] ? 0 : 1));
-    }
-  }
-
-  if (stmts.length) await env.DB.batch(stmts);
-  return json({ ok: true, profile: await profileRow(env, id), badges: await badgeListFor(env, id), maxBadges: MAX_VISIBLE_BADGES }, 200, headers);
+  return json({
+    ok: true,
+    source: "bot",
+    color: saved ? saved.color : null,
+    bio: saved ? saved.bio : null,
+    badges_visible: saved ? saved.badges_visible : null,
+    badges_owned: saved ? saved.badges_owned : null,
+    premium_active: saved ? !!saved.premium_active : null,
+    applied_on_card: saved ? saved.applied_on_card !== false : null,
+    changed: saved ? saved.changed : null,
+    saved_at: saved ? saved.saved_at : null,
+    equipped: hasEquip,
+  }, 200, headers);
 }
 
 async function handleMyProfile(request, env, headers) {
