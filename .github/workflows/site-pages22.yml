@@ -1,0 +1,24 @@
+name: site-pages22
+on:
+  push:
+    paths:
+      - 'worker/tools/site_pages22.py'
+      - '.github/workflows/site-pages22.yml'
+  workflow_dispatch:
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 worker/tools/site_pages22.py
+      - run: cp assets/tkq1.js /tmp/t.mjs && node --check /tmp/t.mjs
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "site: per-type ticket questions editor with an on/off switch"
+          git push
