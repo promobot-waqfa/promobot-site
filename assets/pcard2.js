@@ -124,7 +124,7 @@
     var h = host();
     if (!h) return;
     // إخفاء أقسام patch48 اللي يستبدلها المحرّر (بايو/لون/تصفير)
-    ["pbBio", "pbHex", "pbReset", "pbBioSave", "pbHexApply", "pbColorChip"].forEach(function (id) {
+    ["pbBio", "pbHex", "pbReset", "pbBioSave", "pbHexApply", "pbColorChip", "pbSw"].forEach(function (id) {
       var el = document.getElementById(id);
       if (!el) return;
       var sec = el.closest ? el.closest("section") : null;
