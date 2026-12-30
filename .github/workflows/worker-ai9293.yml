@@ -1,0 +1,62 @@
+name: worker-ai9293
+on:
+  push:
+    paths:
+      - '.github/workflows/worker-ai9293.yml'
+  workflow_dispatch:
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: patch worker (preview origins for CORS and login redirect)
+        run: |
+          python3 - <<'PY'
+          import io, sys
+          P = "worker/src/worker.js"
+          src = io.open(P, encoding="utf-8").read()
+
+          if "PREVIEW_ORIGIN_RE" not in src:
+              anchor = 'function corsHeaders(request, env) {'
+              assert anchor in src, "corsHeaders not found"
+              helper = (
+                  'const PREVIEW_ORIGIN_RE = /^https:\\/\\/[a-z0-9][a-z0-9-]*\\.promobot-site\\.pages\\.dev$/;\n'
+                  'function isAllowedOrigin(origin, env) {\n'
+                  '  const o = String(origin || "").replace(/\\/+$/, "");\n'
+                  '  if (!o) return false;\n'
+                  '  if (allowedOrigins(env).has(o)) return true;\n'
+                  '  return PREVIEW_ORIGIN_RE.test(o);\n'
+                  '}\n'
+              )
+              src = src.replace(anchor, helper + anchor, 1)
+              old = '  const allow = origin && allowSet.has(origin) ? origin : (siteOrigin(env) || "*");'
+              new = '  const allow = origin && isAllowedOrigin(origin, env) ? origin : (siteOrigin(env) || "*");'
+              assert old in src, "cors allow line not found"
+              src = src.replace(old, new, 1)
+
+          a = '      const o = new URL(ref).origin;\n      if (allowedOrigins(env).has(o)) back = o;'
+          b = '      const o = new URL(ref).origin;\n      if (isAllowedOrigin(o, env)) back = o;'
+          if b not in src:
+              assert a in src, "auth back anchor missing"
+              src = src.replace(a, b, 1)
+
+          c = '    const o = known0 && known0.origin ? String(known0.origin) : "";\n    if (o && allowedOrigins(env).has(o)) site = o;'
+          d = '    const o = known0 && known0.origin ? String(known0.origin) : "";\n    if (o && isAllowedOrigin(o, env)) site = o;'
+          if d not in src:
+              assert c in src, "callback site anchor missing"
+              src = src.replace(c, d, 1)
+
+          io.open(P, "w", encoding="utf-8").write(src)
+          print("patched")
+          PY
+      - run: cp worker/src/worker.js /tmp/w.mjs && node --check /tmp/w.mjs
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "worker: allow pages.dev preview origins (CORS + login redirect)"
+          git push
