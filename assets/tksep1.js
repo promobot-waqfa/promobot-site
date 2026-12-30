@@ -15,7 +15,14 @@
 
   /* 1) قائمة الأدمن: ما يبقى فيها أي رابط يخص تذاكر سيرفر واحد */
   function cleanAdmin() {
-    if (!onAdmin()) return;
+    /* عنصر قائمة الأدمن في الدرج (navTicketsAdmin) يبقى مخفي وما يوصل لأي مكان */
+    var nav = document.getElementById("navTicketsAdmin");
+    if (nav) {
+      try { nav.classList.add("hidden"); } catch (e) {}
+      nav.style.display = "none";
+      if (nav.getAttribute("href") !== "#") nav.setAttribute("href", "#");
+    }
+    /* أي رابط تذاكر سيرفر داخل صفحة الأدمن نفسه */
     var links = document.querySelectorAll('#view a[href="#/admin/tickets"]');
     for (var i = 0; i < links.length; i++) {
       try { links[i].remove(); } catch (e) { if (links[i].parentNode) links[i].parentNode.removeChild(links[i]); }
