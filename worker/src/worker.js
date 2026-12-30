@@ -2568,7 +2568,8 @@ async function handlePShopState(request, env, headers) {
   const uid = String(gate.session.discord_id);
   const owned = await env.DB.prepare("SELECT item_id FROM profile_items WHERE discord_id = ?").bind(uid).all();
   const eq = await env.DB.prepare("SELECT slot, item_id FROM profile_equip WHERE discord_id = ?").bind(uid).all();
-  const bal = await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(uid).first();
+  const balLivePShop = await readBalanceInfo(env, uid);
+  const bal = balLivePShop && balLivePShop.diamonds !== null ? { diamonds: balLivePShop.diamonds } : null;
   let partner = null;
   try { partner = await partnerState(env, uid); } catch (_) {}
   return json({ items: PROFILE_ITEMS.map((x) => ({ id: x.id, cat: x.cat, name: x.name, price: x.price, tier: x.tier, tierAr: TIER_AR[x.tier] || x.tier, anim: x.anim })), owned: (owned.results || []).map((r) => r.item_id), equipped: Object.fromEntries((eq.results || []).map((r) => [r.slot, r.item_id])), diamonds: bal ? Number(bal.diamonds) : 0, partner }, 200, headers);
