@@ -590,7 +590,7 @@ async function readBalanceInfo(env, discordId) {
   const base = backendBase(env);
   if (key && base) {
     try {
-      const r = await fetch(base + "/api/balance/" + encodeURIComponent(id), { headers: { "x-promobot-key": key }, cache: "no-store" });
+      const r = await botFetch(base + "/api/balance/" + encodeURIComponent(id), { headers: { "x-promobot-key": key }, cache: "no-store" }, 3000);
       if (r.ok) {
         const j = await r.json();
         const pick = (o) => {
@@ -961,7 +961,7 @@ async function handleBotBalanceDiag(request, env, headers) {
   const base = backendBase(env);
   const out = { base: base, keyLen: key.length, id: id };
   try {
-    const r = await fetch(base + "/api/balance/" + encodeURIComponent(id), { headers: { "x-promobot-key": key }, cache: "no-store" });
+    const r = await botFetch(base + "/api/balance/" + encodeURIComponent(id), { headers: { "x-promobot-key": key }, cache: "no-store" }, 3000);
     out.status = r.status;
     const t = await r.text();
     out.body = t.slice(0, 300);
@@ -984,6 +984,17 @@ async function handleBackendKeyDiag(request, env, headers) {
   return json({ len: key.length, sha8: sha8, hasBackendUrl: !!backendBase(env), backendHost: String(backendBase(env) || "").replace(/^https?:\/\//, "").split("/")[0] }, 200, headers);
 }
 
+// botFetch — نداء البوت بمهلة قصيرة؛ لا نعلّق الصفحة على بوت بطيء
+async function botFetch(url, init, ms) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => { try { ctl.abort(); } catch (_) {} }, Math.max(500, Number(ms) || 3000));
+  try {
+    return await fetch(url, Object.assign({}, init || {}, { signal: ctl.signal }));
+  } finally {
+    clearTimeout(t);
+  }
+}
+
 async function handleProfileFull(request, env, headers) {
   if (request.method !== "GET") return json({ error: "method" }, 405, headers);
   const gate = await requireSession(request, env, headers);
@@ -998,9 +1009,30 @@ async function handleProfileFull(request, env, headers) {
   if (!key || !base) return json({ error: "no_backend" }, 503, headers);
   const gid = String(u.searchParams.get("guild_id") || "").replace(/\D/g, "");
   const url = base + "/api/profile/full/" + id + (/^\d{5,25}$/.test(gid) ? "?guild_id=" + gid : "");
-  let r;
-  try { r = await fetch(url, { headers: { "x-promobot-key": key }, cache: "no-store" }); }
-  catch (_) { return json({ error: "backend_unreachable" }, 502, headers); }
+  let r = null;
+  try { r = await botFetch(url, { headers: { "x-promobot-key": key }, cache: "no-store" }, 3000); }
+  catch (_) { r = null; }
+  if (!r) {
+    // رجوع آمن: قيم الموقع المحفوظة بدل تعليق الصفحة
+    let row = null, list = [];
+    try { await profileEnsure(env, id); row = await profileRow(env, id); } catch (_) {}
+    try { list = await badgeListFor(env, id); } catch (_) {}
+    const bal = await readBalance(env, id);
+    return json({
+      id: id,
+      name: "", username: "", avatar_url: "",
+      premium: await profileIsPremium(env, id).catch(function () { return false; }),
+      color: row ? row.color : null,
+      color_used: row ? row.color : null,
+      bio: row ? row.bio : "",
+      background: { has: !!(row && row.hasBg) },
+      badges_visible: list.filter(function (b) { return b.visible; }).map(function (b) { return b.id; }),
+      badges_owned: list,
+      diamonds: bal === null ? 0 : bal,
+      degraded: true,
+      source: "site-fallback",
+    }, 200, headers);
+  }
   const txt = await r.text();
   return new Response(txt, { status: r.status, headers: Object.assign({}, headers, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }) });
 }
@@ -1021,8 +1053,8 @@ async function handleCardPng(request, env, headers) {
   try {
     const cardGuild = String(u.searchParams.get("guild_id") || "").replace(/\D/g, "");
     const cardUrl = base + "/card/" + id + ".png" + (/^\d{5,25}$/.test(cardGuild) ? "?guild_id=" + cardGuild : "");
-    r = await fetch(cardUrl, { headers: { "x-promobot-key": key } });
-  } catch (_) { return json({ error: "backend_unreachable" }, 502, headers); }
+    r = await botFetch(cardUrl, { headers: { "x-promobot-key": key } }, 4000);
+  } catch (_) { return json({ error: "bot_timeout" }, 504, headers); }
   if (!r.ok) return json({ error: "no_card", upstream: r.status }, 404, headers);
   const buf = await r.arrayBuffer();
   const ct = String(r.headers.get("content-type") || "image/png");
@@ -1049,8 +1081,8 @@ async function handleActivitySettings(request, env, headers) {
     init.body = body;
   }
   let r;
-  try { r = await fetch(base + "/api/activity/settings?guild_id=" + gid, init); }
-  catch (_) { return json({ error: "backend_unreachable" }, 502, headers); }
+  try { r = await botFetch(base + "/api/activity/settings?guild_id=" + gid, init, 3000); }
+  catch (_) { return json({ error: "bot_timeout" }, 504, headers); }
   const txt = await r.text();
   return new Response(txt, { status: r.status, headers: Object.assign({}, headers, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }) });
 }
