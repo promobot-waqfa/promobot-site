@@ -1,0 +1,24 @@
+name: site-pages41
+on:
+  push:
+    paths:
+      - 'worker/tools/site_pages41.py'
+      - '.github/workflows/site-pages41.yml'
+  workflow_dispatch:
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 worker/tools/site_pages41.py
+      - run: cp assets/feat-all.js /tmp/fa.mjs && node --check /tmp/fa.mjs
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "site: one deferred script for the landing extras"
+          git push
