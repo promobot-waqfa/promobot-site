@@ -170,7 +170,7 @@
     root.innerHTML = '<div class="head" style="margin-bottom:10px"><h2 style="font-size:18px">' + esc(T("بطاقة البروفايل", "Profile card")) + "</h2>"
       + '<p style="color:var(--muted,#9aa4b2);font-size:12px;margin-top:4px">' + esc(T("القيم هنا هي نفسها اللي يشوفها الناس على بطاقتك.", "These are the values people see on your card.")) + "</p></div>"
       + (S.premium ? "" : '<div style="margin-bottom:10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,215,0,.35);background:rgba(255,215,0,.08);font-size:12px">' + esc(T("اللون والوصف والشارات تُطبَّق على البطاقة للبريميوم فقط — التخصيص محفوظ لكنه ما يظهر على بطاقتك.", "Colour, description and badges apply to the card for premium only — your changes are kept but will not show on your card.")) + "</div>")
-      + '<div style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;align-items:start"><div' + (S.premium ? "" : ' style="opacity:.55"') + '>' + controls + "</div><div>" + preview + "</div></div>"
+      + '<div style="display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start"><div' + (S.premium ? "" : ' style="opacity:.55"') + '>' + controls + "</div></div>"
       + (S.err ? '<div style="margin-top:10px;font-size:12px;color:#ff8080">' + esc(S.err) + "</div>" : "")
       + (S.ok ? '<div style="margin-top:10px;font-size:12px;color:#7ee787">' + esc(S.ok) + "</div>" : "")
       + '<div id="pbCardBar" style="display:' + (S.dirty ? "flex" : "none") + ';position:fixed;inset-inline:0;bottom:0;z-index:60;gap:10px;align-items:center;padding:12px 16px;background:#101820;border-top:1px solid rgba(255,255,255,.12)">'
@@ -231,6 +231,38 @@
     call("/api/profile/card/save", { method: "POST", body: JSON.stringify({ color: S.color, bio: S.bio, badges: want.badges }) }).then(function (res) {
       var d = (res && res.data) || {};
       if (!res || !res.ok || d.error) { S.busy = false; S.err = errText(d.error || ("http_" + (res && res.status))); paint(); return; }
+      if (d.applied_on_card === false || d.premium_active === false) {
+        S.busy = false;
+        S.err = T("انحفظ عند البوت، لكن البطاقة تطبّق اللون والوصف للبريميوم فقط — فما راح يظهر.", "Saved on the bot, but the card applies colour and description for premium only, so it will not show.");
+        paint(); return;
+      }
+      S.busy = false;
+      S.dirty = false;
+      S.ok = T("انحفظ ✓", "Saved ✓");
+      paint();
+      // التحقق في الخلفية بهدوء — ما نأخّر إعلان الحفظ
+      (function verifyLater() {
+        var tries = 3;
+        (function again() {
+          setTimeout(function () {
+            call("/api/card/full" + (S.gid ? "?guild_id=" + encodeURIComponent(S.gid) : "")).then(function (r) {
+              var f = (r && r.data) || {};
+              if (f && !f.error) {
+                var gotColor = String(f.color || f.color_used || "").toUpperCase();
+                var gotBio = String(f.bio == null ? "" : f.bio).trim();
+                var gotBadges = listOf(f.badges_visible).slice().sort();
+                if (gotColor === want.color && gotBio === want.bio && gotBadges.join(",") === want.badges.join(",")) {
+                  S.full = f; S.bio = f.bio || ""; S.color = f.color || f.color_used || S.color; normBadges(f); paint(); return;
+                }
+              }
+              if (--tries > 0) { again(); return; }
+              S.err = T("الحفظ وصل، لكن البطاقة ما حدّثت قيمها بعد — تطّلع بعد دقيقة تقريباً.", "The save went through, but the card has not refreshed yet — it shows up in about a minute.");
+              paint();
+            }).catch(function () { if (--tries > 0) again(); });
+          }, 3000);
+        })();
+      })();
+      return;
       if (d.applied_on_card === false || d.premium_active === false) {
         S.busy = false;
         S.err = T("انحفظ عند البوت، لكن البطاقة تطبّق اللون والوصف للبريميوم فقط — فما راح يظهر.", "Saved on the bot, but the card applies colour and description for premium only, so it will not show.");
