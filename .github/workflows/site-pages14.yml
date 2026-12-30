@@ -1,0 +1,23 @@
+name: site-pages14
+on:
+  push:
+    paths:
+      - 'worker/tools/site_pages14.py'
+      - '.github/workflows/site-pages14.yml'
+  workflow_dispatch:
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 worker/tools/site_pages14.py
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "site: show a dash and 'updating' while the bot balance is pending, never zero"
+          git push
