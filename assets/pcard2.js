@@ -201,11 +201,13 @@
 
   // زر «تعديل البروفايل» في القائمة: يظهر للمسجّل فقط، والزائر يشوف زر الدخول
   function syncNavProfile() {
-    var a = document.getElementById("hProfile");
-    if (!a) return;
     var tok = "";
     try { tok = localStorage.getItem("promobot_token") || ""; } catch (e) {}
-    if (tok) { a.hidden = false; a.style.display = ""; } else { a.hidden = true; a.style.display = "none"; }
+    ["hProfile", "navProfile"].forEach(function (id) {
+      var a = document.getElementById(id);
+      if (!a) return;
+      if (tok) { a.hidden = false; a.style.display = ""; } else { a.hidden = true; a.style.display = "none"; }
+    });
   }
 
   function markDirty() { S.dirty = true; S.ok = ""; paint(); }
