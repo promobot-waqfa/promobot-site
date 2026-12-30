@@ -1,0 +1,25 @@
+name: site-pages6
+on:
+  push:
+    paths:
+      - 'worker/tools/site_pages6.py'
+      - '.github/workflows/site-pages6.yml'
+  workflow_dispatch:
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 worker/tools/site_pages6.py
+      - name: sanity
+        run: grep -c 'pcard2.js?v=6' index.html ar/index.html en/index.html
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "site: pcard2 v=6 keeps a single root"
+          git push
