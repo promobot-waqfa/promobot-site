@@ -1,0 +1,25 @@
+name: site-pages1
+on:
+  push:
+    paths:
+      - 'worker/tools/site_pages1.py'
+      - '.github/workflows/site-pages1.yml'
+  workflow_dispatch:
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 worker/tools/site_pages1.py
+      - name: sanity
+        run: grep -c 'pcard2.js?v=1' index.html ar/index.html en/index.html && grep -c 'act1.js?v=1' index.html ar/index.html en/index.html && grep -c 'hProfile' index.html ar/index.html en/index.html
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "site: profile card editor + activity settings page + profile menu entry"
+          git push
