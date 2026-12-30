@@ -993,7 +993,8 @@ function viewHome(){
 
   <section class="card hero fade">
     <div class="balance-label">${t("balance")}</div>
-    <div class="balance"><span class="diamond"></span>${fmt(me.diamonds)}</div>
+    <div class="balance"><span class="diamond"></span>${me.balance_pending?"—":fmt(me.diamonds)}</div>
+    ${me.balance_pending?`<div class="pbBalWait" style="font-size:11.5px;color:var(--muted);margin-top:6px">${(document.documentElement.lang||"ar").indexOf("ar")===0?"جارٍ التحديث…":"Updating…"}</div>`:""}
     <div style="margin-top:22px">
       <button class="btn btn-primary" id="claimBtn" ${(me.claim_pending||!dailyReady)?"disabled":""} data-ready-at="${Number(me.daily_ready_at||0)}">
         ${me.claim_pending?t("claiming"):(dailyReady?t("claim"):t("daily_next")+" <span class=\"clock\" id=\"dailyClock\">--:--:--</span>")}
