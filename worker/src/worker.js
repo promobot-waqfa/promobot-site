@@ -1033,7 +1033,7 @@ async function handleBadgeVisibility(request, env, headers) {
   }, 200, headers);
 }
 // رابط البوت الثابت (Sillydev). يمكن تجاوزه بمتغيّر BOT_BASE في بيئة الوركر.
-const BOT_BASE = "http://node2.sillydev.co.uk:6429";
+const BOT_BASE = "https://promobot.fadehost.app";
 function backendBase(env) { return String((env && env.BOT_BASE) || BOT_BASE).replace(/\/+$/, ""); }
 
 async function handleBalancesDiag(request, env, headers) {
