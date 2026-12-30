@@ -394,6 +394,7 @@ function siteOrigin(env) {
 }
 
 const EXTRA_SITE_ORIGINS = [
+  "https://promobot-site.pages.dev",
   "https://promobot.bot.cd",
   "http://promobot.bot.cd",
   "https://www.promobot.bot.cd",
