@@ -410,10 +410,17 @@ function allowedOrigins(env) {
   } catch (_) {}
   return set;
 }
+const PREVIEW_ORIGIN_RE = /^https:\/\/[a-z0-9][a-z0-9-]*\.promobot-site\.pages\.dev$/;
+function isAllowedOrigin(origin, env) {
+  const o = String(origin || "").replace(/\/+$/, "");
+  if (!o) return false;
+  if (allowedOrigins(env).has(o)) return true;
+  return PREVIEW_ORIGIN_RE.test(o);
+}
 function corsHeaders(request, env) {
   const origin = (request && request.headers && request.headers.get("origin")) || "";
   const allowSet = allowedOrigins(env);
-  const allow = origin && allowSet.has(origin) ? origin : (siteOrigin(env) || "*");
+  const allow = origin && isAllowedOrigin(origin, env) ? origin : (siteOrigin(env) || "*");
   return {
     "access-control-allow-origin": allow,
     "access-control-allow-headers": "authorization,content-type",
