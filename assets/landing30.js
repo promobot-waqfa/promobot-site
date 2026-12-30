@@ -365,7 +365,7 @@
           hero.parentNode.insertBefore(shot, hero.nextSibling);
         }
       }catch(_){}
-      mountAsm();
+      /* __pbAsmOff */;
     }catch(_){}
   }
 
