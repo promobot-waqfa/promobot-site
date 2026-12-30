@@ -230,9 +230,12 @@ async function handlePublicLeaderboard(request, env, headers) {
   if (metric === "diamonds") {
     const live = await botBalanceTop(env, limit + offset);
     if (live && Array.isArray(live.rows) && live.rows.length) {
-      const slice = live.rows.slice(offset, offset + limit).map(function (x) {
-        return { id: String(x.discord_id), discord_id: String(x.discord_id), name: x.name || "", value: Number(x.diamonds) || 0, diamonds: Number(x.diamonds) || 0 };
-      });
+      const lbRowFromBot = function (x, i) {
+        const uid = String(x.discord_id || x.user_id || x.id || "");
+        const val = Number(x.diamonds != null ? x.diamonds : x.value) || 0;
+        return { rank: offset + i + 1, id: uid, user_id: uid, discord_id: uid, name: x.name || x.username || "", value: val, diamonds: val };
+      };
+      const slice = live.rows.slice(offset, offset + limit).map(lbRowFromBot);
       const body = { ok: true, metric: metric, source: "bot", updated_at: live.updated_at || null, total: live.total || live.rows.length, rows: slice, totals: {}, degraded: false };
       _lbCache = { key: ck, at: nowP, body: body };
       return json(body, 200, headers);
