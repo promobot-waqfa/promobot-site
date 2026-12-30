@@ -1,0 +1,24 @@
+name: site-pages18d
+on:
+  push:
+    paths:
+      - 'worker/tools/site_pages18d.py'
+      - '.github/workflows/site-pages18d.yml'
+  workflow_dispatch:
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 worker/tools/site_pages18d.py
+      - run: cp assets/tksep4.js /tmp/t.mjs && node --check /tmp/t.mjs
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "site: server page ticket button points at the tickets page"
+          git push
