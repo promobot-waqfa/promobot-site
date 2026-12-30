@@ -1,0 +1,24 @@
+name: site-pages15
+on:
+  push:
+    paths:
+      - 'worker/tools/site_pages15.py'
+      - '.github/workflows/site-pages15.yml'
+  workflow_dispatch:
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 worker/tools/site_pages15.py
+      - run: cp assets/app.81d8f2cf-1z.js /tmp/a.mjs && node --check /tmp/a.mjs
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "site: one landing renderer only - the old duplicate markup is gone"
+          git push
