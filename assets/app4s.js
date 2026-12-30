@@ -425,7 +425,7 @@ async function render(){
       return;
     }
     currentRoute="landing"; markNav("home");
-    view.innerHTML = S.pub ? viewLandingV2() : '<div class="list">'+'<div class="skel" style="height:240px"></div>'+'</div>';
+    view.innerHTML = '<div class="list">'+'<div class="skel" style="height:240px"></div>'+'</div>';
     setTimeout(function(){ try{ bindPricingSeg(); bindPopularMotion(); bindLandingFx(); }catch(_){} }, 30);
     if(!S.pub) loadPublic().then(()=>{ if(!token() && currentRoute==="landing") render(); });
     return;
@@ -2066,7 +2066,7 @@ function bindLandingFx(){
     }
   }catch(_){}
 }
-function viewLandingV2(){/* __pbV2Off: اللاندنق الجديدة متوقفة — الرسم من landing16 */return "";}
+
 let PR_MODE = "m";
 function prSegHTML(){
   return `<div class="pr-seg" id="prSeg">

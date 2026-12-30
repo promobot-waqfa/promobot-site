@@ -1,7 +1,7 @@
 /* PromoBot — patch29: premium product page v3, grouped comparison, FAQ,
    landing premium strip + FAQ, servers premium status. Bilingual (AR first).
    Loads after patch28; overrides viewPremium / viewPremiumCompare and wraps
-   viewLandingV2 / viewPricingPage / viewServers. */
+   viewPricingPage / viewServers. */
 (function(){
   if (window.__pbPremium29) return;
   window.__pbPremium29 = 1;
@@ -413,46 +413,7 @@
       .replace(/>Per server</g,'>On your account<');
   }
 
-  function wrapLanding(){
-    var orig=window.viewLandingV2;
-    if(typeof orig==='function' && !orig.__pb29){
-      var f=function(){
-        var html=orig.apply(this,arguments);
-        try{
-          html=fixNotes(html);
-          if(html.indexOf('pr-foot')>-1 && html.indexOf('lp-dia-strip')<0){
-            html=html.replace('<div class="pr-foot">', priceStrip()+'<div class="pr-foot">');
-          }
-          if(html.indexOf('lp-sticky')>-1 && html.indexOf('lp-faq')<0){
-            html=html.replace('<div class="lp-sticky"', landFaq()+'<div class="lp-sticky"');
-          }
-          /* a visitor with no session must never see "see commands": that page needs a session.
-             Rewritten inside the render so the wrong label can never paint, not even for a frame. */
-          if(!isIn()){
-            html=html.replace(/<a class="btn-lp ghost" href="#\/cmds">[^<]*<\/a>/,
-              '<a class="btn-lp ghost" href="#/pricing">'+T('الأسعار','Pricing')+'</a>');
-          }
-        }catch(_){}
-        return html;
-      };
-      f.__pb29=1; window.viewLandingV2=f;
-    }
-    var origP=window.viewPricingPage;
-    if(typeof origP==='function' && !origP.__pb29){
-      var g=function(){
-        var html=origP.apply(this,arguments);
-        try{
-          html=fixNotes(html);
-          if(html.indexOf('pr-foot')>-1 && html.indexOf('lp-dia-strip')<0){
-            html=html.replace('<div class="pr-foot">', priceStrip()+'<div class="pr-foot">');
-          }
-          if(html.indexOf('lp-faq')<0) html=html+landFaq();
-        }catch(_){}
-        return html;
-      };
-      g.__pb29=1; window.viewPricingPage=g;
-    }
-  }
+  
 
   /* ---------- servers: premium status strip ---------- */
   function serversBanner(){
@@ -690,26 +651,7 @@
       }).join('')+'</div></section>';
   }
 
-  function installLanding(){
-    var orig=window.viewLandingV2;
-    if(typeof orig==='function' && !orig.__pb29b){
-      var f=function(){
-        var html=orig.apply(this,arguments);
-        try{
-          html=fixNotes(html);
-          if(html.indexOf('pr-foot')>-1 && html.indexOf('lp-dia-strip')<0){
-            html=html.replace('<div class="pr-foot">', priceStrip()+'<div class="pr-foot">');
-          }
-          if(html.indexOf('lp-faq')<0) html=html.replace('<div class="lp-sticky"', landFaq()+'<div class="lp-sticky"');
-          if(html.indexOf('lp-shot')<0 && html.indexOf('<section class="lp-how"')>-1){
-            html=html.replace('<section class="lp-how"', heroShot()+whyStrip()+'<section class="lp-how"');
-          }
-        }catch(_){}
-        return html;
-      };
-      f.__pb29b=1; window.viewLandingV2=f;
-    }
-  }
+  
 
 
   /* ---------- manage subscription page ---------- */
@@ -898,10 +840,8 @@
   try{
     window.viewPremium=viewPremium;
     window.viewPremiumCompare=viewPremiumCompare;
-    wrapLanding();
     wrapServers();
     publicPaint();
-    installLanding();
     window.viewManage=viewManage;
     fixLangPill();
   }catch(_){}
@@ -928,5 +868,5 @@
   window.addEventListener('hashchange', function(){ setTimeout(fixLangPill, 120); setTimeout(function(){ try{ publicPaint(); }catch(_){} }, 140); if((location.hash||'').indexOf('/manage')>-1) setTimeout(loadManage, 60); });
   setTimeout(function(){ if((location.hash||'').indexOf('/manage')>-1) loadManage(); }, 200);
   try{ var _al=window.applyLang; if(typeof _al==='function' && !_al.__pb29){ var _w=function(){ var r=_al.apply(this,arguments); try{ fixLangPill(); publicPaint(); }catch(_){} return r; }; _w.__pb29=1; window.applyLang=_w; } }catch(_){}
-  setTimeout(function(){ try{ wrapLanding(); wrapServers(); publicPaint(); }catch(_){} }, 0);
+  setTimeout(function(){ try{  wrapServers(); publicPaint(); }catch(_){} }, 0);
 })();

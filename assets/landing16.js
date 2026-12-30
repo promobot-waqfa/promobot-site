@@ -1967,6 +1967,11 @@
       var j2 = await r2.json();
       if (j2 && Array.isArray(j2.commands)) state.cmds = j2.commands.length;
     } catch (e) {}
+    try {
+      var r3 = await fetch(API + "/api/public", { cache: "no-store" });
+      var j3 = await r3.json();
+      if (j3 && j3.stats) { state.stats = { guilds: j3.stats.guilds, members: j3.stats.members, cmds: state.cmds }; }
+    } catch (e) {}
     state.loaded = true;
     try { var h = document.getElementById("pbLd2Hero"); if (h) { h.innerHTML = heroHtml(); bind(h); } latinize(document.getElementById("view"), true); } catch (e) {}
     if (isGuest() && isHome()) render();

@@ -907,7 +907,7 @@ if(!window.__featWire){
     if(c){ e.preventDefault(); featOpen(c.getAttribute("data-feat")); }
   });
 }
-function viewLanding(){/* النسخة القديمة انحذفت: اللاندنق له مُنشئ واحد فقط (viewLandingV2 في app4s.js) */var _pbLpFb='<div class="list"><div class="skel" style="height:240px"></div></div>';try{ return (typeof viewLandingV2==='function') ? viewLandingV2() : _pbLpFb; }catch(e){ return _pbLpFb; }}
+function viewLanding(){return '<div class="list"><div class="skel" style="height:240px"></div></div>';}
 
 
 function viewLogin(){
