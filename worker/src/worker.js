@@ -983,7 +983,9 @@ async function handleCardPng(request, env, headers) {
   if (!key || !base) return json({ error: "no_backend" }, 503, headers);
   let r;
   try {
-    r = await fetch(base + "/card/" + id + ".png", { headers: { "x-promobot-key": key } });
+    const cardGuild = String(u.searchParams.get("guild_id") || "").replace(/\D/g, "");
+    const cardUrl = base + "/card/" + id + ".png" + (/^\d{5,25}$/.test(cardGuild) ? "?guild_id=" + cardGuild : "");
+    r = await fetch(cardUrl, { headers: { "x-promobot-key": key } });
   } catch (_) { return json({ error: "backend_unreachable" }, 502, headers); }
   if (!r.ok) return json({ error: "no_card", upstream: r.status }, 404, headers);
   const buf = await r.arrayBuffer();
