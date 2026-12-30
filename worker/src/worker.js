@@ -908,6 +908,19 @@ async function handleBadgeVisibility(request, env, headers) {
 }
 function backendBase(env) { return String(env.BACKEND_URL || "").replace(/\/+$/, ""); }
 
+async function handleBackendKeyDiag(request, env, headers) {
+  if (request.method !== "GET") return json({ error: "method" }, 405, headers);
+  const gate = await requireAdmin(request, env, headers);
+  if (gate.err) return gate.err;
+  const key = String(env.BACKEND_KEY || "");
+  let sha8 = "";
+  try {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
+    sha8 = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 8);
+  } catch (_) {}
+  return json({ len: key.length, sha8: sha8, hasBackendUrl: !!env.BACKEND_URL, backendHost: String(env.BACKEND_URL || "").replace(/^https?:\/\//, "").split("/")[0] }, 200, headers);
+}
+
 async function handleCardPng(request, env, headers) {
   if (request.method !== "GET") return json({ error: "method" }, 405, headers);
   const gate = await requireSession(request, env, headers);
@@ -8116,6 +8129,7 @@ export default {
   if (p === "/api/profile/card/save") return handleCardSave(request, env, headers);
   if (p === "/api/profile/card.png") return handleCardPng(request, env, headers);
   if (p === "/api/activity/settings") return handleActivitySettings(request, env, headers);
+  if (p === "/api/diag/backend-key") return handleBackendKeyDiag(request, env, headers);
     if (p === "/api/profile/me/bg") return request.method === "POST" ? handleMyProfileBg(request, env, headers) : handleMyProfileBgGet(request, env, headers);
     if (p === "/api/profile/pull") return handleBotProfilePull(request, env, headers);
     if (p.indexOf("/api/profile/bg/") === 0) return handleBotProfileBg(request, env, headers, p.slice("/api/profile/bg/".length).replace(/\.jpg$/i, ""));
