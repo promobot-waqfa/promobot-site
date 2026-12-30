@@ -2865,6 +2865,20 @@ async function handlePShopBuy(request, env, headers) {
   if (lockKey) { try { await env.DB.prepare("UPDATE stats SET body = ? WHERE id = ?").bind(JSON.stringify(out), lockKey).run(); } catch (_) {} }
   return json(out, 200, headers);
 }
+async function handleAdminPShopRevoke(request, env, headers) {
+  if (request.method !== "POST") return json({ error: "method" }, 405, headers);
+  const gate = await requireAdmin(request, env, headers);
+  if (gate.err) return gate.err;
+  let body = null;
+  try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
+  const uid = String((body && body.discord_id) || "").replace(/\D/g, "").slice(0, 32);
+  const itemId = String((body && body.itemId) || "");
+  if (!uid || !itemId) return json({ error: "bad_input" }, 400, headers);
+  try { await shopReady(env); } catch (_) {}
+  const del = await env.DB.prepare("DELETE FROM profile_items WHERE discord_id = ? AND item_id = ?").bind(uid, itemId).run();
+  try { await env.DB.prepare("DELETE FROM profile_equip WHERE discord_id = ? AND item_id = ?").bind(uid, itemId).run(); } catch (_) {}
+  return json({ ok: true, discord_id: uid, itemId: itemId, removed: Number((del.meta && del.meta.changes) || 0) }, 200, headers);
+}
 async function handlePShopEquip(request, env, headers) {
   const gate = await requireSession(request, env, headers);
   if (gate.err) return gate.err;
@@ -3045,8 +3059,10 @@ async function partnerWeekly(env, uid) {
     if (weeks <= 0) return 0;
     if (weeks > PARTNER_MAX_BACKWEEKS) weeks = PARTNER_MAX_BACKWEEKS;
     const pay = weeks * PARTNER_WEEK_DIAMONDS;
-    await env.DB.prepare("INSERT INTO balances (discord_id, diamonds) VALUES (?, 0) ON CONFLICT(discord_id) DO NOTHING").bind(uid).run();
-    await env.DB.prepare("UPDATE balances SET diamonds = diamonds + ? WHERE discord_id = ?").bind(pay, uid).run();
+    // الدايموند يصير عند البوت فقط: مرجع ثابت (العضو + آخر منح) يعني إعادة الدورة ما تضاعف الرصيد
+    const refWeek = "partner_week:" + String(uid) + ":" + String(last);
+    const payW = await botCredit(env, uid, pay, refWeek, "partner_weekly", { kind: "partner_weekly", weeks: weeks, last: last, credit: pay });
+    if (!payW || payW.pending || !payW.ok) return 0;
     await env.DB.prepare("UPDATE partners SET last_grant = last_grant + ? WHERE discord_id = ?").bind(weeks * PARTNER_WEEK_MS, uid).run();
     try { await partnerMail(env, uid, "وصلك " + pay + " دايموند أسبوعي كشريك (" + weeks + " أسبوع).", 30); } catch (_) {}
     return pay;
@@ -4335,7 +4351,10 @@ async function finalizeSpend(env, jobId, ref) {
   try {
     const r = result || {};
     const after = Number.isFinite(Number(r.balanceAfter)) ? Number(r.balanceAfter) : (Number.isFinite(Number(r.balance)) ? Number(r.balance) : null);
-    if (after !== null) await botBalanceSet(env, String(srow.discord_id), after, Date.now());
+    if (after !== null) {
+      try { balCacheSet(String(srow.discord_id), after); } catch (_) {}
+      await botBalanceSet(env, String(srow.discord_id), after, Date.now());
+    }
   } catch (_) {}
   return { status: "done", result: result };
 }
@@ -8521,6 +8540,7 @@ export default {
     if (p === "/api/spend/state") return handleSpendState(request, env, headers);
     if (p === "/api/pshop/equip") return request.method === "POST" ? handlePShopEquip(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/admin/badge") return request.method === "POST" ? handleAdminBadge(request, env, headers) : json({ error: "method" }, 405);
+    if (p === "/api/admin/pshop/revoke") return request.method === "POST" ? handleAdminPShopRevoke(request, env, headers) : json({ error: "method" }, 405);
     if (p === "/api/badges") return handleBadgeCatalog(env, headers);
     if (p === "/api/projects") return handleProjectsState(request, env, headers);
     if (p === "/api/projects/buy") return request.method === "POST" ? handleProjectsBuy(request, env, headers) : json({ error: "method" }, 405);
