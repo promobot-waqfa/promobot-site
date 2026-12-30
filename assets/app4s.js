@@ -2066,7 +2066,63 @@ function bindLandingFx(){
     }
   }catch(_){}
 }
-function viewLandingV2(){/* __pbV2Off: اللاندنق الجديدة متوقفة — الرسم من landing16 */return "";}
+function viewLandingV2(){
+  return `<div class="lp fade">
+    <section class="lp-hero">
+      <div class="lp-eyebrow">${esc(lp("eyebrow"))}</div>
+      <h1 class="lp-h1">${esc(lp("h1a"))} <span class="dg">${DG_SVG}</span> ${esc(lp("h1b"))}</h1>
+      <p class="lp-sub">${esc(lp("sub"))}</p>
+      <div class="lp-cta">
+        <a class="btn-lp primary" href="${PROMO_INVITE}" target="_blank" rel="noopener">${esc(lp("cta1"))}</a>
+        <a class="btn-lp ghost lp-signin" href="${API}/auth"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="margin-inline-end:7px;vertical-align:-2px"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/></svg>${esc(t("login"))}</a><a class="btn-lp ghost" href="#/cmds">${esc(lp("cta2"))}</a>
+      </div>
+      ${lpStats()}
+    </section>
+
+    <section class="lp-how" id="lpHow">
+      <div class="lp-how-step"><div class="lp-how-num">1</div><b>${LANG==="en"?"Add the bot":"أضف البوت"}</b><span>${LANG==="en"?"Press Add bot and pick your server. No extra permissions asked.":"اضغط أضف البوت واختر سيرفرك. ما نطلب صلاحيات زيادة."}</span></div>
+      <div class="lp-how-step"><div class="lp-how-num">2</div><b>${LANG==="en"?"Set it up on the site":"جهّزه من الموقع"}</b><span>${LANG==="en"?"Sign in, then edit tickets, embeds and commands from the dashboard.":"سجّل دخول، وعدّل التذاكر والإمبدات والأوامر من لوحة التحكم."}</span></div>
+      <div class="lp-how-step"><div class="lp-how-num">3</div><b>${LANG==="en"?"Watch it grow":"خلّ سيرفرك ينمو"}</b><span>${LANG==="en"?"Discovery, levels, diamonds and giveaways. Members find you.":"اكتشاف ومستويات ودايموند وقيف أواي. الأعضاء يلقونك."}</span></div>
+    </section>
+
+    ${lpPopular()}
+    <section class="lp-sec">
+      <div class="lp-sec-head">
+        <h2 class="lp-h2">${esc(lp("ch_title"))}</h2>
+        <p class="lp-lead">${esc(lp("ch_lead"))}</p>
+      </div>
+      ${lpChapter("tickets","c1_t","c1_d",["c1_1","c1_2","c1_3"],false)}
+      ${lpChapter("forms","c2_t","c2_d",["c2_1","c2_2","c2_3"],true)}
+      ${lpChapter("mod","c3_t","c3_d",["c3_1","c3_2","c3_3"],false)}
+      ${lpChapter("store","c4_t","c4_d",["c4_1","c4_2","c4_3"],true)}
+      ${lpChapter("disc","c5_t","c5_d",["c5_1","c5_2","c5_3"],false)}
+      ${lpChapter("an","c6_t","c6_d",["c6_1","c6_2","c6_3"],true)}
+    </section>
+
+    <section class="lp-sec" id="lpPricing">
+      <div class="lp-sec-head">
+        <div class="lp-eyebrow2">${esc(lp("pr_eyebrow"))}</div>
+        <h2 class="lp-h2">${esc(lp("pr_t"))}</h2>
+        <p class="lp-lead">${esc(lp("pr_d"))}</p>
+      </div>
+      ${prCardsHTML()}
+    </section>
+
+    <section class="lp-sec" style="text-align:center">
+      <div class="lp-eyebrow2">${esc(lp("docs_t"))}</div>
+      <h2 class="lp-h2">${esc(lp("docs_d"))}</h2>
+      <div class="lp-cta" style="margin-top:18px">
+        <a class="btn-lp primary" href="#/docs">${esc(lp("docs_cta"))}</a>
+        <a class="btn-lp ghost" href="https://discord.gg/f79FVyQSFj" target="_blank" rel="noopener">${esc(lp("contact"))}</a>
+      </div>
+      <p style="margin:14px 0 0;font-size:13.5px;color:var(--muted)"><a class="lp-signin" href="${API}/auth" style="color:#fff;text-decoration:none;border-bottom:1px solid rgba(0,227,86,.55);padding-bottom:1px">${esc(t("login"))}</a></p>
+    </section>
+
+    <div class="lp-sticky" id="lpSticky">
+      <a class="btn-lp primary" href="${PROMO_INVITE}" target="_blank" rel="noopener">${esc(lp("cta1"))}</a>
+    </div>
+  </div>`;
+}
 let PR_MODE = "m";
 function prSegHTML(){
   return `<div class="pr-seg" id="prSeg">
