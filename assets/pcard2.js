@@ -236,6 +236,41 @@
         S.err = T("انحفظ عند البوت، لكن البطاقة تطبّق اللون والوصف للبريميوم فقط — فما راح يظهر.", "Saved on the bot, but the card applies colour and description for premium only, so it will not show.");
         paint(); return;
       }
+      // البوت عنده كاش ~٤٥ ثانية: نعيد القراءة ٣ مرات على ~٨ ثواني قبل الحكم
+      function readFull() { return call("/api/card/full" + (S.gid ? "?guild_id=" + encodeURIComponent(S.gid) : "")); }
+      function matches(f) {
+        var gotColor = String((f && (f.color || f.color_used)) || "").toUpperCase();
+        var gotBio = String(f && f.bio == null ? "" : (f && f.bio) || "").trim();
+        var gotBadges = listOf(f && f.badges_visible).slice().sort();
+        return gotColor === want.color && gotBio === want.bio && gotBadges.join(",") === want.badges.join(",");
+      }
+      function retryRead(n) {
+        return readFull().then(function (r) {
+          var f = (r && r.data) || {};
+          if (f && !f.error && matches(f)) return f;
+          if (n <= 1) return null;
+          return new Promise(function (res) { setTimeout(res, 3000); }).then(function () { return retryRead(n - 1); });
+        });
+      }
+      return retryRead(3).then(function (f) {
+        if (!f) {
+          S.busy = false;
+          S.err = T("الحفظ وصل للبوت، لكن البطاقة ما حدّثت قيمها خلال ٨ ثواني — تطّلع بعد دقيقة تقريباً. أعد تحميل الصفحة بعد شوي.", "The save reached the bot, but the card has not refreshed within 8 seconds — it shows up in about a minute. Reload shortly.");
+          paint(); return;
+        }
+        return { ok: true, f: f };
+      }).then(function (done) {
+        if (!done || !done.ok) return;
+        var f = done.f;
+        S.busy = false;
+        S.full = f;
+        S.bio = f.bio || "";
+        S.color = f.color || f.color_used || S.color;
+        normBadges(f);
+        S.dirty = false; S.ok = T("انحفظ وظهر على البطاقة ✓", "Saved and showing on the card ✓");
+        paint();
+      }).then(function(){ return; }).catch(function (e) { S.busy = false; S.err = T("ما انحفظ، جرّب مرة ثانية.", "Could not save, try again."); paint(); });
+
       return call("/api/card/full" + (S.gid ? "?guild_id=" + encodeURIComponent(S.gid) : "")).then(function (r2) {
         S.busy = false;
         var f = (r2 && r2.data) || {};
