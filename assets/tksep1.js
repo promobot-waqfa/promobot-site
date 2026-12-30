@@ -22,8 +22,9 @@
       nav.style.display = "none";
       if (nav.getAttribute("href") !== "#") nav.setAttribute("href", "#");
     }
-    /* أي رابط تذاكر سيرفر داخل صفحة الأدمن نفسه */
-    var links = document.querySelectorAll('#view a[href="#/admin/tickets"]');
+    /* أي رابط تذاكر سيرفر داخل شريط الأدوات بصفحة الأدمن فقط (مو رابط صفحة السيرفر) */
+    if (!onAdmin()) return;
+    var links = document.querySelectorAll('#view .tk-actions a[href="#/admin/tickets"]');
     for (var i = 0; i < links.length; i++) {
       try { links[i].remove(); } catch (e) { if (links[i].parentNode) links[i].parentNode.removeChild(links[i]); }
     }
