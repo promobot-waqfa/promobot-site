@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" class="pb-boot">
 <head>
 <script>try{if(location.hash)sessionStorage.setItem("pbStartHash",location.hash)}catch(e){}</script>
 
@@ -48,8 +48,27 @@
 <link rel="stylesheet" href="/assets/theme13.css?v=10">
   <link rel="stylesheet" href="/assets/theme14.css?v=12">
   <link rel="stylesheet" href="/assets/featx.css?v=1">
+<style id="pbBootCss">
+html.pb-boot .wrap{visibility:hidden}
+html.pb-boot #pbBoot{display:flex}
+#pbBoot{display:none;position:fixed;inset:0;z-index:2147483000;align-items:center;justify-content:center;background:#070b09;visibility:visible}
+#pbBoot .pbBk{width:min(920px,92vw);display:grid;gap:14px}
+#pbBoot .pbBkHead{height:34px;width:42%;border-radius:12px;background:linear-gradient(90deg,#0d1811 25%,#14301f 37%,#0d1811 63%);background-size:400% 100%;animation:pbSh 1.15s ease-in-out infinite}
+#pbBoot .pbBkRow{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+#pbBoot .pbBkRow span,#pbBoot .pbBkCard{display:block;border-radius:16px;background:linear-gradient(90deg,#0d1811 25%,#14301f 37%,#0d1811 63%);background-size:400% 100%;animation:pbSh 1.15s ease-in-out infinite}
+#pbBoot .pbBkRow span{height:96px}
+#pbBoot .pbBkCard{height:120px}
+#pbBoot .pbBkGlow{position:absolute;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(0,255,94,.13),transparent 65%);filter:blur(10px)}
+@keyframes pbSh{0%{background-position:100% 0}100%{background-position:0 0}}
+@media (prefers-reduced-motion: reduce){#pbBoot .pbBkHead,#pbBoot .pbBkRow span,#pbBoot .pbBkCard{animation:none}}
+</style>
 </head>
 <body>
+<div id="pbBoot" role="status" aria-label="جاري التحميل">
+  <div class="pbBkGlow"></div>
+  <div class="pbBk"><div class="pbBkHead"></div><div class="pbBkRow"><span></span><span></span><span></span></div><div class="pbBkCard"></div><div class="pbBkCard"></div></div>
+</div>
+<script>(function(){var done=false;function ready(){if(done)return;done=true;try{document.documentElement.classList.remove("pb-boot");}catch(e){}var b=document.getElementById("pbBoot");if(b){b.style.display="none";}}function viewReady(){var v=document.getElementById("view");return !!(v&&v.children&&v.children.length);}try{if(viewReady()){setTimeout(ready,40);}else{var n=0,iv=setInterval(function(){if(viewReady()||++n>60){clearInterval(iv);setTimeout(ready,60);}},50);}}catch(e){}window.addEventListener("load",function(){setTimeout(ready,80);});setTimeout(ready,4500);})();</script>
 <script>(function(){try{var m=location.pathname.match(/^\/(en|ar)(\/|$)/);var l=m?m[1]:(localStorage.getItem("promobot_lang")||"ar");document.documentElement.lang=l;document.documentElement.dir=l==="en"?"ltr":"rtl";}catch(e){}})();</script>
 <div class="wrap">
   <header class="topbar">
