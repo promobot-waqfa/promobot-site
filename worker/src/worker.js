@@ -969,6 +969,27 @@ async function handleBackendKeyDiag(request, env, headers) {
   return json({ len: key.length, sha8: sha8, hasBackendUrl: !!env.BACKEND_URL, backendHost: String(env.BACKEND_URL || "").replace(/^https?:\/\//, "").split("/")[0] }, 200, headers);
 }
 
+async function handleProfileFull(request, env, headers) {
+  if (request.method !== "GET") return json({ error: "method" }, 405, headers);
+  const gate = await requireSession(request, env, headers);
+  if (gate.err) return gate.err;
+  const u = new URL(request.url);
+  const raw = String(u.searchParams.get("discord_id") || gate.session.discord_id);
+  const id = raw.replace(/\D/g, "");
+  if (!/^\d{5,25}$/.test(id)) return json({ error: "bad_user" }, 400, headers);
+  if (id !== String(gate.session.discord_id)) return json({ error: "forbidden" }, 403, headers);
+  const key = env.BACKEND_KEY || "";
+  const base = backendBase(env);
+  if (!key || !base) return json({ error: "no_backend" }, 503, headers);
+  const gid = String(u.searchParams.get("guild_id") || "").replace(/\D/g, "");
+  const url = base + "/api/profile/full/" + id + (/^\d{5,25}$/.test(gid) ? "?guild_id=" + gid : "");
+  let r;
+  try { r = await fetch(url, { headers: { "x-promobot-key": key }, cache: "no-store" }); }
+  catch (_) { return json({ error: "backend_unreachable" }, 502, headers); }
+  const txt = await r.text();
+  return new Response(txt, { status: r.status, headers: Object.assign({}, headers, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }) });
+}
+
 async function handleCardPng(request, env, headers) {
   if (request.method !== "GET") return json({ error: "method" }, 405, headers);
   const gate = await requireSession(request, env, headers);
@@ -8179,6 +8200,7 @@ export default {
   if (p === "/api/profile/badges/visibility") return handleBadgeVisibility(request, env, headers);
   if (p === "/api/profile/card/save") return handleCardSave(request, env, headers);
   if (p === "/api/profile/card.png") return handleCardPng(request, env, headers);
+  if (p === "/api/profile/full") return handleProfileFull(request, env, headers);
   if (p === "/api/activity/settings") return handleActivitySettings(request, env, headers);
   if (p === "/api/diag/backend-key") return handleBackendKeyDiag(request, env, headers);
   if (p === "/api/diag/bot-balance") return handleBotBalanceDiag(request, env, headers);
