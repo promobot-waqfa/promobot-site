@@ -934,7 +934,9 @@ async function handleBadgeVisibility(request, env, headers) {
   const after = await badgeListFor(env, id);
   return json({ ok: true, max: MAX_VISIBLE_BADGES, badges: after, badgesVisible: after.filter((x) => x.visible).map((x) => x.id) }, 200, headers);
 }
-function backendBase(env) { return String(env.BACKEND_URL || "").replace(/\/+$/, ""); }
+// رابط البوت الثابت (Sillydev). يمكن تجاوزه بمتغيّر BOT_BASE في بيئة الوركر.
+const BOT_BASE = "http://node2.sillydev.co.uk:6429";
+function backendBase(env) { return String((env && env.BOT_BASE) || BOT_BASE).replace(/\/+$/, ""); }
 
 async function handleBotBalanceDiag(request, env, headers) {
   if (request.method !== "GET") return json({ error: "method" }, 405, headers);
@@ -966,7 +968,7 @@ async function handleBackendKeyDiag(request, env, headers) {
     const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
     sha8 = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 8);
   } catch (_) {}
-  return json({ len: key.length, sha8: sha8, hasBackendUrl: !!env.BACKEND_URL, backendHost: String(env.BACKEND_URL || "").replace(/^https?:\/\//, "").split("/")[0] }, 200, headers);
+  return json({ len: key.length, sha8: sha8, hasBackendUrl: !!backendBase(env), backendHost: String(backendBase(env) || "").replace(/^https?:\/\//, "").split("/")[0] }, 200, headers);
 }
 
 async function handleProfileFull(request, env, headers) {
