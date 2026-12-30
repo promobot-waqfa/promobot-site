@@ -1,0 +1,26 @@
+name: site-pages29
+on:
+  push:
+    paths:
+      - 'worker/tools/site_pages29.py'
+      - '.github/workflows/site-pages29.yml'
+  workflow_dispatch:
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 worker/tools/site_pages29.py
+      - run: cp assets/app4s.js /tmp/a.mjs && node --check /tmp/a.mjs
+      - run: cp assets/landing16.js /tmp/b.mjs && node --check /tmp/b.mjs
+      - run: cp assets/patch29.js /tmp/c.mjs && node --check /tmp/c.mjs
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "site: keep only the approved landing and feed its numbers from /api/public"
+          git push
