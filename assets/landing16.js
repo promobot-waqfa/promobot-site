@@ -1719,28 +1719,7 @@
     ["أكواد خصم بالخاص وتكرار بلا حد.", "Coupon codes in DMs, reused without limit."],
     ["شراء بالرسائل وتحويل يدوي بلا سجل.", "Purchases by DM, manual transfer, no record."]
   ];
-  function fxSection() {
-    var cards = "";
-    for (var i = 0; i < FXC.length; i++) {
-      cards += '<article class="fxc-card" data-i="' + i + '" data-cat="' + FXC_CAT[i] + '">'
-        + '<div class="fxc-h"><b>' + esc(T(FXC[i].ar, FXC[i].en)) + "</b><span>" + esc(T("مباشر", "Live")) + "</span>"
-        + '<button class="fxc-ba" type="button" data-ba="' + i + '" aria-pressed="false">' + esc(T("قبل", "Before")) + "</button></div>"
-        + '<p class="fxc-p">' + esc(T(FXC[i].line[0], FXC[i].line[1])) + "</p>"
-        + '<div class="fxc-bw">' + fxcWidget(i)
-        + '<div class="fxc-before"><b>' + esc(T("بدون PromoBot", "Without PromoBot")) + "</b>" + esc(T(FXB[i][0], FXB[i][1])) + "</div></div>"
-        + "</article>";
-    }
-    var cats = "";
-    for (var c = 0; c < FXC_CATS.length; c++) cats += '<button class="fxc-cat' + (c === 0 ? " on" : "") + '" type="button" data-cat="' + FXC_CATS[c].k + '" aria-pressed="' + (c === 0 ? "true" : "false") + '">' + esc(T(FXC_CATS[c].ar, FXC_CATS[c].en)) + "</button>";
-    var dots = "";
-    for (var d = 0; d < FXC.length; d++) dots += "<i" + (d === 0 ? ' class="on"' : "") + "></i>";
-    return FXC_CSS
-      + '<section class="ld2-sec" id="ld2Fx2"><h2 class="ld2-h2">' + esc(T("جرّب المميزات", "Try the features")) + "</h2>"
-      + '<p class="ld2-p">' + esc(T("صفّي بالفئة، وبدّل بين قبل وبعد داخل كل بطاقة — كل شي يشتغل بدون تسجيل دخول.", "Filter by category and flip between before and after inside each card — all working with no sign-in.")) + "</p>"
-      + '<div class="fxc-cats" id="fxcCats" role="tablist">' + cats + "</div>"
-      + '<div class="fxc-track" id="fxcTrack" tabindex="0" aria-label="' + esc(T("بطاقات المميزات", "Feature cards")) + '">' + cards + "</div>"
-      + '<div class="fxc-nav" id="fxcNav">' + dots + "</div></section>";
-  }
+  
   function fxTr() { return document.getElementById("fxcTrack"); }
   function fxCards() { var t = fxTr(); return t ? t.querySelectorAll(".fxc-card") : []; }
   function fxVis() { var a = fxCards(), o = []; for (var i = 0; i < a.length; i++) if (a[i].style.display !== "none") o.push(a[i]); return o; }
@@ -1898,7 +1877,7 @@
       + '<button class="ld2-tab" data-tk="1" style="font-size:11.5px;font-weight:800;border-radius:8px;padding:6px 12px;cursor:pointer;font-family:inherit;border:1px solid rgba(255,255,255,.1);background:transparent;color:#b5bac1">' + esc(T("استلام", "Claim")) + '</button>'
       + '<button class="ld2-tab" data-tk="2" style="font-size:11.5px;font-weight:800;border-radius:8px;padding:6px 12px;cursor:pointer;font-family:inherit;border:1px solid rgba(255,255,255,.1);background:transparent;color:#b5bac1">' + esc(T("إغلاق وتقييم", "Close and rate")) + '</button></div></div></section>'
       + gamesSection()
-      + fxSection()
+      
       + '<section class="ld2-sec ld2-rev"><h2 class="ld2-h2">' + esc(T("كيف يشتغل", "How it works")) + "</h2>"
       + '<p class="ld2-p">' + esc(T("ثلاث خطوات وخلاص.", "Three steps and you are done.")) + "</p>"
       + '<div class="ld2-steps3">'
