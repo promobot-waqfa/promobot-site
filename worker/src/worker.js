@@ -1242,7 +1242,8 @@ async function handleCardSave(request, env, headers) {
 
   if (hasBadges) {
     const target = {};
-    if (Array.isArray(body.badges)) {
+    const badgesArrayIsFullSet = Array.isArray(body.badges);
+    if (badgesArrayIsFullSet) {
       for (const b of body.badges.map(String)) target[b] = true;
     } else {
       for (const k of Object.keys(body.badges)) target[String(k)] = !!body.badges[k];
@@ -1256,6 +1257,10 @@ async function handleCardSave(request, env, headers) {
     let shown = 0;
     for (const k of Object.keys(target)) if (target[k]) shown++;
     if (shown > MAX_VISIBLE_BADGES) return json({ error: "max_badges", max: MAX_VISIBLE_BADGES }, 400, headers);
+    // مصفوفة = القائمة الظاهرة الكاملة: أي شارة مملوكة مو فيها تُخفى
+    if (badgesArrayIsFullSet) {
+      for (const b of list) if (target[b.id] === undefined) target[b.id] = false;
+    }
     for (const k of Object.keys(target)) {
       stmts.push(env.DB.prepare("INSERT INTO profile_badges (discord_id, badge_id, at, by_id, hidden) VALUES (?, ?, ?, ?, ?) ON CONFLICT(discord_id, badge_id) DO UPDATE SET hidden = excluded.hidden")
         .bind(id, k, now, "", target[k] ? 0 : 1));
