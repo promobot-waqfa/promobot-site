@@ -1,0 +1,26 @@
+name: site-pages26
+on:
+  push:
+    paths:
+      - 'worker/tools/site_pages26.py'
+      - '.github/workflows/site-pages26.yml'
+  workflow_dispatch:
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python3 worker/tools/site_pages26.py
+      - run: cp assets/app4s.js /tmp/a.mjs && node --check /tmp/a.mjs
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "site: keep the new landing only (undo the revert)"
+          git push
