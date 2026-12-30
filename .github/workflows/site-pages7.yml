@@ -1,0 +1,25 @@
+name: site-pages7
+on:
+  push:
+    paths:
+      - 'worker/tools/site_pages7.py'
+      - '.github/workflows/site-pages7.yml'
+  workflow_dispatch:
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 worker/tools/site_pages7.py
+      - name: sanity
+        run: grep -c 'navProfile" hidden' index.html ar/index.html en/index.html && grep -c 'pcard2.js?v=7' index.html ar/index.html en/index.html
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "site: drawer profile link hidden for guests, pcard2 v=7"
+          git push
