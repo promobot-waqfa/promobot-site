@@ -907,56 +907,7 @@ if(!window.__featWire){
     if(c){ e.preventDefault(); featOpen(c.getAttribute("data-feat")); }
   });
 }
-function viewLanding(){
-  const unavail=!!(S.pub&&S.pub.unavailable);
-  const st=(S.pub&&S.pub.stats)||{};
-  const guilds=(S.pub&&S.pub.guilds)||[];
-  const premium=(S.pub&&S.pub.premium_count)||0;
-  const sg=Number(st.guilds||0), tm=Number((S.pub&&S.pub.total_members)||0);
-  const invite=PROMO_INVITE;
-  const cmds=61;
-  const card=g=>{
-    const icon=g.icon?`<img src="${g.icon}" alt="" loading="lazy" />`:`<div class="ph">${esc((g.name||"?").slice(0,2))}</div>`;
-    return `<div class="mq-card">${icon}<div><div class="mq-name" dir="auto">${esc(g.name||"")}</div><div class="mq-meta">${fmt(g.members)} ${t("members")}</div></div></div>`;
-  };
-  const mq=guilds.length?`
-    <div class="head"><div><h2>${t("top_servers")}</h2><p>${t("land_top_sub")}</p></div></div>
-    <div class="mq" dir="ltr"><div class="mq-track">${guilds.map(card).join("")}<span aria-hidden="true" style="display:contents">${guilds.map(card).join("")}</span></div></div>`:"";
-  const defs=featDefs();
-  const feats=Object.keys(defs).map(function(k,i){
-    const d=defs[k];
-    return `<div class="fcard" role="button" tabindex="0" data-feat="${k}" aria-expanded="false" aria-controls="featPanel" style="--i:${i}" onpointermove="fcardMove(event,this)" onpointerdown="fcardDown(this)" onpointerup="fcardUp(this)" onpointerleave="fcardOut(this)" onpointercancel="fcardOut(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();featOpen('${k}')}"><span class="ico">${SVG[d.ico]||""}</span><h4>${t(d.t)}</h4><p>${t(d.s)}</p><span class="fmore">${t("f_more")}${SVG.chevron}</span></div>`;
-  }).join("");
-  return `
-  <div class="land fade">
-    <section class="card land-hero">
-      <span class="hero-badge">${t("land_badge")}</span>
-      <img src="assets/cars/logo.webp" alt="PromoBot" />
-      <h1>PromoBot</h1>
-      <p>${t("land_sub")}</p>
-      <div class="hero-cta">
-        <a class="btn btn-primary" target="_blank" rel="noopener" href="${invite}">${t("invite_bot")}</a>
-        <a class="btn btn-ghost" href="${API}/auth">${t("login")}</a>
-      </div>
-      ${unavail?`<div style="margin-top:10px;font-size:12px;color:var(--muted)">${t("stats_unavail_note")}</div>`:""}
-      <div class="hero-stats">
-        <div><b>${sg>0?fmt(sg):"—"}</b><span>${t("land_servers")}</span></div>
-        <div><b>${cmds}</b><span>${t("land_cmds")}</span></div>
-        <div><b>${tm>0?fmt(tm):(premium>0?fmt(premium):"—")}</b><span>${tm>0?t("land_members"):t("land_premium_short")}</span></div>
-      </div>
-    </section>
-    ${mq}
-    <div class="head"><div><h2>${t("land_feat_title")}</h2><p>${t("land_feat_sub")}</p></div></div>
-    <div class="feat-grid">${feats}</div>
-    <div id="featPanel" class="fpanel" hidden></div>
-    <div class="head"><div><h2>${t("shots_title")}</h2><p>${t("shots_sub")}</p></div></div>
-    <div class="shots">
-      <figure class="card shot"><img src="assets/bot-panel.png?v=4" alt="ticket panel" loading="lazy" /><figcaption>${t("shots_panel")}</figcaption></figure>
-      <figure class="card shot"><img src="assets/bot-ticket.png?v=4" alt="ticket" loading="lazy" /><figcaption>${t("shots_ticket")}</figcaption></figure>
-      <figure class="card shot"><img src="assets/bot-top.png?v=4" alt="top" loading="lazy" /><figcaption>${t("shots_top")}</figcaption></figure>
-    </div>
-  </div>`;
-}
+function viewLanding(){/* النسخة القديمة انحذفت: اللاندنق له مُنشئ واحد فقط (viewLandingV2 في app4s.js) */var _pbLpFb='<div class="list"><div class="skel" style="height:240px"></div></div>';try{ return (typeof viewLandingV2==='function') ? viewLandingV2() : _pbLpFb; }catch(e){ return _pbLpFb; }}
 
 
 function viewLogin(){
