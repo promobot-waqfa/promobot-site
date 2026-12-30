@@ -1,0 +1,14 @@
+name: worker-tests
+on:
+  push:
+    paths:
+      - 'worker/src/worker.js'
+      - 'worker/tools/test_balance_fallback.mjs'
+      - '.github/workflows/worker-tests.yml'
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node worker/tools/test_balance_fallback.mjs
