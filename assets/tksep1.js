@@ -56,7 +56,7 @@
   window.addEventListener("hashchange", function () { setTimeout(run, 60); });
   try {
     var vw = document.getElementById("view") || document.body;
-    new MutationObserver(function () { run(); }).observe(vw, { childList: true, subtree: false });
+    new MutationObserver(function () { run(); }).observe(vw, { childList: true, subtree: true });
   } catch (e) {}
-  var n = 0, iv = setInterval(function () { run(); if (++n > 20) clearInterval(iv); }, 500);
+  setInterval(run, 700);
 })();
