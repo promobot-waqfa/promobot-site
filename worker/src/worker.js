@@ -8201,6 +8201,7 @@ export default {
   if (p === "/api/profile/card/save") return handleCardSave(request, env, headers);
   if (p === "/api/profile/card.png") return handleCardPng(request, env, headers);
   if (p === "/api/profile/full") return handleProfileFull(request, env, headers);
+  if (p === "/api/card/full") return handleProfileFull(request, env, headers);
   if (p === "/api/activity/settings") return handleActivitySettings(request, env, headers);
   if (p === "/api/diag/backend-key") return handleBackendKeyDiag(request, env, headers);
   if (p === "/api/diag/bot-balance") return handleBotBalanceDiag(request, env, headers);
