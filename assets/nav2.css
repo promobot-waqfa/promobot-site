@@ -42,3 +42,13 @@ html.pb-dash .pb-tabs.on{display:flex}
   .pb-tabs a{font-size:12px;padding:7px 10px}
   .pb-tabs .pb-tabs-srv{display:none}
 }
+
+/* content column: fill the space next to the rail instead of overflowing it */
+@media (min-width:1100px){
+  html.pb-dash .wrap{
+    width:auto !important;
+    max-width:1180px;
+    margin-inline-start:252px;
+    margin-inline-end:auto;
+  }
+}
