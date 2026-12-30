@@ -936,6 +936,26 @@ async function handleBadgeVisibility(request, env, headers) {
 }
 function backendBase(env) { return String(env.BACKEND_URL || "").replace(/\/+$/, ""); }
 
+async function handleBotBalanceDiag(request, env, headers) {
+  if (request.method !== "GET") return json({ error: "method" }, 405, headers);
+  const gate = await requireAdmin(request, env, headers);
+  if (gate.err) return gate.err;
+  const u = new URL(request.url);
+  const id = String(u.searchParams.get("id") || gate.session.discord_id).replace(/\D/g, "");
+  const key = env.BACKEND_KEY || "";
+  const base = backendBase(env);
+  const out = { base: base, keyLen: key.length, id: id };
+  try {
+    const r = await fetch(base + "/api/balance/" + encodeURIComponent(id), { headers: { "x-promobot-key": key }, cache: "no-store" });
+    out.status = r.status;
+    const t = await r.text();
+    out.body = t.slice(0, 300);
+  } catch (e) {
+    out.err = String(e && e.message ? e.message : e);
+  }
+  return json(out, 200, headers);
+}
+
 async function handleBackendKeyDiag(request, env, headers) {
   if (request.method !== "GET") return json({ error: "method" }, 405, headers);
   const gate = await requireAdmin(request, env, headers);
@@ -8158,6 +8178,7 @@ export default {
   if (p === "/api/profile/card.png") return handleCardPng(request, env, headers);
   if (p === "/api/activity/settings") return handleActivitySettings(request, env, headers);
   if (p === "/api/diag/backend-key") return handleBackendKeyDiag(request, env, headers);
+  if (p === "/api/diag/bot-balance") return handleBotBalanceDiag(request, env, headers);
     if (p === "/api/profile/me/bg") return request.method === "POST" ? handleMyProfileBg(request, env, headers) : handleMyProfileBgGet(request, env, headers);
     if (p === "/api/profile/pull") return handleBotProfilePull(request, env, headers);
     if (p.indexOf("/api/profile/bg/") === 0) return handleBotProfileBg(request, env, headers, p.slice("/api/profile/bg/".length).replace(/\.jpg$/i, ""));
