@@ -951,6 +951,18 @@ async function handleBadgeVisibility(request, env, headers) {
 const BOT_BASE = "http://node2.sillydev.co.uk:6429";
 function backendBase(env) { return String((env && env.BOT_BASE) || BOT_BASE).replace(/\/+$/, ""); }
 
+async function handleBalancesDiag(request, env, headers) {
+  if (request.method !== "GET") return json({ error: "method" }, 405, headers);
+  const gate = await requireAdmin(request, env, headers);
+  if (gate.err) return gate.err;
+  let count = 0, rows = [], mirrorCount = 0, mirrorRows = [];
+  try { const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM bot_balances").first(); count = Number(r && r.n) || 0; } catch (_) {}
+  try { const r = await env.DB.prepare("SELECT discord_id, diamonds, at FROM bot_balances ORDER BY diamonds DESC, discord_id LIMIT 200").all(); rows = r.results || []; } catch (_) {}
+  try { const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM balances").first(); mirrorCount = Number(r && r.n) || 0; } catch (_) {}
+  try { const r = await env.DB.prepare("SELECT discord_id, diamonds FROM balances ORDER BY diamonds DESC, discord_id LIMIT 50").all(); mirrorRows = r.results || []; } catch (_) {}
+  return json({ ok: true, bot_balances: { count: count, rows: rows }, balances: { count: mirrorCount, rows: mirrorRows } }, 200, headers);
+}
+
 async function handleBotBalanceDiag(request, env, headers) {
   if (request.method !== "GET") return json({ error: "method" }, 405, headers);
   const gate = await requireAdmin(request, env, headers);
@@ -8364,6 +8376,7 @@ export default {
   if (p === "/api/activity/settings") return handleActivitySettings(request, env, headers);
   if (p === "/api/diag/backend-key") return handleBackendKeyDiag(request, env, headers);
   if (p === "/api/diag/bot-balance") return handleBotBalanceDiag(request, env, headers);
+  if (p === "/api/diag/balances") return handleBalancesDiag(request, env, headers);
     if (p === "/api/profile/me/bg") return request.method === "POST" ? handleMyProfileBg(request, env, headers) : handleMyProfileBgGet(request, env, headers);
     if (p === "/api/profile/pull") return handleBotProfilePull(request, env, headers);
     if (p.indexOf("/api/profile/bg/") === 0) return handleBotProfileBg(request, env, headers, p.slice("/api/profile/bg/".length).replace(/\.jpg$/i, ""));
