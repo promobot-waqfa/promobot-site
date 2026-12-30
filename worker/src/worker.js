@@ -196,6 +196,28 @@ async function handleBotLeaderboardPost(request, env, headers) {
   return json({ ok: true, stored: stored, skipped: skipped }, 200, headers);
 }
 
+async function botBalanceTop(env, limit) {
+  const key = env.BACKEND_KEY || "";
+  const base = backendBase(env);
+  if (!key || !base) return null;
+  const n = Math.min(Math.max(Number(limit) || 50, 1), 100);
+  try {
+    const r = await botFetch(base + "/api/balance/top?limit=" + n, { headers: { "x-promobot-key": key }, cache: "no-store" }, 3000);
+    if (!r.ok) return null;
+    const j = await r.json();
+    if (!j || !Array.isArray(j.rows)) return null;
+    return j;
+  } catch (_) { return null; }
+}
+
+async function handleBalanceTop(request, env, headers) {
+  if (request.method !== "GET") return json({ error: "method" }, 405, headers);
+  const u = new URL(request.url);
+  const j = await botBalanceTop(env, u.searchParams.get("limit"));
+  if (!j) return json({ ok: false, error: "bot_unavailable" }, 503, headers);
+  return json({ ok: true, source: "bot", updated_at: j.updated_at || null, total: j.total || (j.rows || []).length, rows: j.rows }, 200, headers);
+}
+
 async function handlePublicLeaderboard(request, env, headers) {
   const u = new URL(request.url);
   const metric = String(u.searchParams.get("metric") || "diamonds");
@@ -205,6 +227,17 @@ async function handlePublicLeaderboard(request, env, headers) {
   const ck = metric + ":" + limit + ":" + offset;
   const nowP = Date.now();
   if (_lbCache.body && _lbCache.key === ck && nowP - _lbCache.at < 30000) return json(_lbCache.body, 200, headers);
+  if (metric === "diamonds") {
+    const live = await botBalanceTop(env, limit + offset);
+    if (live && Array.isArray(live.rows) && live.rows.length) {
+      const slice = live.rows.slice(offset, offset + limit).map(function (x) {
+        return { id: String(x.discord_id), discord_id: String(x.discord_id), name: x.name || "", value: Number(x.diamonds) || 0, diamonds: Number(x.diamonds) || 0 };
+      });
+      const body = { ok: true, metric: metric, source: "bot", updated_at: live.updated_at || null, total: live.total || live.rows.length, rows: slice, totals: {}, degraded: false };
+      _lbCache = { key: ck, at: nowP, body: body };
+      return json(body, 200, headers);
+    }
+  }
   let row = null;
   try {
     await ensureLeaderboardTable(env);
@@ -8540,6 +8573,7 @@ export default {
     if (p === "/api/plans/guilds") return handlePlansGuilds(request, env, headers);
     if (p === "/api/ai/settings") return handleAiSettings(request, env, headers);
     if (p === "/api/ai/plan") return handleAiPlan(request, env, headers);
+    if (p === "/api/balance/top") return handleBalanceTop(request, env, headers);
     if (p === "/api/ai/save") return request.method === "POST" ? handleAiSave(request, env, headers) : json({ error: "method" }, 405, headers);
     if (p === "/api/ai/models") return handleAiModels(request, env, headers);
     if (p === "/api/ai/tiers") return handleAiTiers(request, env, headers);
