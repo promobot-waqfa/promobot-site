@@ -577,15 +577,20 @@ async function botBalanceSet(env, discordId, diamonds, at) {
       .bind(String(discordId), Math.trunc(Number(diamonds) || 0), Number(at) || Date.now()).run();
   } catch (_) {}
 }
+// كاش العرض في الذاكرة فقط — لا نقرأ الأرقام من الجدول للعرض أبداً
+var balCache = { m: {}, at: {} };
+function balCacheGet(id) {
+  var t = balCache.at[id] || 0;
+  if (Date.now() - t > 30000) return null;
+  var v = balCache.m[id];
+  return v === undefined ? null : v;
+}
+function balCacheSet(id, v) { balCache.m[id] = v; balCache.at[id] = Date.now(); }
+
 async function readBalanceInfo(env, discordId) {
   const id = String(discordId);
-  let cached = null;
-  try {
-    const b = await env.DB.prepare("SELECT diamonds, at FROM bot_balances WHERE discord_id = ?").bind(id).first();
-    if (b) cached = { diamonds: Number(b.diamonds), at: Number(b.at) || null, source: "bot" };
-  } catch (_) {}
-  const FRESH_MS = 120000;
-  if (cached && cached.at && Date.now() - cached.at < FRESH_MS) return cached;
+  const hit = balCacheGet(id);
+  if (hit !== null) return { diamonds: hit, at: balCache.at[id], source: "bot-cache" };
   const key = env.BACKEND_KEY || "";
   const base = backendBase(env);
   if (key && base) {
@@ -603,16 +608,44 @@ async function readBalanceInfo(env, discordId) {
         let v = pick(j);
         if (v === null && j && typeof j === "object") v = pick(j.user) !== null ? pick(j.user) : pick(j.data);
         if (v !== null) {
+          balCacheSet(id, v);
           try { await botBalanceSet(env, id, v, Date.now()); } catch (_) {}
           return { diamonds: v, at: Date.now(), source: "bot-live" };
         }
       }
     } catch (_) {}
   }
-  if (cached) return cached;
-  const row = await env.DB.prepare("SELECT diamonds FROM balances WHERE discord_id = ?").bind(id).first();
-  return { diamonds: row ? row.diamonds : null, at: null, source: "mirror" };
+  // البوت ما رد: لا نعرض رقم من الجدول — نرجّع غير متاح
+  return { diamonds: null, at: null, source: "unavailable" };
 }
+
+// تعديل الرصيد عند البوت أولاً (ref ثابت = idempotent)، والجدول سجل بعدها
+async function botAdjustRef(env, id, delta, ref, reason) {
+  const key = env.BACKEND_KEY || "";
+  const base = backendBase(env);
+  if (!key || !base) return { ok: false, error: "no_backend" };
+  try {
+    const r = await botFetch(base + "/api/balance/adjust", {
+      method: "POST",
+      headers: { "x-promobot-key": key, "content-type": "application/json" },
+      body: JSON.stringify({ discord_id: String(id), delta: Number(delta) || 0, ref: String(ref), reason: String(reason || "") }),
+      cache: "no-store",
+    }, 4000);
+    const t = await r.text();
+    let d = null;
+    try { d = JSON.parse(t); } catch (_) {}
+    if (!r.ok) return { ok: false, status: r.status, error: (d && d.error) || "bot_error", body: d };
+    const bal = d && Number.isFinite(Number(d.balance)) ? Number(d.balance) : null;
+    if (bal !== null) {
+      balCacheSet(String(id), bal);
+      try { await botBalanceSet(env, String(id), bal, Date.now()); } catch (_) {}
+    }
+    return { ok: true, status: r.status, body: d };
+  } catch (_) {
+    return { ok: false, error: "bot_unreachable" };
+  }
+}
+
 async function readBalance(env, discordId) {
   const info = await readBalanceInfo(env, discordId);
   return info.diamonds;
