@@ -658,7 +658,15 @@ async function readBalanceInfo(env, discordId) {
       }
     } catch (_) {}
   }
-  // البوت ما رد: لا نعرض رقم من الجدول — نرجّع غير متاح
+  // البوت ما رد: نرجّع آخر قيمة معروفة من مرآة bot_balances بدل الصفر — الصفر يوهم العضو إن رصيده راح
+  try {
+    const row = await env.DB.prepare("SELECT diamonds, at FROM bot_balances WHERE discord_id = ?").bind(id).first();
+    if (row && row.diamonds !== null && row.diamonds !== undefined && Number.isFinite(Number(row.diamonds))) {
+      const last = Number(row.diamonds);
+      balCacheSet(id, last);
+      return { diamonds: last, at: Number(row.at) || null, source: "bot-stale" };
+    }
+  } catch (_) {}
   return { diamonds: null, at: null, source: "unavailable" };
 }
 
@@ -2773,7 +2781,7 @@ async function handlePShopState(request, env, headers) {
   const bal = balLivePShop && balLivePShop.diamonds !== null ? { diamonds: balLivePShop.diamonds } : null;
   let partner = null;
   try { partner = await partnerState(env, uid); } catch (_) {}
-  return json({ items: PROFILE_ITEMS.map((x) => ({ id: x.id, cat: x.cat, name: x.name, price: x.price, tier: x.tier, tierAr: TIER_AR[x.tier] || x.tier, anim: x.anim })), owned: (owned.results || []).map((r) => r.item_id), equipped: Object.fromEntries((eq.results || []).map((r) => [r.slot, r.item_id])), diamonds: bal ? Number(bal.diamonds) : 0, partner }, 200, headers);
+  return json({ items: PROFILE_ITEMS.map((x) => ({ id: x.id, cat: x.cat, name: x.name, price: x.price, tier: x.tier, tierAr: TIER_AR[x.tier] || x.tier, anim: x.anim })), owned: (owned.results || []).map((r) => r.item_id), equipped: Object.fromEntries((eq.results || []).map((r) => [r.slot, r.item_id])), diamonds: bal ? Number(bal.diamonds) : null, partner }, 200, headers);
 }
 async function handlePShopBuy(request, env, headers) {
   const gate = await requireSession(request, env, headers);
@@ -4022,7 +4030,8 @@ async function handleMe(request, env, headers) {
       username: (profile && profile.username) || "unknown",
       display_name: (profile && (profile.global_name || profile.username)) || "unknown",
       avatar_url: avatarUrl(id, profile && profile.avatar),
-      diamonds: balance === null ? 0 : balance,
+      diamonds: balance,
+      balance_pending: balance === null,
       balance_as_of: balInfo.at || null,
       balance_source: balInfo.source || "mirror",
       backend_ok: balance !== null,
@@ -6616,7 +6625,8 @@ async function handlePremiumState(request, env, headers) {
   ).bind(id).first();
   return json(
     {
-      diamonds: balance === null ? 0 : balance,
+      diamonds: balance,
+      balance_pending: balance === null,
       premium: { active: expiry > Date.now(), expires_at: expiry || null },
       pending: !!pending,
       last_purchase: last || null,
