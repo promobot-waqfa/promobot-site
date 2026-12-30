@@ -1,0 +1,25 @@
+name: worker-ai93
+on:
+  push:
+    paths:
+      - 'worker/tools/ai_fix93_preview_login.py'
+      - '.github/workflows/worker-ai93.yml'
+  workflow_dispatch:
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 worker/tools/ai_fix92_preview_cors.py
+      - run: python3 worker/tools/ai_fix93_preview_login.py
+      - run: cp worker/src/worker.js /tmp/w.mjs && node --check /tmp/w.mjs
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "worker: preview origins can complete the login redirect"
+          git push
