@@ -130,6 +130,9 @@
       var sec = el.closest ? el.closest("section") : null;
       if (sec && sec.style.display !== "none") sec.style.display = "none";
     });
+    // جذر واحد فقط: أي نسخة مكرّرة تُحذف قبل الرسم (منع تراكم المحتوى)
+    var dups = document.querySelectorAll("#pbCardPage");
+    for (var di = 1; di < dups.length; di++) { try { dups[di].remove(); } catch (e) {} }
     var root = document.getElementById("pbCardPage");
     if (!root) {
       root = document.createElement("div");
