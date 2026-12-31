@@ -5333,7 +5333,7 @@ function viewAdminTickets(){
   function render() {
     var view = document.getElementById("view");
     if (!view) return;
-    var host = document.getElementById("pbVfWrap");
+    var host = document.getElementById("pbTplWrap");
     if (!host) {
       host = document.createElement("div");
       host.id = "pbTplWrap";
