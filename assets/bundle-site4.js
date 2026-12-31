@@ -659,7 +659,7 @@
       mult: { global: num(f.multGlobal, 1), channels: f.multChannels || {}, roles: f.multRoles || {} },
       boostMode: f.boostMode
     };
-    return out;
+    return { guild_id: out.guild_id, settings: out };
   }
 
   function field(label, sub, inner) {
