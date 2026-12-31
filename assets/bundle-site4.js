@@ -860,6 +860,8 @@
   function soon() { clearTimeout(t); t = setTimeout(function () { if (!S.dirty) { S.open = S.open; load(); } else paint(); }, 300); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", soon); else soon();
   window.addEventListener("hashchange", function () { S.open = false; S.dirty = false; S.form = null; var old = document.getElementById("pbActPage"); if (old) old.remove(); soon(); });
+  /* __pbActKeep: keep the activity panel mounted when the app re-renders the view */
+  setInterval(function () { try { if (gidFromHash() && S.form && !document.getElementById("pbActPage")) paint(); } catch (e) {} }, 700);
 })();
 
 /* ---- tksep1.js ---- */
