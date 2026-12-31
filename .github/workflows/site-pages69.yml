@@ -1,0 +1,24 @@
+name: site-pages69
+on:
+  push:
+    paths:
+      - 'worker/tools/site_pages69.py'
+      - '.github/workflows/site-pages69.yml'
+  workflow_dispatch:
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 worker/tools/site_pages69.py
+      - run: for f in adminpanel1 adminpanel2 adminpanel3; do cp assets/$f.js /tmp/$f.js && node --check /tmp/$f.js; done
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "site: admin panel cards"
+          git push
