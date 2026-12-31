@@ -1,0 +1,24 @@
+name: site-pages73
+on:
+  push:
+    paths:
+      - 'worker/tools/site_pages73.py'
+      - '.github/workflows/site-pages73.yml'
+  workflow_dispatch:
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 worker/tools/site_pages73.py
+      - run: cp assets/adminbadge1.js /tmp/b1.js && node --check /tmp/b1.js
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "site: badges cards stay on the restored admin page"
+          git push
