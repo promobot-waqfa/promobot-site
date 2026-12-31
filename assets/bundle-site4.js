@@ -3761,14 +3761,14 @@ window.addEventListener("hashchange",function(){setTimeout(mount,300)});setInter
       return r.json();
     }, function (e) { if (t) clearTimeout(t); throw e; });
   }
-  setInterval(fromCache, 700);
-  fromCache();
+  /* __pbStaleGuard: cached numbers only after the API fails, and only if younger than 10 minutes */
+  setTimeout(function () { try { var c = cached(); if (c && (Date.now() - (c.at || 0)) < 600000) paint(c); } catch (e) {} }, 3000);
   timed(API + "/api/public").then(function (j) {
     var s = (j && j.stats) || {};
     var g = Number(s.guilds) || 0, m = Number(s.members) || 0;
     if (g > 0 && m > 0) {
       var prev = cached() || {};
-      var next = { guilds: g, members: m, cmds: prev.cmds || null };
+      var next = { guilds: g, members: m, cmds: prev.cmds || null, at: Date.now() };
       try { localStorage.setItem(KEY, JSON.stringify(next)); } catch (e) {}
       paint(next);
     }
@@ -3777,7 +3777,7 @@ window.addEventListener("hashchange",function(){setTimeout(mount,300)});setInter
     var n = (j && typeof j.count === "number") ? j.count : (j && j.commands ? j.commands.length : 0);
     if (n > 0) {
       var prev = cached() || {};
-      var next = { guilds: prev.guilds || null, members: prev.members || null, cmds: n };
+      var next = { guilds: prev.guilds || null, members: prev.members || null, cmds: n, at: prev.at || Date.now() };
       try { localStorage.setItem(KEY, JSON.stringify(next)); } catch (e) {}
       paint(next);
     }
