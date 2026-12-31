@@ -1,0 +1,24 @@
+name: site-pages45
+on:
+  push:
+    paths:
+      - 'worker/tools/site_pages45.py'
+      - '.github/workflows/site-pages45.yml'
+  workflow_dispatch:
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 worker/tools/site_pages45.py
+      - run: cp assets/bundle-site4.js /tmp/b4.mjs && node --check /tmp/b4.mjs
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "site: only show a cached number when it is fresh and the API failed"
+          git push
