@@ -38,9 +38,11 @@ async function handleBotCommandsPost(request, env, headers) {
   var body = null;
   try { body = await request.json(); } catch (_) { return json({ error: "bad_json" }, 400, headers); }
   var list = body && Array.isArray(body.commands) ? body.commands : null;
-  // features-owned-by-site-v1: كتالوج الميزات المنشور ملك الموقع — لا نقبله من البوت.
-  // السبب: البوت كان يرسل كتالوجه الافتراضي (27 صف) عند كل إقلاع، وهذا كان يمسح الـ38 صف المنسّقة.
-  var feat = null;
+  // features-owned-by-site-v1: كتالوج الميزات المنشور ملك الموقع.
+  // البوت يرسل commands غير فاضية + ميزاته عند كل إقلاع — نتجاهل ميزاته حتى لا تمسح الـ38 صف المنسّقة.
+  // الموقع يرسل commands فاضية + features = يقبلها.
+  var featRaw = body && Array.isArray(body.features) ? body.features : null;
+  var feat = (list && list.length) ? null : featRaw;
   if (!list && !feat) return json({ error: "bad_commands" }, 400, headers);
   if (list && list.length > 800) return json({ error: "too_many", max: 800 }, 400, headers);
   if (feat && feat.length > 200) return json({ error: "too_many_features", max: 200 }, 400, headers);
@@ -96,6 +98,7 @@ async function handleBotCommandsPost(request, env, headers) {
       now
     ));
   }
+  if (!stmts.length) return json({ ok: true, commands: 0, features: 0, skipped: "empty" }, 200, headers);
   try { await env.DB.batch(stmts); } catch (e) { return json({ error: "db_failed" }, 500, headers); }
   _cmdCache = { at: 0, body: null };
   _featCache = { at: 0, body: null };
