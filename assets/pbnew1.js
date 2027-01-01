@@ -72,6 +72,33 @@
     return null;
   }
 
+
+  // The site's own settings write path: POST /api/feat/save queues the job server-side.
+  // /api/feat/job rejects the kind "feat_save" (bad_kind), so the job is queued through /api/feat/save instead.
+  function featSave(g, patch) {
+    return api('/api/feat/save', { method: 'POST', body: JSON.stringify({ guild: g, patch: patch }) }).then(function (r) {
+      if (!r || !r.ok || !r.data || !r.data.id) return { ok: false, error: (r && r.data && r.data.error) || 'request_failed' };
+      var id = r.data.id;
+      var tries = 0;
+      return new Promise(function (resolve) {
+        (function poll() {
+          api('/api/job/' + id).then(function (st) {
+            var d = (st && st.data) || {};
+            if (d.status && d.status !== 'pending' && d.status !== 'running') {
+              var res = d.result || null;
+              var bad = d.error || (res && res.ok === false ? (res.error || 'failed') : null);
+              resolve({ ok: !bad, error: bad, result: res });
+            } else if (++tries > 14) resolve({ ok: false, error: 'timeout' });
+            else setTimeout(poll, 1200);
+          }).catch(function () {
+            if (++tries > 14) resolve({ ok: false, error: 'network' });
+            else setTimeout(poll, 1200);
+          });
+        })();
+      });
+    }).catch(function () { return { ok: false, error: 'network' }; });
+  }
+
   function css() {
     if (document.getElementById('pbnfCSS')) return;
     var s = document.createElement('style');
@@ -477,7 +504,7 @@
     if (!sec || sec.readOnly) return;
     var g = guildId();
     if (!g) { note(k, T('ما قدرت أحدد السيرفر (bad_guild)', 'Could not resolve the guild (bad_guild)'), 'bad'); return; }
-    if (typeof window.featJob !== 'function') { note(k, T('ما في منفّذ جوبات (no_job_runner)', 'No job runner (no_job_runner)'), 'bad'); return; }
+    if (typeof window.api !== 'function') { note(k, T('ما في اتصال بالـAPI (no_api)', 'No API available (no_api)'), 'bad'); return; }
     var data;
     try { data = sec.collect(); } catch (e) { note(k, T('خطأ في القراءة', 'Read error') + ' (' + e.message + ')', 'bad'); return; }
     var patch = {};
@@ -486,7 +513,7 @@
     var btn = document.querySelector('[data-save="' + k + '"]');
     if (btn) btn.disabled = true;
     note(k, T('جاري الحفظ…', 'Saving…'), '');
-    window.featJob('feat_save', { guildId: g, patch: patch }).then(function (r) {
+    featSave(g, patch).then(function (r) {
       if (!r || !r.ok) {
         state.busy[k] = false; if (btn) btn.disabled = false;
         note(k, T('فشل الحفظ', 'Save failed') + ' (' + ((r && r.error) || '?') + ')', 'bad');
