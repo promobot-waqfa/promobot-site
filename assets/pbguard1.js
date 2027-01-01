@@ -48,6 +48,8 @@
     return '';
   }
 
+  // write path held until the build agent confirms the roles value shape
+  var WRITE_LOCKED = true;
   var state = { sg: null, busy: false };
 
   function css() {
@@ -233,6 +235,7 @@
   }
 
   function save() {
+    if (WRITE_LOCKED) return;
     if (state.busy) return;
     var g = guildId();
     if (!g) { note(T('ما قدرت أحدد السيرفر (bad_guild)', 'Could not resolve the guild (bad_guild)'), 'bad'); return; }
@@ -275,7 +278,15 @@
 
   function bind(root) {
     var btn = root.querySelector('#pbgSave');
-    if (btn) { btn.disabled = false; btn.addEventListener('click', function (e) { e.preventDefault(); save(); }); }
+    if (btn) {
+      if (WRITE_LOCKED) {
+        btn.disabled = true;
+        note(T('الحفظ موقوف مؤقتاً: بانتظار تأكيد شكل حقل الرتب من البوت. العرض للقراءة فقط.', 'Saving is paused: waiting for the bot side to confirm the roles field shape. Read only for now.'), '');
+      } else {
+        btn.disabled = false;
+        btn.addEventListener('click', function (e) { e.preventDefault(); save(); });
+      }
+    }
     var add = root.querySelector('#pbgAdd');
     if (add) add.addEventListener('click', function (e) {
       e.preventDefault();
