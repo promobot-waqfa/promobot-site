@@ -1,22 +1,31 @@
-/* pbfix15: make sure the dashboard features view has the host element the new cards mount into.
-   Some builds render #/feat without the settings slot (#pbNewSets) or the embed card (#secEmbed);
-   this creates an empty host inside the view so the cards can render there. No content, no writes. */
+/* pbfix15 v2: the dashboard router only paints a route on hashchange after boot, so a cold load
+   of #/feat leaves the view empty. This fires one hashchange when the view looks unpainted, and
+   clears an empty host element left by v1 so the settings card can create and fill its own. */
 (function () {
-  if (window.__pbHostFix) return;
-  window.__pbHostFix = 1;
-  function ensure() {
-    try {
-      if ((location.hash || '').indexOf('#/feat') !== 0) return;
-      if (document.getElementById('pbNewSets') || document.getElementById('secEmbed')) return;
-      var host = document.querySelector('#view .p2') || document.getElementById('view');
-      if (!host) return;
-      var d = document.createElement('div');
-      d.id = 'pbNewSets';
-      d.style.cssText = 'margin:14px 0';
-      host.appendChild(d);
-    } catch (e) {}
+  if (window.__pbHostFix === 2) return;
+  window.__pbHostFix = 2;
+  var fired = 0;
+  var lastHash = location.hash;
+  function unpainted() {
+    var v = document.getElementById('view');
+    return !v || v.children.length < 3;
   }
-  ensure();
-  setInterval(ensure, 1200);
-  window.addEventListener('hashchange', ensure);
+  function clean() {
+    var s = document.getElementById('pbNewSets');
+    if (s && s.children.length === 0 && !document.getElementById('pbPanels') && !document.getElementById('secEmbed')) {
+      if (s.parentNode) s.parentNode.removeChild(s);
+    }
+  }
+  function tick() {
+    if (location.hash !== lastHash) { lastHash = location.hash; fired = 0; }
+    if ((location.hash || '').indexOf('#/feat') !== 0) return;
+    clean();
+    if (unpainted() && fired < 4) {
+      fired++;
+      try { window.dispatchEvent(new HashChangeEvent('hashchange')); } catch (e) {}
+    }
+  }
+  tick();
+  setInterval(tick, 1200);
+  window.addEventListener('hashchange', tick);
 })();
