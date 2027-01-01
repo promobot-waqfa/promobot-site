@@ -7005,7 +7005,7 @@ async function requireSession(request, env, headers) {
   return { session };
 }
 
-const FEAT_JOB_KINDS = ["sched_list", "sched_add", "sched_remove", "ar_list", "ar_add", "ar_remove", "embed_send", "ticket_export", "ticket_retention", "ticket_prune", "ticket_config", "analytics_overview", "coupon_create", "coupon_list", "coupon_delete", "coupon_redeem", "gift_premium", "am_list", "am_save", "rules_save", "rules_publish", "panel_post", "panel_sync", "panel_delete", "welcome_preview", "welcome_test", "forms_list", "forms_save"];
+const FEAT_JOB_KINDS = ["sched_list", "sched_add", "sched_remove", "ar_list", "ar_add", "ar_remove", "embed_send", "ticket_export", "ticket_retention", "ticket_prune", "ticket_config", "analytics_overview", "coupon_create", "coupon_list", "coupon_delete", "coupon_redeem", "premium_grant", "premium_revoke", "premium_log", "gift_premium", "am_list", "am_save", "rules_save", "rules_publish", "panel_post", "panel_sync", "panel_delete", "welcome_preview", "welcome_test", "forms_list", "forms_save"];
 
 const XP_JOB_KINDS = ["xp_shop", "xp_buy", "gift_premium"];
 
