@@ -6,8 +6,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 ANCHOR = '<section id="pbFeatMount"></section>'
 MOUNT = '<section id="pbNewSec"></section>'
 TAG = '<script src="/assets/pbnews1.js?v=1"></script>'
-if not os.path.exists(os.path.join(ROOT, "assets", "newsec1.js")):
-    raise SystemExit("site_pages74: assets/newsec1.js is missing")
+if not os.path.exists(os.path.join(ROOT, "assets", "pbnews1.js")):
+    raise SystemExit("site_pages74: assets/pbnews1.js is missing")
 fp = os.path.join(ROOT, "features.html")
 t = io.open(fp, encoding="utf-8").read()
 changed = False
