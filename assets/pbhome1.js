@@ -1,0 +1,136 @@
+/* pbhome1: evolves the marketing hero (keeps its structure, pill, checkmark list, green) and adds
+   a live preview strip. CSS only, no images, bilingual by document lang. */
+(function () {
+  if (window.__pbHome1) return;
+  window.__pbHome1 = 1;
+
+  function en() { try { return document.documentElement.lang === 'en'; } catch (e) { return false; } }
+  function T(a, b) { return en() ? b : a; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  var CSS = [
+    /* deeper background with depth behind the hero */
+    '.ld2-hero{position:relative;overflow:hidden}',
+    '.ld2-hero.pbh-deep::before{content:"";position:absolute;inset:-40% -10% auto -10%;height:150%;pointer-events:none;z-index:0;',
+    'background:radial-gradient(60% 45% at 50% 0%,rgba(0,227,86,.16),rgba(0,227,86,0) 70%),radial-gradient(40% 35% at 85% 15%,rgba(0,227,86,.10),rgba(0,227,86,0) 70%)}',
+    '.ld2-hero.pbh-deep::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;opacity:.35;',
+    'background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);',
+    'background-size:44px 44px;mask-image:radial-gradient(70% 60% at 50% 0%,#000 30%,transparent 75%);-webkit-mask-image:radial-gradient(70% 60% at 50% 0%,#000 30%,transparent 75%)}',
+    '.ld2-hero > *:not(.ld2-glow){position:relative;z-index:1}',
+    '.ld2-hero > .ld2-glow{position:absolute!important;inset:0;z-index:0;pointer-events:none}',
+    /* type scale */
+    '.ld2-hero h1{font-size:clamp(30px,4.6vw,56px)!important;line-height:1.12!important;letter-spacing:-.02em;margin:10px 0 12px!important;font-weight:900}',
+    '.ld2-hero .ld2-sub{font-size:clamp(14px,1.5vw,17px)!important;line-height:1.75;max-width:52ch;margin:0 auto 18px}',
+    '.ld2-hero .ld2-eyebrow{font-size:12px;letter-spacing:.02em}',
+    '.ld2-hero .ld2-cta{gap:10px;flex-wrap:wrap}',
+    '.ld2-hero .ld2-stats{margin-top:18px}',
+    /* preview strip */
+    '#pbPrev{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0 4px;font-family:inherit}',
+    '#pbPrev .pv{border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:12px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));text-align:start}',
+    '#pbPrev .pv-t{font-size:11px;font-weight:900;opacity:.6;margin:0 0 8px;letter-spacing:.02em}',
+    '#pbPrev .pv-row{display:flex;align-items:center;gap:8px;margin:0 0 8px}',
+    '#pbPrev .pv-av{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#00E356,#0a8f45);flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;color:#04220f}',
+    '#pbPrev .pv-n{font-size:12px;font-weight:900}',
+    '#pbPrev .pv-m{font-size:11px;opacity:.6}',
+    '#pbPrev .pv-line{font-size:11px;line-height:1.6;opacity:.8;margin:0 0 8px}',
+    '#pbPrev .pv-btns{display:flex;gap:6px;flex-wrap:wrap}',
+    '#pbPrev .pv-btn{font-size:10px;font-weight:900;padding:4px 9px;border-radius:999px;border:1px solid rgba(0,227,86,.35);color:#9df5bd;background:rgba(0,227,86,.08)}',
+    '#pbPrev .pv-btn.alt{border-color:rgba(255,255,255,.16);color:inherit;background:rgba(255,255,255,.04)}',
+    '#pbPrev .pv-bar{height:6px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden;margin:8px 0 4px}',
+    '#pbPrev .pv-bar i{display:block;height:100%;width:62%;background:linear-gradient(90deg,#00E356,#5ff29a)}',
+    '#pbPrev .pv-big{font-size:20px;font-weight:900;line-height:1}',
+    '@media(max-width:760px){#pbPrev{grid-template-columns:1fr}}'
+  ].join('');
+
+
+  // Live numbers in both languages: guilds, members and the command count come from the bot,
+  // never a hardcoded label like "99+".
+  var LIVE = null;
+  function setStats() {
+    var box = document.querySelector('.ld2-stats');
+    if (!box) return;
+    var cells = [].slice.call(box.children);
+    if (!cells.length) return;
+    if (!LIVE) {
+      var W = 'https://promobot.mohammed3032011q.workers.dev';
+      Promise.all([
+        fetch(W + '/api/public', { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return null; }),
+        fetch(W + '/api/public/commands', { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return null; })
+      ]).then(function (res) {
+        var pub = res[0] || {}, cmd = res[1] || {};
+        LIVE = {
+          guilds: (pub.stats && pub.stats.guilds) || pub.total_guilds || null,
+          members: (pub.stats && pub.stats.members) || pub.total_members || null,
+          commands: cmd.count || null
+        };
+        setStats();
+      });
+      return;
+    }
+    function label(el) { return (el.textContent || '').toLowerCase(); }
+    cells.forEach(function (c) {
+      var txt = label(c);
+      var numEl = c.querySelector('b,strong,.n,.num,div,span');
+      var target = null;
+      if (/سيرفر|server/.test(txt)) target = LIVE.guilds;
+      else if (/عضو|member/.test(txt)) target = LIVE.members;
+      else if (/أمر|امر|command/.test(txt)) target = LIVE.commands;
+      if (target == null) return;
+      var out = Number(target).toLocaleString('en-US');
+      var done = false;
+      var nodes = [].slice.call(c.querySelectorAll('*')).filter(function (e) { return e.children.length === 0; });
+      for (var i = 0; i < nodes.length; i++) {
+        if (/^[\d,+]+$/.test((nodes[i].textContent || '').trim())) { nodes[i].textContent = out; done = true; break; }
+      }
+      if (!done && numEl) numEl.textContent = out;
+    });
+  }
+
+  function css() {
+    if (document.getElementById('pbHomeCSS')) return;
+    var s = document.createElement('style');
+    s.id = 'pbHomeCSS';
+    s.textContent = CSS;
+    document.head.appendChild(s);
+  }
+
+  function previews() {
+    var E = en();
+    var d = document.createElement('div');
+    d.id = 'pbPrev';
+    d.innerHTML =
+      '<div class="pv"><div class="pv-t">' + esc(T('تذكرة', 'Ticket')) + '</div>'
+        + '<div class="pv-row"><span class="pv-av">س</span><div><div class="pv-n">#ticket-0142</div><div class="pv-m">' + esc(T('دعم عام · مفتوحة', 'General support · open')) + '</div></div></div>'
+        + '<div class="pv-line">' + esc(T('سارة: وصلتني مشكلتك، أطّلع على الطلب الحين.', 'Sara: got it, looking at the order now.')) + '</div>'
+        + '<div class="pv-btns"><span class="pv-btn">' + esc(T('استلام', 'Claim')) + '</span><span class="pv-btn alt">' + esc(T('إغلاق', 'Close')) + '</span></div></div>'
+      + '<div class="pv"><div class="pv-t">' + esc(T('مستوى', 'Level')) + '</div>'
+        + '<div class="pv-row"><span class="pv-av">L</span><div><div class="pv-n">Lina</div><div class="pv-m">' + esc(T('المرتبة #3', 'Rank #3')) + '</div></div></div>'
+        + '<div class="pv-big">12</div><div class="pv-bar"><i></i></div>'
+        + '<div class="pv-m">' + esc(T('باقي ٢٤٠ نقطة للمستوى القادم', '240 XP to the next level')) + '</div></div>'
+      + '<div class="pv"><div class="pv-t">' + esc(T('ترحيب', 'Welcome')) + '</div>'
+        + '<div class="pv-row"><span class="pv-av">H</span><div><div class="pv-n">Hana</div><div class="pv-m">' + esc(T('عضو #4,201', 'Member #4,201')) + '</div></div></div>'
+        + '<div class="pv-line">' + esc(T('أهلاً وسهلاً في السيرفر — اقرأ القوانين وابدأ.', 'Welcome in — read the rules and jump in.')) + '</div>'
+        + '<div class="pv-btns"><span class="pv-btn">' + esc(T('القوانين', 'Rules')) + '</span><span class="pv-btn alt">' + esc(T('الرتب', 'Roles')) + '</span></div></div>';
+    return d;
+  }
+
+  function mount() {
+    var hero = document.querySelector('.ld2-hero');
+    if (!hero) return;
+    css();
+    if (!hero.classList.contains('pbh-deep')) hero.classList.add('pbh-deep');
+    setStats();
+    if (hero.querySelector('#pbPrev')) return;
+    var anchor = hero.querySelector('.ld2-stats') || hero.querySelector('.ld2-trust') || hero.querySelector('.ld2-cta');
+    var strip = previews();
+    if (anchor && anchor.parentNode) {
+      if (anchor.nextSibling) anchor.parentNode.insertBefore(strip, anchor.nextSibling);
+      else anchor.parentNode.appendChild(strip);
+    } else hero.appendChild(strip);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  else mount();
+  setInterval(mount, 1500);
+  window.addEventListener('hashchange', mount);
+})();
