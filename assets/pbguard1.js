@@ -49,7 +49,7 @@
   }
 
   // write path held until the build agent confirms the roles value shape
-  var WRITE_LOCKED = true;
+  var WRITE_LOCKED = false;
   var state = { sg: null, busy: false };
 
   function css() {
@@ -116,8 +116,8 @@
       var o = cfg[k] || {};
       h += '<div class="pbg-op" data-op="' + k + '">'
         + '<span class="pbg-on">' + esc(en() ? OPS[i][2] : OPS[i][1]) + '</span>'
-        + '<input type="number" min="0" data-f="limit" value="' + esc(o.limit == null ? '' : o.limit) + '" placeholder="' + esc(T('الحد', 'Limit')) + '">'
-        + '<input type="number" min="0" data-f="windowSec" value="' + esc(o.windowSec == null ? '' : o.windowSec) + '" placeholder="' + esc(T('النافذة (ثانية)', 'Window (sec)')) + '">'
+        + '<input type="number" min="0" max="1000" data-f="limit" value="' + esc(o.limit == null ? '' : o.limit) + '" placeholder="' + esc(T('الحد', 'Limit')) + '">'
+        + '<input type="number" min="10" max="86400" data-f="windowSec" value="' + esc(o.windowSec == null ? '' : o.windowSec) + '" placeholder="' + esc(T('النافذة (ثانية)', 'Window (sec)')) + '">'
         + actionSelect('', o.action)
         + '</div>';
     }
@@ -175,11 +175,14 @@
         var lim = op.querySelector('input[data-f="limit"]');
         var win = op.querySelector('input[data-f="windowSec"]');
         var act = op.querySelector('select');
-        cfg[k] = {
-          limit: num(lim && lim.value),
-          windowSec: num(win && win.value),
-          action: actKey(act ? act.value : 'notify')
-        };
+        var L = num(lim && lim.value);
+        var W = num(win && win.value);
+        if (L == null || L < 0) L = 0;
+        if (L > 1000) L = 1000;
+        if (W == null) W = 600;
+        if (W < 10) W = 10;
+        if (W > 86400) W = 86400;
+        cfg[k] = { limit: L, windowSec: W, action: actKey(act ? act.value : 'notify') };
       }
       out[rid] = cfg;
     }
