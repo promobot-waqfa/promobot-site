@@ -1,0 +1,25 @@
+name: worker-jobs89
+on:
+  push:
+    paths:
+      - 'worker/tools/worker_jobs89.py'
+      - '.github/workflows/worker-jobs89.yml'
+  workflow_dispatch:
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --check worker/src/worker.js
+      - run: python3 worker/tools/worker_jobs89.py
+      - run: node --check worker/src/worker.js
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "worker: allow the forms job kinds"
+          git push
