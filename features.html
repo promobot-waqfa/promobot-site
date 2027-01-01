@@ -5,230 +5,168 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>كل ميزات PromoBot</title>
 <meta name="description" content="كل ميزات PromoBot في صفحة وحدة، بأرقام حقيقية من البوت: الميزات، الأوامر، وما تحتاجه كل ميزة." />
+<link rel="alternate" hreflang="en" href="/en/features.html" />
 <style>
-:root{--accent:#00E356;--gold:#FFD35C;--ink:#08080F;--panel:#0b0b12;--line:rgba(255,255,255,.09);--muted:#9a9aa5}
+:root{--g:#00E356;--ink:#08080f;--panel:#0b120d;--line:rgba(255,255,255,.09);--muted:#9aa3ad;--gold:#FFD35C}
 *{box-sizing:border-box}
-body{margin:0;background:var(--ink);color:#e9e9ef;font-family:Changa,Cairo,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;line-height:1.7}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--ink);color:#e9eef3;font-family:Changa,Cairo,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.75;-webkit-font-smoothing:antialiased}
 html[lang="en"] body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
 a{color:inherit;text-decoration:none}
-.wrap{max-width:1100px;margin:0 auto;padding:0 16px 64px}
-header{display:flex;align-items:center;gap:10px;padding:14px 0 6px}
-.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:16px}
+.bg{position:fixed;inset:0;pointer-events:none;z-index:0;
+ background:radial-gradient(60% 40% at 50% -5%,rgba(0,227,86,.16),rgba(0,227,86,0) 70%),radial-gradient(40% 35% at 88% 8%,rgba(0,227,86,.09),rgba(0,227,86,0) 70%)}
+.bg::after{content:"";position:absolute;inset:0;opacity:.35;
+ background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);
+ background-size:46px 46px;-webkit-mask-image:radial-gradient(70% 55% at 50% 0%,#000 25%,transparent 72%);mask-image:radial-gradient(70% 55% at 50% 0%,#000 25%,transparent 72%)}
+.wrap{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:0 16px 70px}
+header.hdr{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;padding:10px 14px;margin:10px 0 0;
+ background:rgba(10,14,18,.66);border:1px solid var(--line);border-radius:16px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:900;font-size:16px}
 .brand img{width:26px;height:26px}
 .grow{flex:1}
-.nav{display:flex;gap:16px;align-items:center;font-size:13.5px;color:#c9c9d4}
+.nav{display:flex;gap:16px;align-items:center;font-size:13.5px;color:#c9d2db}
 .nav a:hover{color:#fff}
-.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:#c9c9d4;border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:700}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--accent);color:#04170b;font-weight:900;border:0;border-radius:12px;padding:11px 18px;font-size:13.5px;cursor:pointer;font-family:inherit}
-.btn.ghost{background:rgba(255,255,255,.05);color:#e9e9ef;border:1px solid var(--line)}
-.hero{padding:22px 0 8px}
-h1{font-size:clamp(26px,4vw,42px);line-height:1.15;margin:0 0 8px}
-.lead{color:var(--muted);font-size:14.5px;margin:0;max-width:760px}
-.stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.stat{border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:12px;padding:8px 13px;font-size:12.5px;color:var(--muted);font-weight:800}
-.stat b{color:var(--accent);font-size:16px;margin-inline-start:6px;font-variant-numeric:tabular-nums}
-.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:18px 0 16px}
-.in{flex:1 1 240px;min-width:200px;font-family:inherit;font-size:14px;font-weight:700;color:#eef3f8;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:11px 14px;outline:none}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:#c9d2db;border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:800}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--g);color:#04170b;font-weight:900;border:0;border-radius:12px;padding:11px 18px;font-size:13.5px;cursor:pointer;font-family:inherit}
+.btn.ghost{background:rgba(255,255,255,.05);color:#e9eef3;border:1px solid var(--line)}
+.hero{padding:34px 0 6px;text-align:center}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:900;letter-spacing:.02em;
+ border:1px solid rgba(0,227,86,.3);background:rgba(0,227,86,.1);color:#9df5bd;border-radius:999px;padding:6px 13px}
+h1{font-size:clamp(30px,4.6vw,56px);line-height:1.12;letter-spacing:-.02em;margin:14px 0 12px;font-weight:900}
+.lead{color:var(--muted);font-size:clamp(14px,1.5vw,17px);margin:0 auto;max-width:64ch;line-height:1.8}
+.ctas{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:20px 0 0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:26px 0 4px}
+.stat{border:1px solid var(--line);border-radius:16px;padding:14px 12px;background:rgba(255,255,255,.025);text-align:center}
+.stat b{display:block;font-size:26px;font-weight:900;line-height:1.15;font-variant-numeric:tabular-nums;color:#fff}
+.stat span{font-size:11.5px;color:var(--muted);font-weight:800}
+.toolbar{position:sticky;top:74px;z-index:20;display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:26px 0 8px;
+ padding:10px;border:1px solid var(--line);border-radius:16px;background:rgba(10,14,18,.72);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.in{flex:1 1 240px;min-width:180px;font-family:inherit;font-size:14px;font-weight:700;color:#eef3f8;background:rgba(255,255,255,.05);
+ border:1px solid var(--line);border-radius:11px;padding:10px 13px;outline:none}
 .in:focus{border-color:rgba(0,227,86,.6);box-shadow:0 0 0 4px rgba(0,227,86,.12)}
 .chips{display:flex;gap:7px;flex-wrap:wrap}
-.chip{font-family:inherit;font-size:12.5px;font-weight:800;color:#c9d0da;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer}
-.chip.on{color:#04170b;background:var(--accent);border-color:var(--accent)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
-.card{display:flex;flex-direction:column;gap:9px;padding:16px;border-radius:16px;background:linear-gradient(180deg,rgba(0,227,86,.06),rgba(255,255,255,.02));border:1px solid rgba(0,227,86,.14)}
-.card:hover{border-color:rgba(0,227,86,.4)}
-.ic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:var(--accent);background:rgba(0,227,86,.12);border:1px solid rgba(0,227,86,.22)}
-.card h3{margin:0;font-size:15.5px;font-weight:900}
+.chip{font-family:inherit;font-size:12.5px;font-weight:800;color:#c9d2db;background:rgba(255,255,255,.05);border:1px solid var(--line);
+ border-radius:999px;padding:8px 14px;cursor:pointer}
+.chip.on{color:#04170b;background:var(--g);border-color:var(--g)}
+.grp{margin:34px 0 0;scroll-margin-top:150px}
+.grp-h{display:flex;align-items:center;gap:10px;margin:0 0 4px}
+.grp-h i{width:9px;height:9px;border-radius:50%;background:var(--g);box-shadow:0 0 12px rgba(0,227,86,.8);flex:0 0 auto}
+h2{font-size:clamp(19px,2.2vw,26px);font-weight:900;margin:0;letter-spacing:-.01em}
+.grp-n{font-size:12px;font-weight:900;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.grp-p{color:var(--muted);font-size:13px;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:14px}
+.card{display:flex;flex-direction:column;gap:10px;padding:15px;border-radius:16px;
+ background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));border:1px solid var(--line)}
+.card:hover{border-color:rgba(0,227,86,.35)}
+.card-h{display:flex;align-items:center;gap:9px}
+.ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:var(--g);background:rgba(0,227,86,.12);
+ border:1px solid rgba(0,227,86,.22);flex:0 0 auto}
+.ic svg{width:17px;height:17px}
+h3{margin:0;font-size:15px;font-weight:900}
 .card p{margin:0;font-size:12.5px;line-height:1.85;color:var(--muted)}
+.pv{background:var(--panel);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:9px;font-size:11px;color:#c8d2db}
+.pv-row{display:flex;align-items:center;gap:7px}
+.pv-av{width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,#00E356,#0a8f45);color:#04220f;
+ font-size:9px;font-weight:900;display:grid;place-items:center;flex:0 0 auto}
+.pv-n{font-weight:900;font-size:11px}
+.pv-m{color:#7f8a95;font-size:10px}
+.pv-line{margin-top:6px;line-height:1.6;color:#b9c4ce}
+.pv-btns{display:flex;gap:5px;margin-top:7px;flex-wrap:wrap}
+.pv-b{font-size:9.5px;font-weight:900;padding:3px 8px;border-radius:999px;border:1px solid rgba(0,227,86,.35);
+ color:#9df5bd;background:rgba(0,227,86,.08)}
+.pv-b.alt{border-color:rgba(255,255,255,.16);color:#c8d2db;background:rgba(255,255,255,.04)}
+.pv-bar{height:5px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden;margin:7px 0 4px}
+.pv-bar i{display:block;height:100%;background:linear-gradient(90deg,#00E356,#5ff29a)}
+.pv-big{font-size:19px;font-weight:900;line-height:1;margin-top:2px}
+.pv-dot{width:6px;height:6px;border-radius:50%;flex:0 0 auto}
+.pv-list{margin-top:6px;display:flex;flex-direction:column;gap:4px}
+.pv-li{display:flex;align-items:center;gap:6px;color:#b9c4ce}
+.pv-ck{width:11px;height:11px;border-radius:3px;border:1px solid rgba(0,227,86,.5);background:rgba(0,227,86,.18);flex:0 0 auto}
 .cmds{display:flex;gap:6px;flex-wrap:wrap}
-.cmd{font-size:11px;font-weight:800;color:var(--accent);background:rgba(0,227,86,.1);border:1px solid rgba(0,227,86,.22);border-radius:6px;padding:2px 7px;direction:ltr}
-.foot{margin-top:auto;padding-top:6px;border-top:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.badge{font-size:10.5px;font-weight:900;border-radius:6px;padding:2px 8px;background:rgba(0,227,86,.14);color:var(--accent);border:1px solid rgba(0,227,86,.3)}
+.cmd{font-size:10.5px;font-weight:800;color:var(--g);background:rgba(0,227,86,.1);border:1px solid rgba(0,227,86,.22);
+ border-radius:6px;padding:2px 7px;direction:ltr}
+.card-f{margin-top:auto;padding-top:8px;border-top:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.badge{font-size:10.5px;font-weight:900;border-radius:6px;padding:2px 8px;background:rgba(0,227,86,.14);color:var(--g);border:1px solid rgba(0,227,86,.3)}
 .badge.paid{background:rgba(255,211,92,.14);color:var(--gold);border-color:rgba(255,211,92,.3)}
-.needs{font-size:11px;font-weight:700;color:#7a7a86;margin-inline-start:auto;text-align:end}
-.empty{grid-column:1/-1;text-align:center;color:#7a7a86;font-size:13px;padding:30px 0}
-.note{margin-top:22px;border:1px solid var(--line);background:rgba(255,255,255,.03);border-radius:16px;padding:18px}
-.note h2{margin:0 0 6px;font-size:16px}
-.note p{margin:0 0 12px;color:var(--muted);font-size:13px}
-.note .row{display:flex;gap:10px;flex-wrap:wrap}
-footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-size:11.5px;color:#7a7a86;display:flex;gap:12px;flex-wrap:wrap}
-.cta{position:fixed;inset-inline-start:16px;inset-block-end:16px;z-index:40;background:var(--accent);color:#04170b;font-weight:900;border-radius:12px;padding:12px 20px;font-size:13.5px;box-shadow:0 14px 34px rgba(0,227,86,.3)}
-@media (min-width:900px){.cta{display:none}}
-@media (max-width:899px){.cta{inset-inline:12px;width:calc(100% - 24px);text-align:center}}
-@media (max-width:899px){.wrap{padding-bottom:104px}}
-@media (max-width:560px){.grid{grid-template-columns:1fr}.nav{display:none}}
-@media (prefers-reduced-motion:no-preference){.card{animation:up .4s cubic-bezier(.22,.61,.36,1) both}@keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}
+.needs{font-size:10.5px;font-weight:700;color:#7f8a95;margin-inline-start:auto;text-align:end}
+.band{margin:40px 0 0;padding:26px 20px;border-radius:20px;text-align:center;
+ border:1px solid rgba(0,227,86,.25);background:linear-gradient(180deg,rgba(0,227,86,.12),rgba(0,227,86,.03))}
+.band h2{margin:0 0 6px}
+.band p{color:var(--muted);font-size:13.5px;margin:0 auto 16px;max-width:60ch}
+.band .ctas{margin:0}
+footer{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);font-size:11.5px;color:#7f8a95;display:flex;gap:12px;flex-wrap:wrap}
+.hide{display:none!important}
+@media(max-width:760px){.stats{grid-template-columns:1fr}.nav{display:none}.toolbar{top:66px}}
+@media(max-width:560px){.grid{grid-template-columns:1fr}}
 </style>
-<link rel="stylesheet" href="/assets/fontfix1.css?v=1">
 </head>
 <body>
+<div class="bg"></div>
 <div class="wrap">
-<header>
-  <a class="brand" href="/"><img src="/assets/cars/logo.webp" alt="" />PromoBot</a>
-  <div class="grow"></div>
-  <nav class="nav">
-    <a href="/features" id="navFeat">الميزات</a>
-    <a href="/#/pricing" id="navPrice">الأسعار</a>
-    <a href="https://discord.gg/f79FVyQSFj" id="navSup">الدعم</a>
-  </nav>
-  <a class="pill" id="langBtn" href="?lang=en">English</a>
-  <a class="btn" id="addBtn" href="https://discord.com/oauth2/authorize?client_id=1331885689821990942&amp;scope=bot%20applications.commands&amp;permissions=1099914538071">أضف البوت</a>
-</header>
-<section class="hero">
-  <h1 id="h1">كل ميزاتنا، في بوت واحد.</h1>
-  <p class="lead" id="lead">هذه القائمة الكاملة، بأرقام حقيقية من البوت نفسه: كل ميزة، أوامرها، واللي تحتاجه عشان تشتغل.</p>
-  <div class="stats" id="stats"></div>
-</section>
-<section id="pbFeatMount"></section>
-<section id="pbNewSec"></section>
-<div class="tools">
-  <input class="in" id="q" type="search" placeholder="ابحث عن ميزة أو أمر…" />
-  <div class="chips" id="chips">
-    <button class="chip on" data-f="all" type="button">الكل</button>
-    <button class="chip" data-f="free" type="button">مجاني</button>
-    <button class="chip" data-f="paid" type="button">بريميوم</button>
-  </div>
+<header class="hdr"><a class="brand" href="/"><img src="/assets/cars/logo.webp" alt="" />PromoBot</a><div class="grow"></div><nav class="nav"><a href="/features.html">الميزات</a><a href="/#/pricing">الأسعار</a><a href="https://discord.gg/f79FVyQSFj">الدعم</a></nav><a class="pill" href="/en/features.html">English</a><a class="btn" href="https://discord.com/oauth2/authorize?client_id=1331885689821990942&amp;permissions=1099932495095&amp;scope=bot%20applications.commands">أضف البوت</a></header>
+<section class="hero"><span class="eyebrow">38 ميزة · 142 أمر</span><h1>كل ميزاتنا، في بوت واحد.</h1><p class="lead">هذه القائمة الكاملة، بأرقام حقيقية من البوت نفسه: كل ميزة، أوامرها، واللي تحتاجه عشان تشتغل.</p><div class="ctas"><a class="btn" href="https://discord.com/oauth2/authorize?client_id=1331885689821990942&amp;permissions=1099932495095&amp;scope=bot%20applications.commands">أضف البوت</a><a class="btn ghost" href="/#/pricing">شوف الأسعار</a></div>
+<div class="stats"><div class="stat"><b id="nFeat">38</b><span>ميزة</span></div><div class="stat"><b id="nCmd">142</b><span>أمر</span></div><div class="stat"><b>AR / EN</b><span>لغة</span></div></div></section>
+<div class="toolbar"><input class="in" id="q" type="search" placeholder="ابحث عن ميزة أو أمر…" /><div class="chips" id="chips"><button class="chip on" data-g="all" type="button">الكل</button>
+<button class="chip" data-g="members" type="button">الأعضاء</button>
+<button class="chip" data-g="moderation" type="button">الإشراف</button>
+<button class="chip" data-g="roles" type="button">الرتب والرسائل</button>
+<button class="chip" data-g="utility" type="button">الأدوات</button>
+</div></div>
+<section class="grp" id="g-members"><div class="grp-h"><i></i><h2>الأعضاء</h2><span class="grp-n">14</span></div>
+<div class="grid"><article class="card" data-g="members" data-t="أعياد الميلاد العضو يسجّل تاريخ ميلاده، والبوت يهنّئه مرة واحدة في يومه داخل روم محدد. روم التهنئة /birthday"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-1a6 6 0 0 1 12 0v1"/><circle cx="10" cy="8" r="3.4"/><path d="M18 12h4M20 10v4"/></svg></span><h3>أعياد الميلاد</h3></div><p>العضو يسجّل تاريخ ميلاده، والبوت يهنّئه مرة واحدة في يومه داخل روم محدد.</p><div class="pv"><div class="pv-row"><span class="pv-av">H</span><div><div class="pv-n">Hana</div><div class="pv-m">عضو #4,201</div></div></div><div class="pv-line">أهلاً وسهلاً في السيرفر، اقرأ القوانين وابدأ.</div><div class="pv-btns"><span class="pv-b">القوانين</span><span class="pv-b alt">الرتب</span></div></div><div class="cmds"><span class="cmd">/birthday</span></div><div class="card-f"><span class="badge">مجاني</span><span class="needs">يحتاج: روم التهنئة</span></div></article><article class="card" data-g="members" data-t="الألعاب ألعاب داخل الشات مثل إكس-أو والتعدين. كلها مجانية بالكامل — بلا رسوم ولا دايموند ولا أي رهان. ما يحتاج إعداد /connect4 /dice /game /minigames /xo"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></span><h3>الألعاب</h3></div><p>ألعاب داخل الشات مثل إكس-أو والتعدين. كلها مجانية بالكامل — بلا رسوم ولا دايموند ولا أي رهان.</p><div class="pv"><div class="pv-row"><span class="pv-n">إكس-أو</span><div class="pv-m" style="margin-inline-start:auto">بلا رسوم</div></div><div class="pv-btns"><span class="pv-b">X</span><span class="pv-b alt">O</span><span class="pv-b">X</span><span class="pv-b alt">O</span><span class="pv-b">X</span></div></div><div class="cmds"><span class="cmd">/connect4</span><span class="cmd">/dice</span><span class="cmd">/game</span><span class="cmd">/minigames</span><span class="cmd">/xo</span></div><div class="card-f"><span class="badge">مجاني</span></div></article><article class="card" data-g="members" data-t="الإنجازات والشارات شارات تُمنح مرة واحدة: أول رسالة، مستويات 5 و10 و25 و50، والبوست — وتُعلن في روم الإنجازات. روم الإنجازات"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><h3>الإنجازات والشارات</h3></div><p>شارات تُمنح مرة واحدة: أول رسالة، مستويات 5 و10 و25 و50، والبوست — وتُعلن في روم الإنجازات.</p><div class="pv"><div class="pv-row"><span class="pv-av">L</span><div><div class="pv-n">Lina</div><div class="pv-m">المرتبة #3</div></div><div class="pv-big" style="margin-inline-start:auto">12</div></div><div class="pv-bar"><i style="width:62%"></i></div><div class="pv-m">باقي ٢٤٠ نقطة للمستوى القادم</div></div><div class="card-f"><span class="badge">مجاني</span><span class="needs">يحتاج: روم الإنجازات</span></div></article><article class="card" data-g="members" data-t="الترحيب والمغادرة رسالة ترحيب في روم عند الدخول، مع بطاقة صورة، ورسالة وداع، وإمكانية ترحيب بالخاص، ورتب تلقائية للأعضاء والبوتات. روم الترحيب · روم المغادرة (اختياري) · رتب تلقائية (اختياري) /serversettings"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-1a6 6 0 0 1 12 0v1"/><circle cx="10" cy="8" r="3.4"/><path d="M18 12h4M20 10v4"/></svg></span><h3>الترحيب والمغادرة</h3></div><p>رسالة ترحيب في روم عند الدخول، مع بطاقة صورة، ورسالة وداع، وإمكانية ترحيب بالخاص، ورتب تلقائية للأعضاء والبوتات.</p><div class="pv"><div class="pv-row"><span class="pv-av">H</span><div><div class="pv-n">Hana</div><div class="pv-m">عضو #4,201</div></div></div><div class="pv-line">أهلاً وسهلاً في السيرفر، اقرأ القوانين وابدأ.</div><div class="pv-btns"><span class="pv-b">القوانين</span><span class="pv-b alt">الرتب</span></div></div><div class="cmds"><span class="cmd">/serversettings</span></div><div class="card-f"><span class="badge">مجاني</span><span class="needs">يحتاج: روم الترحيب · روم المغادرة (اختياري) · رتب تلقائية (اختياري)</span></div></article><article class="card" data-g="members" data-t="الستار بورد يحسب إيموجي معيّن على الرسائل، وينشر كرت في روم الستار بورد عند وصول الحد، ويتحدّث مع كل نجمة. روم الستار بورد · حد النجوم (افتراضي 3) /starboard"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><h3>الستار بورد</h3></div><p>يحسب إيموجي معيّن على الرسائل، وينشر كرت في روم الستار بورد عند وصول الحد، ويتحدّث مع كل نجمة.</p><div class="pv"><div class="pv-row"><span class="pv-av">K</span><div><div class="pv-n">Khalid</div><div class="pv-m">#general</div></div><div class="pv-m" style="margin-inline-start:auto">⭐ 5</div></div><div class="pv-line">أفضل رسالة اليوم في السيرفر.</div><div class="pv-btns"><span class="pv-b">#starboard</span></div></div><div class="cmds"><span class="cmd">/starboard</span></div><div class="card-f"><span class="badge">مجاني</span><span class="needs">يحتاج: روم الستار بورد · حد النجوم (افتراضي 3)</span></div></article><article class="card" data-g="members" data-t="الستريك تسلسل أيام نشاط العضو، مع متصدرين وإشعارات وتذكير يومي، ودرع يحمي التسلسل يُشترى بالدايموند. تشغيل الستريك · روم إعلان (اختياري) /streak"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><h3>الستريك</h3></div><p>تسلسل أيام نشاط العضو، مع متصدرين وإشعارات وتذكير يومي، ودرع يحمي التسلسل يُشترى بالدايموند.</p><div class="pv"><div class="pv-row"><span class="pv-av">L</span><div><div class="pv-n">Lina</div><div class="pv-m">المرتبة #3</div></div><div class="pv-big" style="margin-inline-start:auto">12</div></div><div class="pv-bar"><i style="width:62%"></i></div><div class="pv-m">باقي ٢٤٠ نقطة للمستوى القادم</div></div><div class="cmds"><span class="cmd">/streak</span></div><div class="card-f"><span class="badge">مجاني</span><span class="needs">يحتاج: تشغيل الستريك · روم إعلان (اختياري)</span></div></article><article class="card" data-g="members" data-t="القيف أواي جيفاوي بجائزة ومدة وعدد فائزين، الفوز بأسرع ضغط على الزر، مع إنهاء مبكر وإعادة سحب وإلغاء. بلا أي رسوم أو رهان. روم ينزل فيه الجيفاوي — الافتراضي الروم اللي طلبت منه /giveawaypanel /giveaway"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></span><h3>القيف أواي</h3></div><p>جيفاوي بجائزة ومدة وعدد فائزين، الفوز بأسرع ضغط على الزر، مع إنهاء مبكر وإعادة سحب وإلغاء. بلا أي رسوم أو رهان.</p><div class="pv"><div class="pv-row"><span class="pv-n">قيف أواي</span><div class="pv-m" style="margin-inline-start:auto">١٢ ساعة</div></div><div class="pv-line">الجائزة: نيترو شهر · فائز واحد</div><div class="pv-btns"><span class="pv-b">شارك</span></div></div><div class="cmds"><span class="cmd">/giveawaypanel</span><span class="cmd">/giveaway</span></div><div class="card-f"><span class="badge">مجاني</span><span class="needs">يحتاج: روم ينزل فيه الجيفاوي — الافتراضي الروم اللي طلبت منه</span></div></article><article class="card" data-g="members" data-t="المستويات والخبرة خبرة من الرسائل والصوت، ترتيب أسبوعي وكل وقتي، ورتب تُمنح تلقائيًا عند مستوى معيّن مع إعلان في روم المستويات. روم إعلان المستويات · رتب المكافآت /rank /appexport /xpevent /levels /temprank /export /battlepass"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><h3>المستويات والخبرة</h3></div><p>خبرة من الرسائل والصوت، ترتيب أسبوعي وكل وقتي، ورتب تُمنح تلقائيًا عند مستوى معيّن مع إعلان في روم المستويات.</p><div class="pv"><div class="pv-row"><span class="pv-av">L</span><div><div class="pv-n">Lina</div><div class="pv-m">المرتبة #3</div></div><div class="pv-big" style="margin-inline-start:auto">12</div></div><div class="pv-bar"><i style="width:62%"></i></div><div class="pv-m">باقي ٢٤٠ نقطة للمستوى القادم</div></div><div class="cmds"><span class="cmd">/rank</span><span class="cmd">/appexport</span><span class="cmd">/xpevent</span><span class="cmd">/levels</span><span class="cmd">/temprank</span><span class="cmd">/export</span><span class="cmd">/battlepass</span></div><div class="card-f"><span class="badge">مجاني</span><span class="needs">يحتاج: روم إعلان المستويات · رتب المكافآت</span></div></article><article class="card" data-g="members" data-t="تتبع الدعوات يعرف من دعا من وكم عدد دعواته، ويعرض الترتيب. روم لعرض الدعوات (اختياري) /invites"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-1a6 6 0 0 1 12 0v1"/><circle cx="10" cy="8" r="3.4"/><path d="M18 12h4M20 10v4"/></svg></span><h3>تتبع الدعوات</h3></div><p>يعرف من دعا من وكم عدد دعواته، ويعرض الترتيب.</p><div class="pv"><div class="pv-row"><span class="pv-av">H</span><div><div class="pv-n">Hana</div><div class="pv-m">عضو #4,201</div></div></div><div class="pv-line">أهلاً وسهلاً في السيرفر، اقرأ القوانين وابدأ.</div><div class="pv-btns"><span class="pv-b">القوانين</span><span class="pv-b alt">الرتب</span></div></div><div class="cmds"><span class="cmd">/invites</span></div><div class="card-f"><span class="badge">مجاني</span><span class="needs">يحتاج: روم لعرض الدعوات (اختياري)</span></div></article><article class="card" data-g="members" data-t="حالة الغياب afk يعلن العضو إنه غايب مع سبب، ويرد تلقائيًا لمن يمنشنه، ويرجع لما يكتب. ما يحتاج إعداد /afk"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></span><h3>حالة الغياب AFK</h3></div><p>يعلن العضو إنه غايب مع سبب، ويرد تلقائيًا لمن يمنشنه، ويرجع لما يكتب.</p><div class="pv"><div class="pv-row"><span class="pv-av">M</span><div class="pv-n">Mohammed</div></div><div class="pv-line">كيف أفعّل الترحيب؟</div><div class="pv-row" style="margin-top:6px"><span class="pv-av" style="background:linear-gradient(135deg,#5ff29a,#00b848)">P</span><div class="pv-n">PromoBot</div></div><div class="pv-line">من الموقع: المميزات ← الترحيب، واختر الروم.</div></div><div class="cmds"><span class="cmd">/afk</span></div><div class="card-f"><span class="badge">مجاني</span></div></article><article class="card" data-g="members" data-t="شكر البوست رسالة شكر تلقائية عند أول بوست لعضو، تدعم {user} و{count} و{server}. روم الشكر"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20v-1a6 6 0 0 1 12 0v1"/><circle cx="10" cy="8" r="3.4"/><path d="M18 12h4M20 10v4"/></svg></span><h3>شكر البوست</h3></div><p>رسالة شكر تلقائية عند أول بوست لعضو، تدعم {user} و{count} و{server}.</p><div class="pv"><div class="pv-row"><span class="pv-av">H</span><div><div class="pv-n">Hana</div><div class="pv-m">عضو #4,201</div></div></div><div class="pv-line">أهلاً وسهلاً في السيرفر، اقرأ القوانين وابدأ.</div><div class="pv-btns"><span class="pv-b">القوانين</span><span class="pv-b alt">الرتب</span></div></div><div class="card-f"><span class="badge">مجاني</span><span class="needs">يحتاج: روم الشكر</span></div></article><article class="card" data-g="members" data-t="عداد الأعضاء روم صوتي اسمه يتحدّث بعدد الأعضاء تلقائيًا. روم صوتي للعداد /appstats /stats /modstats"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><h3>عداد الأعضاء</h3></div><p>روم صوتي اسمه يتحدّث بعدد الأعضاء تلقائيًا.</p><div class="pv"><div class="pv-row"><div><div class="pv-big">3,655</div><div class="pv-m">عضو في السيرفر</div></div><div class="pv-m" style="margin-inline-start:auto">يتحدّث وحده</div></div><div class="pv-bar"><i style="width:78%"></i></div></div><div class="cmds"><span class="cmd">/appstats</span><span class="cmd">/stats</span><span class="cmd">/modstats</span></div><div class="card-f"><span class="badge">مجاني</span><span class="needs">يحتاج: روم صوتي للعداد</span></div></article><article class="card" data-g="members" data-t="قنوات الإحصاء حتى ثلاثة رومات صوتية أسماءها تتحدّث تلقائيًا: الأعضاء، المتصلون، البوستات. رومات صوتية للأسماء /appstats /stats /modstats"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><h3>قنوات الإحصاء</h3></div><p>حتى ثلاثة رومات صوتية أسماءها تتحدّث تلقائيًا: الأعضاء، المتصلون، البوستات.</p><div class="pv"><div class="pv-row"><div><div class="pv-big">3,655</div><div class="pv-m">عضو في السيرفر</div></div><div class="pv-m" style="margin-inline-start:auto">يتحدّث وحده</div></div><div class="pv-bar"><i style="width:78%"></i></div></div><div class="cmds"><span class="cmd">/appstats</span><span class="cmd">/stats</span><span class="cmd">/modstats</span></div><div class="card-f"><span class="badge">مجاني</span><span class="needs">يحتاج: رومات صوتية للأسماء</span></div></article><article class="card" data-g="members" data-t="لوحة الصوت رسالة واحدة تُحدّث نفسها كل خمس دقائق بمن في الصوت الآن وفي أي روم. روم اللوحة /tempvoicepanel /voicepanel"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><h3>لوحة الصوت</h3></div><p>رسالة واحدة تُحدّث نفسها كل خمس دقائق بمن في الصوت الآن وفي أي روم.</p><div class="pv"><div class="pv-row"><div><div class="pv-big">3,655</div><div class="pv-m">عضو في السيرفر</div></div><div class="pv-m" style="margin-inline-start:auto">يتحدّث وحده</div></div><div class="pv-bar"><i style="width:78%"></i></div></div><div class="cmds"><span class="cmd">/tempvoicepanel</span><span class="cmd">/voicepanel</span></div><div class="card-f"><span class="badge">مجاني</span><span class="needs">يحتاج: روم اللوحة</span></div></article></div></section>
+<section class="grp" id="g-moderation"><div class="grp-h"><i></i><h2>الإشراف</h2><span class="grp-n">6</span></div>
+<div class="grid"><article class="card" data-g="moderation" data-t="البلاغات العضو يبلّغ عن مخالف، والبلاغ ينشر في روم البلاغات مع زرّي استلام وإغلاق للمشرفين فقط. روم البلاغات · رتبة المشرفين /report"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 3"/></svg></span><h3>البلاغات</h3></div><p>العضو يبلّغ عن مخالف، والبلاغ ينشر في روم البلاغات مع زرّي استلام وإغلاق للمشرفين فقط.</p><div class="pv"><div class="pv-row"><span class="pv-dot" style="background:#00E356"></span><div class="pv-n">#ticket-0142</div><div class="pv-m" style="margin-inline-start:auto">مفتوحة</div></div><div class="pv-line">سارة: وصلتني مشكلتك، أطّلع على الطلب الحين.</div><div class="pv-btns"><span class="pv-b">استلام</span><span class="pv-b alt">إغلاق</span></div></div><div class="cmds"><span class="cmd">/report</span></div><div class="card-f"><span class="badge">مجاني</span><span class="needs">يحتاج: روم البلاغات · رتبة المشرفين</span></div></article><article class="card" data-g="moderation" data-t="الحماية والأوتومود أوتومود للسبام والروابط والدعوات والمنشن الجماعي والكابس والتكرار والكلمات المحظورة، ومكافحة غزو عند الدخول الجماعي، وتحذيرات ونقاط، وسجل تدقيق. صلاحيات إدارة الرسائل والرتب والتايم أوت للبوت /banner /antiraid /ban /banid /kick /lock /lockall /lockdown /timeout /unban /unlock /vkick /warn /modsettings"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6l7-3z"/><path d="M12 8v4M12 15h.01"/></svg></span><h3>الحماية والأوتومود</h3></div><p>أوتومود للسبام والروابط والدعوات والمنشن الجماعي والكابس والتكرار والكلمات المحظورة، ومكافحة غزو عند الدخول الجماعي، وتحذيرات ونقاط، وسجل تدقيق.</p><div class="pv"><div class="pv-list"><div class="pv-li"><span class="pv-dot" style="background:#ff7b7b"></span>حظر<span class="pv-m" style="margin-inline-start:auto">#logs</span></div><div class="pv-li"><span class="pv-dot" style="background:#ffd35c"></span>طرد<span class="pv-m" style="margin-inline-start:auto">#logs</span></div><div class="pv-li"><span class="pv-dot" style="background:#00E356"></span>تعديل رتبة<span class="pv-m" style="margin-inline-start:auto">#logs</span></div></div></div><div class="cmds"><span class="cmd">/banner</span><span class="cmd">/antiraid</span><span class="cmd">/ban</span><span class="cmd">/banid</span><span class="cmd">/kick</span><span class="cmd">/lock</span><span class="cmd">/lockall</span><span class="cmd">/lockdown</span><span class="cmd">/timeout</span><span class="cmd">/unban</span><span class="cmd">/unlock</span><span class="cmd">/vkick</span><span class="cmd">/warn</span><span class="cmd">/modsettings</span></div><div class="card-f"><span class="badge">مجاني</span><span class="needs">يحتاج: صلاحيات إدارة الرسائل والرتب والتايم أوت للبوت</span></div></article><article class="card" data-g="moderation" data-t="بوابة الدخول حساب عمره أقل من عدد أيام محدد يأخذ تايم أوت عند الدخول بدل ما يدخل ويخرّب. صلاحية التايم أوت · عدد الأيام ومدة التايم أوت /modsettings"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6l7-3z"/><path d="M12 8v4M12 15h.01"/></svg></span><h3>بوابة الدخول</h3></div><p>حساب عمره أقل من عدد أيام محدد يأخذ تايم أوت عند الدخول بدل ما يدخل ويخرّب.</p><div class="pv"><div class="pv-list"><div class="pv-li"><span class="pv-dot" style="background:#ff7b7b"></span>حظر<span class="pv-m" style="margin-inline-start:auto">#logs</span></div><div class="pv-li"><span class="pv-dot" style="background:#ffd35c"></span>طرد<span class="pv-m" style="margin-inline-start:auto">#logs</span></div><div class="pv-li"><span class="pv-dot" style="background:#00E356"></span>تعديل رتبة<span class="pv-m" style="margin-inline-start:auto">#logs</span></div></div></div><div class="cmds"><span class="cmd">/modsettings</span></div><div class="card-f"><span class="badge">مجاني</span><span class="needs">يحتاج: صلاحية التايم أوت · عدد الأيام ومدة التايم أوت</span></div></article><article class="card" data-g="moderation" data-t="حماية الطاقم حدود على عمليات الطاقم مثل الحظر والطرد وتعديل الرتب والقنوات، مع تنبيه للمالك عند التجاوز. رتب الطاقم /staffguard /modsettings"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6l7-3z"/><path d="M12 8v4M12 15h.01"/></svg></span><h3>حماية الطاقم</h3></div><p>حدود على عمليات الطاقم مثل الحظر والطرد وتعديل الرتب والقنوات، مع تنبيه للمالك عند التجاوز.</p><div class="pv"><div class="pv-list"><div class="pv-li"><span class="pv-dot" style="background:#ff7b7b"></span>حظر<span class="pv-m" style="margin-inline-start:auto">#logs</span></div><div class="pv-li"><span class="pv-dot" style="background:#ffd35c"></span>طرد<span class="pv-m" style="margin-inline-start:auto">#logs</span></div><div class="pv-li"><span class="pv-dot" style="background:#00E356"></span>تعديل رتبة<span class="pv-m" style="margin-inline-start:auto">#logs</span></div></div></div><div class="cmds"><span class="cmd">/staffguard</span><span class="cmd">/modsettings</span></div><div class="card-f"><span class="badge">مجاني</span><span class="needs">يحتاج: رتب الطاقم</span></div></article><article class="card" data-g="moderation" data-t="القوانين صفحة قوانين بأقسام، تنشر في روم وتبقى قابلة للتعديل في نفس الرسالة. قناة القوانين /rules /serversettings"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg></span><h3>القوانين</h3></div><p>صفحة قوانين بأقسام، تنشر في روم وتبقى قابلة للتعديل في نفس الرسالة.</p><div class="pv"><div class="pv-list"><div class="pv-li"><span class="pv-ck"></span>القسم الأول</div><div class="pv-li"><span class="pv-ck"></span>القسم الثاني</div><div class="pv-li"><span class="pv-ck"></span>القسم الثالث</div></div></div><div class="cmds"><span class="cmd">/rules</span><span class="cmd">/serversettings</span></div><div class="card-f"><span class="badge">مجاني</span><span class="needs">يحتاج: قناة القوانين</span></div></article><article class="card" data-g="moderation" data-t="سجل الأحداث سجل لستة وعشرين نوع حدث، لكل نوع قناته ولونه. قناة السجل /logs /modsettings"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><h3>سجل الأحداث</h3></div><p>سجل لستة وعشرين نوع حدث، لكل نوع قناته ولونه.</p><div class="pv"><div class="pv-list"><div class="pv-li"><span class="pv-dot" style="background:#ff7b7b"></span>حظر<span class="pv-m" style="margin-inline-start:auto">#logs</span></div><div class="pv-li"><span class="pv-dot" style="background:#ffd35c"></span>طرد<span class="pv-m" style="margin-inline-start:auto">#logs</span></div><div class="pv-li"><span class="pv-dot" style="background:#00E356"></span>تعديل رتبة<span class="pv-m" style="margin-inline-start:auto">#logs</span></div></div></div><div class="cmds"><span class="cmd">/logs</span><span class="cmd">/modsettings</span></div><div class="card-f"><span class="badge">مجاني</span><span class="needs">يحتاج: قناة السجل</span></div></article></div></section>
+<section class="grp" id="g-roles"><div class="grp-h"><i></i><h2>الرتب والرسائل</h2><span class="grp-n">5</span></div>
+<div class="grid"><article class="card" data-g="roles" data-t="الرتب بالتفاعل والأزرار عضو يأخذ رتبة بضغطة زر أو تفاعل، مع قوائم منسدلة لعدة رتب. رسالة اللوحة · الرتب المطلوبة · صلاحية إدارة الرتب /reactionroles /roles /createrolemenu /rolemenu"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><path d="M17 8l2 2 3-3"/></svg></span><h3>الرتب بالتفاعل والأزرار</h3></div><p>عضو يأخذ رتبة بضغطة زر أو تفاعل، مع قوائم منسدلة لعدة رتب.</p><div class="pv"><div class="pv-list"><div class="pv-li"><span class="pv-ck"></span>لاعب</div><div class="pv-li"><span class="pv-ck"></span>مصمم</div><div class="pv-li"><span class="pv-ck"></span>مبرمج</div></div><div class="pv-btns"><span class="pv-b">خذ الرتبة</span></div></div><div class="cmds"><span class="cmd">/reactionroles</span><span class="cmd">/roles</span><span class="cmd">/createrolemenu</span><span class="cmd">/rolemenu</span></div><div class="card-f"><span class="badge paid">قريباً في بلس</span><span class="needs">يحتاج: رسالة اللوحة · الرتب المطلوبة · صلاحية إدارة الرتب</span></div></article><article class="card" data-g="roles" data-t="الردود التلقائية رد تلقائي على كلمة أو جملة محددة، مع احتمال ومطابقة دقيقة. ما يحتاج روم — يشتغل بكل السيرفر"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></span><h3>الردود التلقائية</h3></div><p>رد تلقائي على كلمة أو جملة محددة، مع احتمال ومطابقة دقيقة.</p><div class="pv"><div class="pv-row"><span class="pv-av">M</span><div class="pv-n">Mohammed</div></div><div class="pv-line">كيف أفعّل الترحيب؟</div><div class="pv-row" style="margin-top:6px"><span class="pv-av" style="background:linear-gradient(135deg,#5ff29a,#00b848)">P</span><div class="pv-n">PromoBot</div></div><div class="pv-line">من الموقع: المميزات ← الترحيب، واختر الروم.</div></div><div class="card-f"><span class="badge paid">قريباً في بلس</span><span class="needs">يحتاج: ما يحتاج روم — يشتغل بكل السيرفر</span></div></article><article class="card" data-g="roles" data-t="الرسائل المجدولة رسالة تُنشر في وقت محدد أو بتكرار. الروم والوقت (بتوقيت مسقط لو ما حددت)"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span><h3>الرسائل المجدولة</h3></div><p>رسالة تُنشر في وقت محدد أو بتكرار.</p><div class="pv"><div class="pv-row"><span class="pv-dot" style="background:#00E356"></span><div class="pv-n">كل يوم ٩:٠٠ ص</div><div class="pv-m" style="margin-inline-start:auto">#general</div></div><div class="pv-line">رسالة تُنشر في الوقت المحدد.</div></div><div class="card-f"><span class="badge paid">قريباً في بلس</span><span class="needs">يحتاج: الروم والوقت (بتوقيت مسقط لو ما حددت)</span></div></article><article class="card" data-g="roles" data-t="الرتب الذاتية الأعضاء يأخذون رتبهم من قائمة أو أزرار، مع رتب تبقى مع العضو بعد خروجه. رتب القائمة /rolemenu /reactionroles /rolepersist"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><path d="M17 8l2 2 3-3"/></svg></span><h3>الرتب الذاتية</h3></div><p>الأعضاء يأخذون رتبهم من قائمة أو أزرار، مع رتب تبقى مع العضو بعد خروجه.</p><div class="pv"><div class="pv-list"><div class="pv-li"><span class="pv-ck"></span>لاعب</div><div class="pv-li"><span class="pv-ck"></span>مصمم</div><div class="pv-li"><span class="pv-ck"></span>مبرمج</div></div><div class="pv-btns"><span class="pv-b">خذ الرتبة</span></div></div><div class="cmds"><span class="cmd">/rolemenu</span><span class="cmd">/reactionroles</span><span class="cmd">/rolepersist</span></div><div class="card-f"><span class="badge">مجاني</span><span class="needs">يحتاج: رتب القائمة</span></div></article><article class="card" data-g="roles" data-t="التكرار والتفاعل التلقائي سطر يتكرر كل مدة في روم، وتفاعل تلقائي على كل رسالة جديدة في روم. قناة /automsg /sticky"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span><h3>التكرار والتفاعل التلقائي</h3></div><p>سطر يتكرر كل مدة في روم، وتفاعل تلقائي على كل رسالة جديدة في روم.</p><div class="pv"><div class="pv-row"><span class="pv-dot" style="background:#00E356"></span><div class="pv-n">كل يوم ٩:٠٠ ص</div><div class="pv-m" style="margin-inline-start:auto">#general</div></div><div class="pv-line">رسالة تُنشر في الوقت المحدد.</div></div><div class="cmds"><span class="cmd">/automsg</span><span class="cmd">/sticky</span></div><div class="card-f"><span class="badge">مجاني</span><span class="needs">يحتاج: قناة</span></div></article></div></section>
+<section class="grp" id="g-utility"><div class="grp-h"><i></i><h2>الأدوات</h2><span class="grp-n">13</span></div>
+<div class="grid"><article class="card" data-g="utility" data-t="الاستمارات استمارة تقديم بأسئلة نص واختيار وتقييم ورفع ملف، مع شروط قبل الإرسال، وثريد مراجعة للفريق، وتصدير csv. روم للاستمارة · رتبة فريق المراجعة /apply /form /forms"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><h3>الاستمارات</h3></div><p>استمارة تقديم بأسئلة نص واختيار وتقييم ورفع ملف، مع شروط قبل الإرسال، وثريد مراجعة للفريق، وتصدير CSV.</p><div class="pv"><div class="pv-list"><div class="pv-li"><span class="pv-ck"></span>الاسم</div><div class="pv-li"><span class="pv-ck"></span>سبب التقديم</div><div class="pv-li"><span class="pv-ck"></span>الخبرة</div></div><div class="pv-btns"><span class="pv-b">إرسال</span></div></div><div class="cmds"><span class="cmd">/apply</span><span class="cmd">/form</span><span class="cmd">/forms</span></div><div class="card-f"><span class="badge paid">قريباً في البريميوم</span><span class="needs">يحتاج: روم للاستمارة · رتبة فريق المراجعة</span></div></article><article class="card" data-g="utility" data-t="الاقتراحات ينشر اقتراح العضو في روم محدد مع تفاعل موافقة/رفض ويحفظ النتيجة. روم الاقتراحات /suggest"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></span><h3>الاقتراحات</h3></div><p>ينشر اقتراح العضو في روم محدد مع تفاعل موافقة/رفض ويحفظ النتيجة.</p><div class="pv"><div class="pv-row"><span class="pv-av">M</span><div class="pv-n">Mohammed</div></div><div class="pv-line">كيف أفعّل الترحيب؟</div><div class="pv-row" style="margin-top:6px"><span class="pv-av" style="background:linear-gradient(135deg,#5ff29a,#00b848)">P</span><div class="pv-n">PromoBot</div></div><div class="pv-line">من الموقع: المميزات ← الترحيب، واختر الروم.</div></div><div class="cmds"><span class="cmd">/suggest</span></div><div class="card-f"><span class="badge">مجاني</span><span class="needs">يحتاج: روم الاقتراحات</span></div></article><article class="card" data-g="utility" data-t="التذاكر لوحة تذاكر في روم: العضو يضغط زر أو يختار نوع من قائمة، ينفتح له روم خاص مع فريق الدعم، ويقدر يستلم/يحوّل/يقيّم، وعند الإغلاق ينقل للأرشيف ويُصدَّر csv. روم للوحة · رتبة فريق الدعم · كاتيجوري للتذاكر · صلاحية إدارة الرومات للبوت"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 3"/></svg></span><h3>التذاكر</h3></div><p>لوحة تذاكر في روم: العضو يضغط زر أو يختار نوع من قائمة، ينفتح له روم خاص مع فريق الدعم، ويقدر يستلم/يحوّل/يقيّم، وعند الإغلاق ينقل للأرشيف ويُصدَّر CSV.</p><div class="pv"><div class="pv-row"><span class="pv-dot" style="background:#00E356"></span><div class="pv-n">#ticket-0142</div><div class="pv-m" style="margin-inline-start:auto">مفتوحة</div></div><div class="pv-line">سارة: وصلتني مشكلتك، أطّلع على الطلب الحين.</div><div class="pv-btns"><span class="pv-b">استلام</span><span class="pv-b alt">إغلاق</span></div></div><div class="card-f"><span class="badge paid">قريباً في بلس</span><span class="needs">يحتاج: روم للوحة · رتبة فريق الدعم · كاتيجوري للتذاكر · صلاحية إدارة الرومات للبوت</span></div></article><article class="card" data-g="utility" data-t="التذكيرات تذكير شخصي بعد مدة يحددها العضو. ما يحتاج إعداد /remind"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></span><h3>التذكيرات</h3></div><p>تذكير شخصي بعد مدة يحددها العضو.</p><div class="pv"><div class="pv-row"><span class="pv-dot" style="background:#00E356"></span><div class="pv-n">كل يوم ٩:٠٠ ص</div><div class="pv-m" style="margin-inline-start:auto">#general</div></div><div class="pv-line">رسالة تُنشر في الوقت المحدد.</div></div><div class="cmds"><span class="cmd">/remind</span></div><div class="card-f"><span class="badge">مجاني</span></div></article><article class="card" data-g="utility" data-t="القنوات الصوتية المؤقتة عضو يدخل لوبي فينفتح له روم صوتي خاص ينتقل له، وينحذف لما يفضى. روم اللوبي /tempvoicepanel /tempvoice /voicepanel /voice"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><h3>القنوات الصوتية المؤقتة</h3></div><p>عضو يدخل لوبي فينفتح له روم صوتي خاص ينتقل له، وينحذف لما يفضى.</p><div class="pv"><div class="pv-row"><span class="pv-dot" style="background:#00E356"></span><div class="pv-n">لوبي الصوت</div></div><div class="pv-line">عضو دخل ← انفتح له روم خاص وحده.</div><div class="pv-btns"><span class="pv-b">روم محمد</span><span class="pv-b alt">ينحذف لما يفضى</span></div></div><div class="cmds"><span class="cmd">/tempvoicepanel</span><span class="cmd">/tempvoice</span><span class="cmd">/voicepanel</span><span class="cmd">/voice</span></div><div class="card-f"><span class="badge paid">قريباً في بلس</span><span class="needs">يحتاج: روم اللوبي</span></div></article><article class="card" data-g="utility" data-t="المساعد الذكي مساعد يفهم العربي ويتكلم بلهجة العضو، ينفّذ أوامر السيرفر من الشات بخطة وتأكيد وسطر ترحيع، ويجاوب عن السيرفر وميزاته. تشغيل المساعد · روم أو رومات محددة (اختياري) /daily /antiraid /jail"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></span><h3>المساعد الذكي</h3></div><p>مساعد يفهم العربي ويتكلم بلهجة العضو، ينفّذ أوامر السيرفر من الشات بخطة وتأكيد وسطر ترحيع، ويجاوب عن السيرفر وميزاته.</p><div class="pv"><div class="pv-row"><span class="pv-av">M</span><div class="pv-n">Mohammed</div></div><div class="pv-line">كيف أفعّل الترحيب؟</div><div class="pv-row" style="margin-top:6px"><span class="pv-av" style="background:linear-gradient(135deg,#5ff29a,#00b848)">P</span><div class="pv-n">PromoBot</div></div><div class="pv-line">من الموقع: المميزات ← الترحيب، واختر الروم.</div></div><div class="cmds"><span class="cmd">/daily</span><span class="cmd">/antiraid</span><span class="cmd">/jail</span></div><div class="card-f"><span class="badge">مجاني</span><span class="needs">يحتاج: تشغيل المساعد · روم أو رومات محددة (اختياري)</span></div></article><article class="card" data-g="utility" data-t="متجر الدايموند والبروفايل دايموند من /daily والنشاط، وألقاب وإطارات وشارات تُشترى، وسجل عمليات، وبائع معتمد. ما يحتاج إعداد — يشتغل مباشرة /daily /profile /shop"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><h3>متجر الدايموند والبروفايل</h3></div><p>دايموند من /daily والنشاط، وألقاب وإطارات وشارات تُشترى، وسجل عمليات، وبائع معتمد.</p><div class="pv"><div class="pv-list"><div class="pv-li">لقب ذهبي<span class="pv-m" style="margin-inline-start:auto">120 ◆</span></div><div class="pv-li">إطار نيون<span class="pv-m" style="margin-inline-start:auto">250 ◆</span></div></div></div><div class="cmds"><span class="cmd">/daily</span><span class="cmd">/profile</span><span class="cmd">/shop</span></div><div class="card-f"><span class="badge">مجاني</span><span class="needs">يحتاج: ما يحتاج إعداد — يشتغل مباشرة</span></div></article><article class="card" data-g="utility" data-t="لوحات المساعدة لوحة أزرار أو قائمة تفتح للمرسل إجابة أو روم مساعدة، وتُعدّل من الموقع أو من الأمر. قناة اللوحة /panel"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 3"/></svg></span><h3>لوحات المساعدة</h3></div><p>لوحة أزرار أو قائمة تفتح للمرسل إجابة أو روم مساعدة، وتُعدّل من الموقع أو من الأمر.</p><div class="pv"><div class="pv-row"><span class="pv-dot" style="background:#00E356"></span><div class="pv-n">#ticket-0142</div><div class="pv-m" style="margin-inline-start:auto">مفتوحة</div></div><div class="pv-line">سارة: وصلتني مشكلتك، أطّلع على الطلب الحين.</div><div class="pv-btns"><span class="pv-b">استلام</span><span class="pv-b alt">إغلاق</span></div></div><div class="cmds"><span class="cmd">/panel</span></div><div class="card-f"><span class="badge">مجاني</span><span class="needs">يحتاج: قناة اللوحة</span></div></article><article class="card" data-g="utility" data-t="مواقيت الصلاة مواقيت الصلاة والإمساك والإفطار في روم محدد، بحسب مدينة أو موقع مخصص. قناة المواقيت /prayer"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg></span><h3>مواقيت الصلاة</h3></div><p>مواقيت الصلاة والإمساك والإفطار في روم محدد، بحسب مدينة أو موقع مخصص.</p><div class="pv"><div class="pv-list"><div class="pv-li">الفجر<span class="pv-m" style="margin-inline-start:auto">4:12</span></div><div class="pv-li">الظهر<span class="pv-m" style="margin-inline-start:auto">12:05</span></div><div class="pv-li">العصر<span class="pv-m" style="margin-inline-start:auto">15:42</span></div><div class="pv-li">المغرب<span class="pv-m" style="margin-inline-start:auto">18:05</span></div></div></div><div class="cmds"><span class="cmd">/prayer</span></div><div class="card-f"><span class="badge">مجاني</span><span class="needs">يحتاج: قناة المواقيت</span></div></article><article class="card" data-g="utility" data-t="رمضان تاريخ هجري تقديري مع عدّاد لبداية رمضان، وإمساك وإفطار من موقع الصلاة المحفوظ. قناة رمضان وموقع صلاة /ramadan"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg></span><h3>رمضان</h3></div><p>تاريخ هجري تقديري مع عدّاد لبداية رمضان، وإمساك وإفطار من موقع الصلاة المحفوظ.</p><div class="pv"><div class="pv-list"><div class="pv-li">الفجر<span class="pv-m" style="margin-inline-start:auto">4:12</span></div><div class="pv-li">الظهر<span class="pv-m" style="margin-inline-start:auto">12:05</span></div><div class="pv-li">العصر<span class="pv-m" style="margin-inline-start:auto">15:42</span></div><div class="pv-li">المغرب<span class="pv-m" style="margin-inline-start:auto">18:05</span></div></div></div><div class="cmds"><span class="cmd">/ramadan</span></div><div class="card-f"><span class="badge">مجاني</span><span class="needs">يحتاج: قناة رمضان وموقع صلاة</span></div></article><article class="card" data-g="utility" data-t="الختمة خطط ختمة بأجزاء يحجزها الأعضاء، مع لوحة تقدّم ومن يحمل أي جزء. قناة الختمة /khatmah"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1z"/><path d="M12 6v14"/></svg></span><h3>الختمة</h3></div><p>خطط ختمة بأجزاء يحجزها الأعضاء، مع لوحة تقدّم ومن يحمل أي جزء.</p><div class="pv"><div class="pv-list"><div class="pv-li">الفجر<span class="pv-m" style="margin-inline-start:auto">4:12</span></div><div class="pv-li">الظهر<span class="pv-m" style="margin-inline-start:auto">12:05</span></div><div class="pv-li">العصر<span class="pv-m" style="margin-inline-start:auto">15:42</span></div><div class="pv-li">المغرب<span class="pv-m" style="margin-inline-start:auto">18:05</span></div></div></div><div class="cmds"><span class="cmd">/khatmah</span></div><div class="card-f"><span class="badge">مجاني</span><span class="needs">يحتاج: قناة الختمة</span></div></article><article class="card" data-g="utility" data-t="القرآن والأذكار قراءة وأذكار وأسماء حسنة، للقراءة فقط، بلا إعدادات.  /quran /azkar /islamic /names"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1z"/><path d="M12 6v14"/></svg></span><h3>القرآن والأذكار</h3></div><p>قراءة وأذكار وأسماء حسنة، للقراءة فقط، بلا إعدادات.</p><div class="pv"><div class="pv-list"><div class="pv-li">الفجر<span class="pv-m" style="margin-inline-start:auto">4:12</span></div><div class="pv-li">الظهر<span class="pv-m" style="margin-inline-start:auto">12:05</span></div><div class="pv-li">العصر<span class="pv-m" style="margin-inline-start:auto">15:42</span></div><div class="pv-li">المغرب<span class="pv-m" style="margin-inline-start:auto">18:05</span></div></div></div><div class="cmds"><span class="cmd">/quran</span><span class="cmd">/azkar</span><span class="cmd">/islamic</span><span class="cmd">/names</span></div><div class="card-f"><span class="badge">مجاني</span></div></article><article class="card" data-g="utility" data-t="صلاحيات الأوامر تشغيل أمر أو إيقافه لكل سيرفر، بلا تغيير على صلاحيات أوامر ديسكورد نفسها.  /perms /serversettings"><div class="card-h"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><h3>صلاحيات الأوامر</h3></div><p>تشغيل أمر أو إيقافه لكل سيرفر، بلا تغيير على صلاحيات أوامر ديسكورد نفسها.</p><div class="pv"><div class="pv-btns"><span class="pv-b">/rank</span><span class="pv-b">/ticket</span><span class="pv-b">/logs</span></div><div class="pv-line">لكل أمر: تشغيل أو إيقاف.</div></div><div class="cmds"><span class="cmd">/perms</span><span class="cmd">/serversettings</span></div><div class="card-f"><span class="badge">مجاني</span></div></article></div></section>
+<section class="band"><h2>أضفه، وجهّزه من الموقع.</h2><p>سجّل دخول بديسكورد وكل قسم فوق قدامك، بدون أوامر تحفظها.</p><div class="ctas"><a class="btn" href="https://discord.com/oauth2/authorize?client_id=1331885689821990942&amp;permissions=1099932495095&amp;scope=bot%20applications.commands">أضف البوت</a><a class="btn ghost" href="/login/">تسجيل الدخول بديسكورد</a></div></section>
+<footer><span>PromoBot</span><a href="/terms">الشروط</a><a href="/privacy">الخصوصية</a><a href="/refund">سياسة الاسترداد</a></footer>
 </div>
-<main class="grid" id="grid"></main>
-<section class="note">
-  <h2 id="noteH">أضفه، وجهّزه من الموقع.</h2>
-  <p id="noteP">سجّل دخول بديسكورد وكل قسم فوق قدامك — بدون أوامر تحفظها.</p>
-  <div class="row"><a class="btn" id="noteAdd" href="https://discord.com/oauth2/authorize?client_id=1331885689821990942&amp;scope=bot%20applications.commands&amp;permissions=1099914538071">أضف البوت</a><a class="btn ghost" href="/login/" id="noteSign">تسجيل الدخول بديسكورد</a></div>
-</section>
-<footer>
-  <span>PromoBot</span>
-  <a href="/terms" id="fTerms">الشروط</a>
-  <a href="/privacy" id="fPriv">الخصوصية</a>
-  <a href="/refund" id="fRef">سياسة الاسترداد</a>
-</footer>
-</div>
-<a class="cta" id="cta" href="https://discord.com/oauth2/authorize?client_id=1331885689821990942&amp;scope=bot%20applications.commands&amp;permissions=1099914538071">أضف البوت</a>
 <script>
-(function () {
-  var EN = /(?:^|[?&])lang=en(?:&|$)/.test(location.search);
-  document.documentElement.lang = EN ? "en" : "ar";
-  document.documentElement.dir = EN ? "ltr" : "rtl";
-  var W = "https://promobot.mohammed3032011q.workers.dev";
-  var ENMAP = {
-    birthdays: ["Birthdays", "Members save their birthday and get one congratulation on the day, in a set channel."],
-    games: ["Games", "In-chat games like tic-tac-toe and connect 4, fully free: no fees, no diamonds, no bets."],
-    achievements: ["Achievements & badges", "One-time badges for a first message, levels 5/10/25/50 and boosts, announced in a channel."],
-    applications: ["Applications", "A form with text, choice, rating and file questions, pre-submit conditions, a staff review thread and CSV export."],
-    suggestions: ["Suggestions", "Posts a member's idea in a set channel with approve and reject reactions and keeps the result."],
-    reports: ["Reports", "A member reports a rule-breaker; the report lands in a staff channel with claim and close buttons."],
-    tickets: ["Tickets", "A ticket panel: press a button or pick a type, get a private room with support, then claim, transfer, rate, archive and export."],
-    reminders: ["Reminders", "A personal reminder after whatever delay the member picks."],
-    welcome: ["Welcome & goodbye", "A welcome message with an image card, a goodbye message, optional DM welcome and automatic roles."],
-    protection: ["Protection & automod", "Automod for spam, links, invites, mass mentions, caps, repeats and blocked words, plus raid protection and an audit log."],
-    reactionRoles: ["Reaction & button roles", "Members pick a role with a button, a reaction or a dropdown."],
-    autorespond: ["Auto-responder", "Automatic replies to a set word or phrase, with a chance setting and exact matching."],
-    scheduled: ["Scheduled messages", "A message posted at a set time or on a repeat."],
-    starboard: ["Starboard", "Counts a chosen emoji and posts a card in the starboard channel once a message hits the threshold."],
-    streak: ["Streak", "A daily activity streak with leaderboards, notices, a daily reminder and a diamond-bought shield."],
-    tempVoice: ["Temporary voice channels", "A member joins the lobby and gets a private voice room that disappears when empty."],
-    giveaways: ["Giveaways", "A prize, a duration and a winner count; first to press the button wins, with early end, reroll and cancel."],
-    aiAssistant: ["AI assistant", "Understands Arabic and the member's dialect, runs server commands from chat with a plan and a confirmation, and answers about the server."],
-    levels: ["Levels & XP", "XP from messages and voice, weekly and all-time ranking, and reward roles granted automatically."],
-    joinGate: ["Join gate", "Accounts younger than a set number of days get a timeout on join instead of walking in."],
-    invites: ["Invite tracking", "Shows who invited whom, how many, and the ranking."],
-    afk: ["AFK status", "A member sets an away reason, the bot answers anyone who mentions them, and it clears when they type."],
-    boosts: ["Boost thanks", "An automatic thank-you on a member's first boost with {user}, {count} and {server}."],
-    counter: ["Member counter", "A voice channel whose name always shows the member count."],
-    statsChannels: ["Stats channels", "Up to three voice channels whose names update with members, online and boosts."],
-    voicePanel: ["Voice panel", "One message that refreshes every five minutes with who is in voice and where."],
-    store: ["Diamond store & profile", "Diamonds from /daily and activity, with titles, frames, badges, a transaction log and a verified seller."]
-  };
-  var TXT = {
-    h1: ["كل ميزاتنا، في بوت واحد.", "Every feature, one bot."],
-    lead: ["هذه القائمة الكاملة، بأرقام حقيقية من البوت نفسه: كل ميزة، أوامرها، واللي تحتاجه عشان تشتغل.", "The full list, read live from the bot itself: every feature, its commands, and what it needs to run."],
-    feats: ["ميزة", "Features"], cmds: ["أمر سلاش", "Slash commands"],
-    q: ["ابحث عن ميزة أو أمر…", "Search a feature or command…"],
-    all: ["الكل", "All"], free: ["مجاني", "Free"], paid: ["بريميوم", "Premium"],
-    needs: ["يحتاج: ", "Needs: "], add: ["أضف البوت", "Add the bot"],
-    noteH: ["أضفه، وجهّزه من الموقع.", "Add it, then set it up from the site."],
-    noteP: ["سجّل دخول بديسكورد وكل قسم فوق قدامك — بدون أوامر تحفظها.", "Sign in with Discord and every section above is in front of you, no commands to memorise."],
-    sign: ["تسجيل الدخول بديسكورد", "Sign in with Discord"],
-    feat: ["الميزات", "Features"], price: ["الأسعار", "Pricing"], sup: ["الدعم", "Support"],
-    lang: ["English", "العربية"], empty: ["ما فيه نتيجة مطابقة", "No matching result"],
-    terms: ["الشروط", "Terms"], priv: ["الخصوصية", "Privacy"], ref: ["سياسة الاسترداد", "Refund policy"]
-  };
-  function t(k) { return TXT[k] ? TXT[k][EN ? 1 : 0] : k; }
-  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function num(n) { return '<bdi dir="ltr">' + esc(n) + "</bdi>"; }
-  var ICONS = [
-    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V8z"/><path d="M12 6v12"/></svg>',
-    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>',
-    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
-    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
-    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 8h16l-1 12H5L4 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>',
-    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>',
-    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 3h12l3 6-9 12L3 9l3-6z"/><path d="M3 9h18M9 3l3 6 3-6M12 9v12"/></svg>',
-    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>',
-    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M9 9v11"/></svg>',
-    '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>'
-  ];
-  function icon(k) { var h = 0; for (var i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) % 997; return ICONS[h % ICONS.length]; }
-  function card(f) {
-    var en = ENMAP[f.key] || [f.key, ""];
-    var title = EN ? en[0] : (f.title_ar || en[0]);
-    var desc = EN ? en[1] : (f.what_it_does || "");
-    var paid = String(f.tier || "free").toLowerCase() !== "free";
-    var cmds = (f.commands || []).slice(0, 4).map(function (c) { return '<span class="cmd">' + esc(c) + "</span>"; }).join("");
-    var needs = !EN && f.needs && f.needs !== "ما يحتاج إعداد" ? '<span class="needs">' + esc(t("needs") + f.needs) + "</span>" : "";
-    return '<article class="card" data-t="' + esc((title + " " + desc + " " + (f.commands || []).join(" ")).toLowerCase()) + '" data-tier="' + (paid ? "paid" : "free") + '">'
-      + '<div class="ic">' + icon(String(f.key || "x")) + "</div>"
-      + "<h3>" + esc(title) + "</h3>"
-      + (desc ? "<p>" + esc(desc) + "</p>" : "")
-      + (cmds ? '<div class="cmds">' + cmds + "</div>" : "")
-      + '<div class="foot"><span class="badge' + (paid ? " paid" : "") + '">' + esc(paid ? t("paid") : t("free")) + "</span>" + needs + "</div></article>";
-  }
-  function id(x) { return document.getElementById(x); }
-  id("h1").textContent = t("h1"); id("lead").textContent = t("lead");
-  id("q").placeholder = t("q");
-  id("noteH").textContent = t("noteH"); id("noteP").textContent = t("noteP");
-  id("noteSign").textContent = t("sign");
-  id("navFeat").textContent = t("feat"); id("navPrice").textContent = t("price"); id("navSup").textContent = t("sup");
-  id("fTerms").textContent = t("terms"); id("fPriv").textContent = t("priv"); id("fRef").textContent = t("ref");
-  var lb = id("langBtn"); lb.textContent = t("lang"); lb.href = EN ? "/features" : "/features?lang=en";
-  [id("addBtn"), id("noteAdd"), id("cta")].forEach(function (a) { if (a) a.textContent = t("add"); });
-  var chips = id("chips");
-  chips.children[0].textContent = t("all"); chips.children[1].textContent = t("free"); chips.children[2].textContent = t("paid");
-  document.title = EN ? "All PromoBot features" : "كل ميزات PromoBot";
-  Promise.all([
-    fetch(W + "/api/public/features?cb=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).catch(function () { return null; }),
-    fetch(W + "/api/public/commands?cb=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).catch(function () { return null; })
-  ]).then(function (res) {
-    var feats = (res[0] && res[0].features) || [];
-    var cmds = (res[1] && res[1].commands) || [];
-    id("stats").innerHTML = '<span class="stat">' + esc(t("feats")) + "<b>" + num(feats.length) + "</b></span>"
-      + '<span class="stat">' + esc(t("cmds")) + "<b>" + num(cmds.length) + "</b></span>";
-    var grid = id("grid");
-    grid.innerHTML = feats.map(card).join("") + '<div class="empty" id="empty" style="display:none">' + esc(t("empty")) + "</div>";
-    var mode = "all";
-    function apply() {
-      var s = (id("q").value || "").trim().toLowerCase(), shown = 0;
-      var cards = grid.querySelectorAll(".card");
-      for (var i = 0; i < cards.length; i++) {
-        var okT = mode === "all" || cards[i].getAttribute("data-tier") === mode;
-        var okQ = !s || (cards[i].getAttribute("data-t") || "").indexOf(s) >= 0;
-        cards[i].style.display = okT && okQ ? "" : "none";
-        if (okT && okQ) shown++;
-      }
-      id("empty").style.display = shown ? "none" : "";
-    }
-    id("q").addEventListener("input", apply);
-    chips.addEventListener("click", function (e) {
-      var b = e.target.closest ? e.target.closest("[data-f]") : null;
-      if (!b) return;
-      mode = b.getAttribute("data-f");
-      for (var i = 0; i < chips.children.length; i++) chips.children[i].className = "chip" + (chips.children[i] === b ? " on" : "");
-      apply();
+(function(){
+  var lang=document.documentElement.lang;
+  var EN=lang==='en';
+  var q=document.getElementById('q');
+  var chips=document.getElementById('chips');
+  var cards=[].slice.call(document.querySelectorAll('.card'));
+  var groups=[].slice.call(document.querySelectorAll('.grp'));
+  var mode='all';
+  function apply(){
+    var s=(q.value||'').trim().toLowerCase(),shown=0;
+    cards.forEach(function(c){
+      var okT=mode==='all'||c.getAttribute('data-g')===mode;
+      var okQ=!s||(c.getAttribute('data-t')||'').indexOf(s)>-1;
+      c.classList.toggle('hide',!(okT&&okQ));
+      if(okT&&okQ)shown++;
     });
+    groups.forEach(function(g){
+      var vis=g.querySelectorAll('.card:not(.hide)').length;
+      g.classList.toggle('hide',vis===0);
+    });
+    var e=document.getElementById('empty');
+    if(e)e.style.display=shown?'none':'';
+  }
+  if(q)q.addEventListener('input',apply);
+  if(chips)chips.addEventListener('click',function(ev){
+    var b=ev.target.closest?ev.target.closest('[data-g]'):null;
+    if(!b)return;
+    mode=b.getAttribute('data-g');
+    [].slice.call(chips.children).forEach(function(x){x.className='chip'+(x===b?' on':'');});
+    apply();
+  });
+  // live counts straight from the bot; the baked numbers stay if the call fails
+  var W='https://promobot.mohammed3032011q.workers.dev';
+  Promise.all([
+    fetch(W+'/api/public/features',{cache:'no-store'}).then(function(r){return r.json();}).catch(function(){return null;}),
+    fetch(W+'/api/public/commands',{cache:'no-store'}).then(function(r){return r.json();}).catch(function(){return null;})
+  ]).then(function(res){
+    var f=(res[0]&&res[0].features)||null;
+    var c=res[1]?(res[1].count||((res[1].commands||[]).length||null)):null;
+    if(f&&f.length){var a=document.getElementById('nFeat');if(a)a.textContent=f.length;}
+    if(c){var b=document.getElementById('nCmd');if(b)b.textContent=Number(c).toLocaleString('en-US');}
   });
 })();
 </script>
-<script src="/assets/featcards1.js?v=1"></script>
-<script src="/assets/featcards2.js?v=1"></script>
-<script src="/assets/featmove1.js?v=1"></script>
-<script src="/assets/pbnews3.js?v=1"></script>
 </body>
 </html>
