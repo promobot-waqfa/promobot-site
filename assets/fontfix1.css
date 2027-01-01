@@ -1,0 +1,2 @@
+/* PromoBot - form controls inherit the page font (font-family only). */
+input,select,textarea,button,option{font-family:inherit}
