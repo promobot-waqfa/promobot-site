@@ -46,44 +46,55 @@
   // Live numbers in both languages: guilds, members and the command count come from the bot,
   // never a hardcoded label like "99+".
   var LIVE = null;
+  var LIVE_FETCH = null;
+  var OBS = null;
+  function expectFor(txt) {
+    if (/سيرفر|server/.test(txt)) return LIVE.guilds;
+    if (/عضو|member/.test(txt)) return LIVE.members;
+    if (/أمر|امر|command/.test(txt)) return LIVE.commands;
+    return null;
+  }
+  function applyStats(box) {
+    if (!box || !LIVE) return;
+    var cells = [].slice.call(box.children);
+    cells.forEach(function (c) {
+      var txt = (c.textContent || '').toLowerCase();
+      var want = expectFor(txt);
+      if (want == null) return;
+      var out = Number(want).toLocaleString('en-US');
+      var leaves = [].slice.call(c.querySelectorAll('*')).filter(function (e) { return e.children.length === 0; });
+      for (var i = 0; i < leaves.length; i++) {
+        var cur = (leaves[i].textContent || '').trim();
+        if (/^[\d,+]+$/.test(cur) && cur !== out) { leaves[i].textContent = out; return; }
+      }
+    });
+  }
+  function observe(box) {
+    if (!box || OBS || typeof MutationObserver !== 'function') return;
+    try {
+      OBS = new MutationObserver(function () { applyStats(box); });
+      OBS.observe(box, { childList: true, subtree: true, characterData: true });
+    } catch (e) {}
+  }
   function setStats() {
     var box = document.querySelector('.ld2-stats');
     if (!box) return;
-    var cells = [].slice.call(box.children);
-    if (!cells.length) return;
-    if (!LIVE) {
-      var W = 'https://promobot.mohammed3032011q.workers.dev';
-      Promise.all([
-        fetch(W + '/api/public', { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return null; }),
-        fetch(W + '/api/public/commands', { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return null; })
-      ]).then(function (res) {
-        var pub = res[0] || {}, cmd = res[1] || {};
-        LIVE = {
-          guilds: (pub.stats && pub.stats.guilds) || pub.total_guilds || null,
-          members: (pub.stats && pub.stats.members) || pub.total_members || null,
-          commands: cmd.count || null
-        };
-        setStats();
-      });
-      return;
-    }
-    function label(el) { return (el.textContent || '').toLowerCase(); }
-    cells.forEach(function (c) {
-      var txt = label(c);
-      var numEl = c.querySelector('b,strong,.n,.num,div,span');
-      var target = null;
-      if (/سيرفر|server/.test(txt)) target = LIVE.guilds;
-      else if (/عضو|member/.test(txt)) target = LIVE.members;
-      else if (/أمر|امر|command/.test(txt)) target = LIVE.commands;
-      if (target == null) return;
-      var out = Number(target).toLocaleString('en-US');
-      var done = false;
-      var nodes = [].slice.call(c.querySelectorAll('*')).filter(function (e) { return e.children.length === 0; });
-      for (var i = 0; i < nodes.length; i++) {
-        if (/^[\d,+]+$/.test((nodes[i].textContent || '').trim())) { nodes[i].textContent = out; done = true; break; }
-      }
-      if (!done && numEl) numEl.textContent = out;
-    });
+    if (LIVE) { applyStats(box); observe(box); return; }
+    if (LIVE_FETCH) return;
+    var W = 'https://promobot.mohammed3032011q.workers.dev';
+    LIVE_FETCH = Promise.all([
+      fetch(W + '/api/public', { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return null; }),
+      fetch(W + '/api/public/commands', { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return null; })
+    ]).then(function (res) {
+      var pub = res[0] || {}, cmd = res[1] || {};
+      var g = (pub.stats && pub.stats.guilds) || pub.total_guilds || null;
+      var m = (pub.stats && pub.stats.members) || pub.total_members || null;
+      var c = cmd.count || null;
+      if (g == null || m == null || c == null) { LIVE_FETCH = null; return; }
+      LIVE = { guilds: g, members: m, commands: c };
+      applyStats(document.querySelector('.ld2-stats'));
+      observe(document.querySelector('.ld2-stats'));
+    }).catch(function () { LIVE_FETCH = null; });
   }
 
   function css() {
