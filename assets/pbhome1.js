@@ -1,5 +1,9 @@
-/* pbhome1: evolves the marketing hero (keeps its structure, pill, checkmark list, green) and adds
-   a live preview strip. CSS only, no images, bilingual by document lang. */
+/* pbhome1 v3: evolves the marketing hero (keeps its structure, pill, checkmark list, green) and adds
+   a live preview strip. CSS only, no images, bilingual by document lang.
+   v3 fixes the command counter war: the older pbfix11 asset rewrites `.ld2-stat b` to "99+" every
+   1.5s in both languages. This version moves each stat value into a <span class="pbh-n">, so no
+   `b` element is left for the old writer to hit, and it keeps the live numbers from /api/public
+   and /api/public/commands. */
 (function () {
   if (window.__pbHome1) return;
   window.__pbHome1 = 1;
@@ -24,6 +28,7 @@
     '.ld2-hero .ld2-eyebrow{font-size:12px;letter-spacing:.02em}',
     '.ld2-hero .ld2-cta{gap:10px;flex-wrap:wrap}',
     '.ld2-hero .ld2-stats{margin-top:18px}',
+    '.ld2-stat .pbh-n{display:block!important;font-size:26px!important;font-weight:900!important;line-height:1.15!important;font-variant-numeric:tabular-nums}',
     /* preview strip */
     '#pbPrev{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0 4px;font-family:inherit}',
     '#pbPrev .pv{border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:12px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));text-align:start}',
@@ -54,6 +59,27 @@
     if (/أمر|امر|command/.test(txt)) return LIVE.commands;
     return null;
   }
+  // The old pbfix11/pbfix13 writers target `.ld2-stat b`. Moving the value into a span leaves them
+  // nothing to overwrite, so the live number wins for good.
+  function ensureNodes(box) {
+    if (!box) return;
+    var cells = [].slice.call(box.children);
+    cells.forEach(function (c) {
+      var b = c.querySelector('b');
+      var n = c.querySelector('.pbh-n');
+      if (!n) {
+        n = document.createElement('span');
+        n.className = 'pbh-n';
+        n.setAttribute('dir', 'ltr');
+        n.style.fontVariantNumeric = 'tabular-nums';
+        n.textContent = b ? ((b.textContent || '').trim() || '—') : '—';
+        if (b && b.parentNode) b.parentNode.replaceChild(n, b);
+        else c.insertBefore(n, c.firstChild);
+      } else if (b && b.parentNode) {
+        b.parentNode.removeChild(b);
+      }
+    });
+  }
   function applyStats(box) {
     if (!box || !LIVE) return;
     var cells = [].slice.call(box.children);
@@ -62,23 +88,23 @@
       var want = expectFor(txt);
       if (want == null) return;
       var out = Number(want).toLocaleString('en-US');
-      var leaves = [].slice.call(c.querySelectorAll('*')).filter(function (e) { return e.children.length === 0; });
-      for (var i = 0; i < leaves.length; i++) {
-        var cur = (leaves[i].textContent || '').trim();
-        if (/^[\d,+]+$/.test(cur) && cur !== out) { leaves[i].textContent = out; return; }
-      }
+      var n = c.querySelector('.pbh-n');
+      if (!n) return;
+      if ((n.textContent || '').trim() !== out) n.textContent = out;
     });
   }
   function observe(box) {
-    if (!box || OBS || typeof MutationObserver !== 'function') return;
+    if (!box || typeof MutationObserver !== 'function') return;
     try {
-      OBS = new MutationObserver(function () { applyStats(box); });
+      if (OBS) OBS.disconnect();
+      OBS = new MutationObserver(function () { ensureNodes(box); applyStats(box); });
       OBS.observe(box, { childList: true, subtree: true, characterData: true });
     } catch (e) {}
   }
   function setStats() {
     var box = document.querySelector('.ld2-stats');
     if (!box) return;
+    ensureNodes(box);
     if (LIVE) { applyStats(box); observe(box); return; }
     if (LIVE_FETCH) return;
     var W = 'https://promobot.mohammed3032011q.workers.dev';
@@ -92,9 +118,17 @@
       var c = cmd.count || null;
       if (g == null || m == null || c == null) { LIVE_FETCH = null; return; }
       LIVE = { guilds: g, members: m, commands: c };
-      applyStats(document.querySelector('.ld2-stats'));
-      observe(document.querySelector('.ld2-stats'));
+      setStats();
     }).catch(function () { LIVE_FETCH = null; });
+  }
+
+  // the span needs its own style tag: an older pbhome1 may already own #pbHomeCSS
+  function cssNum() {
+    if (document.getElementById('pbHomeCSS3')) return;
+    var st = document.createElement('style');
+    st.id = 'pbHomeCSS3';
+    st.textContent = '.ld2-stat .pbh-n{display:block!important;font-size:26px!important;font-weight:900!important;line-height:1.15!important;font-variant-numeric:tabular-nums;color:inherit}';
+    document.head.appendChild(st);
   }
 
   function css() {
@@ -129,6 +163,7 @@
     var hero = document.querySelector('.ld2-hero');
     if (!hero) return;
     css();
+    cssNum();
     if (!hero.classList.contains('pbh-deep')) hero.classList.add('pbh-deep');
     setStats();
     if (hero.querySelector('#pbPrev')) return;
