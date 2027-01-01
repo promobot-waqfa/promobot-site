@@ -6638,6 +6638,144 @@ async function handlePremiumState(request, env, headers) {
   );
 }
 
+// ===== سجل مشتريات وهدايا البريميوم: قراءة للباك-إند فقط =====
+// GET /api/admin/premium-purchases?since=&until=&limit=&plan=
+// يرجّع: pending (جدول purchases)، done (دفتر purchase_log)، gifts (نقل أيام premium_transfers)
+// الهوية: هيدر x-promobot-key أو x-backend-key = BACKEND_KEY
+async function handleAdminPremiumPurchases(request, env, headers) {
+  if (request.method !== "GET") return json({ error: "method" }, 405, headers);
+  const key = String(env.BACKEND_KEY || "");
+  const h1 = request.headers.get("x-promobot-key");
+  const h2 = request.headers.get("x-backend-key");
+  if (!key || (h1 !== key && h2 !== key)) return json({ error: "forbidden" }, 403, headers);
+
+  let q = null;
+  try { q = new URL(request.url).searchParams; } catch (_) { q = null; }
+  const qget = (n) => (q ? String(q.get(n) || "") : "");
+  const toMs = (raw) => {
+    const s = String(raw || "").trim();
+    if (!s) return 0;
+    const n = Number(s);
+    if (Number.isFinite(n) && n > 0) return Math.trunc(n);
+    const t = Date.parse(s);
+    return Number.isFinite(t) ? t : 0;
+  };
+  // النافذة الافتراضية: من 25 ديسمبر 2026 (UTC) — تغطي خلل السعر 699/99
+  const since = toMs(qget("since")) || Date.UTC(2026, 11, 25, 0, 0, 0);
+  const until = toMs(qget("until")) || (Date.now() + 86400000);
+  let limit = Number(qget("limit"));
+  if (!Number.isFinite(limit) || limit <= 0) limit = 300;
+  limit = Math.min(1000, Math.trunc(limit));
+  const planFilter = qget("plan").trim();
+
+  const iso = (ms) => { const n = Number(ms); return Number.isFinite(n) && n > 0 ? new Date(n).toISOString() : null; };
+  const listPrice = (p) => { const pl = PLANS[String(p || "")]; return pl ? Number(pl.price) : null; };
+
+  const pending = [];
+  try {
+    let rows = null;
+    try {
+      let sql = "SELECT p.id, p.discord_id, p.buyer_id, p.plan, p.status, p.error, p.coupon_code, p.created_at, d.price AS discount_price FROM purchases p LEFT JOIN purchase_discount d ON d.purchase_id = p.id WHERE p.created_at >= ? AND p.created_at <= ?";
+      const args = [since, until];
+      if (planFilter) { sql += " AND p.plan = ?"; args.push(planFilter); }
+      sql += " ORDER BY p.id DESC LIMIT ?"; args.push(limit);
+      rows = await env.DB.prepare(sql).bind(...args).all();
+    } catch (_) {
+      // أعمدة لاحقة (buyer_id/coupon_code/status/error) قد تكون غير موجودة في القاعدة
+      let sql = "SELECT p.id, p.discord_id, p.plan, p.created_at FROM purchases p WHERE p.created_at >= ? AND p.created_at <= ?";
+      const args = [since, until];
+      if (planFilter) { sql += " AND p.plan = ?"; args.push(planFilter); }
+      sql += " ORDER BY p.id DESC LIMIT ?"; args.push(limit);
+      rows = await env.DB.prepare(sql).bind(...args).all();
+    }
+    for (const r of (rows.results || [])) {
+      const lp = listPrice(r.plan);
+      const paid = (Number(r.discount_price) > 0) ? Number(r.discount_price) : lp;
+      pending.push({
+        id: r.id,
+        buyer: r.buyer_id || r.discord_id || null,
+        target: r.discord_id || null,
+        plan: r.plan || null,
+        price: paid === null ? null : paid,
+        list_price: lp,
+        coupon: r.coupon_code || null,
+        status: r.status || "pending",
+        error: r.error || null,
+        gift: !!(r.buyer_id && r.discord_id && String(r.buyer_id) !== String(r.discord_id)),
+        above_list: !!(lp !== null && paid !== null && paid > lp),
+        time: Number(r.created_at) || null,
+        time_iso: iso(r.created_at),
+      });
+    }
+  } catch (e) {
+    console.log("[prem-hist] pending_failed " + (e && e.message ? String(e.message).slice(0, 120) : "error"));
+  }
+
+  const done = [];
+  try {
+    let sql = "SELECT id, discord_id, plan, price, expires_at, created_at FROM purchase_log WHERE created_at >= ? AND created_at <= ?";
+    const args = [since, until];
+    if (planFilter) { sql += " AND plan = ?"; args.push(planFilter); }
+    sql += " ORDER BY id DESC LIMIT ?"; args.push(limit);
+    const rows = await env.DB.prepare(sql).bind(...args).all();
+    for (const r of (rows.results || [])) {
+      const lp = listPrice(r.plan);
+      const paid = Number(r.price);
+      done.push({
+        id: r.id,
+        target: r.discord_id || null,
+        plan: r.plan || null,
+        price: Number.isFinite(paid) ? paid : null,
+        list_price: lp,
+        expires_at: Number(r.expires_at) || null,
+        expires_iso: iso(r.expires_at),
+        above_list: !!(lp !== null && Number.isFinite(paid) && paid > lp),
+        time: Number(r.created_at) || null,
+        time_iso: iso(r.created_at),
+      });
+    }
+  } catch (e) {
+    console.log("[prem-hist] done_failed " + (e && e.message ? String(e.message).slice(0, 120) : "error"));
+  }
+
+  const gifts = [];
+  try {
+    const rows = await env.DB.prepare("SELECT id, sender_id, receiver_id, days, state, reason, created_at, applied_at FROM premium_transfers WHERE created_at >= ? AND created_at <= ? ORDER BY id DESC LIMIT ?")
+      .bind(since, until, limit).all();
+    for (const r of (rows.results || [])) {
+      gifts.push({
+        id: r.id,
+        from: r.sender_id || null,
+        to: r.receiver_id || null,
+        days: Number(r.days) || 0,
+        state: r.state || null,
+        reason: r.reason || null,
+        time: Number(r.created_at) || null,
+        time_iso: iso(r.created_at),
+        applied_at: Number(r.applied_at) || null,
+        applied_iso: iso(r.applied_at),
+      });
+    }
+  } catch (e) {
+    console.log("[prem-hist] gifts_failed " + (e && e.message ? String(e.message).slice(0, 120) : "error"));
+  }
+
+  let above = 0;
+  for (const r of pending) if (r.above_list) above++;
+  for (const r of done) if (r.above_list) above++;
+
+  return json({
+    ok: true,
+    now: Date.now(),
+    filter: { since: since, since_iso: iso(since), until: until, until_iso: iso(until), limit: limit, plan: planFilter || null },
+    counts: { pending: pending.length, done: done.length, gifts: gifts.length, above_list: above },
+    plans: PLANS,
+    pending: pending,
+    done: done,
+    gifts: gifts,
+  }, 200, headers);
+}
+
 async function handlePremiumPending(request, env) {
   try { await ensurePurchaseCols(env); } catch (_) {}
   const key = env.BACKEND_KEY || "";
@@ -6646,7 +6784,7 @@ async function handlePremiumPending(request, env) {
   try {
     rows = await env.DB.prepare("SELECT p.id, p.discord_id, p.plan, p.buyer_id, p.coupon_code, d.price AS price FROM purchases p LEFT JOIN purchase_discount d ON d.purchase_id = p.id WHERE (p.status IS NULL OR p.status = 'pending') ORDER BY p.created_at LIMIT 10").all();
   } catch (_) {
-    rows = await env.DB.prepare("SELECT p.id, p.discord_id, p.plan, p.buyer_id, d.price AS price FROM purchases p LEFT JOIN purchase_discount d ON d.purchase_id = p.id ORDER BY p.created_at LIMIT 10").all();
+    rows = await env.DB.prepare("SELECT p.id, p.discord_id, p.plan, p.buyer_id, d.price AS price FROM purchases p LEFT JOIN purchase_discount d ON d.purchase_id = p.id WHERE (p.status IS NULL OR p.status = 'pending') ORDER BY p.created_at LIMIT 10").all();
   }
   const list = (rows.results || []).map((r) => Object.assign({}, r, { couponCode: r.coupon_code || null, coupon_code: r.coupon_code || null }));
   return json({ purchases: list });
@@ -6673,7 +6811,13 @@ async function handlePremiumDone(request, env) {
     try {
       await env.DB.prepare("UPDATE purchases SET status = 'failed', error = ? WHERE id = ?").bind(why, purchaseId).run();
     } catch (_) {
-      await env.DB.prepare("DELETE FROM purchases WHERE id = ?").bind(purchaseId).run();
+      // purchase-keep-v1: نخلي الصف بحالة done بدل حذفه، عشان السجل يحفظ المشتري والكوبون
+  // (الحذف كان يضيّع من اشترى وبأي كوبون). استعلام pending يستثني done فلن يُنفَّذ مرتين.
+  try {
+    await env.DB.prepare("UPDATE purchases SET status = 'done' WHERE id = ?").bind(purchaseId).run();
+  } catch (_) {
+    await env.DB.prepare("DELETE FROM purchases WHERE id = ?").bind(purchaseId).run();
+  }
     }
     return json({ ok: true, failed: true, error: why });
   }
@@ -8532,6 +8676,7 @@ export default {
     if (p === "/api/admin/codes") return handleAdminCodes(request, env, headers);
     if (p === "/api/admin/mail") return handleAdminMail(request, env, headers);
     if (p === "/api/admin/pending") return handleAdminPending(request, env);
+    if (p === "/api/admin/premium-purchases") return handleAdminPremiumPurchases(request, env, headers);
     if (p === "/api/admin/done") return handleAdminDone(request, env);
     if (p === "/api/mail") return handleMailList(request, env, headers);
     if (p === "/api/mail/read") return request.method === "POST" ? handleMailRead(request, env, headers) : json({ error: "method" }, 405, headers);
