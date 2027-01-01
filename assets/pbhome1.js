@@ -1,9 +1,12 @@
-/* pbhome1 v3: evolves the marketing hero (keeps its structure, pill, checkmark list, green) and adds
+/* pbhome1 v4: evolves the marketing hero (keeps its structure, pill, checkmark list, green) and adds
    a live preview strip. CSS only, no images, bilingual by document lang.
    v3 fixes the command counter war: the older pbfix11 asset rewrites `.ld2-stat b` to "99+" every
    1.5s in both languages. This version moves each stat value into a <span class="pbh-n">, so no
    `b` element is left for the old writer to hit, and it keeps the live numbers from /api/public
-   and /api/public/commands. */
+   and /api/public/commands.
+   v4 closes the churn window: the site re-renders the hero (which recreates the <b> cells) so the
+   transform is re-applied on a 250ms cadence for the first six seconds, and a cell is never left
+   showing a bare 0 or an empty value while the live numbers are still on their way. */
 (function () {
   if (window.__pbHome1) return;
   window.__pbHome1 = 1;
@@ -61,6 +64,14 @@
   }
   // The old pbfix11/pbfix13 writers target `.ld2-stat b`. Moving the value into a span leaves them
   // nothing to overwrite, so the live number wins for good.
+  function scrub(box) {
+    if (!box) return;
+    var cells = [].slice.call(box.children);
+    cells.forEach(function (c) {
+      var n = c.querySelector('.pbh-n');
+      if (n && /^\s*(0|0\+|)$/.test(n.textContent || '')) n.textContent = '—';
+    });
+  }
   function ensureNodes(box) {
     if (!box) return;
     var cells = [].slice.call(box.children);
@@ -72,7 +83,9 @@
         n.className = 'pbh-n';
         n.setAttribute('dir', 'ltr');
         n.style.fontVariantNumeric = 'tabular-nums';
-        n.textContent = b ? ((b.textContent || '').trim() || '—') : '—';
+        var raw = b ? (b.textContent || '').trim() : '';
+        if (!raw || /^0(\+|)$/.test(raw)) raw = '—';
+        n.textContent = raw;
         if (b && b.parentNode) b.parentNode.replaceChild(n, b);
         else c.insertBefore(n, c.firstChild);
       } else if (b && b.parentNode) {
@@ -105,6 +118,7 @@
     var box = document.querySelector('.ld2-stats');
     if (!box) return;
     ensureNodes(box);
+    scrub(box);
     if (LIVE) { applyStats(box); observe(box); return; }
     if (LIVE_FETCH) return;
     var W = 'https://promobot.mohammed3032011q.workers.dev';
@@ -178,5 +192,8 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   else mount();
   setInterval(mount, 1500);
+  // the site re-renders the hero a few times while it boots; keep up with it early
+  var FAST = setInterval(function () { try { setStats(); } catch (e) {} }, 250);
+  setTimeout(function () { try { clearInterval(FAST); } catch (e) {} }, 6000);
   window.addEventListener('hashchange', mount);
 })();
