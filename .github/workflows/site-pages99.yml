@@ -1,0 +1,42 @@
+name: site-pages99
+on:
+  push:
+    paths:
+      - '.github/workflows/site-pages99.yml'
+  workflow_dispatch:
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --check assets/pbfix12.js
+      - name: add the tag
+        run: |
+          python3 - <<'PY'
+          import io, os, re, sys
+          NEW = '<script src="/assets/pbfix12.js?v=1"></script>'
+          if not os.path.exists('assets/pbfix12.js'):
+              sys.exit('site_pages99: assets/pbfix12.js is missing')
+          for rel in ['index.html', 'ar/index.html', 'en/index.html']:
+              if not os.path.exists(rel):
+                  print('skip', rel); continue
+              t = io.open(rel, encoding='utf-8').read()
+              if NEW in t:
+                  print('already', rel); continue
+              m = re.search(r'<script src="/assets/pbfix[0-9]*\.js\?v=[0-9]*"></script>', t)
+              if not m:
+                  sys.exit('site_pages99: no pbfix anchor in ' + rel)
+              t = t[:m.end()] + NEW + t[m.end():]
+              io.open(rel, 'w', encoding='utf-8').write(t)
+              print('tagged', rel)
+          PY
+      - name: commit and push
+        run: |
+          git config user.name "patch-bot"
+          git config user.email "patch-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "site: landing shows the deployed command count"
+          git push
