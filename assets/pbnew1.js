@@ -465,7 +465,7 @@
       + '<div class="nf-tt">' + esc(E ? s.en : s.ar) + '</div><span class="nf-cv">▾</span></div>'
       + '<div class="nf-body"><p class="nf-ds">' + esc(E ? s.ds_en : s.ds_ar) + '</p>'
       + s.fields(d)
-      + (s.readOnly ? '' : '<div class="nf-acts"><button class="nf-b" type="button" data-save="' + s.k + '">' + esc(T('حفظ', 'Save')) + '</button>'
+      + (s.readOnly ? '' : '<div class="nf-acts"><button class="nf-b" type="button" data-nfsave="' + s.k + '">' + esc(T('حفظ', 'Save')) + '</button>'
         + '<span class="nf-note" id="nfNote_' + s.k + '"></span></div>')
       + '</div></section>';
   }
@@ -510,7 +510,7 @@
     var patch = {};
     patch[k] = data;
     state.busy[k] = true;
-    var btn = document.querySelector('[data-save="' + k + '"]');
+    var btn = document.querySelector('[data-nfsave="' + k + '"]');
     if (btn) btn.disabled = true;
     note(k, T('جاري الحفظ…', 'Saving…'), '');
     featSave(g, patch).then(function (r) {
@@ -549,8 +549,8 @@
       var t = ev.target;
       var top = t.closest ? t.closest('.nf-top') : null;
       if (top) { top.parentNode.classList.toggle('on'); return; }
-      var sv = t.closest ? t.closest('[data-save]') : null;
-      if (sv) { ev.preventDefault(); save(sv.getAttribute('data-save')); return; }
+      var sv = t.closest ? t.closest('[data-nfsave]') : null;
+      if (sv) { ev.preventDefault(); save(sv.getAttribute('data-nfsave')); return; }
       var at = t.closest ? t.closest('[data-addtier]') : null;
       if (at) {
         ev.preventDefault();
