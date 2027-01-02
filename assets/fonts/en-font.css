@@ -1,0 +1,31 @@
+/* PromoBot English typeface - self-hosted Inter variable (SIL Open Font License 1.1).
+   No third-party font request: both woff2 files live in /assets/fonts/.
+   Scoped to html[lang="en"]; the Arabic stack is untouched. */
+@font-face{font-family:'Inter';font-style:normal;font-weight:100 900;font-display:swap;src:url(/assets/fonts/inter-var-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Inter';font-style:normal;font-weight:100 900;font-display:swap;src:url(/assets/fonts/inter-var-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+
+html[lang="en"] body,html[lang="en"] button,html[lang="en"] input,html[lang="en"] select,html[lang="en"] textarea,
+html[lang="en"] .btn,html[lang="en"] .card,html[lang="en"] .nav,html[lang="en"] table{
+  font-family:'Inter','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;
+  font-feature-settings:'cv02','cv03','cv04','cv11';
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+}
+html[lang="en"] h1,html[lang="en"] h2,html[lang="en"] h3,html[lang="en"] h4,
+html[lang="en"] .hero h1,html[lang="en"] .sec-title,html[lang="en"] .card h3{
+  font-family:'Inter','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;
+  letter-spacing:-.021em;line-height:1.16;
+}
+html[lang="en"] h1{line-height:1.1}
+html[lang="en"] p,html[lang="en"] li{line-height:1.62}
+html[lang="en"] .btn,html[lang="en"] button{line-height:1.2}
+html[lang="en"] code,html[lang="en"] pre,html[lang="en"] .mono,html[lang="en"] .cmd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+
+/* Narrow screens: the language name collapses to its flag and code so the
+   header never squeezes the sign-in button off the edge (390px check). */
+@media (max-width:430px){
+  html[lang="en"] .topbar .lang-pill #langName{display:none!important}
+  html[lang="en"] .topbar .lang-pill{padding-left:8px!important;padding-right:8px!important;flex:0 0 auto!important}
+  html[lang="en"] .topbar .top-btn{flex:0 0 auto!important;white-space:nowrap!important;width:auto!important;min-width:max-content!important;overflow:visible!important;text-overflow:clip!important;max-width:none!important;padding:0 11px!important}
+  html[lang="en"] .topbar .brand{min-width:0!important;overflow:hidden}
+  html[lang="en"] .topbar .brand span,html[lang="en"] .topbar .brand{text-overflow:ellipsis}
+}
